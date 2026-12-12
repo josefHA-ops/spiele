@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mühle</title>
+<meta name="claude:search" content="Mühle zum Spielen am Handy: auf einem Holzbrett mit drei Quadraten setzt, zieht und springt man weiße und schwarze Steine, drei in einer Reihe sind eine Mühle und man nimmt dem Gegner einen Stein. Zu zweit an einem Gerät oder gegen das Handy in drei Stufen, mit Rückgängig und Spielstand. Auch bekannt als Nine Men's Morris oder Mühlespiel.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#17599f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3ebdf,#16100a);--ink:light-dark(#2a1b0e,#f1e6d6);--card:light-dark(#fffaf3,#231a11);
+--line:light-dark(#dcc7a8,#4a3826);--wood:#dfb072;--wood2:#b7834a;--grain:#5a3818;--sel:#1c6fd6;--rem:#e03131;--muted:light-dark(#7a6248,#b39f86);--band:#6b3f17}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Fredoka,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+header{background:var(--band);color:#fff;padding:16px}
+header div{max-width:1000px;margin:auto}
+h1{margin:0;font-size:clamp(34px,7vw,50px);line-height:1.05;font-weight:700}
+header p{margin:0;opacity:.85}
+main{max-width:1000px;margin:auto;padding:16px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){main{grid-template-columns:minmax(0,1fr) 300px;align-items:start}}
+#status{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:600;min-height:44px;margin-bottom:4px}
+#tray{color:var(--muted);font-size:15px;margin-bottom:10px;min-height:22px}
+.st{width:26px;height:26px;border-radius:50%;flex:none;border:2px solid #8a7a66}
+.w{background:#fbf6ec}.b{background:#1f1a16;border-color:#000}
+#board{display:block;width:min(100%,560px,calc(100svh - 250px));margin:auto;aspect-ratio:1;background:var(--wood);border-radius:16px;box-shadow:0 8px 0 var(--wood2);touch-action:manipulation}
+#board .ln{stroke:var(--grain);stroke-width:6;fill:none;stroke-linecap:square}
+#board .pt{fill:var(--grain)}
+#board .hit{fill:transparent;cursor:pointer}
+#board .pc{stroke-width:4}
+#board .pw{fill:#fbf6ec;stroke:#8a7a66}
+#board .pb{fill:#1f1a16;stroke:#000}
+#board .tg{fill:var(--sel);opacity:.55}
+#board .sl{fill:none;stroke:var(--sel);stroke-width:8}
+#board .rm{fill:none;stroke:var(--rem);stroke-width:7;stroke-dasharray:14 8}
+#board .last{fill:none;stroke:#fff;stroke-width:4;opacity:.8}
+#board .mill{stroke:var(--sel);stroke-width:12;opacity:.45;stroke-linecap:round}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:22px}
+.btn{min-height:44px;padding:0 18px;border-radius:22px;border:2px solid var(--band);background:var(--card);color:var(--band);font-weight:600}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .btn{color:#f0c58f;border-color:#f0c58f}}
+:root[data-theme=dark] .btn{color:#f0c58f;border-color:#f0c58f}
+.btn.main{background:var(--band);color:#fff;border-color:var(--band)}
+.btn:disabled{opacity:.4;cursor:default}
+aside section{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px;margin-bottom:16px}
+h2{margin:0 0 10px;font-size:22px}
+.score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.score b{display:block;font-size:38px;line-height:1.1}
+.score span{color:var(--muted);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.seg button{flex:1 1 90px;min-height:44px;border-radius:10px;border:2px solid var(--line);background:none;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+label{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+label input{flex:1;min-height:44px;font-size:16px;padding:0 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg)}
+.small{color:var(--muted);font-size:15px;margin:6px 0 0}
+#lvl[hidden]{display:none}
+details{margin-top:4px}summary{cursor:pointer;font-weight:600;min-height:32px}
+details p{margin:6px 0;font-size:15px}
+@media (orientation:landscape) and (max-height:600px){
+header,aside,#tray{display:none}
+main{display:block;padding:8px 16px}
+#play{display:flex;align-items:center;justify-content:center;gap:24px;height:calc(100svh - 16px)}
+#board{flex:none;width:min(calc(100svh - 36px),calc(100vw - 260px));margin:0}
+#status{flex:0 1 190px;flex-direction:column;text-align:center;margin:0}
+#status .st{width:44px;height:44px}
+.ctl{flex:0 1 190px;margin:0}
+#undo,#play:not(.over) #new{display:none}
+}
+</style>
+</head>
+<body>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Mühle</h1><p>Setzen, ziehen, springen – drei in einer Reihe ist eine Mühle.</p></div></header>
+<main>
+<section id="play">
+<div id="status"></div>
+<div id="tray"></div>
+<svg id="board" viewBox="0 0 700 700" role="group" aria-label="Spielbrett"></svg>
+<div class="ctl"><button class="btn" id="undo">Rückgängig</button><button class="btn main" id="new">Neues Spiel</button></div>
+</section>
+<aside>
+<section><h2>Spielstand</h2><div class="score" id="score"></div><p class="small"><button class="btn" id="reset" style="min-height:36px;font-size:15px">Stand auf 0 setzen</button></p></section>
+<section><h2>Gegner</h2>
+<div class="seg" id="mode"><button data-m="2p">Zu zweit</button><button data-m="cpu">Gegen Handy</button></div>
+<div id="lvl"><div class="seg"><button data-l="1">Leicht</button><button data-l="2">Mittel</button><button data-l="3">Schwer</button></div></div>
+<label><span class="st w"></span><input id="n1" maxlength="16" aria-label="Name Weiß"></label>
+<label><span class="st b"></span><input id="n2" maxlength="16" aria-label="Name Schwarz"></label>
+<p class="small">Wer anfängt, wechselt jedes Spiel.</p>
+</section>
+<section><h2>Regeln kurz</h2>
+<details><summary>Anzeigen</summary>
+<p><b>Setzen:</b> Jeder hat 9 Steine und setzt abwechselnd einen auf einen freien Punkt.</p>
+<p><b>Ziehen:</b> Danach zieht man einen Stein entlang einer Linie auf einen freien Nachbarpunkt.</p>
+<p><b>Springen:</b> Wer nur noch 3 Steine hat, darf auf jeden freien Punkt springen.</p>
+<p><b>Mühle:</b> Drei eigene Steine in einer Linie – dann nimmt man dem Gegner einen Stein weg. Steine in einer Mühle sind geschützt, außer der Gegner hat nur solche.</p>
+<p><b>Verloren</b> hat, wer nur noch 2 Steine hat oder nicht mehr ziehen kann. Nach 50 Zügen ohne Mühle ist es unentschieden.</p>
+</details></section>
+</aside>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const P=[[0,0],[3,0],[6,0],[1,1],[3,1],[5,1],[2,2],[3,2],[4,2],[0,3],[1,3],[2,3],[4,3],[5,3],[6,3],[2,4],[3,4],[4,4],[1,5],[3,5],[5,5],[0,6],[3,6],[6,6]];
+const ADJ=[[1,9],[0,2,4],[1,14],[4,10],[1,3,5,7],[4,13],[7,11],[4,6,8],[7,12],[0,10,21],[3,9,11,18],[6,10,15],[8,13,17],[5,12,14,20],[2,13,23],[11,16],[15,17,19],[12,16],[10,19],[16,18,20,22],[13,19],[9,22],[19,21,23],[14,22]];
+const MILLS=[[0,1,2],[3,4,5],[6,7,8],[9,10,11],[12,13,14],[15,16,17],[18,19,20],[21,22,23],[0,9,21],[3,10,18],[6,11,15],[1,4,7],[16,19,22],[8,12,17],[5,13,20],[2,14,23]];
+const MOF=P.map((_,i)=>MILLS.filter(m=>m.includes(i)));
+const XY=i=>[P[i][0]*100+50,P[i][1]*100+50];
+const QUIET=100;
+
+let st={names:['J','S'],mode:'2p',lvl:2,score:[0,0,0],start:1};
+try{Object.assign(st,JSON.parse(localStorage.getItem('mu-state')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('mu-state',JSON.stringify(st))}catch(e){}};
+
+let s,hist,sel=-1,pend=null,over=0,busy=false,last=null;
+
+const cnt=(b,p)=>{let n=0;for(const x of b)if(x===p)n++;return n};
+const phase=(g,p)=>g.tp[p-1]>0?'set':cnt(g.b,p)===3?'fly':'move';
+const inMill=(b,i)=>MOF[i].some(m=>m.every(j=>b[j]===b[i]));
+function removable(b,opp){const own=[];for(let i=0;i<24;i++)if(b[i]===opp)own.push(i);const free=own.filter(i=>!inMill(b,i));return free.length?free:own}
+function dests(g,f){const p=g.turn,ph=phase(g,p);if(ph==='move')return ADJ[f].filter(j=>!g.b[j]);const e=[];for(let i=0;i<24;i++)if(!g.b[i])e.push(i);return e}
+function moves(g){
+  const p=g.turn,ph=phase(g,p),out=[];
+  const add=(f,t)=>{const b=g.b.slice();if(f>=0)b[f]=0;b[t]=p;
+    if(MOF[t].some(m=>m.every(j=>b[j]===p)))for(const r of removable(b,3-p))out.push({f,t,r});else out.push({f,t,r:-1})};
+  if(ph==='set'){for(let t=0;t<24;t++)if(!g.b[t])add(-1,t)}
+  else for(let i=0;i<24;i++)if(g.b[i]===p)for(const t of dests(g,i))add(i,t);
+  return out;
+}
+function apply(g,m){const b=g.b.slice(),tp=g.tp.slice(),p=g.turn;if(m.f>=0)b[m.f]=0;else tp[p-1]--;b[m.t]=p;if(m.r>=0)b[m.r]=0;
+  return{b,tp,turn:3-p,quiet:m.r>=0||m.f<0?0:g.quiet+1}}
+/* Ergebnis aus Sicht des Spielers am Zug: -1 verloren, 0 remis, null läuft */
+function result(g,ms){const p=g.turn;if(g.tp[p-1]===0&&cnt(g.b,p)<3)return -1;if(!(ms||moves(g)).length)return -1;if(g.quiet>=QUIET)return 0;return null}
+
+/* Gegner Handy */
+function evaluate(g){
+  const p=g.turn,o=3-p;let v=(cnt(g.b,p)+g.tp[p-1]-cnt(g.b,o)-g.tp[o-1])*100;
+  for(const m of MILLS){let a=0,c=0,e=0;for(const j of m){if(g.b[j]===p)a++;else if(g.b[j]===o)c++;else e++}
+    if(a===2&&e===1)v+=12;if(c===2&&e===1)v-=12;if(a===3)v+=6;if(c===3)v-=6}
+  if(!g.tp[p-1]&&!g.tp[o-1]){let mp=0,mo=0;for(let i=0;i<24;i++){if(g.b[i]===p)mp+=ADJ[i].filter(j=>!g.b[j]).length;else if(g.b[i]===o)mo+=ADJ[i].filter(j=>!g.b[j]).length}v+=(mp-mo)*3}
+  return v;
+}
+function negamax(g,d,a,be){
+  const ms=moves(g),r=result(g,ms);
+  if(r===-1)return -100000-d;if(r===0)return 0;if(d===0)return evaluate(g);
+  ms.sort((x,y)=>(y.r>=0)-(x.r>=0));
+  let best=-1e9;
+  for(const m of ms){const v=-negamax(apply(g,m),d-1,-be,-a);if(v>best)best=v;if(v>a)a=v;if(a>=be)break}
+  return best;
+}
+function cpuMove(){
+  const ms=moves(s),fly=phase(s,1)==='fly'||phase(s,2)==='fly',depth=Math.min([0,1,2,4][st.lvl],fly?2:4);
+  if(st.lvl===1&&Math.random()<.4)return ms[Math.random()*ms.length|0];
+  let best=-1e9,pick=[];
+  for(const m of ms){const v=-negamax(apply(s,m),depth-1,-1e9,1e9);if(v>best){best=v;pick=[m]}else if(v===best)pick.push(m)}
+  return pick[Math.random()*pick.length|0];
+}
+
+function nm(p){return st.mode==='cpu'&&p===2?'Handy':st.names[p-1]}
+const col=p=>p===1?'Weiß':'Schwarz';
+function newGame(){s={b:Array(24).fill(0),tp:[9,9],turn:st.start,quiet:0};hist=[];sel=-1;pend=null;over=0;busy=false;last=null;render();cpuMaybe()}
+function commit(m){
+  hist.push(s);s=apply(s,m);last=m;sel=-1;pend=null;
+  const r=result(s);
+  if(r===-1){over=3-s.turn;st.score[over-1]++;st.start=3-st.start;save()}
+  else if(r===0){over=3;st.score[2]++;st.start=3-st.start;save()}
+  render();cpuMaybe();
+}
+function cpuMaybe(){
+  if(st.mode!=='cpu'||s.turn!==2||over)return;
+  busy=true;render();
+  setTimeout(()=>{const m=cpuMove();busy=false;commit(m)},500);
+}
+function tap(i){
+  if(over||busy||(st.mode==='cpu'&&s.turn===2))return;
+  const p=s.turn,ph=phase(s,p);
+  if(pend){const b=view();if(removable(b,3-p).includes(i))commit({...pend,r:i});return}
+  const go=(f,t)=>{const b=s.b.slice();if(f>=0)b[f]=0;b[t]=p;
+    if(MOF[t].some(m=>m.every(j=>b[j]===p))){pend={f,t};sel=-1;render()}else commit({f,t,r:-1})};
+  if(ph==='set'){if(!s.b[i])go(-1,i);return}
+  if(s.b[i]===p){sel=sel===i?-1:i;render();return}
+  if(sel>=0&&dests(s,sel).includes(i))go(sel,i);
+}
+function view(){if(!pend)return s.b;const b=s.b.slice();if(pend.f>=0)b[pend.f]=0;b[pend.t]=s.turn;return b}
+
+function render(){
+  const b=view(),p=s.turn,ph=phase(s,p);
+  const chip=x=>`<span class="st ${x===1?'w':'b'}"></span>`;
+  let t;
+  if(over===3)t='Unentschieden – 50 Züge ohne Mühle.';
+  else if(over)t=`${chip(over)}${esc(nm(over))} gewinnt!`;
+  else if(busy)t=`${chip(p)}Handy überlegt …`;
+  else if(pend)t=`${chip(p)}Mühle! ${esc(nm(p))} nimmt einen Stein`;
+  else t=`${chip(p)}${esc(nm(p))} ${ph==='set'?'setzt':ph==='fly'?'springt':'zieht'}`;
+  $('#status').innerHTML=t;
+  $('#tray').textContent=[1,2].map(q=>`${col(q)} (${nm(q)}): ${cnt(s.b,q)} auf dem Brett${s.tp[q-1]?`, ${s.tp[q-1]} zu setzen`:''}`).join(' · ');
+  let h='<rect x="50" y="50" width="600" height="600" class="ln"/><rect x="150" y="150" width="400" height="400" class="ln"/><rect x="250" y="250" width="200" height="200" class="ln"/><path d="M350 50V250M350 450V650M50 350H250M450 350H650" class="ln"/>';
+  for(const m of MILLS)if(b[m[0]]&&m.every(j=>b[j]===b[m[0]])){const[a,c]=[XY(m[0]),XY(m[2])];h+=`<line x1="${a[0]}" y1="${a[1]}" x2="${c[0]}" y2="${c[1]}" class="mill"/>`}
+  const tg=!over&&!busy&&!pend?(ph==='set'?b.map((v,i)=>v?-1:i).filter(i=>i>=0):sel>=0?dests(s,sel):[]):[];
+  const rm=pend?removable(b,3-p):[];
+  for(let i=0;i<24;i++){const[x,y]=XY(i);
+    h+=`<circle cx="${x}" cy="${y}" r="11" class="pt"/>`;
+    if(last&&last.r===i&&!b[i])h+=`<circle cx="${x}" cy="${y}" r="30" class="rm" style="opacity:.5"/>`;
+    if(b[i])h+=`<circle cx="${x}" cy="${y}" r="36" class="pc ${b[i]===1?'pw':'pb'}"/>`;
+    if(last&&last.t===i&&b[i]&&!pend)h+=`<circle cx="${x}" cy="${y}" r="20" class="last" style="stroke:${b[i]===1?'#8a7a66':'#fff'}"/>`;
+    if(tg.includes(i)&&ph!=='set')h+=`<circle cx="${x}" cy="${y}" r="16" class="tg"/>`;
+    if(i===sel)h+=`<circle cx="${x}" cy="${y}" r="44" class="sl"/>`;
+    if(rm.includes(i))h+=`<circle cx="${x}" cy="${y}" r="44" class="rm"/>`;
+    h+=`<circle cx="${x}" cy="${y}" r="48" class="hit" data-i="${i}" tabindex="-1"/>`;
+  }
+  $('#board').innerHTML=h;
+  $('#score').innerHTML=`<div><span>${esc(nm(1))} (Weiß)</span><b>${st.score[0]}</b></div><div><span>${esc(nm(2))} (Schwarz)</span><b>${st.score[1]}</b></div><div><span>Unentsch.</span><b>${st.score[2]}</b></div>`;
+  $('#undo').disabled=(!hist.length&&!pend&&sel<0)||busy;
+  $('#play').classList.toggle('over',!!over);
+  document.querySelectorAll('#mode button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===st.mode));
+  document.querySelectorAll('#lvl button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.l===st.lvl));
+  $('#lvl').hidden=st.mode!=='cpu';
+  $('#n2').disabled=st.mode==='cpu';$('#n2').value=st.mode==='cpu'?'Handy':st.names[1];
+}
+function undo(){
+  if(busy)return;
+  if(pend||sel>=0){pend=null;sel=-1;render();return}
+  if(!hist.length)return;
+  if(over){st.score[over===3?2:over-1]--;st.start=3-st.start;save();over=0}
+  s=hist.pop();
+  if(st.mode==='cpu'&&s.turn===2&&hist.length)s=hist.pop();
+  last=null;render();cpuMaybe();
+}
+
+$('#board').addEventListener('click',e=>{const t=e.target.closest('[data-i]');if(t)tap(+t.dataset.i)});
+$('#new').onclick=newGame;$('#undo').onclick=undo;
+$('#reset').onclick=()=>{st.score=[0,0,0];save();render()};
+$('#mode').onclick=e=>{const t=e.target.closest('button');if(!t||t.dataset.m===st.mode)return;st.mode=t.dataset.m;save();newGame()};
+$('#lvl').onclick=e=>{const t=e.target.closest('button');if(!t)return;st.lvl=+t.dataset.l;save();render()};
+$('#n1').value=st.names[0];
+$('#n1').oninput=e=>{st.names[0]=e.target.value.trim()||'Weiß';save();render()};
+$('#n2').oninput=e=>{st.names[1]=e.target.value.trim()||'Schwarz';save();render()};
+newGame();
+}
+</script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")</script>
+</body>
+</html>

@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vier gewinnt</title>
+<meta name="claude:search" content="Vier gewinnt zum Spielen am Handy: rote und gelbe Steine in ein blaues Gitter mit sieben Spalten fallen lassen, wer zuerst vier in einer Reihe hat, gewinnt. Zu zweit an einem Gerät oder gegen das Handy in drei Stufen, mit Rückgängig und Spielstand. Auch bekannt als Connect Four oder Vier in einer Reihe.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#17599f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef3fb,#08101d);--ink:light-dark(#0e1a2e,#e8eef8);--card:light-dark(#fff,#111d31);
+--line:light-dark(#c9d6ea,#25385a);--board:#1650c2;--board2:#0f3d99;--red:#e5383b;--yel:#f7c600;--muted:light-dark(#4f6283,#93a6c6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Fredoka,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+header{background:var(--board);color:#fff;padding:16px}
+header div{max-width:1000px;margin:auto;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:end;justify-content:space-between}
+h1{margin:0;font-size:clamp(34px,7vw,50px);line-height:1.05;font-weight:700}
+header p{margin:0;opacity:.85}
+main{max-width:1000px;margin:auto;padding:16px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){main{grid-template-columns:minmax(0,1fr) 300px;align-items:start}}
+#status{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:600;min-height:44px;margin-bottom:10px}
+.chip{width:28px;height:28px;border-radius:50%;flex:none;box-shadow:inset 0 -4px 0 #0003}
+.p1{background:var(--red)}.p2{background:var(--yel)}
+#board{--g:clamp(4px,1.4vw,9px);width:min(100%,560px,calc((100svh - 230px)*7/6));margin:auto;background:var(--board);border-radius:14px;padding:var(--g);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--g);box-shadow:0 10px 0 var(--board2)}
+.col{border:0;background:none;padding:0;display:flex;flex-direction:column;gap:var(--g);border-radius:10px;position:relative}
+.hole{width:100%}
+@media (orientation:landscape) and (max-height:600px){
+header,aside{display:none}
+main{display:block;padding:8px 16px}
+#play{display:flex;align-items:center;justify-content:center;gap:24px;height:calc(100svh - 16px)}
+#board{flex:none;width:min(calc((100svh - 40px)*7/6),calc(100vw - 260px));margin:0}
+#status{flex:0 1 180px;flex-direction:column;text-align:center;margin:0}
+#status .chip{width:44px;height:44px}
+.ctl{flex:0 1 180px;margin:0}
+#undo,#play:not(.over) #new{display:none}
+}
+.col:hover:not(:disabled),.col:focus-visible{background:#ffffff1f}
+.col:disabled{cursor:default}
+.hole{aspect-ratio:1;border-radius:50%;background:var(--bg);box-shadow:inset 0 4px 0 #0003;position:relative;overflow:visible}
+.hole i{position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 -5px 0 #0003}
+.hole i.drop{animation:drop .38s cubic-bezier(.4,0,1,1)}
+@keyframes drop{from{transform:translateY(var(--from))}}
+.hole i.win{outline:4px solid #fff;outline-offset:-4px;animation:pulse 1s ease-in-out infinite alternate}
+@keyframes pulse{to{transform:scale(.86)}}
+@media(prefers-reduced-motion:reduce){.hole i.drop,.hole i.win{animation:none}}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:22px}
+.btn{min-height:44px;padding:0 18px;border-radius:22px;border:2px solid var(--board);background:var(--card);color:var(--board);font-weight:600}
+:root[data-theme=dark] .btn{color:#9cc0ff;border-color:#9cc0ff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .btn{color:#9cc0ff;border-color:#9cc0ff}}
+.btn.main{background:var(--board);color:#fff;border-color:var(--board)}
+.btn:disabled{opacity:.4;cursor:default}
+aside section{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px;margin-bottom:16px}
+h2{margin:0 0 10px;font-size:22px}
+.score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.score b{display:block;font-size:38px;line-height:1.1}
+.score span{color:var(--muted);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.seg button{flex:1 1 90px;min-height:44px;border-radius:10px;border:2px solid var(--line);background:none;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--board);border-color:var(--board);color:#fff}
+label{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+label input{flex:1;min-height:44px;font-size:16px;padding:0 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg)}
+.small{color:var(--muted);font-size:15px;margin:6px 0 0}
+#lvl[hidden]{display:none}
+</style>
+</head>
+<body>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Vier gewinnt</h1><p>Spalte antippen, Stein fällt. Vier in einer Reihe gewinnt.</p></div></header>
+<main>
+<section id="play">
+<div id="status"></div>
+<div id="board" role="group" aria-label="Spielbrett"></div>
+<div class="ctl"><button class="btn" id="undo">Rückgängig</button><button class="btn main" id="new">Neues Spiel</button></div>
+</section>
+<aside>
+<section><h2>Spielstand</h2><div class="score" id="score"></div><p class="small"><button class="btn" id="reset" style="min-height:36px;font-size:15px">Stand auf 0 setzen</button></p></section>
+<section><h2>Gegner</h2>
+<div class="seg" id="mode"><button data-m="2p">Zu zweit</button><button data-m="cpu">Gegen Handy</button></div>
+<div id="lvl"><div class="seg"><button data-l="1">Leicht</button><button data-l="2">Mittel</button><button data-l="3">Schwer</button></div></div>
+<label><span class="chip p1"></span><input id="n1" maxlength="16" aria-label="Name Rot"></label>
+<label><span class="chip p2"></span><input id="n2" maxlength="16" aria-label="Name Gelb"></label>
+<p class="small">Wer anfängt, wechselt jedes Spiel.</p>
+</section>
+</aside>
+</main>
+<script>
+{
+const R=6,C=7,$=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let st={names:['J','S'],mode:'2p',lvl:2,score:[0,0,0],start:1};
+try{Object.assign(st,JSON.parse(localStorage.getItem('vg-state')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('vg-state',JSON.stringify(st))}catch(e){}};
+let b,turn,hist,win,line,busy=false,last=-1;
+
+function nm(p){return st.mode==='cpu'&&p===2?'Handy':st.names[p-1]}
+function rowFor(bd,c){for(let r=R-1;r>=0;r--)if(!bd[r*C+c])return r;return -1}
+function lineAt(bd,i){
+  const p=bd[i],r=i/C|0,c=i%C;
+  for(const[dr,dc]of[[0,1],[1,0],[1,1],[1,-1]]){
+    const cells=[i];
+    for(const s of[1,-1]){let rr=r+dr*s,cc=c+dc*s;while(rr>=0&&rr<R&&cc>=0&&cc<C&&bd[rr*C+cc]===p){cells.push(rr*C+cc);rr+=dr*s;cc+=dc*s}}
+    if(cells.length>=4)return cells;
+  }
+  return null;
+}
+function newGame(){b=Array(R*C).fill(0);hist=[];win=0;line=[];last=-1;turn=st.start;busy=false;render();cpuMaybe()}
+function play(c){
+  const r=rowFor(b,c);if(r<0||win)return false;
+  const i=r*C+c;b[i]=turn;hist.push(i);last=i;
+  const l=lineAt(b,i);
+  if(l){win=turn;line=l;st.score[turn-1]++;st.start=3-st.start;save()}
+  else if(hist.length===R*C){win=3;st.score[2]++;st.start=3-st.start;save()}
+  else turn=3-turn;
+  render();return true;
+}
+
+/* Gegner Handy */
+const ORDER=[3,2,4,1,5,0,6];
+function evalWin(a,p){let m=0,o=0;for(const v of a){if(v===p)m++;else if(v)o++}
+  if(m&&o)return 0;if(m===3)return 6;if(m===2)return 2;if(o===3)return -7;if(o===2)return -2;return 0}
+function evaluate(bd,p){
+  let s=0;for(let r=0;r<R;r++)if(bd[r*C+3]===p)s+=3;else if(bd[r*C+3])s-=3;
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++)for(const[dr,dc]of[[0,1],[1,0],[1,1],[1,-1]]){
+    const er=r+3*dr,ec=c+3*dc;if(er<0||er>=R||ec<0||ec>=C)continue;
+    s+=evalWin([0,1,2,3].map(k=>bd[(r+k*dr)*C+c+k*dc]),p);
+  }return s}
+function negamax(bd,d,a,be,p,n){
+  if(n===R*C)return 0;
+  if(d===0)return evaluate(bd,p);
+  for(const c of ORDER){const r=rowFor(bd,c);if(r<0)continue;const i=r*C+c;bd[i]=p;const w=lineAt(bd,i);bd[i]=0;if(w)return 100000+d}
+  let best=-1e9;
+  for(const c of ORDER){const r=rowFor(bd,c);if(r<0)continue;const i=r*C+c;bd[i]=p;
+    const v=-negamax(bd,d-1,-be,-a,3-p,n+1);bd[i]=0;
+    if(v>best)best=v;if(v>a)a=v;if(a>=be)break}
+  return best}
+function cpuMove(){
+  const depth=[0,2,5,7][st.lvl],bd=b.slice(),p=turn,free=ORDER.filter(c=>rowFor(bd,c)>=0);
+  if(st.lvl===1&&Math.random()<.35)return free[Math.random()*free.length|0];
+  let best=-1e9,pick=free[0];
+  for(const c of free){const r=rowFor(bd,c),i=r*C+c;bd[i]=p;
+    const v=lineAt(bd,i)?1e6:-negamax(bd,depth-1,-1e9,1e9,3-p,hist.length+1);bd[i]=0;
+    if(v>best){best=v;pick=c}}
+  return pick}
+function cpuMaybe(){
+  if(st.mode!=='cpu'||turn!==2||win)return;
+  busy=true;$('#status').innerHTML=`<span class="chip p2"></span>Handy überlegt …`;
+  document.querySelectorAll('.col').forEach(x=>x.disabled=true);$('#undo').disabled=true;
+  setTimeout(()=>{const c=cpuMove();busy=false;play(c)},450);
+}
+
+function render(){
+  const s=$('#status');
+  if(win===3)s.innerHTML='Unentschieden – Brett voll.';
+  else if(win)s.innerHTML=`<span class="chip p${win}"></span>${esc(nm(win))} gewinnt!`;
+  else s.innerHTML=`<span class="chip p${turn}"></span>${esc(nm(turn))} ${busy?'überlegt …':'ist dran'}`;
+  $('#board').innerHTML=Array.from({length:C},(_,c)=>{
+    const full=rowFor(b,c)<0;
+    return`<button class="col" data-c="${c}" ${full||win||busy?'disabled':''} aria-label="Spalte ${c+1}">${Array.from({length:R},(_,r)=>{
+      const i=r*C+c,v=b[i];
+      return`<span class="hole">${v?`<i class="p${v}${i===last&&!line.length?' drop':''}${line.includes(i)?' win':''}" style="--from:${-(r+1)*108}%"></i>`:''}</span>`}).join('')}</button>`}).join('');
+  $('#score').innerHTML=`<div><span>${esc(nm(1))}</span><b style="color:var(--red)">${st.score[0]}</b></div><div><span>${esc(nm(2))}</span><b style="color:#d9a900">${st.score[1]}</b></div><div><span>Unentsch.</span><b>${st.score[2]}</b></div>`;
+  $('#undo').disabled=!hist.length||busy;
+  document.querySelectorAll('#mode button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===st.mode));
+  document.querySelectorAll('#lvl button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.l===st.lvl));
+  $('#lvl').hidden=st.mode!=='cpu';last=-1;
+  $('#play').classList.toggle('over',!!win);
+  $('#n2').disabled=st.mode==='cpu';$('#n2').value=st.mode==='cpu'?'Handy':st.names[1];
+}
+function undo(){
+  if(!hist.length||busy)return;
+  if(win){st.score[win===3?2:win-1]--;st.start=3-st.start;save()}
+  const steps=st.mode==='cpu'&&hist.length>1&&(win?win===2:turn===1)?2:1;
+  for(let k=0;k<steps;k++){const i=hist.pop();b[i]=0}
+  win=0;line=[];last=-1;turn=hist.length%2===0?st.start:3-st.start;render();cpuMaybe();
+}
+
+$('#board').addEventListener('click',e=>{const t=e.target.closest('.col');if(!t||busy)return;if(play(+t.dataset.c))cpuMaybe()});
+$('#board').addEventListener('keydown',e=>{const t=e.target.closest('.col');if(!t)return;const c=+t.dataset.c;
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const cols=[...document.querySelectorAll('.col')];cols[(c+(e.key==='ArrowRight'?1:6))%7].focus()}});
+$('#new').onclick=newGame;$('#undo').onclick=undo;
+$('#reset').onclick=()=>{st.score=[0,0,0];save();render()};
+$('#mode').onclick=e=>{const t=e.target.closest('button');if(!t||t.dataset.m===st.mode)return;st.mode=t.dataset.m;save();newGame()};
+$('#lvl').onclick=e=>{const t=e.target.closest('button');if(!t)return;st.lvl=+t.dataset.l;save();render()};
+$('#n1').value=st.names[0];
+$('#n1').oninput=e=>{st.names[0]=e.target.value.trim()||'Rot';save();render()};
+$('#n2').oninput=e=>{st.names[1]=e.target.value.trim()||'Gelb';save();render()};
+newGame();
+}
+</script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")</script>
+</body>
+</html>
