@@ -1,6 +1,6 @@
 // Offline-Speicher: Alles wird beim ersten Öffnen gespeichert.
 // Danach kommt die Seite sofort aus dem Speicher; Updates werden im Hintergrund geholt.
-const CACHE = 'spiele-v4';
+const CACHE = 'spiele-v5';
 const FILES = ['./', 'index.html', 'kniffel.html', 'vier-gewinnt.html', 'muehle.html', 'schiffe.html', 'stiche.html', 'watten.html', 'neunerln.html', 'karten.js',
   'net.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
