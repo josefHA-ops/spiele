@@ -80,6 +80,9 @@ tr.tot td{font-weight:700;background:var(--card)}
 .pc{width:58px;height:84px;border-radius:8px;background:#fff;color:#111;border:1px solid #0003;display:flex;flex-direction:column;justify-content:space-between;padding:4px 6px;font-weight:700;line-height:1;box-shadow:0 2px 0 #0003;position:relative}
 .pc .r{font-size:20px}.pc .s{font-size:30px;align-self:end}
 .pc.red{color:var(--red)}
+.pc.jj{background:#2f6fb0;color:#fff;border-color:#fff8}.pc.ss{background:#f0b429;color:#2a1a00;border-color:#fff8}
+.pc.jj .s,.pc.ss .s{font-size:12px;font-weight:600;align-self:center}
+.suits{display:flex;gap:10px;justify-content:center;margin-top:10px}.suits button{width:62px;height:62px;border-radius:50%;border:0;background:#fff;font-size:34px;line-height:1}
 .hand{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:12px}
 .hand button.pc{cursor:pointer;padding:4px 6px}
 .hand button.pc:disabled{opacity:.45;cursor:default;filter:grayscale(.4)}
@@ -88,7 +91,7 @@ tr.tot td{font-weight:700;background:var(--card)}
 .bids button{width:54px;height:54px;border-radius:50%;border:2px solid #fff;background:#fff2;color:#fff;font-size:22px;font-weight:700}
 .bids button:disabled{opacity:.3}
 .trump{display:flex;align-items:center;gap:8px}
-.trump .pc{width:40px;height:58px;padding:3px 4px}.trump .pc .r{font-size:14px}.trump .pc .s{font-size:20px}
+.trump .pc{width:40px;height:58px;padding:3px 4px}.trump .pc .r{font-size:14px}.trump .pc .s{font-size:20px}.trump .pc.jj .s,.trump .pc.ss .s{font-size:9px}
 details{margin-top:12px}summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
 .inline{display:inline-flex;gap:8px;align-items:center}
 @media (orientation:landscape) and (max-height:600px){
@@ -171,41 +174,56 @@ $('#block').addEventListener('click',e=>{
 });
 
 /* ---------- Kartenspiel ---------- */
-const SU=['♣','♠','♥','♦'],SN=['Kreuz','Pik','Herz','Karo'],RK={11:'B',12:'D',13:'K',14:'A'};
+/* 60 Karten: 4 Farben mit 1–13, dazu 4× J (Josef, niedrigste – wie Narr) und 4× S (Steffi, höchste – wie Zauberer) */
+const SU=['♣','♠','♥','♦'],SN=['Kreuz','Pik','Herz','Karo'],JS=4,SS=5;
 const BOTS=['Hans','Resi','Sepp','Vroni'];
-const rk=r=>RK[r]||String(r);
-const cardHTML=(c,tag='div',attrs='',cls='')=>`<${tag} class="pc${c.s>=2?' red':''}${cls}" ${attrs}><span class="r">${rk(c.r)}</span><span class="s">${SU[c.s]}</span></${tag}>`;
-let sset=Object.assign({bots:3,obots:1,len:10,hook:false,name:'J'},load('sp-setup',{}));
+const isJ=c=>c.s===JS,isS=c=>c.s===SS,spec=c=>c.s>=JS;
+const rk=c=>isJ(c)?'J':isS(c)?'S':String(c.r);
+const cname=c=>isJ(c)?'J (Josef)':isS(c)?'S (Steffi)':`${SN[c.s]} ${c.r}`;
+const cardHTML=(c,tag='div',attrs='',cls='')=>`<${tag} class="pc${isJ(c)?' jj':isS(c)?' ss':c.s>=2?' red':''}${cls}" ${attrs}><span class="r">${rk(c)}</span><span class="s">${isJ(c)?'Josef':isS(c)?'Steffi':SU[c.s]}</span></${tag}>`;
+let sset=Object.assign({bots:3,obots:1,len:99,hook:false,name:'J'},load('sp-setup',{}));
+if(!sset.v2){sset.len=99;sset.v2=1}   /* neue Regeln: standardmäßig alle Runden */
 let g=load('sp-game',null),timer=null;
+if(g&&!g.v2)g=null;   /* Spiel aus der alten 52-Karten-Version verwerfen */
 const gSave=()=>{if(Net.role==='guest')return;store('sp-game',g);if(Net.role==='host')Net.send({t:'game',g})};
 const hum=p=>g.human?g.human[p]:p===0;
 const ME=()=>Net.role==='guest'?(g&&g.seats?g.seats.indexOf(Net.seat):-1):0;
-const maxRounds=(n,len)=>Math.min(len,Math.floor(52/n));
+const maxRounds=(n,len)=>Math.min(len,Math.floor(60/n));
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 function deal(){
-  const n=g.n,r=g.round,deck=[];for(let s=0;s<4;s++)for(let v=2;v<=14;v++)deck.push({s,r:v});shuffle(deck);
+  const n=g.n,r=g.round,deck=[];for(let s=0;s<4;s++)for(let v=1;v<=13;v++)deck.push({s,r:v});
+  for(let k=1;k<=4;k++){deck.push({s:JS,r:k});deck.push({s:SS,r:k})}shuffle(deck);
   g.hands=Array.from({length:n},(_,p)=>deck.slice(p*r,p*r+r).sort((a,b)=>a.s-b.s||a.r-b.r));
-  g.trump=deck[n*r]||null;g.ts=g.trump?g.trump.s:-1;
-  g.bids=Array(n).fill(null);g.won=Array(n).fill(0);g.trick=[];g.turn=(g.dealer+1)%n;g.leader=g.turn;g.phase='bid';g.msg='';g.lastWin=-1;
+  g.trump=deck[n*r]||null;                       // letzte Runde: keine Karte übrig = kein Trumpf
+  g.ts=!g.trump||isJ(g.trump)?-1:isS(g.trump)?-1:g.trump.s;
+  g.bids=Array(n).fill(null);g.won=Array(n).fill(0);g.trick=[];g.turn=(g.dealer+1)%n;g.leader=g.turn;g.msg='';g.lastWin=-1;
+  g.phase=g.trump&&isS(g.trump)?'trump':'bid';   // S aufgedeckt: Geber bestimmt Trumpf
 }
 function newGame(){
   const online=Net.role==='host';
   const humans=online?[{n:Net.name,s:0},...Net.peers.sort((a,b)=>a.seat-b.seat).map(p=>({n:p.name,s:p.seat}))]:[{n:(sset.name||'Du').trim()||'Du',s:0}];
   const n=Math.min(6,humans.length+(online?sset.obots:sset.bots)),bots=n-humans.length;
   g={n,names:[...humans.map(h=>h.n),...BOTS.slice(0,bots)],human:[...humans.map(()=>true),...Array(bots).fill(false)],seats:online?[...humans.map(h=>h.s),...Array(bots).fill(-1)]:null,
-    max:maxRounds(n,sset.len),hook:sset.hook,round:1,dealer:Math.random()*n|0,hist:[]};
+    max:maxRounds(n,sset.len),hook:sset.hook,round:1,v2:1,dealer:Math.random()*n|0,hist:[]};
   deal();gSave();renderSpiel();step();
 }
-const led=()=>g.trick.length?g.trick[0].c.s:-1;
-function legal(h){const l=led();if(l<0)return h;const f=h.filter(c=>c.s===l);return f.length?f:h}
-function beats(a,b,l){if(a.s===b.s)return a.r>b.r;if(a.s===g.ts)return true;return false}
-function trickWinner(tr){let w=tr[0];for(const x of tr.slice(1))if(beats(x.c,w.c,tr[0].c.s))w=x;return w}
-function wouldWin(c){if(!g.trick.length)return true;const w=trickWinner(g.trick);return beats(c,w.c,led())}
-const strength=c=>(c.s===g.ts?100:0)+c.r;
+/* zu bedienende Farbe: erste Farbkarte; S zuerst = alles frei; nur J bisher = noch frei */
+function leadOf(tr){for(const x of tr){if(isS(x.c))return -2;if(!isJ(x.c))return x.c.s}return -1}
+const led=()=>leadOf(g.trick);
+function legal(h){const l=led();if(l<0)return h;const f=h.filter(c=>c.s===l);return f.length?h.filter(c=>c.s===l||spec(c)):h}
+function trickWinner(tr){
+  const s=tr.find(x=>isS(x.c));if(s)return s;                 // erstes S gewinnt
+  const nj=tr.filter(x=>!isJ(x.c));if(!nj.length)return tr[0];  // nur J: erstes J
+  const tw=nj.filter(x=>x.c.s===g.ts);if(tw.length)return tw.reduce((a,b)=>b.c.r>a.c.r?b:a);
+  const l=leadOf(tr);return nj.filter(x=>x.c.s===l).reduce((a,b)=>b.c.r>a.c.r?b:a);
+}
+function wouldWin(c){return trickWinner([...g.trick,{p:-9,c}]).p===-9}
+const strength=c=>isS(c)?1000:isJ(c)?-1:(c.s===g.ts?100:0)+c.r;
+function botTrump(p){const v=[0,0,0,0];g.hands[p].forEach(c=>{if(!spec(c))v[c.s]+=1+c.r/13});return v.indexOf(Math.max(...v))}
 function forbiddenBid(p){if(!g.hook||p!==g.dealer)return -1;const s=g.bids.reduce((a,b)=>a+(b??0),0);const f=g.round-s;return f>=0?f:-1}
 function botBid(p){
   const h=g.hands[p],r=g.round;let e=0;
-  for(const c of h){if(c.s===g.ts)e+=c.r>=12?.95:c.r>=9?.6:.35;else if(c.r===14)e+=.85;else if(c.r===13)e+=r<=6?.55:.35;else if(c.r===12&&r>=8)e+=.2}
+  for(const c of h){if(isS(c))e+=.95;else if(isJ(c))continue;else if(c.s===g.ts)e+=c.r>=11?.9:c.r>=8?.6:.35;else if(c.r===13)e+=.75;else if(c.r===12)e+=r<=6?.45:.3;else if(c.r===11&&r>=8)e+=.15}
   e*=Math.min(1,4/g.n+.1);
   let b=Math.max(0,Math.min(r,Math.round(e)));
   if(b===forbiddenBid(p))b=b>0?b-1:b+1;
@@ -218,6 +236,7 @@ function botCard(p){
   if(!g.trick.length)return all[0];
   return lose.length?lose[lose.length-1]:all[all.length-1];
 }
+function doTrump(p,s){g.ts=s;g.phase='bid';g.msg=`${g.names[p]} wählt ${SN[s]} als Trumpf`}
 function doBid(p,b){g.bids[p]=b;g.turn=(p+1)%g.n;if(g.bids.every(x=>x!==null)){g.phase='play';g.turn=g.leader;g.msg=''}}
 function doPlay(p,c){
   const h=g.hands[p],i=h.findIndex(x=>x.s===c.s&&x.r===c.r);h.splice(i,1);g.trick.push({p,c});
@@ -234,6 +253,7 @@ function nextRound(){g.round++;g.dealer=(g.dealer+1)%g.n;deal()}
 function step(){
   clearTimeout(timer);if(!g||Net.role==='guest')return;
   if(g.phase==='trickdone'){timer=setTimeout(()=>{collect();gSave();renderSpiel();step()},1300);return}
+  if(g.phase==='trump'&&!hum(g.dealer)){timer=setTimeout(()=>{doTrump(g.dealer,botTrump(g.dealer));gSave();renderSpiel();step()},700);return}
   if((g.phase==='bid'||g.phase==='play')&&!hum(g.turn)){
     timer=setTimeout(()=>{const p=g.turn;if(g.phase==='bid')doBid(p,botBid(p));else doPlay(p,botCard(p));gSave();renderSpiel();step()},g.phase==='bid'?500:750);
   }
@@ -245,21 +265,29 @@ function renderSpiel(){
     if(Net.role==='guest'){el.innerHTML=`<div class="card"><h2>Online-Kartenspiel</h2><p class="sub">Warte, bis das Spiel auf dem anderen Handy gestartet wird.</p></div>`;return}
     const humans=online?[Net.name,...Net.peers.sort((a,b)=>a.seat-b.seat).map(p=>p.name)]:null;
     const botOpts=online?Array.from({length:Math.min(4,6-humans.length)+1},(_,i)=>i):[2,3,4];
-    el.innerHTML=`<div class="card"><h2>Neues Kartenspiel</h2><p class="sub">${online?'Online: jeder spielt auf seinem Handy, freie Plätze übernehmen Computer.':'Du gegen Computer-Spieler.'} 52 Karten, Runde 1 gibt es 1 Karte, dann jede Runde eine mehr. Die nächste Karte vom Stapel bestimmt Trumpf. Sag an, wie viele Stiche du machst – genau richtig gibt 20 + 10 je Stich, sonst −10 je Stich daneben. Farbe muss bedient werden.</p>
+    el.innerHTML=`<div class="card"><h2>Neues Kartenspiel</h2><p class="sub">${online?'Online: jeder spielt auf seinem Handy, freie Plätze übernehmen Computer.':'Du gegen Computer-Spieler.'} </p><details><summary>Regeln</summary><ul style="font-size:15px;padding-left:20px;margin:4px 0">
+<li>60 Karten: 4 Farben mit 1–13, dazu 4× <b>S</b> (Steffi – höchste Karte) und 4× <b>J</b> (Josef – niedrigste Karte).</li>
+<li>Runde 1: jeder 1 Karte, Runde 2: 2 Karten usw. Alle Runden: 20 bei 3 Spielern, 15 bei 4, 12 bei 5, 10 bei 6.</li>
+<li>Die oberste Karte vom Rest bestimmt Trumpf. J aufgedeckt: kein Trumpf. S aufgedeckt: der Geber wählt Trumpf. Letzte Runde: kein Trumpf.</li>
+<li>Jeder sagt an, wie viele Stiche er macht. Farbe muss bedient werden – S und J darf man aber immer legen.</li>
+<li>Den Stich bekommt das erste S, sonst der höchste Trumpf, sonst die höchste Karte der angespielten Farbe. Nur J im Stich: das erste J.</li>
+<li>Kommt ein S zuerst, ist alles frei. Kommt ein J zuerst, bestimmt die nächste Karte die Farbe.</li>
+<li>Genau getroffen: 20 + 10 je Stich. Daneben: −10 je Stich Abweichung.</li></ul></details>
     ${online?`<p><b>Am Tisch:</b> ${humans.map(esc).join(', ')}</p>`:`<label>Dein Name<input id="sname" maxlength="14" value="${esc(sset.name)}"></label>`}
     <div class="sub">Computer-${online?'Spieler dazu':'Gegner'}</div><div class="seg" id="sb">${botOpts.map(n=>`<button data-sb="${n}" aria-pressed="${(online?sset.obots:sset.bots)===n}">${n}</button>`).join('')}</div>
-    <div class="sub">Länge</div><div class="seg">${[[5,'Kurz (bis 5)'],[10,'Normal (bis 10)'],[99,'Lang (alle Karten)']].map(([v,l])=>`<button data-sl="${v}" aria-pressed="${sset.len===v}">${l}</button>`).join('')}</div>
+    <div class="sub">Länge</div><div class="seg">${[[5,'Kurz (5)'],[10,'Mittel (10)'],[99,'Alle Runden']].map(([v,l])=>`<button data-sl="${v}" aria-pressed="${sset.len===v}">${l}</button>`).join('')}</div>
     <label class="chk"><input type="checkbox" id="shook" ${sset.hook?'checked':''}> Ansagen dürfen nicht genau aufgehen (Geber muss ausweichen)</label>
     <div class="row"><button class="btn main" id="sgo" ${online&&humans.length+sset.obots<2?'disabled':''}>Spiel starten</button></div></div>`;
     return;
   }
   const T=totals(),n=g.n,ph=g.phase,me=ME(),my=g.hands[me]||[];
   let h=`<div class="felt"><div class="info"><b>Runde ${g.round} von ${g.max} · ${g.round} ${g.round===1?'Karte':'Karten'}</b>
-   <span class="trump">Trumpf: ${g.trump?cardHTML(g.trump)+SN[g.ts]:'keiner'}</span></div>
+   <span class="trump">Trumpf: ${g.trump?cardHTML(g.trump):''}${g.ts>=0?SU[g.ts]+' '+SN[g.ts]:g.phase==='trump'?'Geber wählt':'keiner'}</span></div>
   <div class="seats">${g.names.map((nm,i)=>`<div class="seat${g.turn===i&&(ph==='bid'||ph==='play')?' turn':''}"><div class="n">${esc(nm)}${i===me&&online?' (du)':''}${i===g.dealer?' · gibt':''}</div><div class="d">Ansage ${g.bids[i]??'–'} · Stiche ${g.won[i]} · ${T[i]} P.</div></div>`).join('')}</div>
   <div class="trick">${g.trick.map(x=>`<figure class="${x.p===g.lastWin?'win':''}">${cardHTML(x.c)}<figcaption>${esc(g.names[x.p])}</figcaption></figure>`).join('')}</div>
-  <div class="msg">${esc(g.msg||'')}${!g.msg?(ph==='bid'?(g.turn===me?'Deine Ansage: wie viele Stiche machst du?':`${esc(g.names[g.turn])} sagt an …`):ph==='play'?(g.turn===me?(g.trick.length?'Du bist dran – Farbe bedienen.':'Du spielst aus.'):`${esc(g.names[g.turn])} spielt …`):''):''}</div>`;
+  <div class="msg">${esc(g.msg||'')}${!g.msg?(ph==='trump'?(g.dealer===me?'S aufgedeckt – du bestimmst Trumpf:':`${esc(g.names[g.dealer])} bestimmt Trumpf …`):ph==='bid'?(g.turn===me?'Deine Ansage: wie viele Stiche machst du?':`${esc(g.names[g.turn])} sagt an …`):ph==='play'?(g.turn===me?(g.trick.length?(led()>=0?'Du bist dran – Farbe bedienen (S und J gehen immer).':'Du bist dran – alles erlaubt.'):'Du spielst aus.'):`${esc(g.names[g.turn])} spielt …`):''):''}</div>`;
   if(me<0)h+=`<div class="msg">Du schaust zu – beim nächsten Spiel bist du dabei.</div>`;
+  if(ph==='trump'&&g.dealer===me)h+=`<div class="suits">${SU.map((s,i)=>`<button data-trump="${i}" aria-label="${SN[i]}" style="color:${i>=2?'#d42a2a':'#111'}">${s}</button>`).join('')}</div>`;
   if(ph==='bid'&&g.turn===me){const f=forbiddenBid(me);h+=`<div class="bids">${Array.from({length:g.round+1},(_,b)=>`<button data-bid="${b}" ${b===f?'disabled title="geht nicht auf"':''}>${b}</button>`).join('')}</div>`}
   if(ph==='roundend'||ph==='over'){
     const last=g.hist[g.hist.length-1];
@@ -268,13 +296,14 @@ function renderSpiel(){
     h+=`<div class="row" style="justify-content:center">${ph==='over'?(Net.role==='guest'?'<span>Neues Spiel startet das andere Handy.</span>':'<button class="btn main" id="sagain">Neues Spiel</button>'):'<button class="btn main" id="snext">Nächste Runde</button>'}</div>`;
   }
   const can=ph==='play'&&g.turn===me?legal(my):[];
-  h+=`<div class="hand">${my.map((c,i)=>cardHTML(c,'button',`data-card="${i}" ${can.includes(c)?'':'disabled'} aria-label="${rk(c.r)} ${SN[c.s]}"`,can.includes(c)?' can':'')).join('')}</div></div>`;
+  h+=`<div class="hand">${my.map((c,i)=>cardHTML(c,'button',`data-card="${i}" ${can.includes(c)?'':'disabled'} aria-label="${cname(c)}"`,can.includes(c)?' can':'')).join('')}</div></div>`;
   h+=`<details class="card"><summary>Punkte-Tabelle</summary><div class="scroll"><table><thead><tr><th>R.</th>${g.names.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${(()=>{const run=g.names.map(()=>0);return g.hist.map((r,ri)=>`<tr><td>${ri+1}</td>${r.map((x,i)=>{run[i]+=x.p;return`<td class="${x.p>0?'hit':'miss'}"><b>${run[i]}</b><small>${x.b}/${x.t} · ${x.p>0?'+':''}${x.p}</small></td>`}).join('')}</tr>`).join('')||`<tr><td colspan="${n+1}">Noch keine Runde fertig.</td></tr>`})()}</tbody></table></div></details>
   ${Net.role==='guest'?'':'<div class="row"><button class="btn" id="squit">Spiel beenden</button></div>'}`;
   el.innerHTML=h;
 }
 function act(a,p,d){ /* Spielzug von Spieler p (host oder offline) */
-  if(a==='bid'&&g.phase==='bid'&&g.turn===p&&d.b>=0&&d.b<=g.round&&d.b!==forbiddenBid(p))doBid(p,d.b);
+  if(a==='trump'&&g.phase==='trump'&&p===g.dealer&&d.s>=0&&d.s<4)doTrump(p,d.s);
+  else if(a==='bid'&&g.phase==='bid'&&g.turn===p&&d.b>=0&&d.b<=g.round&&d.b!==forbiddenBid(p))doBid(p,d.b);
   else if(a==='card'&&g.phase==='play'&&g.turn===p){const c=g.hands[p].find(x=>x.s===d.c.s&&x.r===d.c.r);if(!c||!legal(g.hands[p]).includes(c))return;doPlay(p,c)}
   else if(a==='next'&&g.phase==='roundend')nextRound();
   else return;
@@ -292,6 +321,7 @@ $('#spiel').addEventListener('click',e=>{
   let a=null,d={};
   if(t.id==='snext')a='next';
   if(t.dataset.bid!==undefined){a='bid';d.b=+t.dataset.bid}
+  if(t.dataset.trump!==undefined){a='trump';d.s=+t.dataset.trump}
   if(t.dataset.card!==undefined){const c=(g.hands[me]||[])[+t.dataset.card];if(!c)return;a='card';d.c={s:c.s,r:c.r}}
   if(!a)return;
   if(guest)Net.send({t:'act',a,...d});else act(a,me,d);
