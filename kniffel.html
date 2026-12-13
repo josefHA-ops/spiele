@@ -74,6 +74,7 @@ aside h2{margin:0 0 10px;font-size:26px;color:var(--blue)}
 #sheet p{margin:0 0 12px;color:var(--muted)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin-bottom:10px}
 .grid .btn{min-height:56px;font-size:20px}
+.ngrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:10px}.ngrid .btn{min-height:48px;padding:0;font-size:20px}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .row .btn{flex:1 1 120px}
 input[type=text],input[type=number]{width:100%;min-height:52px;font:600 24px "Barlow Condensed",sans-serif;padding:0 12px;border:2px solid var(--line);border-radius:6px;background:var(--soft);color:var(--ink);margin-bottom:10px}
@@ -265,7 +266,7 @@ function cellSheet(i,k){
   const up=UP.find(r=>r[0]===k);
   let body;
   if(up){const f=up[2];body=`<p>Wie viele ${up[1]} hat ${nm}?</p><div class="grid">${[1,2,3,4,5].map(n=>`<button class="btn ${v===n*f?'main':''}" data-set="${n*f}">${n}× = ${n*f}</button>`).join('')}</div>`}
-  else if(def[2]==='sum'){body=`<p>Augen zusammenzählen und eintragen (5 bis 30).</p><input type="number" id="nv" inputmode="numeric" min="5" max="30" value="${typeof v==='number'?v:''}"><div class="err" id="er"></div><div class="row"><button class="btn main" data-set="input">Eintragen</button></div>`}
+  else if(def[2]==='sum'){body=`<p>Augen zusammenzählen und antippen.</p><div class="ngrid">${Array.from({length:26},(_,n)=>n+5).map(n=>`<button class="btn ${v===n?'main':''}" data-set="${n}">${n}</button>`).join('')}</div>`}
   else body=`<p>${def[3]} für ${nm}.</p><div class="row"><button class="btn main" data-set="${def[2]}" style="min-height:56px;font-size:22px">${def[2]} eintragen</button></div>`;
   let fromDice='';
   if(diceOn&&rolls&&v===undefined&&turnOf(p)===i){const sv=scoreFor(k);
