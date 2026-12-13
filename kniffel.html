@@ -134,8 +134,8 @@ function sorted(){return Object.values(parts).sort((a,b)=>b.created-a.created)}
 function pick(){if(!cur||!parts[cur])cur=sorted()[0]?.id||null}
 function loadLocal(){try{parts=JSON.parse(localStorage.getItem('kniffel-partien')||'{}')||{}}catch(e){parts={}}}
 function saveLocal(){try{localStorage.setItem('kniffel-partien',JSON.stringify(parts))}catch(e){}}
-let onId=null,onCid=null,onNames=['J','S'],remote=null;
-const ON=()=>!!(Net.role&&onId&&cur===onId),ME=()=>Net.role==='guest'?1:0;
+let onId=null,onCid=null,remote=null;
+const ON=()=>!!(Net.role&&onId&&cur===onId),ME=()=>Net.role==='guest'?Net.seat:0;
 function sendDice(){if(ON())Net.send({t:'dice',key:dkey,dice,held,rolls})}
 async function store(p){
   parts[p.id]=p;render();
@@ -149,9 +149,9 @@ async function drop(id){
 function change(p,fn){undo.push({id:p.id,prev:copy(p)});if(undo.length>50)undo.shift();const n=copy(p);fn(n);store(n)}
 function doUndo(){const u=undo.pop();if(!u)return;if(u.prev){cur=u.id;store(u.prev)}else drop(u.id);toast('Rückgängig gemacht')}
 
-function newPart(){
+function newPart(force){
   if(Net.role==='guest'&&onId){Net.send({t:'act',a:'new'});return}
-  const last=sorted()[0];const names=Net.role==='host'&&onCid?onNames.slice():last?last.names.slice():['J','S'];
+  const last=sorted()[0];const names=force?force.slice():Net.role==='host'&&onCid?(parts[onId]?parts[onId].names.slice():[Net.name,'Gast']):last?last.names.slice():['J','S'];
   const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const nr=(last?.nr||0)+1;
   const p={id,nr,created:Date.now(),names,s:names.map(()=>({}))};
@@ -294,14 +294,19 @@ document.addEventListener('keydown',e=>{
 });
 
 /* Online */
-Net.setup({game:'kniffel',el:$('#net'),name:()=>(parts[cur]?.names[0])||'J',max:1});
+Net.setup({game:'kniffel',el:$('#net'),name:()=>(parts[cur]?.names[0])||'J',max:3});
+/* Online: Spalte 0 = Ersteller, Spalte n = Mitspieler auf Platz n (bis zu 4 Handys) */
 Net.on('join',p=>{if(Net.role!=='host')return;
-  if(p.cid===onCid&&onId&&parts[onId]){cur=onId;render();return Net.send({t:'part',p:parts[onId]})}
-  onCid=p.cid;onNames=[Net.name,p.name];newPart()});
+  const P=onId&&parts[onId];
+  if(!P){onCid=true;const n=[Net.name];while(n.length<p.seat)n.push('Gast');n[p.seat]=p.name;newPart(n);return}
+  const q=copy(P);
+  while(q.names.length<=p.seat){q.names.push('Gast');q.s.push({})}
+  if(q.names[p.seat]!==p.name&&!Object.keys(q.s[p.seat]).length)q.names[p.seat]=p.name;
+  cur=onId;store(q)});
 Net.on('leave',p=>{if(!Net.role){onId=null;onCid=null;remote=null;render()}});
-Net.on('msg',d=>{
-  if(d.t==='dice'){remote=d;renderDice();return}
-  if(Net.role==='host'&&d.t==='act'){if(d.a==='set'&&d.p&&d.p.id===onId)store(d.p);if(d.a==='new')newPart();return}
+Net.on('msg',(d,from)=>{
+  if(d.t==='dice'){remote=d;renderDice();if(Net.role==='host'){const{_id,_f,...r}=d;Net.send(r)}return}
+  if(Net.role==='host'&&d.t==='act'){if(d.a==='set'&&d.p&&d.p.id===onId&&from&&parts[onId]&&d.p.s[from.seat]){const q=copy(parts[onId]);if(q.s[from.seat])q.s[from.seat]=d.p.s[from.seat];store(q)}if(d.a==='new')newPart();return}
   if(Net.role==='guest'&&d.t==='part'){parts[d.p.id]=d.p;onId=d.p.id;cur=d.p.id;saveLocal();render()}
 });
 
