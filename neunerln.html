@@ -76,7 +76,7 @@ details li{font-size:15px}
 </ul>
 <p style="margin:8px 0 4px"><b>Extrem-Modus</b> (beim Start ankreuzen) – alle Regeln oben gelten, dazu:</p>
 <ul>
-<li><b>Zehner:</b> Wer eine Zehner legt, darf eine Karte aus der Hand verdeckt einem beliebigen Mitspieler zuschieben. Hat der eine Zehner, darf er sie sofort legen und schiebt die verdeckte Karte (noch immer verdeckt) weiter – und darf eine eigene Karte dazulegen. Wer keine Zehner hat (oder nicht abwehren will), nimmt alle verdeckten Karten auf.</li>
+<li><b>Zehner:</b> Wer eine Zehner legt, darf eine Karte aus der Hand verdeckt einem beliebigen Mitspieler zuschieben. Hat der eine Zehner, darf er sie sofort legen und schiebt die verdeckten Karten (noch immer verdeckt) weiter und legt eine Karte dazu: eine eigene, oder wenn er keine will, die oberste vom Stapel. Wer keine Zehner hat (oder nicht abwehren will), nimmt alle verdeckten Karten auf.</li>
 <li>Danach geht es normal weiter – nach dem, der die letzte Zehner gelegt hat.</li>
 <li><b>Zurückholen:</b> Wer keine Karte mehr hat, hat erst gewonnen, wenn er wieder dran ist, ohne dass ihn vorher jemand zurückgeholt hat – durch zugeschobene Karten, eine Siebener oder den Herz-König. Dann spielt er normal weiter. Wird er mit einer <b>Sau</b> übersprungen, zählt das nicht – er wartet weiter. Ein <b>Achter</b> zählt dagegen als seine Runde: übersprungen ohne Karten = gewonnen.</li>
 <li><b>Herz-König:</b> der Nächste muss 4 ziehen. Weitergeben geht nur mit der Herz-Siebener (dann +2, also 6), danach mit weiteren Siebenern. Umgekehrt geht es nicht: der Herz-König blockt keine Siebener ab.</li>
@@ -157,9 +157,11 @@ function doGive(p,d){
   const s=g.sub,h=g.hands[p];
   if(d.skip){if(s.pack.length)return false;g.msg=`${g.names[p]} schiebt nichts zu`;endSub();return true}
   const to=+d.to;if(!(to>=0&&to<g.n)||to===p)return false;
+  if(!d.c&&!s.pack.length)return false;
+  let fromStock=false;
   if(d.c){const i=h.findIndex(x=>x.s===d.c.s&&x.r===d.c.r);if(i<0)return false;s.pack.push(h.splice(i,1)[0])}
-  if(!s.pack.length)return false;
-  const n=s.pack.length;g.msg=`${g.names[p]} schiebt ${g.names[to]} ${n} verdeckte Karte${n>1?'n':''} zu`;
+  else{const x=drawOne();if(x){s.pack.push(x);fromStock=true}}   /* abgewehrt ohne eigene Karte: eine vom Stapel kommt dazu */
+  const n=s.pack.length;g.msg=`${g.names[p]} schiebt ${g.names[to]} ${n} verdeckte Karte${n>1?'n':''} zu${fromStock?' (eine vom Stapel dazu)':''}`;
   if(!h.length&&!g.extrem){g.hands[to].push(...s.pack);win(p);return true}
   if(!h.length)g.msg+=` – ${g.names[p]} hat keine Karten mehr`;
   g.sub={k:'resp',p:to,from:p,pack:s.pack,after:s.after};g.turn=to;return true;
@@ -245,7 +247,7 @@ function render(){
     if(me<0)t='Du schaust zu.';
     else if(myTurn){
       if(pending9>=0)t='Welche Farbe wünschst du dir?';
-      else if(g.sub&&g.sub.k==='give')t=g.sub.pack.length?`Du schiebst ${g.sub.pack.length} verdeckte Karte${g.sub.pack.length>1?'n':''} weiter – eigene Karte dazu antippen (wenn du willst), dann Empfänger wählen`:'Karte antippen und wählen, wem du sie verdeckt zuschiebst';
+      else if(g.sub&&g.sub.k==='give')t=g.sub.pack.length?`Du schiebst ${g.sub.pack.length} verdeckte Karte${g.sub.pack.length>1?'n':''} weiter – eigene Karte dazu antippen (sonst kommt eine vom Stapel dazu), dann Empfänger wählen`:'Karte antippen und wählen, wem du sie verdeckt zuschiebst';
       else if(g.sub)t=`${g.names[g.sub.from]} schiebt dir ${g.sub.pack.length} verdeckte Karte${g.sub.pack.length>1?'n':''} zu – mit einer Zehner abwehren oder nehmen`;
       else if(g.pen>0)t=my.some(canPlay)?`${g.penK?'Mit der Herz-Siebener weitergeben':'Kontern mit einer Siebener'} – oder ${g.pen} ziehen (Stapel antippen)`:`Du musst ${g.pen} Karten ziehen – Stapel antippen`;
       else if(g.drew)t='Gezogene Karte legen oder weiter';

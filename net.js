@@ -119,7 +119,7 @@ function ui(){
        style="width:96px;min-height:46px;font-size:20px;letter-spacing:.15em;text-transform:uppercase;text-align:center;border:2px solid currentColor;border-radius:10px;background:transparent;color:inherit;opacity:.9">
       <button ${btn} data-net="join">Beitreten</button></span></div>
       ${state==='error'?`<p style="margin:8px 0 0;color:#d0342c;font-weight:600">${esc(err)}</p>`:''}
-      <p style="margin:8px 0 0;opacity:.7;font-size:15px">Jeder spielt auf seinem Gerät. Braucht Internet (WLAN oder mobile Daten). · Version 13</p>`;
+      <p style="margin:8px 0 0;opacity:.7;font-size:15px">Jeder spielt auf seinem Gerät. Braucht Internet (WLAN oder mobile Daten). · Version 14</p>`;
   }else{
     const names=Object.values(peers).map(p=>p.name);
     const txt=Net.role==='host'
