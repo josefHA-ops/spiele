@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stiche</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#17599f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef4f0,#07140f);--ink:light-dark(#0f2219,#e5f0ea);--card:light-dark(#fff,#10241b);
+--line:light-dark(#c4d8cc,#244636);--band:#0d4a35;--felt:#14603f;--felt2:#0e4a30;--gold:#e0b12f;--red:#d42a2a;--muted:light-dark(#53705f,#94b3a2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Fredoka,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+header{background:var(--band);color:#fff;padding:16px 16px 0}
+header>div{max-width:1000px;margin:auto}
+h1{margin:0;font-size:clamp(34px,7vw,50px);line-height:1.05}
+header p{margin:0;opacity:.85}
+nav{display:flex;gap:4px;margin-top:14px}
+nav button{flex:1 1 0;max-width:240px;min-height:48px;border:0;border-radius:12px 12px 0 0;background:#ffffff22;color:#fff;font-weight:600;font-size:18px}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{max-width:1000px;margin:auto;padding:16px}
+main[hidden]{display:none}
+h2{margin:0 0 8px;font-size:24px}
+.sub{color:var(--muted);margin:0 0 12px}
+.btn{min-height:46px;padding:0 18px;border-radius:23px;border:2px solid var(--band);background:var(--card);color:var(--band);font-weight:600}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .btn{color:#8fdcb6;border-color:#8fdcb6}}
+:root[data-theme=dark] .btn{color:#8fdcb6;border-color:#8fdcb6}
+.btn.main{background:var(--band);color:#fff;border-color:var(--band)}
+.btn:disabled{opacity:.4;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.card{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.seg button{flex:1 1 70px;min-height:46px;border-radius:10px;border:2px solid var(--line);background:none;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+label{display:block;margin-bottom:8px;color:var(--muted)}
+label input{display:block;width:100%;min-height:46px;font-size:17px;padding:0 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:3px}
+.chk{display:flex;align-items:center;gap:10px;color:var(--ink);min-height:44px}
+.chk input{width:24px;height:24px}
+/* Block */
+.prow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.prow:last-child{border:0}
+.prow .nm{flex:1;font-weight:600;font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow small{display:block;color:var(--muted);font-weight:500;font-size:14px}
+.stp{display:flex;align-items:center;gap:6px}
+.stp button{width:46px;height:46px;border-radius:50%;border:2px solid var(--line);background:var(--bg);font-size:24px;font-weight:700;line-height:1}
+.stp b{width:38px;text-align:center;font-size:28px}
+.warn{color:var(--red);font-weight:600}
+.ok{color:var(--band);font-weight:600}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .ok{color:#8fdcb6}}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:center}
+thead th{background:var(--band);color:#fff;position:sticky;top:0}
+td b{font-size:19px}td small{display:block;color:var(--muted);font-size:13px}
+td.hit small{color:var(--band)}td.miss small{color:var(--red)}
+tr.tot td{font-weight:700;background:var(--card)}
+.lead{box-shadow:inset 0 -4px 0 var(--gold)}
+.banner{background:var(--gold);color:#1d1600;border-radius:14px;padding:14px 16px;font-size:22px;font-weight:700;margin-bottom:14px}
+/* Kartenspiel */
+.felt{background:var(--felt);color:#fff;border-radius:18px;padding:14px;box-shadow:inset 0 0 0 6px var(--felt2)}
+.info{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.info b{font-size:19px}
+.seats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:12px}
+.seat{background:#0003;border-radius:12px;padding:6px 10px;border:2px solid transparent}
+.seat.turn{border-color:var(--gold)}
+.seat .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat .d{font-size:14px;opacity:.85}
+.trick{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;min-height:118px;align-items:center;padding:6px 0}
+.trick figure{margin:0;text-align:center;font-size:13px}
+.trick figure.win .pc{box-shadow:0 0 0 4px var(--gold)}
+.msg{text-align:center;font-size:19px;font-weight:600;min-height:30px;margin:4px 0}
+.pc{width:58px;height:84px;border-radius:8px;background:#fff;color:#111;border:1px solid #0003;display:flex;flex-direction:column;justify-content:space-between;padding:4px 6px;font-weight:700;line-height:1;box-shadow:0 2px 0 #0003;position:relative}
+.pc .r{font-size:20px}.pc .s{font-size:30px;align-self:end}
+.pc.red{color:var(--red)}
+.hand{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:12px}
+.hand button.pc{cursor:pointer;padding:4px 6px}
+.hand button.pc:disabled{opacity:.45;cursor:default;filter:grayscale(.4)}
+.hand button.pc.can{transform:translateY(-6px)}
+.bids{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+.bids button{width:54px;height:54px;border-radius:50%;border:2px solid #fff;background:#fff2;color:#fff;font-size:22px;font-weight:700}
+.bids button:disabled{opacity:.3}
+.trump{display:flex;align-items:center;gap:8px}
+.trump .pc{width:40px;height:58px;padding:3px 4px}.trump .pc .r{font-size:14px}.trump .pc .s{font-size:20px}
+details{margin-top:12px}summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+.inline{display:inline-flex;gap:8px;align-items:center}
+@media (orientation:landscape) and (max-height:600px){
+header p,header h1{display:none}header{padding-top:6px}
+.trick{min-height:96px}.pc{width:50px;height:72px}
+}
+</style>
+</head>
+<body>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a>
+<h1>Stiche</h1><p>Ansagen, Stiche machen, Punkte zählen.</p>
+<nav role="tablist"><button role="tab" data-tab="block">Wizard-Block</button><button role="tab" data-tab="spiel">Kartenspiel</button></nav></div></header>
+<main id="block"></main>
+<main id="spiel" hidden></main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const pts=(b,t)=>b===t?20+10*t:-10*Math.abs(b-t);
+
+/* ---------- Tabs ---------- */
+let tab=load('st-tab','block');
+function showTab(){document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));$('#block').hidden=tab!=='block';$('#spiel').hidden=tab!=='spiel'}
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.tab;store('st-tab',tab);showTab()};
+
+/* ---------- Wizard-Block ---------- */
+let B=load('wb-game',null),bset=load('wb-setup',{n:4,names:['J','S','Spieler 3','Spieler 4','Spieler 5','Spieler 6']}),bconfirm=false;
+const bMax=n=>Math.floor(60/n);
+function bSave(){store('wb-game',B)}
+function bTotals(){return B.players.map((_,i)=>B.rounds.reduce((a,r)=>a+pts(r.bids[i],r.tricks[i]),0))}
+function bNewRound(){const k=B.rounds.length+1;B.cur={bids:B.players.map(()=>0),tricks:B.players.map(()=>0),step:'bid'};return k}
+function renderBlock(){
+  const el=$('#block');
+  if(!B){
+    el.innerHTML=`<div class="card"><h2>Neuer Block</h2><p class="sub">Für eure echten Wizard-Karten. Ihr tippt pro Runde Ansagen und Stiche ein, gerechnet wird automatisch: richtig = 20 + 10 je Stich, sonst −10 je Stich daneben.</p>
+    <div class="sub">Spieler</div><div class="seg" id="bn">${[3,4,5,6].map(n=>`<button data-bn="${n}" aria-pressed="${bset.n===n}">${n}</button>`).join('')}</div>
+    ${Array.from({length:bset.n},(_,i)=>`<label>Spieler ${i+1}${i===0?' (gibt in Runde 1)':''}<input data-bname="${i}" maxlength="14" value="${esc(bset.names[i]||'')}"></label>`).join('')}
+    <div class="row"><button class="btn main" id="bstart">Block starten</button></div></div>`;
+    return;
+  }
+  const n=B.players.length,max=bMax(n),k=B.rounds.length+1,done=B.rounds.length>=max,T=bTotals(),best=Math.max(...T);
+  let h='';
+  if(done){const w=B.players.filter((_,i)=>T[i]===best);h+=`<div class="banner">${w.map(esc).join(' & ')} ${w.length>1?'gewinnen':'gewinnt'} mit ${best} Punkten!</div>`}
+  else{
+    const dealer=(k-1)%n,order=Array.from({length:n},(_,j)=>(dealer+1+j)%n),c=B.cur,bid=c.step==='bid';
+    const sb=c.bids.reduce((a,b)=>a+b,0),st=c.tricks.reduce((a,b)=>a+b,0);
+    h+=`<div class="card"><h2>Runde ${k} von ${max} · ${k} ${k===1?'Karte':'Karten'}</h2><p class="sub">${esc(B.players[dealer])} gibt · ${esc(B.players[order[0]])} sagt zuerst an${k===max?' · letzte Runde, kein Trumpf':''}</p>
+    <div class="sub" style="margin:0;font-weight:600">${bid?'Ansagen':'Gemachte Stiche'}</div>
+    ${order.map(i=>`<div class="prow"><div class="nm">${esc(B.players[i])}${bid?'':`<small>angesagt: ${c.bids[i]}</small>`}</div><div class="stp"><button data-st="${i}:-1" aria-label="weniger">−</button><b>${bid?c.bids[i]:c.tricks[i]}</b><button data-st="${i}:1" aria-label="mehr">+</button></div></div>`).join('')}
+    <p>${bid?`Ansagen zusammen: <b>${sb}</b> bei ${k} Stichen – ${sb>k?'überboten':sb<k?'unterboten':'<span class="warn">geht genau auf</span>'}`:`Stiche zusammen: <b>${st}</b> von ${k} ${st===k?'<span class="ok">✓</span>':'<span class="warn">– muss genau '+k+' sein</span>'}`}</p>
+    <div class="row">${bid?'<button class="btn main" id="bnext">Ansagen fertig – Stiche eintragen</button>':`<button class="btn" id="bback">Zurück zu Ansagen</button><button class="btn main" id="bscore" ${st===k?'':'disabled'}>Runde werten</button>`}</div></div>`;
+  }
+  h+=`<div class="card"><h2>Punktestand</h2><div class="scroll"><table><thead><tr><th>R.</th>${B.players.map((p,i)=>`<th class="${T[i]===best&&B.rounds.length?'lead':''}">${esc(p)}</th>`).join('')}</tr></thead><tbody>`;
+  const run=B.players.map(()=>0);
+  B.rounds.forEach((r,ri)=>{h+=`<tr><td>${ri+1}</td>${B.players.map((_,i)=>{const p=pts(r.bids[i],r.tricks[i]);run[i]+=p;return`<td class="${p>0?'hit':'miss'}"><b>${run[i]}</b><small>${r.bids[i]}/${r.tricks[i]} · ${p>0?'+':''}${p}</small></td>`}).join('')}</tr>`});
+  if(!B.rounds.length)h+=`<tr><td colspan="${n+1}" style="color:var(--muted)">Noch keine Runde gewertet.</td></tr>`;
+  h+=`</tbody></table></div><p class="sub" style="margin-top:8px">Klein darunter: angesagt/gemacht · Punkte der Runde</p>
+  <div class="row">${B.rounds.length?'<button class="btn" id="bundo">Letzte Runde korrigieren</button>':''}${bconfirm?'<button class="btn main" id="bnewok" style="background:var(--red);border-color:var(--red)">Ja, neuer Block</button><button class="btn" id="bnewno">Abbrechen</button>':'<button class="btn" id="bnew">Neuer Block</button>'}</div></div>`;
+  el.innerHTML=h;
+}
+$('#block').addEventListener('input',e=>{const i=e.target.dataset.bname;if(i!==undefined){bset.names[+i]=e.target.value;store('wb-setup',bset)}});
+$('#block').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.bn){bset.n=+t.dataset.bn;store('wb-setup',bset);return renderBlock()}
+  if(t.id==='bstart'){const names=Array.from({length:bset.n},(_,i)=>(bset.names[i]||'').trim()||'Spieler '+(i+1));B={players:names,rounds:[]};bNewRound();bSave();return renderBlock()}
+  if(t.dataset.st){const[i,d]=t.dataset.st.split(':').map(Number),k=B.rounds.length+1,a=B.cur.step==='bid'?B.cur.bids:B.cur.tricks;a[i]=Math.max(0,Math.min(k,a[i]+d));bSave();return renderBlock()}
+  if(t.id==='bnext'){B.cur.step='trick';B.cur.tricks=B.cur.bids.slice();bSave();return renderBlock()}
+  if(t.id==='bback'){B.cur.step='bid';bSave();return renderBlock()}
+  if(t.id==='bscore'){B.rounds.push({bids:B.cur.bids,tricks:B.cur.tricks});bNewRound();bSave();return renderBlock()}
+  if(t.id==='bundo'){const r=B.rounds.pop();B.cur={bids:r.bids,tricks:r.tricks,step:'trick'};bSave();return renderBlock()}
+  if(t.id==='bnew'){bconfirm=true;return renderBlock()}
+  if(t.id==='bnewno'){bconfirm=false;return renderBlock()}
+  if(t.id==='bnewok'){bconfirm=false;B=null;store('wb-game',null);return renderBlock()}
+});
+
+/* ---------- Kartenspiel ---------- */
+const SU=['♣','♠','♥','♦'],SN=['Kreuz','Pik','Herz','Karo'],RK={11:'B',12:'D',13:'K',14:'A'};
+const BOTS=['Hans','Resi','Sepp','Vroni'];
+const rk=r=>RK[r]||String(r);
+const cardHTML=(c,tag='div',attrs='',cls='')=>`<${tag} class="pc${c.s>=2?' red':''}${cls}" ${attrs}><span class="r">${rk(c.r)}</span><span class="s">${SU[c.s]}</span></${tag}>`;
+let sset=load('sp-setup',{bots:3,len:10,hook:false,name:'J'});
+let g=load('sp-game',null),timer=null;
+const gSave=()=>store('sp-game',g);
+const maxRounds=(n,len)=>Math.min(len,Math.floor(52/n));
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function deal(){
+  const n=g.n,r=g.round,deck=[];for(let s=0;s<4;s++)for(let v=2;v<=14;v++)deck.push({s,r:v});shuffle(deck);
+  g.hands=Array.from({length:n},(_,p)=>deck.slice(p*r,p*r+r).sort((a,b)=>a.s-b.s||a.r-b.r));
+  g.trump=deck[n*r]||null;g.ts=g.trump?g.trump.s:-1;
+  g.bids=Array(n).fill(null);g.won=Array(n).fill(0);g.trick=[];g.turn=(g.dealer+1)%n;g.leader=g.turn;g.phase='bid';g.msg='';g.lastWin=-1;
+}
+function newGame(){
+  const n=sset.bots+1;
+  g={n,names:[(sset.name||'Du').trim()||'Du',...BOTS.slice(0,sset.bots)],max:maxRounds(n,sset.len),hook:sset.hook,round:1,dealer:Math.random()*n|0,hist:[]};
+  deal();gSave();renderSpiel();step();
+}
+const led=()=>g.trick.length?g.trick[0].c.s:-1;
+function legal(h){const l=led();if(l<0)return h;const f=h.filter(c=>c.s===l);return f.length?f:h}
+function beats(a,b,l){if(a.s===b.s)return a.r>b.r;if(a.s===g.ts)return true;return false}
+function trickWinner(tr){let w=tr[0];for(const x of tr.slice(1))if(beats(x.c,w.c,tr[0].c.s))w=x;return w}
+function wouldWin(c){if(!g.trick.length)return true;const w=trickWinner(g.trick);return beats(c,w.c,led())}
+const strength=c=>(c.s===g.ts?100:0)+c.r;
+function forbiddenBid(p){if(!g.hook||p!==g.dealer)return -1;const s=g.bids.reduce((a,b)=>a+(b??0),0);const f=g.round-s;return f>=0?f:-1}
+function botBid(p){
+  const h=g.hands[p],r=g.round;let e=0;
+  for(const c of h){if(c.s===g.ts)e+=c.r>=12?.95:c.r>=9?.6:.35;else if(c.r===14)e+=.85;else if(c.r===13)e+=r<=6?.55:.35;else if(c.r===12&&r>=8)e+=.2}
+  e*=Math.min(1,4/g.n+.1);
+  let b=Math.max(0,Math.min(r,Math.round(e)));
+  if(b===forbiddenBid(p))b=b>0?b-1:b+1;
+  return Math.min(r,b);
+}
+function botCard(p){
+  const L=legal(g.hands[p]),need=g.bids[p]-g.won[p],by=(a,b)=>strength(a)-strength(b);
+  const win=L.filter(wouldWin).sort(by),lose=L.filter(c=>!wouldWin(c)).sort(by),all=L.slice().sort(by);
+  if(need>0){if(!g.trick.length)return all[all.length-1];return win.length?win[0]:all[0]}
+  if(!g.trick.length)return all[0];
+  return lose.length?lose[lose.length-1]:all[all.length-1];
+}
+function doBid(p,b){g.bids[p]=b;g.turn=(p+1)%g.n;if(g.bids.every(x=>x!==null)){g.phase='play';g.turn=g.leader;g.msg=''}}
+function doPlay(p,c){
+  const h=g.hands[p],i=h.findIndex(x=>x.s===c.s&&x.r===c.r);h.splice(i,1);g.trick.push({p,c});
+  if(g.trick.length<g.n){g.turn=(p+1)%g.n;return}
+  const w=trickWinner(g.trick).p;g.lastWin=w;g.phase='trickdone';g.msg=`${g.names[w]} macht den Stich`;
+}
+function collect(){
+  g.won[g.lastWin]++;g.leader=g.lastWin;g.turn=g.lastWin;g.trick=[];g.lastWin=-1;g.msg='';
+  if(g.hands[0].length){g.phase='play';return}
+  g.hist.push(g.bids.map((b,i)=>({b,t:g.won[i],p:pts(b,g.won[i])})));
+  g.phase=g.round>=g.max?'over':'roundend';
+}
+function nextRound(){g.round++;g.dealer=(g.dealer+1)%g.n;deal()}
+function step(){
+  clearTimeout(timer);if(!g)return;
+  if(g.phase==='trickdone'){timer=setTimeout(()=>{collect();gSave();renderSpiel();step()},1300);return}
+  if((g.phase==='bid'||g.phase==='play')&&g.turn!==0){
+    timer=setTimeout(()=>{const p=g.turn;if(g.phase==='bid')doBid(p,botBid(p));else doPlay(p,botCard(p));gSave();renderSpiel();step()},g.phase==='bid'?500:750);
+  }
+}
+function totals(){return g.names.map((_,i)=>g.hist.reduce((a,r)=>a+r[i].p,0))}
+function renderSpiel(){
+  const el=$('#spiel');
+  if(!g){
+    el.innerHTML=`<div class="card"><h2>Neues Kartenspiel</h2><p class="sub">Du gegen Computer-Spieler mit 52 Karten. Runde 1 gibt es 1 Karte, dann jede Runde eine mehr. Die nächste Karte vom Stapel bestimmt Trumpf. Sag an, wie viele Stiche du machst – genau richtig gibt 20 + 10 je Stich, sonst −10 je Stich daneben. Farbe muss bedient werden.</p>
+    <label>Dein Name<input id="sname" maxlength="14" value="${esc(sset.name)}"></label>
+    <div class="sub">Computer-Gegner</div><div class="seg" id="sb">${[2,3,4].map(n=>`<button data-sb="${n}" aria-pressed="${sset.bots===n}">${n}</button>`).join('')}</div>
+    <div class="sub">Länge</div><div class="seg">${[[5,'Kurz (bis 5)'],[10,'Normal (bis 10)'],[99,'Lang (alle Karten)']].map(([v,l])=>`<button data-sl="${v}" aria-pressed="${sset.len===v}">${l}</button>`).join('')}</div>
+    <label class="chk"><input type="checkbox" id="shook" ${sset.hook?'checked':''}> Ansagen dürfen nicht genau aufgehen (Geber muss ausweichen)</label>
+    <div class="row"><button class="btn main" id="sgo">Spiel starten</button></div></div>`;
+    return;
+  }
+  const T=totals(),n=g.n,ph=g.phase;
+  let h=`<div class="felt"><div class="info"><b>Runde ${g.round} von ${g.max} · ${g.round} ${g.round===1?'Karte':'Karten'}</b>
+   <span class="trump">Trumpf: ${g.trump?cardHTML(g.trump)+SN[g.ts]:'keiner'}</span></div>
+  <div class="seats">${g.names.map((nm,i)=>`<div class="seat${g.turn===i&&(ph==='bid'||ph==='play')?' turn':''}"><div class="n">${esc(nm)}${i===g.dealer?' · gibt':''}</div><div class="d">Ansage ${g.bids[i]??'–'} · Stiche ${g.won[i]} · ${T[i]} P.</div></div>`).join('')}</div>
+  <div class="trick">${g.trick.map(x=>`<figure class="${x.p===g.lastWin?'win':''}">${cardHTML(x.c)}<figcaption>${esc(g.names[x.p])}</figcaption></figure>`).join('')}</div>
+  <div class="msg">${esc(g.msg||'')}${!g.msg?(ph==='bid'?(g.turn===0?'Deine Ansage: wie viele Stiche machst du?':`${esc(g.names[g.turn])} sagt an …`):ph==='play'?(g.turn===0?(g.trick.length?'Du bist dran – Farbe bedienen.':'Du spielst aus.'):`${esc(g.names[g.turn])} spielt …`):''):''}</div>`;
+  if(ph==='bid'&&g.turn===0){const f=forbiddenBid(0);h+=`<div class="bids">${Array.from({length:g.round+1},(_,b)=>`<button data-bid="${b}" ${b===f?'disabled title="geht nicht auf"':''}>${b}</button>`).join('')}</div>`}
+  if(ph==='roundend'||ph==='over'){
+    const last=g.hist[g.hist.length-1];
+    h+=`<div class="msg">${ph==='over'?'Spiel vorbei!':'Runde vorbei'}</div><div style="text-align:center">${g.names.map((nm,i)=>`${esc(nm)}: ${last[i].b}/${last[i].t} → ${last[i].p>0?'+':''}${last[i].p}`).join(' · ')}</div>`;
+    if(ph==='over'){const best=Math.max(...T);h+=`<div class="msg" style="color:var(--gold)">${g.names.filter((_,i)=>T[i]===best).map(esc).join(' & ')} gewinnt mit ${best} Punkten</div>`}
+    h+=`<div class="row" style="justify-content:center">${ph==='over'?'<button class="btn main" id="sagain">Neues Spiel</button>':'<button class="btn main" id="snext">Nächste Runde</button>'}</div>`;
+  }
+  const can=ph==='play'&&g.turn===0?legal(g.hands[0]):[];
+  h+=`<div class="hand">${g.hands[0].map((c,i)=>cardHTML(c,'button',`data-card="${i}" ${can.includes(c)?'':'disabled'} aria-label="${rk(c.r)} ${SN[c.s]}"`,can.includes(c)?' can':'')).join('')}</div></div>`;
+  h+=`<details class="card"><summary>Punkte-Tabelle</summary><div class="scroll"><table><thead><tr><th>R.</th>${g.names.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${(()=>{const run=g.names.map(()=>0);return g.hist.map((r,ri)=>`<tr><td>${ri+1}</td>${r.map((x,i)=>{run[i]+=x.p;return`<td class="${x.p>0?'hit':'miss'}"><b>${run[i]}</b><small>${x.b}/${x.t} · ${x.p>0?'+':''}${x.p}</small></td>`}).join('')}</tr>`).join('')||`<tr><td colspan="${n+1}">Noch keine Runde fertig.</td></tr>`})()}</tbody></table></div></details>
+  <div class="row"><button class="btn" id="squit">Spiel beenden</button></div>`;
+  el.innerHTML=h;
+}
+$('#spiel').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.sb){sset.bots=+t.dataset.sb;store('sp-setup',sset);return renderSpiel()}
+  if(t.dataset.sl){sset.len=+t.dataset.sl;store('sp-setup',sset);return renderSpiel()}
+  if(t.id==='sgo'){sset.name=$('#sname').value.trim()||'Du';sset.hook=$('#shook').checked;store('sp-setup',sset);return newGame()}
+  if(t.id==='squit'){clearTimeout(timer);g=null;store('sp-game',null);return renderSpiel()}
+  if(t.id==='sagain'){g=null;return renderSpiel()}
+  if(t.id==='snext'){nextRound();gSave();renderSpiel();return step()}
+  if(t.dataset.bid!==undefined&&g.phase==='bid'&&g.turn===0){doBid(0,+t.dataset.bid);gSave();renderSpiel();return step()}
+  if(t.dataset.card!==undefined&&g.phase==='play'&&g.turn===0){const c=g.hands[0][+t.dataset.card];if(!legal(g.hands[0]).includes(c))return;doPlay(0,c);gSave();renderSpiel();return step()}
+});
+$('#spiel').addEventListener('change',e=>{if(e.target.id==='shook'){sset.hook=e.target.checked;store('sp-setup',sset)}});
+
+showTab();renderBlock();renderSpiel();step();
+}
+</script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")</script>
+</body>
+</html>

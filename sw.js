@@ -1,7 +1,7 @@
 // Offline-Speicher: Alles wird beim ersten Öffnen gespeichert.
 // Danach kommt die Seite sofort aus dem Speicher; Updates werden im Hintergrund geholt.
-const CACHE = 'spiele-v1';
-const FILES = ['./', 'index.html', 'kniffel.html', 'vier-gewinnt.html', 'muehle.html', 'schiffe.html',
+const CACHE = 'spiele-v2';
+const FILES = ['./', 'index.html', 'kniffel.html', 'vier-gewinnt.html', 'muehle.html', 'schiffe.html', 'stiche.html',
   'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
