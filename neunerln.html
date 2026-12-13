@@ -78,7 +78,7 @@ details li{font-size:15px}
 <ul>
 <li><b>Zehner:</b> Wer eine Zehner legt, darf eine Karte aus der Hand verdeckt einem beliebigen Mitspieler zuschieben. Hat der eine Zehner, darf er sie sofort legen und schiebt die verdeckte Karte (noch immer verdeckt) weiter – und darf eine eigene Karte dazulegen. Wer keine Zehner hat (oder nicht abwehren will), nimmt alle verdeckten Karten auf.</li>
 <li>Danach geht es normal weiter – nach dem, der die letzte Zehner gelegt hat.</li>
-<li>Wer durch das Zuschieben keine Karte mehr hat, hat gewonnen.</li>
+<li><b>Zurückholen:</b> Wer keine Karte mehr hat, hat erst gewonnen, wenn er wieder dran ist, ohne dass ihn vorher jemand zurückgeholt hat – durch zugeschobene Karten, eine Siebener oder den Herz-König. Dann spielt er normal weiter. Wird er mit einer <b>Sau</b> übersprungen, zählt das nicht – er wartet weiter. Ein <b>Achter</b> zählt dagegen als seine Runde: übersprungen ohne Karten = gewonnen.</li>
 <li><b>Herz-König:</b> der Nächste muss 4 ziehen. Weitergeben geht nur mit der Herz-Siebener (dann +2, also 6), danach mit weiteren Siebenern. Umgekehrt geht es nicht: der Herz-König blockt keine Siebener ab.</li>
 </ul></details></div>
 <script src="net.js"></script>
@@ -127,7 +127,11 @@ function deal(){
   g.turn=(g.dealer+1)%g.n;g.msg='';g.last=null;g.hands.forEach(sortHand);
 }
 function sortHand(h){h.sort((a,b)=>a.s-b.s||a.r-b.r)}
-function nextTurn(skip){g.turn=(g.turn+1+(skip?1:0))%g.n;g.drew=false;g.drawn=null}
+/* Extrem: Überspringen mit Achter zählt als Runde des Übersprungenen (ohne Karten = gewonnen), mit Sau nicht */
+function nextTurn(skip,eight){const sk=(g.turn+1)%g.n;g.turn=(g.turn+1+(skip?1:0))%g.n;g.drew=false;g.drawn=null;
+  if(g.extrem&&skip&&eight&&sk!==g.turn&&!g.hands[sk].length)return win(sk);land()}
+/* Extrem: wer keine Karten hat, gewinnt erst, wenn er wieder dran wäre und keiner ihn zurückgeholt hat */
+function land(){if(g.extrem&&g.phase==='play'&&!g.sub&&!g.hands[g.turn].length&&g.pen===0)win(g.turn)}
 function win(p){g.phase='roundend';g.winner=p;g.wins[p]++;g.sub=null;g.msg=`${g.names[p]} hat keine Karten mehr!`;
   if(Net.role!=='guest'){cfg.wins[g.names[p]]=(cfg.wins[g.names[p]]||0)+1;saveCfg()}}
 function doPlay(p,c,wish){
@@ -138,15 +142,17 @@ function doPlay(p,c,wish){
   if(g.sub&&g.sub.k==='resp'){   // Extrem: mit Zehner abgewehrt -> Päckchen weiterschieben
     g.sub={k:'give',p,pack:g.sub.pack,after:p};g.turn=p;g.drew=false;g.drawn=null;
     g.msg=`${g.names[p]} wehrt mit ${K.name(c)} ab und schiebt weiter`;return}
-  if(!h.length)return win(p);
+  if(!h.length&&!g.extrem)return win(p);
+  if(!h.length)msg+=` – ${g.names[p]} hat keine Karten mehr (gewinnt, wenn ihn keiner zurückholt)`;
+  if(g.extrem&&c.r===TEN&&!h.length){g.msg=msg;return nextTurn(false)}
   if(g.extrem&&c.r===TEN){g.sub={k:'give',p,pack:[],after:p};g.drew=false;g.drawn=null;g.msg=msg+' – darf eine Karte verdeckt zuschieben';return}
   if(c.r===SEVEN){g.pen+=2;g.penK=false;msg+=` – ${g.names[(p+1)%g.n]} muss ${g.pen} ziehen`}
   if(g.extrem&&c.s===HERZ&&c.r===KING){g.pen+=4;g.penK=true;g.chain=true;msg+=` – ${g.names[(p+1)%g.n]} muss ${g.pen} ziehen`}
   const skip=c.r===ACE||c.r===EIGHT;
   if(skip)msg+=g.n===2?` – ${g.names[(p+1)%g.n]} setzt aus, ${g.names[p]} ist nochmal dran`:` – ${g.names[(p+1)%g.n]} setzt aus`;
-  g.msg=msg;nextTurn(skip);
+  g.msg=msg;nextTurn(skip,c.r===EIGHT);
 }
-function endSub(){const a=g.sub.after;g.sub=null;g.turn=(a+1)%g.n;g.drew=false;g.drawn=null}
+function endSub(){const a=g.sub.after;g.sub=null;g.turn=(a+1)%g.n;g.drew=false;g.drawn=null;land()}
 function doGive(p,d){
   const s=g.sub,h=g.hands[p];
   if(d.skip){if(s.pack.length)return false;g.msg=`${g.names[p]} schiebt nichts zu`;endSub();return true}
@@ -154,7 +160,8 @@ function doGive(p,d){
   if(d.c){const i=h.findIndex(x=>x.s===d.c.s&&x.r===d.c.r);if(i<0)return false;s.pack.push(h.splice(i,1)[0])}
   if(!s.pack.length)return false;
   const n=s.pack.length;g.msg=`${g.names[p]} schiebt ${g.names[to]} ${n} verdeckte Karte${n>1?'n':''} zu`;
-  if(!h.length){g.hands[to].push(...s.pack);win(p);return true}
+  if(!h.length&&!g.extrem){g.hands[to].push(...s.pack);win(p);return true}
+  if(!h.length)g.msg+=` – ${g.names[p]} hat keine Karten mehr`;
   g.sub={k:'resp',p:to,from:p,pack:s.pack,after:s.after};g.turn=to;return true;
 }
 function doTake(p){const s=g.sub;g.hands[p].push(...s.pack);sortHand(g.hands[p]);
@@ -164,7 +171,7 @@ function doDraw(p){
   if(g.drew){g.msg=`${g.names[p]} passt`;nextTurn(false);return}
   const c=drawOne();if(c){g.hands[p].push(c);sortHand(g.hands[p])}
   g.drew=true;g.msg=`${g.names[p]} zieht eine Karte`;
-  if(!c||!canPlay(c)){nextTurn(false);g.msg+=c?' und passt':' – Stapel leer'}else g.drawn=c;
+  if(!c||!canPlay(c)){g.msg+=c?' und passt':' – Stapel leer';nextTurn(false)}else g.drawn=c;
 }
 function nextRound(){g.dealer=(g.dealer+1)%g.n;deal()}
 
@@ -187,7 +194,9 @@ function botTurn(p){
   let pick;
   if(non9.length){
     const attack=non9.filter(c=>c.r===SEVEN||c.r===ACE||c.r===EIGHT||(g.extrem&&c.s===HERZ&&c.r===KING));
-    if(attack.length&&next<=2)pick=attack[0];
+    const out=g.extrem&&g.hands.some((x,i)=>i!==p&&!x.length),ten=non9.find(c=>c.r===TEN);
+    if(out&&ten)pick=ten;   /* Extrem: Spieler ohne Karten mit Zehner zurückholen */
+    else if(attack.length&&next<=2)pick=attack[0];
     else{const cnt=[0,0,0,0];h.forEach(c=>cnt[c.s]++);pick=non9.slice().sort((a,b)=>cnt[b.s]-cnt[a.s]||b.r-a.r)[0]}
   }else pick=L[0];
   const rest=h.filter(c=>c!==pick);
