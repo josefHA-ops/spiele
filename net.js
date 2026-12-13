@@ -67,8 +67,10 @@ async function host(again){
   if(Net.role!=='host')return;
   if(!ok)return set('error','Server nicht erreichbar. Internet da? Später nochmal versuchen.');
   set(Object.keys(peers).length?'connected':'waiting');
+  const lobby=()=>clients.forEach(c=>{if(c.connected)try{c.publish(PFX+'lobby/'+code,JSON.stringify({game:opt.game}),{qos:1,retain:true})}catch(e){}});
+  lobby();
   hbT=setInterval(()=>{
-    pub(base()+'/g',{t:'hb'});
+    pub(base()+'/g',{t:'hb'});lobby();
     const now=Date.now();
     for(const k in peers)if(now-peers[k].seen>DEAD){const p=peers[k];delete peers[k];set(Object.keys(peers).length?'connected':'waiting');emit('leave',info(p))}
   },HB);
@@ -99,7 +101,7 @@ async function join(c){
   },HB);
 }
 function leave(){
-  if(Net.role==='host')pub(base()+'/g',{t:'bye'});else if(Net.role==='guest')pub(base()+'/h',{t:'bye'});
+  if(Net.role==='host'){pub(base()+'/g',{t:'bye'});clients.forEach(c=>{try{c.publish(PFX+'lobby/'+code,'',{qos:1,retain:true})}catch(e){}})}else if(Net.role==='guest')pub(base()+'/h',{t:'bye'});
   setTimeout(kill,300);Net.role=null;Net.seat=0;peers={};seats={};save();set('off');emit('leave',null);
 }
 
@@ -112,7 +114,7 @@ function ui(){
   if(!Net.role){
     h=`<label style="display:flex;align-items:center;gap:8px;margin:0 0 10px;color:inherit">Dein Name <input data-net-name maxlength="14" value="${esc(myName())}" autocomplete="off" style="flex:1;max-width:220px;min-height:44px;font-size:17px;padding:0 10px;border:2px solid currentColor;border-radius:10px;background:transparent;color:inherit;opacity:.9;margin:0"></label>
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-      <button ${main} data-net="host">Online-Spiel erstellen</button>
+      ${!window.Auth||Auth.member?`<button ${main} data-net="host">Online-Spiel erstellen</button>`:''}
       <span style="display:flex;gap:6px;flex:1 1 200px"><input data-net-code maxlength="4" placeholder="Code" autocapitalize="characters" autocomplete="off"
        style="width:96px;min-height:46px;font-size:20px;letter-spacing:.15em;text-transform:uppercase;text-align:center;border:2px solid currentColor;border-radius:10px;background:transparent;color:inherit;opacity:.9">
       <button ${btn} data-net="join">Beitreten</button></span></div>
@@ -132,7 +134,7 @@ function ui(){
 function setup(o){
   opt=o;ui();
   o.el.addEventListener('click',e=>{const b=e.target.closest('[data-net]');if(!b)return;const a=b.dataset.net;
-    if(a==='host')host();
+    if(a==='host'&&(!window.Auth||Auth.member))host();
     if(a==='join'){const v=(o.el.querySelector('[data-net-code]').value||'').trim().toUpperCase();if(v.length!==4)return set('error','Bitte den 4-stelligen Code eingeben.');join(v)}
     if(a==='leave')leave()});
   o.el.addEventListener('input',e=>{if(e.target.matches('[data-net-name]'))ls.set('net-name',e.target.value.trim().slice(0,14))});
