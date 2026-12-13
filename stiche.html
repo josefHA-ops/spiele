@@ -96,6 +96,7 @@ header p,header h1{display:none}header{padding-top:6px}
 .trick{min-height:96px}.pc{width:50px;height:72px}
 }
 </style>
+<link rel="stylesheet" href="ui.css">
 </head>
 <body>
 <header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a>
@@ -285,7 +286,7 @@ $('#spiel').addEventListener('click',e=>{
   if(t.dataset.sb){if(online)sset.obots=+t.dataset.sb;else sset.bots=+t.dataset.sb;store('sp-setup',sset);return renderSpiel()}
   if(t.dataset.sl){sset.len=+t.dataset.sl;store('sp-setup',sset);return renderSpiel()}
   if(t.id==='sgo'){if(!online)sset.name=$('#sname').value.trim()||'Du';sset.hook=$('#shook').checked;store('sp-setup',sset);return newGame()}
-  if(t.id==='squit'){clearTimeout(timer);g=null;gSave();return renderSpiel()}
+  if(t.id==='squit'){if(!confirm('Spiel wirklich beenden? Der Spielstand geht verloren.'))return;clearTimeout(timer);g=null;gSave();return renderSpiel()}
   if(t.id==='sagain'){g=null;gSave();return renderSpiel()}
   const me=ME(),guest=Net.role==='guest';
   let a=null,d={};

@@ -14,18 +14,19 @@
 :root{color-scheme:light dark;--bg:light-dark(#eef3fb,#08101d);--ink:light-dark(#0e1a2e,#e8eef8);--muted:light-dark(#4f6283,#93a6c6)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Fredoka,system-ui,sans-serif}
-header{background:#17599f;color:#fff;padding:22px 16px}
+header{background:#17599f;color:#fff;padding:14px 16px}
 header div,main{max-width:900px;margin:auto}
-h1{margin:0;font-size:clamp(36px,8vw,52px);line-height:1.05}
+h1{margin:0;font-size:34px;line-height:1.05}
 header p{margin:4px 0 0;opacity:.85}
-main{padding:16px;display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
-a{display:flex;flex-direction:column;justify-content:end;min-height:170px;border-radius:18px;padding:16px;color:#fff;text-decoration:none;position:relative;overflow:hidden}
-a:focus-visible{outline:4px solid #ffb400;outline-offset:3px}
-a b{font-size:26px;line-height:1.1;position:relative}
-a span{opacity:.85;font-size:15px;position:relative}
-a svg{position:absolute;right:-10px;top:-10px;width:120px;height:120px;opacity:.95}
+main{padding:14px;display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+main a{display:flex;flex-direction:column;justify-content:end;min-height:128px;border-radius:18px;padding:12px 14px;color:#fff;text-decoration:none;position:relative;overflow:hidden}
+main a:focus-visible{outline:4px solid #ffb400;outline-offset:3px}
+main a b{font-size:21px;line-height:1.1;position:relative}
+main a span{opacity:.85;font-size:13px;line-height:1.25;position:relative}
+main a svg{position:absolute;right:-6px;top:-6px;width:72px;height:72px;opacity:.95}
 .k{background:#17599f}.v{background:#1650c2}.m{background:#6b3f17}.s{background:#0b3a5b}.w{background:#0d4a35}.wa{background:#7a1f1f}.nn{background:#1f4e7a}
-footer{max-width:900px;margin:auto;padding:0 16px 24px;color:var(--muted);font-size:15px}
+footer{max-width:900px;margin:auto;padding:0 16px 24px;color:var(--muted);font-size:14px}
+footer a{color:inherit}
 </style>
 </head>
 <body>

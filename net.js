@@ -107,11 +107,14 @@ function leave(){
 
 /* ---------- Anzeige ---------- */
 function myName(){const n=ls.get('net-name');return (n&&String(n).trim())||(opt&&opt.name&&opt.name())||'Gast'}
+const VER=15;let open=false;      // Online-Kasten eingeklappt, bis man ihn antippt
 function ui(){
   const el=opt&&opt.el;if(!el)return;
   const btn='class="btn"',main='class="btn main"';
   let h='';
-  if(!Net.role){
+  if(!Net.role&&!open&&state!=='error'){
+    h=`<button class="netopen" data-net="open" aria-expanded="false"><b>Online spielen</b><span>mit anderen Handys</span><i aria-hidden="true">›</i></button>`;
+  }else if(!Net.role){
     h=`<label style="display:flex;align-items:center;gap:8px;margin:0 0 10px;color:inherit">Dein Name <input data-net-name maxlength="14" value="${esc(myName())}" autocomplete="off" style="flex:1;max-width:220px;min-height:44px;font-size:17px;padding:0 10px;border:2px solid currentColor;border-radius:10px;background:transparent;color:inherit;opacity:.9;margin:0"></label>
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
       ${!window.Auth||Auth.member?`<button ${main} data-net="host">Online-Spiel erstellen</button>`:''}
@@ -119,7 +122,8 @@ function ui(){
        style="width:96px;min-height:46px;font-size:20px;letter-spacing:.15em;text-transform:uppercase;text-align:center;border:2px solid currentColor;border-radius:10px;background:transparent;color:inherit;opacity:.9">
       <button ${btn} data-net="join">Beitreten</button></span></div>
       ${state==='error'?`<p style="margin:8px 0 0;color:#d0342c;font-weight:600">${esc(err)}</p>`:''}
-      <p style="margin:8px 0 0;opacity:.7;font-size:15px">Jeder spielt auf seinem Gerät. Braucht Internet (WLAN oder mobile Daten). · Version 14</p>`;
+      <p style="margin:8px 0 0;opacity:.7;font-size:15px">Jeder spielt auf seinem Gerät. Braucht Internet (WLAN oder mobile Daten). · Version ${VER}</p>
+      <button class="netopen" data-net="close" style="min-height:36px;margin-top:4px"><span>Einklappen</span></button>`;
   }else{
     const names=Object.values(peers).map(p=>p.name);
     const txt=Net.role==='host'
@@ -136,7 +140,9 @@ function setup(o){
   o.el.addEventListener('click',e=>{const b=e.target.closest('[data-net]');if(!b)return;const a=b.dataset.net;
     if(a==='host'&&(!window.Auth||Auth.member))host();
     if(a==='join'){const v=(o.el.querySelector('[data-net-code]').value||'').trim().toUpperCase();if(v.length!==4)return set('error','Bitte den 4-stelligen Code eingeben.');join(v)}
-    if(a==='leave')leave()});
+    if(a==='leave'){open=false;leave()}
+    if(a==='open'){open=true;ui()}
+    if(a==='close'){open=false;if(state==='error')state='off';ui()}});
   o.el.addEventListener('input',e=>{if(e.target.matches('[data-net-name]'))ls.set('net-name',e.target.value.trim().slice(0,14))});
   o.el.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-net-code]'))o.el.querySelector('[data-net="join"]').click()});
   const s=ls.get('net-'+o.game);

@@ -1,10 +1,11 @@
 {
   "name": "Spiele",
   "short_name": "Spiele",
-  "description": "Kniffel, Vier gewinnt, Mühle und Schiffe versenken – auch offline.",
+  "description": "Kniffel, Vier gewinnt, Mühle, Schiffe versenken, Stiche, Watten und Neunerln – auch offline.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#17599f",
   "theme_color": "#17599f",
   "lang": "de",

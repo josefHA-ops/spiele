@@ -58,6 +58,7 @@ details p,details li{font-size:15px}
 .banner{background:var(--gold);color:#1d1600;border-radius:14px;padding:12px 16px;font-size:21px;font-weight:700;margin:10px 0;text-align:center}
 @media (orientation:landscape) and (max-height:600px){header p,header h1,#netw{display:none}header{padding:6px 16px}.trick{min-height:96px}}
 </style>
+<link rel="stylesheet" href="ui.css">
 </head>
 <body>
 <header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a>
@@ -242,7 +243,7 @@ $('#app').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;const online=!!Net.role;
   if(t.dataset.bots){if(online)cfg.obots=+t.dataset.bots;else cfg.bots=+t.dataset.bots;saveCfg();return render()}
   if(t.id==='go'){if(!online)cfg.name=$('#nm').value.trim()||'Du';saveCfg();return newGame()}
-  if(t.id==='quit'||t.id==='again'){clearTimeout(timer);g=null;gSave();return render()}
+  if(t.id==='quit'||t.id==='again'){if(t.id==='quit'&&!confirm('Spiel wirklich beenden? Der Spielstand geht verloren.'))return;clearTimeout(timer);g=null;gSave();return render()}
   const me=ME();let a=null,d={};
   if(t.dataset.card!==undefined){const i=+t.dataset.card;
     if(g.phase==='exchange'&&g.turn===me){sel=sel.includes(i)?sel.filter(x=>x!==i):sel.length<Math.min(3,g.stock.length)?[...sel,i]:sel;return render()}

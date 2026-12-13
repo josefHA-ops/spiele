@@ -29,7 +29,8 @@ main{max-width:1100px;margin:auto;padding:16px;display:grid;gap:20px;grid-templa
 @media(min-width:900px){main{grid-template-columns:minmax(0,1fr) 320px;align-items:start}}
 .card{background:var(--card);border:2px solid var(--line);border-radius:6px;overflow:hidden}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:2px solid var(--line);color:var(--blue)}
-.bar b{font-size:22px}
+.bar b{font-size:20px}
+.bar .row{flex:1 1 100%;flex-wrap:nowrap}.bar .row .btn{flex:1 1 0}
 .btn{min-height:44px;padding:0 16px;border-radius:6px;border:2px solid var(--blue);background:transparent;color:var(--blue);font-weight:600;font-size:17px}
 .btn.main{background:var(--blue);color:var(--card)}
 .btn:disabled{opacity:.4;cursor:default}
@@ -78,8 +79,8 @@ aside h2{margin:0 0 10px;font-size:26px;color:var(--blue)}
 input[type=text],input[type=number]{width:100%;min-height:52px;font:600 24px "Barlow Condensed",sans-serif;padding:0 12px;border:2px solid var(--line);border-radius:6px;background:var(--soft);color:var(--ink);margin-bottom:10px}
 .err{color:#d0342c;min-height:1.4em;margin:-4px 0 6px}
 #left{display:grid;gap:20px}#dicebox:empty{display:none}
-.dz{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:14px 12px 4px}
-.dz button{width:64px;height:64px;border-radius:12px;border:3px solid var(--line);background:var(--card);color:var(--ink);padding:6px;display:grid;place-items:center;position:relative}
+.dz{display:flex;flex-wrap:nowrap;gap:8px;justify-content:center;padding:14px 10px 4px}
+.dz button{width:min(64px,16vw);height:min(64px,16vw);flex:none;border-radius:12px;border:3px solid var(--line);background:var(--card);color:var(--ink);padding:6px;display:grid;place-items:center;position:relative}
 .dz button svg{width:100%;height:100%}
 .dz button.h{border-color:var(--acc);background:light-dark(#fff4cc,#3a3000);transform:translateY(-4px)}
 .dz button.h::after{content:"halten";position:absolute;bottom:-20px;font-size:13px;color:var(--muted)}
@@ -96,6 +97,7 @@ thead th.turn{background:light-dark(#fff4cc,#3a3000)}
 @media(max-height:1000px){th.lab small{display:none}}
 @media(max-width:420px){th.lab{font-size:16px}th.lab small{display:none}svg.die{width:20px;height:20px}th.lab .dice{gap:5px}}
 </style>
+<link rel="stylesheet" href="ui.css">
 </head>
 <body>
 <header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><div><h1>Kniffel-Block</h1><p>Antippen, eintragen – rechnet von selbst.</p></div><p id="mode">Lade gespeicherte Partien …</p></div></header>

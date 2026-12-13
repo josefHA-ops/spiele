@@ -1,0 +1,24 @@
+/* Gemeinsame Anpassungen für alle Spiele – fürs Handy im Hochformat */
+/* Kopfzeile: schmal, „‹ Alle Spiele“ und Name in einer Zeile, ohne Untertitel */
+header{padding:8px 14px 10px!important}
+header>div{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important}
+header>div>a[href="./"]{margin:0!important;white-space:nowrap;font-size:15px!important;padding:8px 10px 8px 0;flex:none}
+header h1{font-size:24px!important;line-height:1.15!important;margin:0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header p{display:none!important}
+header>div>div{display:block!important;min-width:0}
+/* Kartentisch: Spieler-Kästen kompakter, damit Tisch und eigene Karten auf einen Bildschirm passen */
+.felt{padding:10px!important}
+.felt .seats{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))!important;gap:6px!important;margin-bottom:6px!important}
+.felt .seat{padding:4px 8px!important}
+.felt .seat .d{font-size:13px!important}
+.felt .seat .pt{font-size:22px!important}
+.felt .trick{min-height:96px!important;padding:2px 0!important}
+.felt .msg{font-size:17px!important;min-height:24px!important}
+.felt .hand{margin-top:8px!important}
+/* Online-Kasten eingeklappt */
+.netopen{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.netopen b{font-size:17px}.netopen span{opacity:.7;font-size:14px;flex:1}.netopen i{font-style:normal;font-size:22px;opacity:.7}
+/* Stiche: Reiter unter Titel in eigener Zeile */
+header>div{flex-wrap:wrap!important;row-gap:0!important}
+header nav{flex:1 0 100%;margin-top:8px!important;margin-bottom:-10px}
+header nav button{min-height:44px!important;font-size:17px!important}

@@ -60,7 +60,7 @@ label input{display:block;width:100%;min-height:46px;font-size:17px;padding:0 10
 @media(min-width:820px){.boards{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bd.sm{width:min(100%,480px)}}
 .boards h3{margin:0 0 6px;font-size:18px;color:var(--muted)}
 .fleet{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.fleet button{min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--card);padding:4px 10px;display:flex;align-items:center;gap:8px}
+.fleet button{min-height:40px;border-radius:10px;border:2px solid var(--line);background:var(--card);padding:2px 8px;font-size:15px;display:flex;align-items:center;gap:8px}
 .fleet button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
 .fleet button.done{opacity:.5}
 .fleet i{display:inline-flex;gap:2px}.fleet i b{width:12px;height:12px;background:var(--ship);border-radius:2px}
@@ -80,6 +80,7 @@ header{display:none}
 .boards+.row{margin:6px 0}
 }
 </style>
+<link rel="stylesheet" href="ui.css">
 </head>
 <body>
 <header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Schiffe versenken</h1><p>Flotte verteilen, abwechselnd schießen, alles versenken.</p></div></header>
@@ -246,7 +247,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.m){cfg.mode=t.dataset.m;save();return startScreen()}
   if(t.id==='go'){cfg.names[0]=($('#n1').value.trim()||'Spieler 1').slice(0,16);if($('#n2'))cfg.names[1]=($('#n2').value.trim()||'Spieler 2').slice(0,16);save();return begin()}
   if(t.id==='reset'){cfg.score=[0,0];save();return startScreen()}
-  if(t.id==='quit'){G={phase:'start'};return render()}
+  if(t.id==='quit'){if(!confirm('Spiel wirklich beenden? Der Spielstand geht verloren.'))return;G={phase:'start'};return render()}
   if(t.id==='again'){if(ON()){if(Net.role==='guest')Net.send({t:'act',a:'again'});else beginOnline();return}return begin()}
   if(t.id==='pass')return nextPlayer();
   if(G.phase==='setup'){
