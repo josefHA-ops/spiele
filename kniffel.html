@@ -97,6 +97,7 @@ thead th.turn{background:light-dark(#fff4cc,#3a3000)}
 <header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><div><h1>Kniffel-Block</h1><p>Antippen, eintragen – rechnet von selbst.</p></div><p id="mode">Lade gespeicherte Partien …</p></div></header>
 <main>
 <div id="left">
+<section class="card" style="padding:12px 14px"><div id="net"></div></section>
 <section class="card" id="dicebox"></section>
 <section class="card" id="game"><div class="empty"><p>Lade …</p></div></section>
 </div>
@@ -104,6 +105,7 @@ thead th.turn{background:light-dark(#fff4cc,#3a3000)}
 </main>
 <div id="sheet" role="dialog" aria-modal="true"><div id="sbox"></div></div>
 <div id="toast"></div>
+<script src="net.js"></script>
 <script>
 {
 const UP=[['e1','Einser',1],['e2','Zweier',2],['e3','Dreier',3],['e4','Vierer',4],['e5','Fünfer',5],['e6','Sechser',6]];
@@ -127,8 +129,12 @@ function sorted(){return Object.values(parts).sort((a,b)=>b.created-a.created)}
 function pick(){if(!cur||!parts[cur])cur=sorted()[0]?.id||null}
 function loadLocal(){try{parts=JSON.parse(localStorage.getItem('kniffel-partien')||'{}')||{}}catch(e){parts={}}}
 function saveLocal(){try{localStorage.setItem('kniffel-partien',JSON.stringify(parts))}catch(e){}}
+let onId=null,onCid=null,onNames=['J','S'],remote=null;
+const ON=()=>!!(Net.role&&onId&&cur===onId),ME=()=>Net.role==='guest'?1:0;
+function sendDice(){if(ON())Net.send({t:'dice',key:dkey,dice,held,rolls})}
 async function store(p){
   parts[p.id]=p;render();
+  if(Net.role&&p.id===onId)Net.send(Net.role==='host'?{t:'part',p}:{t:'act',a:'set',p});
   if(db){try{await db.doc('partien/'+p.id).set(p)}catch(e){toast('Speichern hat nicht geklappt')}}else saveLocal();
 }
 async function drop(id){
@@ -139,10 +145,12 @@ function change(p,fn){undo.push({id:p.id,prev:copy(p)});if(undo.length>50)undo.s
 function doUndo(){const u=undo.pop();if(!u)return;if(u.prev){cur=u.id;store(u.prev)}else drop(u.id);toast('Rückgängig gemacht')}
 
 function newPart(){
-  const last=sorted()[0];const names=last?last.names.slice():['J','S'];
+  if(Net.role==='guest'&&onId){Net.send({t:'act',a:'new'});return}
+  const last=sorted()[0];const names=Net.role==='host'&&onCid?onNames.slice():last?last.names.slice():['J','S'];
   const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const nr=(last?.nr||0)+1;
   const p={id,nr,created:Date.now(),names,s:names.map(()=>({}))};
+  if(Net.role==='host'&&onCid)onId=id;
   undo.push({id,prev:null});cur=id;store(p);
 }
 function fmtDate(ms){const d=new Date(ms);return d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'})}
@@ -174,6 +182,10 @@ function renderDice(anim){
   const t=p?turnOf(p):-1;
   if(!p||t<0){box.innerHTML=`<div class="bar"><b>Würfel</b><button class="btn" id="dtog">Ausblenden</button></div><p class="note">${p?'Partie fertig – starte eine neue.':'Starte erst eine Partie.'}</p>`;return}
   const nm=esc(p.names[t]);
+  if(ON()&&t!==ME()){const r=remote&&remote.key===dkey?remote:{dice:[1,1,1,1,1],held:[0,0,0,0,0],rolls:0};
+    box.innerHTML=`<div class="bar"><b>${nm} würfelt · ${r.rolls?`Wurf ${r.rolls} von 3`:'noch nicht gewürfelt'}</b></div>
+    <div class="dz">${r.dice.map((d,i)=>`<button class="${r.held[i]?'h':''}" disabled aria-label="Würfel ${i+1}: ${r.rolls?d:'leer'}">${r.rolls?dieSvg(d):''}</button>`).join('')}</div>
+    <p class="note" style="margin-top:22px">Du siehst live mit. Warte, bis ${nm} eingetragen hat.</p>`;return}
   box.innerHTML=`<div class="bar"><b>${nm} würfelt · ${rolls?`Wurf ${rolls} von 3`:'noch nicht gewürfelt'}</b><button class="btn" id="dtog">Ausblenden</button></div>
   <div class="dz">${dice.map((d,i)=>`<button data-die="${i}" class="${held[i]?'h':''}${anim&&!held[i]?' r':''}" ${rolls&&rolls<3?'':'disabled'} aria-pressed="${!!held[i]}" aria-label="Würfel ${i+1}: ${rolls?d:'noch nicht geworfen'}">${rolls?dieSvg(d):''}</button>`).join('')}</div>
   <div class="dact"><button class="btn main" id="roll" ${rolls>=3?'disabled':''}>${rolls?rolls>=3?'Keine Würfe mehr':'Nochmal würfeln':'Würfeln'}</button></div>
@@ -181,7 +193,7 @@ function renderDice(anim){
 }
 function roll(){
   if(rolls>=3)return;const a=new Uint32Array(5);crypto.getRandomValues(a);
-  dice=dice.map((d,i)=>held[i]&&rolls?d:a[i]%6+1);if(!rolls)held=[0,0,0,0,0];rolls++;render();renderDice(true);
+  dice=dice.map((d,i)=>held[i]&&rolls?d:a[i]%6+1);if(!rolls)held=[0,0,0,0,0];rolls++;render();renderDice(true);sendDice();
 }
 function render(){
   $('#mode').textContent=mode==='db'?'Wird in deinem Konto gespeichert':mode==='local'?'Wird nur auf diesem Gerät gespeichert':'Lade gespeicherte Partien …';
@@ -253,12 +265,13 @@ document.addEventListener('click',e=>{
   if(t.id==='np')return newPart();
   if(t.id==='roll')return roll();
   if(t.id==='dtog'){diceOn=!diceOn;try{localStorage.setItem('kniffel-dice',diceOn?'1':'0')}catch(e){}render();return}
-  if(t.dataset.die!==undefined){const i=+t.dataset.die;held[i]=held[i]?0:1;renderDice();return}
+  if(t.dataset.die!==undefined){const i=+t.dataset.die;held[i]=held[i]?0:1;renderDice();sendDice();return}
   if(t.id==='un')return doUndo();
-  if(t.id==='del')return delSheet();
+  if(t.id==='del'){if(ON())return toast('Während des Online-Spiels nicht möglich.');return delSheet()}
   if(t.dataset.delok!==undefined){undo.push({id:cur,prev:copy(parts[cur])});drop(cur);close();return}
   if(t.dataset.open){cur=t.dataset.open;render();$('#game').scrollIntoView({behavior:'smooth'});return}
-  if(t.dataset.c!==undefined)return cellSheet(+t.dataset.c,t.dataset.k);
+  if(t.dataset.c!==undefined){if(ON()&&+t.dataset.c!==ME())return toast('Online trägst du nur in deiner eigenen Spalte ein.');return cellSheet(+t.dataset.c,t.dataset.k)}
+  if(ON()&&(t.dataset.name!==undefined||t.dataset.add!==undefined||t.id==='del'))return toast('Während des Online-Spiels nicht möglich.');
   if(t.dataset.name!==undefined)return nameSheet(+t.dataset.name);
   if(t.dataset.add!==undefined){change(parts[cur],n=>{n.names.push('Spieler '+(n.names.length+1));n.s.push({})});return}
   if(t.dataset.close!==undefined)return close();
@@ -273,6 +286,18 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape')close();
   if(e.key==='Enter'&&$('#sheet').classList.contains('open')){const b=$('#sbox [data-set=input],#sbox [data-nm=save]');if(b&&(e.target.id==='nv'||e.target.id==='nn')){e.preventDefault();b.click()}}
+});
+
+/* Online */
+Net.setup({game:'kniffel',el:$('#net'),name:()=>(parts[cur]?.names[0])||'J',max:1});
+Net.on('join',p=>{if(Net.role!=='host')return;
+  if(p.cid===onCid&&onId&&parts[onId]){cur=onId;render();return Net.send({t:'part',p:parts[onId]})}
+  onCid=p.cid;onNames=[Net.name,p.name];newPart()});
+Net.on('leave',p=>{if(!Net.role){onId=null;onCid=null;remote=null;render()}});
+Net.on('msg',d=>{
+  if(d.t==='dice'){remote=d;renderDice();return}
+  if(Net.role==='host'&&d.t==='act'){if(d.a==='set'&&d.p&&d.p.id===onId)store(d.p);if(d.a==='new')newPart();return}
+  if(Net.role==='guest'&&d.t==='part'){parts[d.p.id]=d.p;onId=d.p.id;cur=d.p.id;saveLocal();render()}
 });
 
 /* Laden: Konto-Speicher, sonst dieses Gerät */

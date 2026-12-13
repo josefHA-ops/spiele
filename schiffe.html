@@ -76,14 +76,16 @@ header{display:none}
 .boards{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .bd,.bd.sm{width:min(100%,calc(100svh - 110px))}
 .msg{font-size:18px;margin-bottom:4px}
-.sub,.boards h3,.boards .fleet,.boards+.row #quit{display:none}
+#netw,.sub,.boards h3,.boards .fleet,.boards+.row #quit{display:none}
 .boards+.row{margin:6px 0}
 }
 </style>
 </head>
 <body>
 <header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Schiffe versenken</h1><p>Flotte verteilen, abwechselnd schießen, alles versenken.</p></div></header>
+<div id="netw" style="max-width:1000px;margin:auto;padding:16px 16px 0"><div id="net" class="card" style="max-width:none;margin:0"></div></div>
 <div id="app"></div>
+<script src="net.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -110,7 +112,20 @@ function randomize(pl){
 }
 const sunk=(pl,si)=>si>=0&&pl.ships[si].cells.every(i=>pl.shots[i]===2);
 const allSunk=pl=>pl.ships.every((_,si)=>sunk(pl,si));
-const nm=i=>G.mode==='cpu'&&i===1?'Handy':cfg.names[i];
+let onNames=['?','?'],osc=[0,0];
+const ON=()=>!!Net.role,ME=()=>Net.role==='guest'?1:0;
+const nm=i=>ON()?onNames[i]:G.mode==='cpu'&&i===1?'Handy':cfg.names[i];
+function sync(){if(Net.role==='host')Net.send({t:'state',G,names:onNames,score:osc})}
+function beginOnline(){G={phase:'setup',mode:'online',P:[newPl(onNames[0]),newPl(onNames[1])],who:0,sel:0,hor:true,cur:0,last:-1,msg:'',busy:false,ready:[false,false]};render();sync()}
+function maybeStart(){if(G.ready[0]&&G.ready[1]){G.phase='play';G.cur=0;G.last=-1;G.msg=nm(0)+' fängt an.'}}
+function hostShot(sh,i){
+  const opp=G.P[1-sh];if(G.phase!=='play'||G.cur!==sh||opp.shots[i])return;
+  const r=shoot(opp,i);
+  if(r==='win')return finish(sh);
+  G.msg=`${nm(sh)}: ${coord(i)} – ${r==='miss'?'Wasser':r==='hit'?'Treffer!':r.slice(5)+' versenkt!'}`;
+  if(r==='miss')G.cur=1-sh;
+  render();sync();
+}
 
 function boardHTML(pl,o){
   let h=`<div class="bd${o.small?' sm':''}" role="group" aria-label="${o.label}"><span class="lb"></span>${[...L].map(l=>`<span class="lb">${l}</span>`).join('')}`;
@@ -140,6 +155,9 @@ function begin(){
   render();
 }
 function setupDone(){
+  if(ON()){const m=ME();G.ready[m]=true;
+    if(m===1)Net.send({t:'act',a:'fleet',ships:G.P[1].ships.map(s=>s.cells)});else{maybeStart();sync()}
+    return render()}
   if(G.mode==='2p'&&G.who===0){G.who=1;G.sel=0;cover(`Handy an ${esc(nm(1))} geben`,`${esc(nm(0))} bitte nicht hinschauen – ${esc(nm(1))} verteilt jetzt die Flotte.`,`Ich bin ${esc(nm(1))}`,render);return}
   G.phase='play';G.cur=0;G.msg='Tippe auf ein Feld im gegnerischen Meer.';
   if(G.mode==='2p')cover(`Handy an ${esc(nm(0))} geben`,'Die Schlacht beginnt.',`Ich bin ${esc(nm(0))}`,render);else render();
@@ -157,6 +175,7 @@ function shoot(target,i){
 }
 function playerShot(i){
   if(G.busy)return;
+  if(ON()){if(G.cur!==ME())return;if(Net.role==='guest')Net.send({t:'act',a:'shot',i});else hostShot(0,i);return}
   const me=G.cur,opp=G.P[1-me],r=shoot(opp,i);
   if(r==='win')return finish(me);
   if(r==='miss'){G.msg=`${coord(i)}: Wasser.`;G.waiting=true}
@@ -194,14 +213,16 @@ function cpuTurn(){
   if(r==='miss'){G.busy=false;G.last=-1;render()}else setTimeout(cpuTurn,900);
 }
 function finish(w){
-  G.phase='over';G.win=w;G.busy=false;cfg.score[w]++;save();render();
+  G.phase='over';G.win=w;G.busy=false;if(ON())osc[w]++;else{cfg.score[w]++;save()}render();sync();
 }
 
 function render(){
   const a=$('#app');
   if(G.phase==='start')return startScreen();
   if(G.phase==='setup'){
+    if(ON())G.who=ME();
     const pl=G.P[G.who],all=pl.ships.every(s=>s.cells.length);
+    if(ON()&&G.ready[G.who]){a.innerHTML=`<p class="msg">Flotte steht. Warte auf ${esc(nm(1-G.who))} …</p>${boardHTML(pl,{id:'own',reveal:true,label:'Eigenes Meer'})}`;return}
     a.innerHTML=`<p class="msg">${esc(nm(G.who))}: Flotte verteilen</p><p class="sub">Schiff wählen, dann Feld antippen (Anfang links bzw. oben). Gesetztes Schiff antippen = wieder aufnehmen.</p>
     ${fleetHTML(pl,G.sel,true)}
     <div class="row"><button class="btn" id="rot">${G.hor?'Waagrecht ↔':'Senkrecht ↕'}</button><button class="btn" id="rnd">Zufällig verteilen</button><button class="btn" id="clr">Alle weg</button></div>
@@ -209,14 +230,14 @@ function render(){
     <div class="row"><button class="btn main" id="ready" ${all?'':'disabled'}>Fertig</button><button class="btn" id="quit">Abbrechen</button></div>`;
     return;
   }
-  const me=G.phase==='over'?0:G.mode==='cpu'?0:G.cur,opp=1-me,P=G.P,over=G.phase==='over';
-  const canShoot=!over&&!G.busy&&!G.waiting;
-  a.innerHTML=`<p class="msg">${over?`${esc(nm(G.win))} gewinnt!`:esc(G.msg)}</p>
+  const me=ON()?ME():G.phase==='over'?0:G.mode==='cpu'?0:G.cur,opp=1-me,P=G.P,over=G.phase==='over';
+  const canShoot=!over&&!G.busy&&!G.waiting&&(!ON()||G.cur===me);
+  a.innerHTML=`<p class="msg">${over?`${esc(nm(G.win))} gewinnt!`:esc(G.msg)}${ON()&&!over?`<br><span style="color:var(--acc)">${G.cur===me?'Du bist dran – schieß!':esc(nm(G.cur))+' ist dran …'}</span>`:''}</p>
   <div class="boards">
    <div><h3>Meer von ${esc(nm(opp))}${G.mode==='2p'&&!over?` – ${esc(nm(me))} schießt`:''}</h3>${boardHTML(P[opp],{id:'enemy',click:canShoot,reveal:over,last:G.last,label:'Gegnerisches Meer'})}${fleetHTML(P[opp])}</div>
    <div><h3>Dein Meer (${esc(nm(me))})</h3>${boardHTML(P[me],{id:'own',small:true,reveal:true,last:G.mode==='cpu'?G.cpuLast:-1,label:'Eigenes Meer'})}</div>
   </div>
-  <div class="row">${G.waiting?`<button class="btn main" id="pass">Weiter – Handy an ${esc(nm(1-G.cur))}</button>`:''}${over?'<button class="btn main" id="again">Neues Spiel</button>':''}<button class="btn" id="quit">${over?'Zum Start':'Spiel abbrechen'}</button></div>`;
+  <div class="row">${G.waiting?`<button class="btn main" id="pass">Weiter – Handy an ${esc(nm(1-G.cur))}</button>`:''}${over?'<button class="btn main" id="again">Neues Spiel</button>':''}${ON()?'':`<button class="btn" id="quit">${over?'Zum Start':'Spiel abbrechen'}</button>`}</div>`;
 }
 
 document.addEventListener('click',e=>{
@@ -225,7 +246,7 @@ document.addEventListener('click',e=>{
   if(t.id==='go'){cfg.names[0]=($('#n1').value.trim()||'Spieler 1').slice(0,16);if($('#n2'))cfg.names[1]=($('#n2').value.trim()||'Spieler 2').slice(0,16);save();return begin()}
   if(t.id==='reset'){cfg.score=[0,0];save();return startScreen()}
   if(t.id==='quit'){G={phase:'start'};return render()}
-  if(t.id==='again')return begin();
+  if(t.id==='again'){if(ON()){if(Net.role==='guest')Net.send({t:'act',a:'again'});else beginOnline();return}return begin()}
   if(t.id==='pass')return nextPlayer();
   if(G.phase==='setup'){
     const pl=G.P[G.who];
@@ -242,6 +263,23 @@ document.addEventListener('click',e=>{
       put(pl,G.sel,c);G.sel=pl.ships.findIndex(s=>!s.cells.length);return render()}
   }
   if(G.phase==='play'&&t.dataset.b==='enemy')playerShot(+t.dataset.i);
+});
+/* Online */
+Net.setup({game:'schiffe',el:$('#net'),name:()=>cfg.names[0],max:1});
+let onCid=null;
+Net.on('join',p=>{if(Net.role!=='host')return;if(p.cid===onCid&&G.mode==='online'){render();return sync()}onCid=p.cid;onNames=[Net.name,p.name];osc=[0,0];beginOnline()});
+Net.on('leave',p=>{if(!Net.role){onCid=null;G={phase:'start'};render()}});
+Net.on('msg',d=>{
+  if(Net.role==='host'&&d.t==='act'){
+    if(d.a==='fleet'&&G.mode==='online'&&G.phase==='setup'){const pl=G.P[1];d.ships.forEach((c,si)=>put(pl,si,c));G.ready[1]=true;maybeStart();render();sync()}
+    if(d.a==='shot')hostShot(1,d.i);
+    if(d.a==='again'&&G.phase==='over')beginOnline();
+    return}
+  if(Net.role==='guest'&&d.t==='state'){
+    const keep=G.mode==='online'&&G.phase==='setup'&&d.G.phase==='setup'&&!d.G.ready[1]?{p:G.P[1],sel:G.sel,hor:G.hor}:null;
+    G=d.G;onNames=d.names;osc=d.score;
+    if(keep){G.P[1]=keep.p;G.sel=keep.sel;G.hor=keep.hor}else if(G.phase==='setup'){G.sel=0;G.hor=true}
+    render()}
 });
 render();
 }

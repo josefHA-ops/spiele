@@ -84,6 +84,7 @@ main{display:block;padding:8px 16px}
 <div class="ctl"><button class="btn" id="undo">Rückgängig</button><button class="btn main" id="new">Neues Spiel</button></div>
 </section>
 <aside>
+<section><h2>Online</h2><div id="net"></div></section>
 <section><h2>Spielstand</h2><div class="score" id="score"></div><p class="small"><button class="btn" id="reset" style="min-height:36px;font-size:15px">Stand auf 0 setzen</button></p></section>
 <section><h2>Gegner</h2>
 <div class="seg" id="mode"><button data-m="2p">Zu zweit</button><button data-m="cpu">Gegen Handy</button></div>
@@ -102,6 +103,7 @@ main{display:block;padding:8px 16px}
 </details></section>
 </aside>
 </main>
+<script src="net.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -161,23 +163,27 @@ function cpuMove(){
   return pick[Math.random()*pick.length|0];
 }
 
-function nm(p){return st.mode==='cpu'&&p===2?'Handy':st.names[p-1]}
+let onNames=['?','?'],osc=[0,0,0];
+const ON=()=>!!Net.role,me=()=>Net.role==='guest'?2:1,SC=()=>ON()?osc:st.score;
+function nm(p){if(ON())return onNames[p-1];return st.mode==='cpu'&&p===2?'Handy':st.names[p-1]}
+function sync(){if(Net.role==='host')Net.send({t:'state',s,over,last,names:onNames,score:osc})}
 const col=p=>p===1?'Weiß':'Schwarz';
-function newGame(){s={b:Array(24).fill(0),tp:[9,9],turn:st.start,quiet:0};hist=[];sel=-1;pend=null;over=0;busy=false;last=null;render();cpuMaybe()}
+function newGame(){if(Net.role==='guest'){Net.send({t:'act',a:'new'});return}s={b:Array(24).fill(0),tp:[9,9],turn:st.start,quiet:0};hist=[];sel=-1;pend=null;over=0;busy=false;last=null;render();sync();cpuMaybe()}
 function commit(m){
+  if(Net.role==='guest'){Net.send({t:'act',a:'move',m});sel=-1;pend=null;render();return}
   hist.push(s);s=apply(s,m);last=m;sel=-1;pend=null;
   const r=result(s);
-  if(r===-1){over=3-s.turn;st.score[over-1]++;st.start=3-st.start;save()}
-  else if(r===0){over=3;st.score[2]++;st.start=3-st.start;save()}
-  render();cpuMaybe();
+  if(r===-1){over=3-s.turn;SC()[over-1]++;st.start=3-st.start;save()}
+  else if(r===0){over=3;SC()[2]++;st.start=3-st.start;save()}
+  render();sync();cpuMaybe();
 }
 function cpuMaybe(){
-  if(st.mode!=='cpu'||s.turn!==2||over)return;
+  if(ON()||st.mode!=='cpu'||s.turn!==2||over)return;
   busy=true;render();
   setTimeout(()=>{const m=cpuMove();busy=false;commit(m)},500);
 }
 function tap(i){
-  if(over||busy||(st.mode==='cpu'&&s.turn===2))return;
+  if(over||busy||(ON()?s.turn!==me():(st.mode==='cpu'&&s.turn===2)))return;
   const p=s.turn,ph=phase(s,p);
   if(pend){const b=view();if(removable(b,3-p).includes(i))commit({...pend,r:i});return}
   const go=(f,t)=>{const b=s.b.slice();if(f>=0)b[f]=0;b[t]=p;
@@ -196,7 +202,8 @@ function render(){
   else if(over)t=`${chip(over)}${esc(nm(over))} gewinnt!`;
   else if(busy)t=`${chip(p)}Handy überlegt …`;
   else if(pend)t=`${chip(p)}Mühle! ${esc(nm(p))} nimmt einen Stein`;
-  else t=`${chip(p)}${esc(nm(p))} ${ph==='set'?'setzt':ph==='fly'?'springt':'zieht'}`;
+  else if(ON()&&p===me())t=`${chip(p)}Du ${ph==='set'?'setzt':ph==='fly'?'springst':'ziehst'}`;
+  else t=`${chip(p)}${esc(nm(p))} ${ph==='set'?'setzt':ph==='fly'?'springt':'zieht'}${ON()?' …':''}`;
   $('#status').innerHTML=t;
   $('#tray').textContent=[1,2].map(q=>`${col(q)} (${nm(q)}): ${cnt(s.b,q)} auf dem Brett${s.tp[q-1]?`, ${s.tp[q-1]} zu setzen`:''}`).join(' · ');
   let h='<rect x="50" y="50" width="600" height="600" class="ln"/><rect x="150" y="150" width="400" height="400" class="ln"/><rect x="250" y="250" width="200" height="200" class="ln"/><path d="M350 50V250M350 450V650M50 350H250M450 350H650" class="ln"/>';
@@ -214,8 +221,9 @@ function render(){
     h+=`<circle cx="${x}" cy="${y}" r="48" class="hit" data-i="${i}" tabindex="-1"/>`;
   }
   $('#board').innerHTML=h;
-  $('#score').innerHTML=`<div><span>${esc(nm(1))} (Weiß)</span><b>${st.score[0]}</b></div><div><span>${esc(nm(2))} (Schwarz)</span><b>${st.score[1]}</b></div><div><span>Unentsch.</span><b>${st.score[2]}</b></div>`;
-  $('#undo').disabled=(!hist.length&&!pend&&sel<0)||busy;
+  $('#score').innerHTML=`<div><span>${esc(nm(1))} (Weiß)</span><b>${SC()[0]}</b></div><div><span>${esc(nm(2))} (Schwarz)</span><b>${SC()[1]}</b></div><div><span>Unentsch.</span><b>${SC()[2]}</b></div>`;
+  $('#undo').disabled=(!hist.length&&!pend&&sel<0)||busy||(ON()&&!pend&&sel<0);
+  $('#mode').closest('section').hidden=ON();
   $('#play').classList.toggle('over',!!over);
   document.querySelectorAll('#mode button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===st.mode));
   document.querySelectorAll('#lvl button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.l===st.lvl));
@@ -233,6 +241,19 @@ function undo(){
 }
 
 $('#board').addEventListener('click',e=>{const t=e.target.closest('[data-i]');if(t)tap(+t.dataset.i)});
+/* Online */
+Net.setup({game:'muehle',el:$('#net'),name:()=>st.names[0],max:1});
+let onCid=null;
+Net.on('join',p=>{if(Net.role!=='host')return;if(p.cid===onCid){onNames[1]=p.name;render();return sync()}onCid=p.cid;onNames=[Net.name,p.name];osc=[0,0,0];newGame()});
+Net.on('leave',()=>{if(!Net.role){onCid=null}if(!Net.role)newGame();else render()});
+Net.on('msg',d=>{
+  if(Net.role==='host'&&d.t==='act'){
+    if(d.a==='new')newGame();
+    if(d.a==='move'&&s.turn===2&&!over){const m=moves(s).find(x=>x.f===d.m.f&&x.t===d.m.t&&x.r===d.m.r);if(m)commit(m)}
+    return}
+  if(Net.role==='guest'&&d.t==='state'){s=d.s;over=d.over;last=d.last;onNames=d.names;osc=d.score;sel=-1;pend=null;render()}
+});
+Net.on('change',()=>render());
 $('#new').onclick=newGame;$('#undo').onclick=undo;
 $('#reset').onclick=()=>{st.score=[0,0,0];save();render()};
 $('#mode').onclick=e=>{const t=e.target.closest('button');if(!t||t.dataset.m===st.mode)return;st.mode=t.dataset.m;save();newGame()};
