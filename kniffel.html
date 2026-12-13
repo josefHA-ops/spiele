@@ -232,12 +232,15 @@ function render(){
 /* Block nachmessen und verkleinern, bis Name bis Endsumme auf den Bildschirm passt */
 function fitTable(){
   const tb=document.querySelector('#game table'),R=document.documentElement.style;if(!tb)return;
-  const H=(window.visualViewport?visualViewport.height:innerHeight)-6;
+  /* größte bisher gesehene Höhe nehmen: die Tastatur soll den Block nicht verkleinern */
+  const w=innerWidth;if(fitTable.w!==w){fitTable.w=w;fitTable.h=0}
+  fitTable.h=Math.max(fitTable.h||0,innerHeight,window.visualViewport?visualViewport.height:0);
+  const H=fitTable.h-6;
   let rh=Math.min(48,(H-12)/20);
   for(let i=0;i<5;i++){R.setProperty('--rh',rh.toFixed(1)+'px');const h=tb.getBoundingClientRect().height;
     if(h<=H)break;rh=Math.max(20,rh*(H-12)/(h-12)-.5)}
 }
-addEventListener('resize',()=>{clearTimeout(fitTable.t);fitTable.t=setTimeout(fitTable,150)});
+addEventListener('resize',()=>{if($('#sheet').classList.contains('open'))return;clearTimeout(fitTable.t);fitTable.t=setTimeout(fitTable,150)});
 function renderSide(){
   const list=sorted(),w={};
   list.forEach(p=>{const x=winner(p);if(x&&x!=='unentschieden')w[x]=(w[x]||0)+1});
@@ -251,8 +254,10 @@ function renderSide(){
 }
 
 /* Eingabe-Fenster */
-function openSheet(html){$('#sbox').innerHTML=html;$('#sheet').classList.add('open');const f=$('#sbox input')||$('#sbox .btn');f&&f.focus()}
-function close(){$('#sheet').classList.remove('open')}
+let sheetY=null;   /* Scrollposition merken, damit die Ansicht nach dem Eintragen nicht springt */
+function openSheet(html){if(sheetY===null)sheetY=scrollY;$('#sbox').innerHTML=html;$('#sheet').classList.add('open');const f=$('#sbox input')||$('#sbox .btn');f&&f.focus({preventScroll:true})}
+function close(){$('#sheet').classList.remove('open');if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  const y=sheetY;sheetY=null;if(y!==null)[0,120,350,700].forEach(ms=>setTimeout(()=>{if(sheetY===null)scrollTo(0,y)},ms))}
 let ctx=null;
 function cellSheet(i,k){
   const p=parts[cur],def=ALL.find(r=>r[0]===k),v=p.s[i][k],nm=esc(p.names[i]);ctx={i,k};
