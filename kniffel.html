@@ -34,23 +34,26 @@ main{max-width:1100px;margin:auto;padding:16px;display:grid;gap:20px;grid-templa
 .btn.main{background:var(--blue);color:var(--card)}
 .btn:disabled{opacity:.4;cursor:default}
 table{width:100%;border-collapse:collapse;table-layout:fixed}
-th,td{border:1px solid var(--line);padding:0;height:48px;text-align:center}
-th.lab{text-align:left;padding:4px 8px;color:var(--blue);font-weight:600;width:42%}
+/* Zeilenhöhe so, dass der ganze Block (Name bis Endsumme, 20 Zeilen) auf den Bildschirm passt */
+:root{--rh:clamp(26px,calc((100vh - 30px)/20.5),48px)}
+@supports(height:100dvh){:root{--rh:clamp(26px,calc((100dvh - 30px)/20.5),48px)}}
+th,td{border:1px solid var(--line);padding:0;height:var(--rh);text-align:center}
+th.lab{text-align:left;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--blue);font-weight:600;width:42%}
 th.lab small{display:block;font-weight:500;font-size:14px;color:var(--muted);line-height:1.1}
 th.lab .dice{display:flex;align-items:center;gap:8px}
-thead th{color:var(--blue);font-size:20px;height:54px}
-thead th button{width:100%;height:54px;border:0;background:none;font-weight:700;color:var(--blue);font-size:20px;padding:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+thead th{color:var(--blue);font-size:min(20px,calc(var(--rh)*.6));height:var(--rh)}
+thead th button{width:100%;height:var(--rh);border:0;background:none;font-weight:700;color:var(--blue);font-size:min(20px,calc(var(--rh)*.6));padding:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 thead th.lead button{box-shadow:inset 0 -5px 0 var(--acc)}
-td button{width:100%;height:47px;border:0;background:none;font:700 30px/1 Caveat,cursive;color:var(--pen)}
+td button{width:100%;height:calc(var(--rh) - 1px);border:0;background:none;font:700 min(30px,calc(var(--rh)*.82))/1 Caveat,cursive;color:var(--pen)}
 td button:hover{background:var(--soft)}
 td button.x{color:var(--muted)}
 tr.sum th,tr.sum td{background:var(--soft);font-weight:700}
-tr.sum td{font:700 28px/1 Caveat,cursive;color:var(--pen)}
+tr.sum td{font:700 min(28px,calc(var(--rh)*.78))/1 Caveat,cursive;color:var(--pen)}
 tr.sum td small{display:block;font:500 14px "Barlow Condensed",sans-serif;color:var(--muted)}
 tr.end th,tr.end td{background:var(--band);color:#fff;font-size:20px}
-tr.end td{font:700 34px/1 Caveat,cursive;color:#fff}
+tr.end td{font:700 min(34px,calc(var(--rh)*.92))/1 Caveat,cursive;color:#fff}
 tr.gap td,tr.gap th{height:10px;background:var(--line);border:0}
-svg.die{flex:none;width:26px;height:26px}
+svg.die{flex:none;width:min(26px,calc(var(--rh)*.62));height:min(26px,calc(var(--rh)*.62))}
 .empty{padding:40px 20px;text-align:center}
 .empty p{color:var(--muted)}
 aside h2{margin:0 0 10px;font-size:26px;color:var(--blue)}
@@ -87,10 +90,11 @@ input[type=text],input[type=number]{width:100%;min-height:52px;font:600 24px "Ba
 .dact{display:flex;justify-content:center;padding:22px 12px 6px}
 .dact .btn{min-width:200px;min-height:52px;font-size:20px}
 #dicebox .note{text-align:center;margin:4px 12px 12px}
-td button .g{font:600 22px Caveat,cursive;color:var(--muted);opacity:.75}
+td button .g{font:600 min(22px,calc(var(--rh)*.62)) Caveat,cursive;color:var(--muted);opacity:.75}
 thead th.turn{background:light-dark(#fff4cc,#3a3000)}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 16px;border-radius:6px;display:none;z-index:10}
-@media(max-width:420px){th.lab small{display:none}svg.die{width:20px;height:20px}th.lab .dice{gap:5px}}
+@media(max-height:1000px){th.lab small{display:none}}
+@media(max-width:420px){th.lab{font-size:16px}th.lab small{display:none}svg.die{width:20px;height:20px}th.lab .dice{gap:5px}}
 </style>
 </head>
 <body>
@@ -204,7 +208,7 @@ function render(){
   const T=p&&diceOn&&rolls?turnOf(p):-1;
   if(!p){g.innerHTML=`<div class="empty"><h2 style="color:var(--blue);margin:0 0 6px;font-size:28px">Noch keine Partie</h2><p>Starte eine neue Partie – die Spieler kannst du danach antippen und umbenennen.</p><button class="btn main" id="np">Neue Partie starten</button></div>`;renderSide();return}
   const R=p.s.map(calc),maxEnd=Math.max(...R.map(r=>r.end)),lead=R.some(r=>r.end>0)?maxEnd:-1;
-  const head=`<thead><tr><th class="lab">Name</th>${p.names.map((n,i)=>`<th class="${R[i].end===lead&&p.names.length>1?'lead':''}${diceOn&&turnOf(p)===i?' turn':''}"><button data-name="${i}" aria-label="Spieler ${esc(n)} umbenennen">${esc(n)}</button></th>`).join('')}${p.names.length<4?`<th style="width:48px"><button data-add aria-label="Spieler hinzufügen" style="width:100%;height:54px;border:0;background:none;color:var(--blue);font-size:26px">+</button></th>`:''}</tr></thead>`;
+  const head=`<thead><tr><th class="lab">Name</th>${p.names.map((n,i)=>`<th class="${R[i].end===lead&&p.names.length>1?'lead':''}${diceOn&&turnOf(p)===i?' turn':''}"><button data-name="${i}" aria-label="Spieler ${esc(n)} umbenennen">${esc(n)}</button></th>`).join('')}${p.names.length<4?`<th style="width:48px"><button data-add aria-label="Spieler hinzufügen" style="width:100%;height:var(--rh);border:0;background:none;color:var(--blue);font-size:min(26px,calc(var(--rh)*.75))">+</button></th>`:''}</tr></thead>`;
   const extra=p.names.length<4?'<td></td>':'';
   const row=([k,l,,sub],icon)=>`<tr><th class="lab">${icon?`<span class="dice">${die(icon)}<span>${l}</span></span>`:`${l}<small>${sub}</small>`}</th>${p.s.map((sc,i)=>`<td><button data-c="${i}" data-k="${k}" class="${sc[k]==='x'?'x':''}" aria-label="${l} ${esc(p.names[i])}">${sc[k]===undefined&&i===T?`<span class="g">${scoreFor(k)}</span>`:cellTxt(sc[k])}</button></td>`).join('')}${extra}</tr>`;
   const sum=(l,f)=>`<tr class="sum"><th class="lab">${l}</th>${R.map(f).join('')}${extra}</tr>`;
