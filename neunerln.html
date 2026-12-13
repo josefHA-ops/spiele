@@ -71,8 +71,15 @@ details li{font-size:15px}
 <li>Man legt eine Karte gleicher <b>Farbe</b> oder gleichen <b>Werts</b>. Wer nicht kann oder nicht will, zieht eine Karte – passt sie, darf er sie gleich legen.</li>
 <li><b>Neuner:</b> passt auf alles. Wer sie legt, wünscht sich eine Farbe. Der Nächste muss die Farbe bringen oder selbst eine Neuner.</li>
 <li><b>Siebener:</b> der Nächste muss 2 Karten ziehen (falls eingeschaltet: oder mit einer Siebener kontern, dann zieht der Übernächste 4 usw.). Nach dem Ziehen darf er normal weiterspielen.</li>
-<li><b>Sau (Ass):</b> der Nächste muss aussetzen.</li>
+<li><b>Sau (Ass) und Achter:</b> der Nächste muss aussetzen. Zu zweit ist man dann gleich nochmal dran.</li>
 <li>Wer zuerst keine Karte mehr hat, gewinnt die Runde.</li>
+</ul>
+<p style="margin:8px 0 4px"><b>Extrem-Modus</b> (beim Start ankreuzen) – alle Regeln oben gelten, dazu:</p>
+<ul>
+<li><b>Zehner:</b> Wer eine Zehner legt, darf eine Karte aus der Hand verdeckt einem beliebigen Mitspieler zuschieben. Hat der eine Zehner, darf er sie sofort legen und schiebt die verdeckte Karte (noch immer verdeckt) weiter – und darf eine eigene Karte dazulegen. Wer keine Zehner hat (oder nicht abwehren will), nimmt alle verdeckten Karten auf.</li>
+<li>Danach geht es normal weiter – nach dem, der die letzte Zehner gelegt hat.</li>
+<li>Wer durch das Zuschieben keine Karte mehr hat, hat gewonnen.</li>
+<li><b>Herz-König:</b> der Nächste muss 4 ziehen. Weitergeben geht nur mit der Herz-Siebener (dann +2, also 6), danach mit weiteren Siebenern. Umgekehrt geht es nicht: der Herz-König blockt keine Siebener ab.</li>
 </ul></details></div>
 <script src="net.js"></script>
 <script src="auth.js"></script>
@@ -83,9 +90,9 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const K=Karten,BOTS=['Hans','Resi','Sepp','Vroni'],SEVEN=0,NINE=2,ACE=7;
-let cfg=Object.assign({bots:2,obots:0,name:'J',konter:true,wins:{}},load('nn-cfg',{}));
-let g=load('nn-game',null),timer=null,pending9=-1;
+const K=Karten,BOTS=['Hans','Resi','Sepp','Vroni'],SEVEN=0,EIGHT=1,NINE=2,TEN=3,KING=6,ACE=7,HERZ=2;
+let cfg=Object.assign({bots:2,obots:0,name:'J',konter:true,extrem:false,wins:{}},load('nn-cfg',{}));
+let g=load('nn-game',null),timer=null,pending9=-1,pendingGive=-1;
 const saveCfg=()=>store('nn-cfg',cfg);
 const gSave=()=>{if(Net.role==='guest')return;store('nn-game',g);if(Net.role==='host')Net.send({t:'game',g})};
 const ME=()=>Net.role==='guest'?(g&&g.seats?g.seats.indexOf(Net.seat):-1):0;
@@ -93,7 +100,9 @@ const ME=()=>Net.role==='guest'?(g&&g.seats?g.seats.indexOf(Net.seat):-1):0;
 /* ---------- Regeln ---------- */
 const top=()=>g.pile[g.pile.length-1];
 function canPlay(c){
-  if(g.pen>0)return g.konter&&c.r===SEVEN;
+  if(g.sub)return g.sub.k==='resp'&&c.r===TEN;            // Extrem: nur mit einer Zehner abwehren
+  if(g.pen>0){if(g.penK)return c.s===HERZ&&c.r===SEVEN;    // Herz-König nur mit Herz-Siebener weitergeben
+    return (g.konter||g.chain)&&c.r===SEVEN}
   if(c.r===NINE)return true;
   const t=top();
   if(g.wish!==null)return c.s===g.wish;
@@ -108,30 +117,50 @@ function newGame(){
   const humans=online?[{n:Net.name,s:0},...Net.peers.sort((a,b)=>a.seat-b.seat).map(p=>({n:p.name,s:p.seat}))]:[{n:(cfg.name||'Du').trim()||'Du',s:0}];
   const n=Math.max(2,Math.min(5,humans.length+(online?cfg.obots:cfg.bots))),bots=n-humans.length;
   g={n,names:[...humans.map(h=>h.n),...BOTS.slice(0,bots)],human:[...humans.map(()=>true),...Array(bots).fill(false)],
-     seats:online?[...humans.map(h=>h.s),...Array(bots).fill(-1)]:null,konter:cfg.konter,dealer:Math.random()*n|0,round:0,wins:Array(n).fill(0)};
+     seats:online?[...humans.map(h=>h.s),...Array(bots).fill(-1)]:null,konter:cfg.konter,extrem:!!cfg.extrem,dealer:Math.random()*n|0,round:0,wins:Array(n).fill(0)};
   deal();gSave();render();step();
 }
 function deal(){
   const d=K.shuffle(K.deck());g.round++;
   g.hands=Array.from({length:g.n},()=>d.splice(0,5));
-  g.pile=[d.pop()];g.stock=d;g.wish=null;g.pen=0;g.drew=false;g.phase='play';
+  g.pile=[d.pop()];g.stock=d;g.wish=null;g.pen=0;g.penK=false;g.chain=false;g.sub=null;g.drew=false;g.phase='play';
   g.turn=(g.dealer+1)%g.n;g.msg='';g.last=null;g.hands.forEach(sortHand);
 }
 function sortHand(h){h.sort((a,b)=>a.s-b.s||a.r-b.r)}
 function nextTurn(skip){g.turn=(g.turn+1+(skip?1:0))%g.n;g.drew=false;g.drawn=null}
+function win(p){g.phase='roundend';g.winner=p;g.wins[p]++;g.sub=null;g.msg=`${g.names[p]} hat keine Karten mehr!`;
+  if(Net.role!=='guest'){cfg.wins[g.names[p]]=(cfg.wins[g.names[p]]||0)+1;saveCfg()}}
 function doPlay(p,c,wish){
   const h=g.hands[p],i=h.findIndex(x=>x.s===c.s&&x.r===c.r);h.splice(i,1);g.pile.push(c);g.last={p,c};
   g.wish=c.r===NINE?wish:null;
   let msg=`${g.names[p]} legt ${K.name(c)}`;
   if(c.r===NINE)msg+=` und wünscht ${K.SN[wish]}`;
-  if(!h.length){g.phase='roundend';g.winner=p;g.wins[p]++;g.msg=`${g.names[p]} hat keine Karten mehr!`;
-    if(Net.role!=='guest'){cfg.wins[g.names[p]]=(cfg.wins[g.names[p]]||0)+1;saveCfg()}return}
-  if(c.r===SEVEN){g.pen+=2;msg+=` – ${g.names[(p+1)%g.n]} muss ${g.pen} ziehen`}
-  if(c.r===ACE)msg+=` – ${g.names[(p+1)%g.n]} setzt aus`;
-  g.msg=msg;nextTurn(c.r===ACE);
+  if(g.sub&&g.sub.k==='resp'){   // Extrem: mit Zehner abgewehrt -> Päckchen weiterschieben
+    g.sub={k:'give',p,pack:g.sub.pack,after:p};g.turn=p;g.drew=false;g.drawn=null;
+    g.msg=`${g.names[p]} wehrt mit ${K.name(c)} ab und schiebt weiter`;return}
+  if(!h.length)return win(p);
+  if(g.extrem&&c.r===TEN){g.sub={k:'give',p,pack:[],after:p};g.drew=false;g.drawn=null;g.msg=msg+' – darf eine Karte verdeckt zuschieben';return}
+  if(c.r===SEVEN){g.pen+=2;g.penK=false;msg+=` – ${g.names[(p+1)%g.n]} muss ${g.pen} ziehen`}
+  if(g.extrem&&c.s===HERZ&&c.r===KING){g.pen+=4;g.penK=true;g.chain=true;msg+=` – ${g.names[(p+1)%g.n]} muss ${g.pen} ziehen`}
+  const skip=c.r===ACE||c.r===EIGHT;
+  if(skip)msg+=g.n===2?` – ${g.names[(p+1)%g.n]} setzt aus, ${g.names[p]} ist nochmal dran`:` – ${g.names[(p+1)%g.n]} setzt aus`;
+  g.msg=msg;nextTurn(skip);
 }
+function endSub(){const a=g.sub.after;g.sub=null;g.turn=(a+1)%g.n;g.drew=false;g.drawn=null}
+function doGive(p,d){
+  const s=g.sub,h=g.hands[p];
+  if(d.skip){if(s.pack.length)return false;g.msg=`${g.names[p]} schiebt nichts zu`;endSub();return true}
+  const to=+d.to;if(!(to>=0&&to<g.n)||to===p)return false;
+  if(d.c){const i=h.findIndex(x=>x.s===d.c.s&&x.r===d.c.r);if(i<0)return false;s.pack.push(h.splice(i,1)[0])}
+  if(!s.pack.length)return false;
+  const n=s.pack.length;g.msg=`${g.names[p]} schiebt ${g.names[to]} ${n} verdeckte Karte${n>1?'n':''} zu`;
+  if(!h.length){g.hands[to].push(...s.pack);win(p);return true}
+  g.sub={k:'resp',p:to,from:p,pack:s.pack,after:s.after};g.turn=to;return true;
+}
+function doTake(p){const s=g.sub;g.hands[p].push(...s.pack);sortHand(g.hands[p]);
+  g.msg=`${g.names[p]} hat keine Zehner und nimmt ${s.pack.length} Karte${s.pack.length>1?'n':''}`;endSub()}
 function doDraw(p){
-  if(g.pen>0){const k=g.pen;for(let i=0;i<k;i++){const c=drawOne();if(c)g.hands[p].push(c)}g.pen=0;sortHand(g.hands[p]);g.msg=`${g.names[p]} zieht ${k} Karten`;return}
+  if(g.pen>0){const k=g.pen;for(let i=0;i<k;i++){const c=drawOne();if(c)g.hands[p].push(c)}g.pen=0;g.penK=false;g.chain=false;sortHand(g.hands[p]);g.msg=`${g.names[p]} zieht ${k} Karten`;return}
   if(g.drew){g.msg=`${g.names[p]} passt`;nextTurn(false);return}
   const c=drawOne();if(c){g.hands[p].push(c);sortHand(g.hands[p])}
   g.drew=true;g.msg=`${g.names[p]} zieht eine Karte`;
@@ -142,13 +171,22 @@ function nextRound(){g.dealer=(g.dealer+1)%g.n;deal()}
 /* ---------- Computer ---------- */
 function bestSuit(h){const cnt=[0,0,0,0];h.forEach(c=>{if(c.r!==NINE)cnt[c.s]++});return cnt.indexOf(Math.max(...cnt))}
 function botTurn(p){
-  const h=g.hands[p];let L=h.filter(canPlay);
+  const h=g.hands[p];
+  if(g.sub){
+    if(g.sub.k==='resp'){const t=h.find(c=>c.r===TEN);return t?doPlay(p,t,null):doTake(p)}
+    const cnt=[0,0,0,0];h.forEach(c=>cnt[c.s]++);
+    const c=h.filter(c=>c.r!==NINE&&c.r!==TEN).sort((a,b)=>cnt[a.s]-cnt[b.s]||b.r-a.r)[0];
+    const opp=[...Array(g.n).keys()].filter(i=>i!==p).sort((a,b)=>g.hands[a].length-g.hands[b].length)[0];
+    if(!c&&!g.sub.pack.length)return doGive(p,{skip:1});
+    return doGive(p,{c:c?{s:c.s,r:c.r}:null,to:opp});
+  }
+  let L=h.filter(canPlay);
   if(g.drew&&g.drawn)L=L.filter(c=>c.s===g.drawn.s&&c.r===g.drawn.r);
   if(!L.length)return doDraw(p);
   const next=g.hands[(p+1)%g.n].length,non9=L.filter(c=>c.r!==NINE);
   let pick;
   if(non9.length){
-    const attack=non9.filter(c=>c.r===SEVEN||c.r===ACE);
+    const attack=non9.filter(c=>c.r===SEVEN||c.r===ACE||c.r===EIGHT||(g.extrem&&c.s===HERZ&&c.r===KING));
     if(attack.length&&next<=2)pick=attack[0];
     else{const cnt=[0,0,0,0];h.forEach(c=>cnt[c.s]++);pick=non9.slice().sort((a,b)=>cnt[b.s]-cnt[a.s]||b.r-a.r)[0]}
   }else pick=L[0];
@@ -164,7 +202,8 @@ function act(a,p,d){
   if(a==='card'&&g.turn===p){const c=g.hands[p].find(x=>x.s===d.c.s&&x.r===d.c.r);if(!c||!canPlay(c))return;
     if(g.drew&&g.drawn&&!(c.s===g.drawn.s&&c.r===g.drawn.r))return;
     if(c.r===NINE&&!(d.w>=0&&d.w<4))return;doPlay(p,c,c.r===NINE?d.w:null)}
-  else if(a==='draw'&&g.turn===p)doDraw(p);
+  else if(a==='draw'&&g.turn===p){if(g.sub){if(g.sub.k!=='resp')return;doTake(p)}else doDraw(p)}
+  else if(a==='give'&&g.sub&&g.sub.k==='give'&&g.sub.p===p){if(!doGive(p,d))return}
   else if(a==='next'&&g.phase==='roundend')nextRound();
   else return;
   gSave();render();step();
@@ -182,13 +221,14 @@ function render(){
     ${online?`<p><b>Am Tisch:</b> ${humans.map(esc).join(', ')}</p>`:`<label>Dein Name<input id="nm" maxlength="14" value="${esc(cfg.name)}"></label>`}
     <div class="sub">Computer-${online?'Spieler dazu':'Gegner'}</div><div class="seg">${opts.map(n=>`<button data-bots="${n}" aria-pressed="${(online?cfg.obots:cfg.bots)===n}">${n}</button>`).join('')}</div>
     <label class="chk"><input type="checkbox" id="kon" ${cfg.konter?'checked':''}> Siebener dürfen gekontert werden (2 → 4 → 6 …)</label>
+    <label class="chk"><input type="checkbox" id="ext" ${cfg.extrem?'checked':''}> <span><b>Extrem</b> – Zehner: Karte verdeckt zuschieben · Herz-König: 4 ziehen</span></label>
     <div class="row"><button class="btn main" id="go" ${online&&humans.length+cfg.obots<2?'disabled':''}>Spiel starten</button></div>
     ${W.length?`<p class="sub">Gewonnene Runden: ${W.map(([k,v])=>`${esc(k)} ${v}`).join(' · ')}</p>`:''}</div>`;
     return;
   }
   const me=ME(),my=g.hands[me]||[],myTurn=g.phase==='play'&&g.turn===me;
-  let h=`<div class="felt"><div class="seats">${g.names.map((nm,i)=>`<div class="seat${g.turn===i&&g.phase==='play'?' turn':''}"><div class="n">${esc(nm)}${i===me&&online?' (du)':''}</div><div class="d">${g.hands[i].length} ${g.hands[i].length===1?'Karte':'Karten'} · ${g.wins[i]} Siege</div></div>`).join('')}</div>
-  <div class="mid"><button class="stock" id="draw" ${myTurn&&pending9<0?'':'disabled'} aria-label="Karte ziehen">${g.stock.length}</button>${K.card(top())}
+  let h=`<div class="felt"><div class="seats">${g.names.map((nm,i)=>`<div class="seat${g.turn===i&&g.phase==='play'?' turn':''}"><div class="n">${esc(nm)}${i===me&&online?' (du)':''}</div><div class="d">${g.hands[i].length} ${g.hands[i].length===1?'Karte':'Karten'}${g.sub&&g.sub.k==='resp'&&g.sub.p===i?` <b>+${g.sub.pack.length} verdeckt</b>`:''} · ${g.wins[i]} Siege</div></div>`).join('')}</div>
+  <div class="mid"><button class="stock" id="draw" ${myTurn&&pending9<0&&!g.sub?'':'disabled'} aria-label="Karte ziehen">${g.stock.length}</button>${K.card(top())}
   ${g.wish!==null?`<div class="wish">${K.svg(g.wish)}gewünscht:<b>${K.SN[g.wish]}</b></div>`:''}${g.pen>0?`<div class="wish"><b style="font-size:26px">+${g.pen}</b>ziehen</div>`:''}</div>
   <div class="msg">${esc(g.msg||'')}</div>`;
   if(g.phase==='play'){
@@ -196,27 +236,37 @@ function render(){
     if(me<0)t='Du schaust zu.';
     else if(myTurn){
       if(pending9>=0)t='Welche Farbe wünschst du dir?';
-      else if(g.pen>0)t=g.konter&&my.some(c=>c.r===SEVEN)?`Kontern mit einer Siebener – oder ${g.pen} ziehen (Stapel antippen)`:`Du musst ${g.pen} Karten ziehen – Stapel antippen`;
+      else if(g.sub&&g.sub.k==='give')t=g.sub.pack.length?`Du schiebst ${g.sub.pack.length} verdeckte Karte${g.sub.pack.length>1?'n':''} weiter – eigene Karte dazu antippen (wenn du willst), dann Empfänger wählen`:'Karte antippen und wählen, wem du sie verdeckt zuschiebst';
+      else if(g.sub)t=`${g.names[g.sub.from]} schiebt dir ${g.sub.pack.length} verdeckte Karte${g.sub.pack.length>1?'n':''} zu – mit einer Zehner abwehren oder nehmen`;
+      else if(g.pen>0)t=my.some(canPlay)?`${g.penK?'Mit der Herz-Siebener weitergeben':'Kontern mit einer Siebener'} – oder ${g.pen} ziehen (Stapel antippen)`:`Du musst ${g.pen} Karten ziehen – Stapel antippen`;
       else if(g.drew)t='Gezogene Karte legen oder weiter';
       else t='Du bist dran – Karte legen oder ziehen';
     }else t=`${g.names[g.turn]} ist dran …`;
     h+=`<div class="msg" style="color:var(--gold)">${esc(t)}</div>`;
   }
   if(g.phase==='roundend')h+=`<div class="banner">${esc(g.names[g.winner])} gewinnt die Runde!</div><div class="acts"><button class="btn" id="next">Nächste Runde</button></div>`;
-  const L=myTurn&&pending9<0?my.filter(c=>canPlay(c)&&(!g.drew||!g.drawn||(c.s===g.drawn.s&&c.r===g.drawn.r))):[];
-  h+=`<div class="hand">${my.map((c,i)=>K.card(c,'button',`data-card="${i}" ${L.includes(c)?'':'disabled'} aria-label="${K.name(c)}"`,(L.includes(c)?' can':'')+(i===pending9?' sel':''))).join('')}</div>`;
+  const giving=myTurn&&g.sub&&g.sub.k==='give';
+  const L=giving?my.slice():myTurn&&pending9<0?my.filter(c=>canPlay(c)&&(!g.drew||!g.drawn||(c.s===g.drawn.s&&c.r===g.drawn.r))):[];
+  h+=`<div class="hand">${my.map((c,i)=>K.card(c,'button',`data-card="${i}" ${L.includes(c)?'':'disabled'} aria-label="${K.name(c)}"`,(L.includes(c)?' can':'')+(i===pending9||(giving&&i===pendingGive)?' sel':''))).join('')}</div>`;
   if(myTurn&&pending9>=0)h+=`<div class="acts">${[0,1,2,3].map(s=>`<button class="suit" data-wish="${s}" aria-label="${K.SN[s]}">${K.svg(s)}</button>`).join('')}<button class="btn" id="cancel9">Zurück</button></div>`;
+  else if(giving){const sel=pendingGive>=0&&my[pendingGive],ok=sel||g.sub.pack.length;
+    h+=`<div class="acts">${g.names.map((nm,i)=>i===me?'':`<button class="btn" data-give="${i}" ${ok?'':'disabled'}>An ${esc(nm)}</button>`).join('')}${g.sub.pack.length?'':'<button class="btn" id="nogive">Nicht schieben</button>'}</div>`}
+  else if(myTurn&&g.sub)h+=`<div class="acts"><button class="btn" id="take">Karten nehmen</button></div>`;
   else if(myTurn&&g.drew&&g.pen===0)h+=`<div class="acts"><button class="btn" id="pass">Weiter</button></div>`;
   h+=`</div>${Net.role!=='guest'?'<div class="row"><button class="btn" id="quit">Spiel beenden</button></div>':''}`;
   el.innerHTML=h;
 }
-function send(a,d){const me=ME();pending9=-1;if(Net.role==='guest')Net.send({t:'act',a,...d});else act(a,me,d)}
+function send(a,d){const me=ME();pending9=-1;pendingGive=-1;if(Net.role==='guest')Net.send({t:'act',a,...d});else act(a,me,d)}
 $('#app').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;const online=!!Net.role;
   if(t.dataset.bots){if(online)cfg.obots=+t.dataset.bots;else cfg.bots=+t.dataset.bots;saveCfg();return render()}
-  if(t.id==='go'){if(!online)cfg.name=$('#nm').value.trim()||'Du';cfg.konter=$('#kon').checked;saveCfg();return newGame()}
+  if(t.id==='go'){if(!online)cfg.name=$('#nm').value.trim()||'Du';cfg.konter=$('#kon').checked;cfg.extrem=$('#ext').checked;saveCfg();return newGame()}
   if(t.id==='quit'){clearTimeout(timer);g=null;gSave();return render()}
   const me=ME();
+  if(t.dataset.card!==undefined&&g.sub&&g.sub.k==='give'){const i=+t.dataset.card;pendingGive=pendingGive===i?-1:i;return render()}
+  if(t.dataset.give!==undefined){const c=g.hands[me][pendingGive];return send('give',{to:+t.dataset.give,c:c?{s:c.s,r:c.r}:null})}
+  if(t.id==='nogive')return send('give',{skip:1});
+  if(t.id==='take')return send('draw',{});
   if(t.dataset.card!==undefined){const c=g.hands[me][+t.dataset.card];if(!c)return;
     if(c.r===NINE){pending9=+t.dataset.card;return render()}
     return send('card',{c:{s:c.s,r:c.r}})}
@@ -225,7 +275,7 @@ $('#app').addEventListener('click',e=>{
   if(t.id==='draw'||t.id==='pass')return send('draw',{});
   if(t.id==='next')return send('next',{});
 });
-$('#app').addEventListener('change',e=>{if(e.target.id==='kon'){cfg.konter=e.target.checked;saveCfg()}});
+$('#app').addEventListener('change',e=>{if(e.target.id==='kon'){cfg.konter=e.target.checked;saveCfg()}if(e.target.id==='ext'){cfg.extrem=e.target.checked;saveCfg()}});
 
 /* ---------- Online ---------- */
 Net.setup({game:'neunerln',el:$('#net'),name:()=>cfg.name||'J',max:4});
@@ -237,7 +287,7 @@ Net.on('leave',p=>{
 });
 Net.on('msg',(d,from)=>{
   if(Net.role==='host'&&d.t==='act'&&g&&g.seats){const p=g.seats.indexOf(from.seat);if(p>=0)act(d.a,p,d);return}
-  if(Net.role==='guest'&&d.t==='game'){g=d.g;pending9=-1;render()}
+  if(Net.role==='guest'&&d.t==='game'){g=d.g;pending9=-1;pendingGive=-1;render()}
 });
 Net.on('change',()=>{if(!g)render()});
 render();step();
