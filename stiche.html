@@ -49,6 +49,7 @@ label input{display:block;width:100%;min-height:46px;font-size:17px;padding:0 10
 .prow:last-child{border:0}
 .prow .nm{flex:1;font-weight:600;font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .prow small{display:block;color:var(--muted);font-weight:500;font-size:14px}
+.prow small.warn{color:var(--red);font-weight:700}
 .stp{display:flex;align-items:center;gap:6px}
 .stp button{width:46px;height:46px;border-radius:50%;border:2px solid var(--line);background:var(--bg);font-size:24px;font-weight:700;line-height:1}
 .stp b{width:38px;text-align:center;font-size:28px}
@@ -124,45 +125,67 @@ function showTab(){document.querySelectorAll('nav button').forEach(b=>b.setAttri
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.tab;store('st-tab',tab);showTab()};
 
 /* ---------- Wizard-Block ---------- */
-let B=load('wb-game',null),bset=load('wb-setup',{n:4,names:['J','S','Spieler 3','Spieler 4','Spieler 5','Spieler 6']}),bconfirm=false;
+let B=load('wb-game',null),bset=Object.assign({n:4,names:['J','S','Spieler 3','Spieler 4','Spieler 5','Spieler 6'],first:0,hook:false,zero:false,c:20,p:10,always:false},load('wb-setup',{})),bconfirm=false;
+const BR0={hook:false,zero:false,c:20,p:10,always:false};
+function bR(){return Object.assign({},BR0,B&&B.rules)}
+function bPts(b,t){const R=bR();return b===t?R.c+t*R.p:(R.always?t*R.p:0)-Math.abs(b-t)*R.p}
+function bStart(names,first){B={players:names,rounds:[],first,rules:{hook:bset.hook,zero:bset.zero,c:bset.c,p:bset.p,always:bset.always}};bNewRound();bSave()}
+function bDealer(k){return((B.first||0)+k-1)%B.players.length}
+function bForbidden(k){const R=bR();if(!R.hook)return -1;const d=bDealer(k),s=B.cur.bids.reduce((a,b,i)=>i===d?a:a+b,0),f=k-s;return f<0||(f===0&&R.zero)?-1:f}
 const bMax=n=>Math.floor(60/n);
 function bSave(){if(Net.role==='guest'){Net.send({t:'act',a:'block',B});return}store('wb-game',B);if(Net.role==='host')Net.send({t:'block',B})}
-function bTotals(){return B.players.map((_,i)=>B.rounds.reduce((a,r)=>a+pts(r.bids[i],r.tricks[i]),0))}
+function bTotals(){return B.players.map((_,i)=>B.rounds.reduce((a,r)=>a+bPts(r.bids[i],r.tricks[i]),0))}
 function bNewRound(){const k=B.rounds.length+1;B.cur={bids:B.players.map(()=>0),tricks:B.players.map(()=>0),step:'bid'};return k}
-function renderBlock(){
-  const el=$('#block');
+function renderBlock(){const el=$('#block'),od=el.querySelector('details');bDraw(el);const nd=el.querySelector('details');if(od&&od.open&&nd)nd.open=true}
+function bDraw(el){
   if(!B){
-    el.innerHTML=`<div class="card"><h2>Neuer Block</h2><p class="sub">Für eure echten Wizard-Karten. Ihr tippt pro Runde Ansagen und Stiche ein, gerechnet wird automatisch: richtig = 20 + 10 je Stich, sonst −10 je Stich daneben.</p>
+    if(bset.first>=bset.n)bset.first=0;
+    const nm=i=>(bset.names[i]||'').trim()||'Spieler '+(i+1);
+    el.innerHTML=`<div class="card"><h2>Neuer Block</h2><p class="sub">Für eure echten Wizard-Karten. Ihr tippt pro Runde Ansagen und Stiche ein, gerechnet wird automatisch.</p>
     <div class="sub">Spieler</div><div class="seg" id="bn">${[3,4,5,6].map(n=>`<button data-bn="${n}" aria-pressed="${bset.n===n}">${n}</button>`).join('')}</div>
-    ${Array.from({length:bset.n},(_,i)=>`<label>Spieler ${i+1}${i===0?' (gibt in Runde 1)':''}<input data-bname="${i}" maxlength="14" value="${esc(bset.names[i]||'')}"></label>`).join('')}
+    ${Array.from({length:bset.n},(_,i)=>`<label>Spieler ${i+1}<input data-bname="${i}" maxlength="14" value="${esc(bset.names[i]||'')}"></label>`).join('')}
+    <div class="sub">Wer gibt in Runde 1?</div><div class="seg">${Array.from({length:bset.n},(_,i)=>`<button data-bfirst="${i}" aria-pressed="${bset.first===i}">${esc(nm(i))}</button>`).join('')}</div>
+    <details><summary>Regeln &amp; Punkte</summary>
+    <label class="chk"><input type="checkbox" data-bopt="hook" ${bset.hook?'checked':''}> Ansagen dürfen nicht genau aufgehen (Geber muss ausweichen)</label>
+    <label class="chk" style="margin-left:34px${bset.hook?'':';opacity:.4'}"><input type="checkbox" data-bopt="zero" ${bset.zero?'checked':''} ${bset.hook?'':'disabled'}> Ausnahme: 0 darf der Geber immer sagen</label>
+    <div class="sub">Punkte fürs Treffen</div><div class="seg">${[10,20,30].map(v=>`<button data-bc="${v}" aria-pressed="${bset.c===v}">${v}</button>`).join('')}</div>
+    <div class="sub">Punkte je Stich</div><div class="seg">${[5,10,20].map(v=>`<button data-bp="${v}" aria-pressed="${bset.p===v}">${v}</button>`).join('')}</div>
+    <label class="chk"><input type="checkbox" data-bopt="always" ${bset.always?'checked':''}> Stiche zählen immer (auch bei falscher Ansage +${bset.p} je Stich)</label>
+    </details>
+    <p class="sub">Richtig angesagt: ${bset.c} + ${bset.p} je Stich. Daneben: −${bset.p} je Stich Abweichung${bset.always?`, dazu +${bset.p} je gemachtem Stich`:''}.</p>
     <div class="row"><button class="btn main" id="bstart">Block starten</button></div></div>`;
     return;
   }
   const n=B.players.length,max=bMax(n),k=B.rounds.length+1,done=B.rounds.length>=max,T=bTotals(),best=Math.max(...T);
   let h='';
-  if(done){const w=B.players.filter((_,i)=>T[i]===best);h+=`<div class="banner">${w.map(esc).join(' & ')} ${w.length>1?'gewinnen':'gewinnt'} mit ${best} Punkten!</div>`}
+  if(done){const w=B.players.filter((_,i)=>T[i]===best);h+=`<div class="banner">${w.map(esc).join(' & ')} ${w.length>1?'gewinnen':'gewinnt'} mit ${best} Punkten!</div><div class="row" style="margin-bottom:14px"><button class="btn main" id="bagain">Nochmal mit denselben Spielern</button></div>`}
   else{
-    const dealer=(k-1)%n,order=Array.from({length:n},(_,j)=>(dealer+1+j)%n),c=B.cur,bid=c.step==='bid';
+    const dealer=bDealer(k),order=Array.from({length:n},(_,j)=>(dealer+1+j)%n),c=B.cur,bid=c.step==='bid',fb=bid?bForbidden(k):-1,bad=fb>=0&&c.bids[dealer]===fb;
     const sb=c.bids.reduce((a,b)=>a+b,0),st=c.tricks.reduce((a,b)=>a+b,0);
     h+=`<div class="card"><h2>Runde ${k} von ${max} · ${k} ${k===1?'Karte':'Karten'}</h2><p class="sub">${esc(B.players[dealer])} gibt · ${esc(B.players[order[0]])} sagt zuerst an${k===max?' · letzte Runde, kein Trumpf':''}</p>
     <div class="sub" style="margin:0;font-weight:600">${bid?'Ansagen':'Gemachte Stiche'}</div>
-    ${order.map(i=>`<div class="prow"><div class="nm">${esc(B.players[i])}${bid?'':`<small>angesagt: ${c.bids[i]}</small>`}</div><div class="stp"><button data-st="${i}:-1" aria-label="weniger">−</button><b>${bid?c.bids[i]:c.tricks[i]}</b><button data-st="${i}:1" aria-label="mehr">+</button></div></div>`).join('')}
-    <p>${bid?`Ansagen zusammen: <b>${sb}</b> bei ${k} Stichen – ${sb>k?'überboten':sb<k?'unterboten':'<span class="warn">geht genau auf</span>'}`:`Stiche zusammen: <b>${st}</b> von ${k} ${st===k?'<span class="ok">✓</span>':'<span class="warn">– muss genau '+k+' sein</span>'}`}</p>
-    <div class="row">${bid?'<button class="btn main" id="bnext">Ansagen fertig – Stiche eintragen</button>':`<button class="btn" id="bback">Zurück zu Ansagen</button><button class="btn main" id="bscore" ${st===k?'':'disabled'}>Runde werten</button>`}</div></div>`;
+    ${order.map(i=>`<div class="prow"><div class="nm">${esc(B.players[i])}${bid?(i===dealer&&fb>=0?`<small class="${bad?'warn':''}">darf nicht ${fb} sagen</small>`:''):`<small>angesagt: ${c.bids[i]}</small>`}</div><div class="stp"><button data-st="${i}:-1" aria-label="weniger">−</button><b>${bid?c.bids[i]:c.tricks[i]}</b><button data-st="${i}:1" aria-label="mehr">+</button></div></div>`).join('')}
+    <p>${bid?`Ansagen zusammen: <b>${sb}</b> bei ${k} Stichen – ${sb>k?'überboten':sb<k?'unterboten':(bR().hook?'<span class="warn">geht genau auf – nicht erlaubt</span>':'<span class="warn">geht genau auf</span>')}`:`Stiche zusammen: <b>${st}</b> von ${k} ${st===k?'<span class="ok">✓</span>':'<span class="warn">– muss genau '+k+' sein</span>'}`}</p>
+    <div class="row">${bid?`<button class="btn main" id="bnext" ${bad?'disabled':''}>Ansagen fertig – Stiche eintragen</button>`:`<button class="btn" id="bback">Zurück zu Ansagen</button><button class="btn main" id="bscore" ${st===k?'':'disabled'}>Runde werten</button>`}</div></div>`;
   }
   h+=`<div class="card"><h2>Punktestand</h2><div class="scroll"><table><thead><tr><th>R.</th>${B.players.map((p,i)=>`<th class="${T[i]===best&&B.rounds.length?'lead':''}">${esc(p)}</th>`).join('')}</tr></thead><tbody>`;
   const run=B.players.map(()=>0);
-  B.rounds.forEach((r,ri)=>{h+=`<tr><td>${ri+1}</td>${B.players.map((_,i)=>{const p=pts(r.bids[i],r.tricks[i]);run[i]+=p;return`<td class="${p>0?'hit':'miss'}"><b>${run[i]}</b><small>${r.bids[i]}/${r.tricks[i]} · ${p>0?'+':''}${p}</small></td>`}).join('')}</tr>`});
+  B.rounds.forEach((r,ri)=>{h+=`<tr><td>${ri+1}</td>${B.players.map((_,i)=>{const p=bPts(r.bids[i],r.tricks[i]);run[i]+=p;return`<td class="${r.bids[i]===r.tricks[i]?'hit':'miss'}"><b>${run[i]}</b><small>${r.bids[i]}/${r.tricks[i]} · ${p>0?'+':''}${p}</small></td>`}).join('')}</tr>`});
   if(!B.rounds.length)h+=`<tr><td colspan="${n+1}" style="color:var(--muted)">Noch keine Runde gewertet.</td></tr>`;
   h+=`</tbody></table></div><p class="sub" style="margin-top:8px">Klein darunter: angesagt/gemacht · Punkte der Runde</p>
   <div class="row">${B.rounds.length?'<button class="btn" id="bundo">Letzte Runde korrigieren</button>':''}${bconfirm?'<button class="btn main" id="bnewok" style="background:var(--red);border-color:var(--red)">Ja, neuer Block</button><button class="btn" id="bnewno">Abbrechen</button>':'<button class="btn" id="bnew">Neuer Block</button>'}</div></div>`;
   el.innerHTML=h;
 }
-$('#block').addEventListener('input',e=>{const i=e.target.dataset.bname;if(i!==undefined){bset.names[+i]=e.target.value;store('wb-setup',bset)}});
+$('#block').addEventListener('change',e=>{const o=e.target.dataset.bopt;if(o){bset[o]=e.target.checked;store('wb-setup',bset);renderBlock()}});
+$('#block').addEventListener('input',e=>{const i=e.target.dataset.bname;if(i!==undefined){bset.names[+i]=e.target.value;store('wb-setup',bset);const b=$(`#block [data-bfirst="${i}"]`);if(b)b.textContent=e.target.value.trim()||'Spieler '+(+i+1)}});
 $('#block').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.dataset.bn){bset.n=+t.dataset.bn;store('wb-setup',bset);return renderBlock()}
-  if(t.id==='bstart'){const names=Array.from({length:bset.n},(_,i)=>(bset.names[i]||'').trim()||'Spieler '+(i+1));B={players:names,rounds:[]};bNewRound();bSave();return renderBlock()}
+  if(t.dataset.bfirst){bset.first=+t.dataset.bfirst;store('wb-setup',bset);return renderBlock()}
+  if(t.dataset.bc){bset.c=+t.dataset.bc;store('wb-setup',bset);return renderBlock()}
+  if(t.dataset.bp){bset.p=+t.dataset.bp;store('wb-setup',bset);return renderBlock()}
+  if(t.id==='bstart'){bStart(Array.from({length:bset.n},(_,i)=>(bset.names[i]||'').trim()||'Spieler '+(i+1)),bset.first);return renderBlock()}
+  if(t.id==='bagain'){const R=bR();Object.assign(bset,R);store('wb-setup',bset);bStart(B.players.slice(),((B.first||0)+1)%B.players.length);return renderBlock()}
   if(t.dataset.st){const[i,d]=t.dataset.st.split(':').map(Number),k=B.rounds.length+1,a=B.cur.step==='bid'?B.cur.bids:B.cur.tricks;a[i]=Math.max(0,Math.min(k,a[i]+d));bSave();return renderBlock()}
   if(t.id==='bnext'){B.cur.step='trick';B.cur.tricks=B.cur.bids.slice();bSave();return renderBlock()}
   if(t.id==='bback'){B.cur.step='bid';bSave();return renderBlock()}
