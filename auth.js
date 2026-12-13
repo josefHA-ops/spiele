@@ -6,6 +6,7 @@
 const USERS={
   // 'Name': 'pbkdf2$Iterationen$Salz$Fingerabdruck'  (aus passwort.html)
   'Josef':'pbkdf2$150000$FJA5r2JuNAHM8eKG3z++ng==$vv5QjirWRQofU+8YwUhGWYsIFcv18zbJitD1g6zmZgc=',
+  'Steffi':'pbkdf2$150000$lz3leN0tbM3r9z1A0GCzrA==$dvtzBWezbj0SuCd+s0TKMhp8SXEXtn10nWI88EvDxuA=',
 };
 const LIB='https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js';
 const BROKERS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'];
