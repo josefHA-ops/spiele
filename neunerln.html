@@ -72,14 +72,15 @@ details li{font-size:15px}
 <li>Man legt eine Karte gleicher <b>Farbe</b> oder gleichen <b>Werts</b>. Wer nicht kann oder nicht will, zieht eine Karte – passt sie, darf er sie gleich legen.</li>
 <li><b>Neuner:</b> passt auf alles. Wer sie legt, wünscht sich eine Farbe. Der Nächste muss die Farbe bringen oder selbst eine Neuner.</li>
 <li><b>Siebener:</b> der Nächste muss 2 Karten ziehen (falls eingeschaltet: oder mit einer Siebener kontern, dann zieht der Übernächste 4 usw.). Nach dem Ziehen darf er normal weiterspielen.</li>
-<li><b>Sau (Ass) und Achter:</b> der Nächste muss aussetzen. Zu zweit ist man dann gleich nochmal dran.</li>
+<li><b>Sau (Ass):</b> man ist gleich nochmal dran.</li>
+<li><b>Achter:</b> der Nächste muss aussetzen. Zu zweit ist man dann gleich nochmal dran.</li>
 <li>Wer zuerst keine Karte mehr hat, gewinnt die Runde.</li>
 </ul>
 <p style="margin:8px 0 4px"><b>Extrem-Modus</b> (beim Start ankreuzen) – alle Regeln oben gelten, dazu:</p>
 <ul>
 <li><b>Zehner:</b> Wer eine Zehner legt, schiebt einem beliebigen Mitspieler verdeckt eine Karte zu: eine eigene, oder wenn er keine will, die oberste vom Stapel. Hat der eine Zehner, darf er sie sofort legen und schiebt die verdeckten Karten (noch immer verdeckt) weiter und legt eine Karte dazu: eine eigene, oder wenn er keine will, die oberste vom Stapel. Wer keine Zehner hat (oder nicht abwehren will), nimmt alle verdeckten Karten auf.</li>
 <li>Danach geht es normal weiter – nach dem, der die letzte Zehner gelegt hat.</li>
-<li><b>Zurückholen:</b> Wer keine Karte mehr hat, hat erst gewonnen, wenn er wieder dran ist, ohne dass ihn vorher jemand zurückgeholt hat – durch zugeschobene Karten, eine Siebener oder den Herz-König. Dann spielt er normal weiter. Wird er mit einer <b>Sau</b> übersprungen, zählt das nicht – er wartet weiter. Ein <b>Achter</b> zählt dagegen als seine Runde: übersprungen ohne Karten = gewonnen.</li>
+<li><b>Zurückholen:</b> Wer keine Karte mehr hat, hat erst gewonnen, wenn er wieder dran ist, ohne dass ihn vorher jemand zurückgeholt hat – durch zugeschobene Karten, eine Siebener oder den Herz-König. Dann spielt er normal weiter. Eine <b>Sau</b> (nochmal dran) zählt nicht als Runde. Ein <b>Achter</b> zählt dagegen als seine Runde: übersprungen ohne Karten = gewonnen. Wer mit einer Sau als letzter Karte fertig wird, ist nicht nochmal dran – es geht normal weiter.</li>
 <li><b>Herz-König:</b> der Nächste muss 4 ziehen. Weitergeben geht nur mit der Herz-Siebener (dann +2, also 6), danach mit weiteren Siebenern. Umgekehrt geht es nicht: der Herz-König blockt keine Siebener ab.</li>
 </ul></details></div>
 <script src="net.js"></script>
@@ -149,9 +150,11 @@ function doPlay(p,c,wish){
   if(g.extrem&&c.r===TEN){g.sub={k:'give',p,pack:[],after:p};g.drew=false;g.drawn=null;g.msg=msg+' – darf eine Karte verdeckt zuschieben';return}
   if(c.r===SEVEN){g.pen+=2;g.penK=false;msg+=` – ${g.names[(p+1)%g.n]} muss ${g.pen} ziehen`}
   if(g.extrem&&c.s===HERZ&&c.r===KING){g.pen+=4;g.penK=true;g.chain=true;msg+=` – ${g.names[(p+1)%g.n]} muss ${g.pen} ziehen`}
-  const skip=c.r===ACE||c.r===EIGHT;
+  /* Sau: man ist gleich nochmal dran (bei Extrem mit der letzten Karte geht es normal weiter, damit man zurückgeholt werden kann) */
+  if(c.r===ACE&&h.length){g.msg=msg+` – ${g.names[p]} ist nochmal dran`;g.drew=false;g.drawn=null;return}
+  const skip=c.r===EIGHT;   /* Achter: der Nächste setzt aus */
   if(skip)msg+=g.n===2?` – ${g.names[(p+1)%g.n]} setzt aus, ${g.names[p]} ist nochmal dran`:` – ${g.names[(p+1)%g.n]} setzt aus`;
-  g.msg=msg;nextTurn(skip,c.r===EIGHT);
+  g.msg=msg;nextTurn(skip,skip);
 }
 function endSub(){const a=g.sub.after;g.sub=null;g.turn=(a+1)%g.n;g.drew=false;g.drawn=null;land()}
 function doGive(p,d){
