@@ -24,7 +24,7 @@ const rand=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;
 const base=()=>PFX+opt.game+'/'+code;
 function lib(){return new Promise((res,rej)=>{if(window.mqtt)return res();const s=document.createElement('script');s.src=LIB;s.onload=res;s.onerror=()=>rej(new Error('lib'));document.head.appendChild(s)})}
 function set(st,e){state=st;err=e||'';ui();emit('change')}
-function save(){ls.set('net-'+opt.game,Net.role?{role:Net.role,code}:null)}
+function save(){ls.set('net-'+opt.game,Net.role?{role:Net.role,code,seats:Net.role==='host'?seats:undefined}:null)}
 function kill(){clearInterval(hbT);clearTimeout(joinT);clients.forEach(c=>{try{c.end(true)}catch(e){}});clients=[]}
 function pub(topic,d){
   const m=JSON.stringify(Object.assign({_id:cid+'.'+(++seq),_f:cid},d));
@@ -50,15 +50,15 @@ async function connect(topics,onMsg){
 /* ---------- Ersteller ---------- */
 async function host(again){
   kill();Net.role='host';if(!again||!code)code=rand();save();set('connecting');
-  if(!again){peers={};seats={}}
+  if(!again){peers={};seats={}}else if(!Object.keys(seats).length){const s=ls.get('net-'+opt.game);if(s&&s.seats)seats=s.seats}
   const ok=await connect([base()+'/h'],(t,d)=>{
     const p=peers[d._f];
-    if(d.t==='hello'){
+    if(d.t==='hello'||(d.t==='hb'&&!p)){
       if(p){p.seen=Date.now();p.name=String(d.name||p.name).slice(0,16);return}
       let s=seats[d._f];
       if(s===undefined){const used=Object.values(seats);s=1;while(used.includes(s))s++;
         if(s>(opt.max||1)){pub(base()+'/g/'+d._f,{t:'full'});return}
-        seats[d._f]=s}
+        seats[d._f]=s;save()}
       peers[d._f]={cid:d._f,name:String(d.name||'Gast').slice(0,16),seat:s,seen:Date.now()};
       pub(base()+'/g/'+d._f,{t:'seat',seat:s,code});set('connected');emit('join',info(peers[d._f]));return}
     if(d.t==='bye'){if(p){delete peers[d._f];set(Object.keys(peers).length?'connected':'waiting');emit('leave',info(p))}return}
@@ -119,7 +119,7 @@ function ui(){
        style="width:96px;min-height:46px;font-size:20px;letter-spacing:.15em;text-transform:uppercase;text-align:center;border:2px solid currentColor;border-radius:10px;background:transparent;color:inherit;opacity:.9">
       <button ${btn} data-net="join">Beitreten</button></span></div>
       ${state==='error'?`<p style="margin:8px 0 0;color:#d0342c;font-weight:600">${esc(err)}</p>`:''}
-      <p style="margin:8px 0 0;opacity:.7;font-size:15px">Jeder spielt auf seinem Gerät. Braucht Internet (WLAN oder mobile Daten).</p>`;
+      <p style="margin:8px 0 0;opacity:.7;font-size:15px">Jeder spielt auf seinem Gerät. Braucht Internet (WLAN oder mobile Daten). · Version 11</p>`;
   }else{
     const names=Object.values(peers).map(p=>p.name);
     const txt=Net.role==='host'

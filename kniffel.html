@@ -37,7 +37,7 @@ table{width:100%;border-collapse:collapse;table-layout:fixed}
 /* Zeilenhöhe so, dass der ganze Block (Name bis Endsumme, 20 Zeilen) auf den Bildschirm passt */
 :root{--rh:clamp(26px,calc((100vh - 30px)/20.5),48px)}
 @supports(height:100dvh){:root{--rh:clamp(26px,calc((100dvh - 30px)/20.5),48px)}}
-th,td{border:1px solid var(--line);padding:0;height:var(--rh);text-align:center}
+th,td{border:1px solid var(--line);padding:0;height:var(--rh);text-align:center;line-height:1.1}
 th.lab{text-align:left;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--blue);font-weight:600;width:42%}
 th.lab small{display:block;font-weight:500;font-size:14px;color:var(--muted);line-height:1.1}
 th.lab .dice{display:flex;align-items:center;gap:8px}
@@ -155,7 +155,7 @@ function newPart(force){
   const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const nr=(last?.nr||0)+1;
   const p={id,nr,created:Date.now(),names,s:names.map(()=>({}))};
-  if(Net.role==='host'&&onCid)onId=id;
+  if(Net.role==='host'&&onCid){onId=id;try{localStorage.setItem('kniffel-on',id)}catch(e){}}
   undo.push({id,prev:null});cur=id;store(p);
 }
 function fmtDate(ms){const d=new Date(ms);return d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'})}
@@ -224,8 +224,18 @@ function render(){
   ${sum('gesamt oberer Teil',r=>`<td>${r.upT}</td>`)}
   <tr class="end"><th class="lab" style="color:#fff">Endsumme</th>${R.map(r=>`<td>${r.end}</td>`).join('')}${extra?'<td></td>':''}</tr>
   </tbody></table>`;
+  fitTable();
   renderSide();
 }
+/* Block nachmessen und verkleinern, bis Name bis Endsumme auf den Bildschirm passt */
+function fitTable(){
+  const tb=document.querySelector('#game table'),R=document.documentElement.style;if(!tb)return;
+  const H=(window.visualViewport?visualViewport.height:innerHeight)-6;
+  let rh=Math.min(48,(H-12)/20);
+  for(let i=0;i<5;i++){R.setProperty('--rh',rh.toFixed(1)+'px');const h=tb.getBoundingClientRect().height;
+    if(h<=H)break;rh=Math.max(20,rh*(H-12)/(h-12)-.5)}
+}
+addEventListener('resize',()=>{clearTimeout(fitTable.t);fitTable.t=setTimeout(fitTable,150)});
 function renderSide(){
   const list=sorted(),w={};
   list.forEach(p=>{const x=winner(p);if(x&&x!=='unentschieden')w[x]=(w[x]||0)+1});
@@ -303,15 +313,17 @@ Net.on('join',p=>{if(Net.role!=='host')return;
   while(q.names.length<=p.seat){q.names.push('Gast');q.s.push({})}
   if(q.names[p.seat]!==p.name&&!Object.keys(q.s[p.seat]).length)q.names[p.seat]=p.name;
   cur=onId;store(q)});
-Net.on('leave',p=>{if(!Net.role){onId=null;onCid=null;remote=null;render()}});
+Net.on('leave',p=>{if(!Net.role){try{localStorage.removeItem('kniffel-on')}catch(e){}onId=null;onCid=null;remote=null;render()}});
 Net.on('msg',(d,from)=>{
   if(d.t==='dice'){remote=d;renderDice();if(Net.role==='host'){const{_id,_f,...r}=d;Net.send(r)}return}
   if(Net.role==='host'&&d.t==='act'){if(d.a==='set'&&d.p&&d.p.id===onId&&from&&parts[onId]&&d.p.s[from.seat]){const q=copy(parts[onId]);if(q.s[from.seat])q.s[from.seat]=d.p.s[from.seat];store(q)}if(d.a==='new')newPart();return}
-  if(Net.role==='guest'&&d.t==='part'){parts[d.p.id]=d.p;onId=d.p.id;cur=d.p.id;saveLocal();render()}
+  if(Net.role==='guest'&&d.t==='part'){parts[d.p.id]=d.p;onId=d.p.id;try{localStorage.setItem('kniffel-on',onId)}catch(e){}cur=d.p.id;saveLocal();render()}
 });
 
 /* Laden: Konto-Speicher, sonst dieses Gerät */
-function goLocal(){if(mode!=='load')return;mode='local';loadLocal();pick();render()}
+function goLocal(){if(mode!=='load')return;mode='local';loadLocal();pick();
+  {const s=localStorage.getItem('kniffel-on');if(Net.role&&s&&parts[s]){onId=s;onCid=true;cur=s}}  /* laufendes Online-Spiel nach Neuladen weiterführen */
+  render()}
 const timer=setTimeout(goLocal,10000);
 const use=window.claude&&window.claude.use;
 if(!use){clearTimeout(timer);goLocal()}
