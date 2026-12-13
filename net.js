@@ -107,7 +107,7 @@ function leave(){
 
 /* ---------- Anzeige ---------- */
 function myName(){const n=ls.get('net-name');return (n&&String(n).trim())||(opt&&opt.name&&opt.name())||'Gast'}
-const VER=19;let open=false;      // Online-Kasten eingeklappt, bis man ihn antippt
+const VER=20;let open=false;      // Online-Kasten eingeklappt, bis man ihn antippt
 function ui(){
   const el=opt&&opt.el;if(!el)return;
   const btn='class="btn"',main='class="btn main"';

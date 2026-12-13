@@ -43,6 +43,10 @@ footer a{color:inherit}
 <footer>Spielstände werden nur auf diesem Gerät gespeichert. Online gegeneinander: im Spiel „Online-Spiel erstellen“ tippen und den Code auf dem anderen Handy eingeben (braucht Internet; läuft über einen öffentlichen Vermittlungs-Server).</footer>
 <script src="auth.js"></script>
 <script>{const f=document.querySelector('footer');if(window.Auth&&Auth.enabled&&Auth.user){const p=document.createElement('p');p.innerHTML='Angemeldet als <b></b> · <a href="#" style="color:inherit">Abmelden</a>';p.querySelector('b').textContent=Auth.user;p.querySelector('a').onclick=e=>{e.preventDefault();Auth.logout()};f.appendChild(p)}}</script>
-<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")</script>
+<script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */
+if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let done=false;
+navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!done){done=true;location.reload()}});
+navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{const u=()=>r.update().catch(()=>{});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")u()});setInterval(u,30*60*1000)}).catch(()=>{})}</script>
 </body>
 </html>
