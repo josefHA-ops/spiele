@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neunerln</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#17599f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eaf1f8,#081320);--ink:light-dark(#0f2033,#e4edf6);--card:light-dark(#fff,#102336);
+--line:light-dark(#c7d6e6,#23405e);--band:#1f4e7a;--felt:#14603f;--felt2:#0e4a30;--gold:#f0b429;--muted:light-dark(#506b86,#93abc4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Fredoka,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+header{background:var(--band);color:#fff;padding:16px}
+header>div{max-width:1000px;margin:auto}
+h1{margin:0;font-size:clamp(32px,7vw,50px);line-height:1.05}
+header p{margin:0;opacity:.85}
+.wrap{max-width:1000px;margin:auto;padding:16px}
+h2{margin:0 0 8px;font-size:24px}
+.sub{color:var(--muted);margin:0 0 12px}
+.btn{min-height:46px;padding:0 18px;border-radius:23px;border:2px solid var(--band);background:var(--card);color:var(--band);font-weight:600}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .btn{color:#9cc8f0;border-color:#9cc8f0}}
+:root[data-theme=dark] .btn{color:#9cc8f0;border-color:#9cc8f0}
+.btn.main{background:var(--band);color:#fff;border-color:var(--band)}
+.btn:disabled{opacity:.4;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.card{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.seg button{flex:1 1 70px;min-height:46px;border-radius:10px;border:2px solid var(--line);background:none;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+label{display:block;margin-bottom:8px;color:var(--muted)}
+label input{display:block;width:100%;min-height:46px;font-size:17px;padding:0 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:3px}
+.chk{display:flex;align-items:center;gap:10px;color:var(--ink);min-height:44px}.chk input{width:24px;height:24px}
+.felt{background:var(--felt);color:#fff;border-radius:18px;padding:14px;box-shadow:inset 0 0 0 6px var(--felt2)}
+.seats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:12px}
+.seat{background:#0003;border-radius:12px;padding:6px 10px;border:2px solid transparent}
+.seat.turn{border-color:var(--gold)}
+.seat .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat .d{font-size:14px;opacity:.9}
+.mid{display:flex;justify-content:center;align-items:center;gap:22px;padding:10px 0;flex-wrap:wrap}
+.stock{width:58px;height:86px;border-radius:8px;border:2px solid #fff;background:repeating-linear-gradient(45deg,#1f4e7a 0 6px,#2a6aa3 6px 12px);color:#fff;font-weight:700;display:grid;place-items:center;box-shadow:0 2px 0 #0003}
+button.stock:disabled{opacity:.5;cursor:default}
+.wish{display:flex;flex-direction:column;align-items:center;font-size:14px;gap:2px}
+.wish svg{width:34px;height:34px;background:#fff;border-radius:50%;padding:4px}
+.msg{text-align:center;font-size:19px;font-weight:600;min-height:30px;margin:4px 0}
+.hand{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:14px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.acts .btn{background:#fff;color:var(--band);border-color:#fff}
+.acts button.suit{width:64px;height:64px;border-radius:50%;border:0;background:#fff;padding:10px}
+.banner{background:var(--gold);color:#1d1600;border-radius:14px;padding:12px 16px;font-size:21px;font-weight:700;margin:10px 0;text-align:center}
+details{margin-top:4px}summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+details li{font-size:15px}
+@media (orientation:landscape) and (max-height:600px){header p,header h1,#netw{display:none}header{padding:6px 16px}}
+</style>
+</head>
+<body>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a>
+<h1>Neunerln</h1><p>Farbe oder Wert – die Neuner passt immer.</p></div></header>
+<div class="wrap" id="netw" style="padding-bottom:0"><div id="net" class="card" style="margin:0;padding:12px 14px"></div></div>
+<div class="wrap" id="app"></div>
+<div class="wrap" style="padding-top:0"><details class="card"><summary>Regeln, wie die App spielt</summary>
+<ul>
+<li>32 bayerische Karten, 2–5 Spieler, jeder bekommt 5. Eine Karte wird aufgedeckt.</li>
+<li>Man legt eine Karte gleicher <b>Farbe</b> oder gleichen <b>Werts</b>. Wer nicht kann oder nicht will, zieht eine Karte – passt sie, darf er sie gleich legen.</li>
+<li><b>Neuner:</b> passt auf alles. Wer sie legt, wünscht sich eine Farbe. Der Nächste muss die Farbe bringen oder selbst eine Neuner.</li>
+<li><b>Siebener:</b> der Nächste muss 2 Karten ziehen (falls eingeschaltet: oder mit einer Siebener kontern, dann zieht der Übernächste 4 usw.). Nach dem Ziehen darf er normal weiterspielen.</li>
+<li><b>Sau (Ass):</b> der Nächste muss aussetzen.</li>
+<li>Wer zuerst keine Karte mehr hat, gewinnt die Runde.</li>
+</ul></details></div>
+<script src="net.js"></script>
+<script src="karten.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const K=Karten,BOTS=['Hans','Resi','Sepp','Vroni'],SEVEN=0,NINE=2,ACE=7;
+let cfg=Object.assign({bots:2,obots:0,name:'J',konter:true,wins:{}},load('nn-cfg',{}));
+let g=load('nn-game',null),timer=null,pending9=-1;
+const saveCfg=()=>store('nn-cfg',cfg);
+const gSave=()=>{if(Net.role==='guest')return;store('nn-game',g);if(Net.role==='host')Net.send({t:'game',g})};
+const ME=()=>Net.role==='guest'?(g&&g.seats?g.seats.indexOf(Net.seat):-1):0;
+
+/* ---------- Regeln ---------- */
+const top=()=>g.pile[g.pile.length-1];
+function canPlay(c){
+  if(g.pen>0)return g.konter&&c.r===SEVEN;
+  if(c.r===NINE)return true;
+  const t=top();
+  if(g.wish!==null)return c.s===g.wish;
+  return c.s===t.s||c.r===t.r;
+}
+function drawOne(){
+  if(!g.stock.length){const t=g.pile.pop();g.stock=K.shuffle(g.pile);g.pile=[t]}
+  return g.stock.pop()||null;
+}
+function newGame(){
+  const online=Net.role==='host';
+  const humans=online?[{n:Net.name,s:0},...Net.peers.sort((a,b)=>a.seat-b.seat).map(p=>({n:p.name,s:p.seat}))]:[{n:(cfg.name||'Du').trim()||'Du',s:0}];
+  const n=Math.max(2,Math.min(5,humans.length+(online?cfg.obots:cfg.bots))),bots=n-humans.length;
+  g={n,names:[...humans.map(h=>h.n),...BOTS.slice(0,bots)],human:[...humans.map(()=>true),...Array(bots).fill(false)],
+     seats:online?[...humans.map(h=>h.s),...Array(bots).fill(-1)]:null,konter:cfg.konter,dealer:Math.random()*n|0,round:0,wins:Array(n).fill(0)};
+  deal();gSave();render();step();
+}
+function deal(){
+  const d=K.shuffle(K.deck());g.round++;
+  g.hands=Array.from({length:g.n},()=>d.splice(0,5));
+  g.pile=[d.pop()];g.stock=d;g.wish=null;g.pen=0;g.drew=false;g.phase='play';
+  g.turn=(g.dealer+1)%g.n;g.msg='';g.last=null;g.hands.forEach(sortHand);
+}
+function sortHand(h){h.sort((a,b)=>a.s-b.s||a.r-b.r)}
+function nextTurn(skip){g.turn=(g.turn+1+(skip?1:0))%g.n;g.drew=false;g.drawn=null}
+function doPlay(p,c,wish){
+  const h=g.hands[p],i=h.findIndex(x=>x.s===c.s&&x.r===c.r);h.splice(i,1);g.pile.push(c);g.last={p,c};
+  g.wish=c.r===NINE?wish:null;
+  let msg=`${g.names[p]} legt ${K.name(c)}`;
+  if(c.r===NINE)msg+=` und wünscht ${K.SN[wish]}`;
+  if(!h.length){g.phase='roundend';g.winner=p;g.wins[p]++;g.msg=`${g.names[p]} hat keine Karten mehr!`;
+    if(Net.role!=='guest'){cfg.wins[g.names[p]]=(cfg.wins[g.names[p]]||0)+1;saveCfg()}return}
+  if(c.r===SEVEN){g.pen+=2;msg+=` – ${g.names[(p+1)%g.n]} muss ${g.pen} ziehen`}
+  if(c.r===ACE)msg+=` – ${g.names[(p+1)%g.n]} setzt aus`;
+  g.msg=msg;nextTurn(c.r===ACE);
+}
+function doDraw(p){
+  if(g.pen>0){const k=g.pen;for(let i=0;i<k;i++){const c=drawOne();if(c)g.hands[p].push(c)}g.pen=0;sortHand(g.hands[p]);g.msg=`${g.names[p]} zieht ${k} Karten`;return}
+  if(g.drew){g.msg=`${g.names[p]} passt`;nextTurn(false);return}
+  const c=drawOne();if(c){g.hands[p].push(c);sortHand(g.hands[p])}
+  g.drew=true;g.msg=`${g.names[p]} zieht eine Karte`;
+  if(!c||!canPlay(c)){nextTurn(false);g.msg+=c?' und passt':' – Stapel leer'}else g.drawn=c;
+}
+function nextRound(){g.dealer=(g.dealer+1)%g.n;deal()}
+
+/* ---------- Computer ---------- */
+function bestSuit(h){const cnt=[0,0,0,0];h.forEach(c=>{if(c.r!==NINE)cnt[c.s]++});return cnt.indexOf(Math.max(...cnt))}
+function botTurn(p){
+  const h=g.hands[p];let L=h.filter(canPlay);
+  if(g.drew&&g.drawn)L=L.filter(c=>c.s===g.drawn.s&&c.r===g.drawn.r);
+  if(!L.length)return doDraw(p);
+  const next=g.hands[(p+1)%g.n].length,non9=L.filter(c=>c.r!==NINE);
+  let pick;
+  if(non9.length){
+    const attack=non9.filter(c=>c.r===SEVEN||c.r===ACE);
+    if(attack.length&&next<=2)pick=attack[0];
+    else{const cnt=[0,0,0,0];h.forEach(c=>cnt[c.s]++);pick=non9.slice().sort((a,b)=>cnt[b.s]-cnt[a.s]||b.r-a.r)[0]}
+  }else pick=L[0];
+  const rest=h.filter(c=>c!==pick);
+  doPlay(p,pick,pick.r===NINE?bestSuit(rest.length?rest:h):null);
+}
+function step(){
+  clearTimeout(timer);if(!g||Net.role==='guest')return;
+  if(g.phase==='play'&&!g.human[g.turn]){timer=setTimeout(()=>{botTurn(g.turn);gSave();render();step()},800)}
+}
+function act(a,p,d){
+  if(g.phase!=='play'&&a!=='next')return;
+  if(a==='card'&&g.turn===p){const c=g.hands[p].find(x=>x.s===d.c.s&&x.r===d.c.r);if(!c||!canPlay(c))return;
+    if(g.drew&&g.drawn&&!(c.s===g.drawn.s&&c.r===g.drawn.r))return;
+    if(c.r===NINE&&!(d.w>=0&&d.w<4))return;doPlay(p,c,c.r===NINE?d.w:null)}
+  else if(a==='draw'&&g.turn===p)doDraw(p);
+  else if(a==='next'&&g.phase==='roundend')nextRound();
+  else return;
+  gSave();render();step();
+}
+
+/* ---------- Anzeige ---------- */
+function render(){
+  const el=$('#app'),online=!!Net.role;
+  if(!g){
+    if(Net.role==='guest'){el.innerHTML=`<div class="card"><h2>Online-Neunerln</h2><p class="sub">Warte, bis das Spiel auf dem anderen Handy gestartet wird.</p></div>`;return}
+    const humans=online?[Net.name,...Net.peers.sort((a,b)=>a.seat-b.seat).map(p=>p.name)]:null;
+    const opts=online?Array.from({length:Math.max(0,5-humans.length)+1},(_,i)=>i):[1,2,3,4];
+    const W=Object.entries(cfg.wins);
+    el.innerHTML=`<div class="card"><h2>Neues Spiel</h2>
+    ${online?`<p><b>Am Tisch:</b> ${humans.map(esc).join(', ')}</p>`:`<label>Dein Name<input id="nm" maxlength="14" value="${esc(cfg.name)}"></label>`}
+    <div class="sub">Computer-${online?'Spieler dazu':'Gegner'}</div><div class="seg">${opts.map(n=>`<button data-bots="${n}" aria-pressed="${(online?cfg.obots:cfg.bots)===n}">${n}</button>`).join('')}</div>
+    <label class="chk"><input type="checkbox" id="kon" ${cfg.konter?'checked':''}> Siebener dürfen gekontert werden (2 → 4 → 6 …)</label>
+    <div class="row"><button class="btn main" id="go" ${online&&humans.length+cfg.obots<2?'disabled':''}>Spiel starten</button></div>
+    ${W.length?`<p class="sub">Gewonnene Runden: ${W.map(([k,v])=>`${esc(k)} ${v}`).join(' · ')}</p>`:''}</div>`;
+    return;
+  }
+  const me=ME(),my=g.hands[me]||[],myTurn=g.phase==='play'&&g.turn===me;
+  let h=`<div class="felt"><div class="seats">${g.names.map((nm,i)=>`<div class="seat${g.turn===i&&g.phase==='play'?' turn':''}"><div class="n">${esc(nm)}${i===me&&online?' (du)':''}</div><div class="d">${g.hands[i].length} ${g.hands[i].length===1?'Karte':'Karten'} · ${g.wins[i]} Siege</div></div>`).join('')}</div>
+  <div class="mid"><button class="stock" id="draw" ${myTurn&&pending9<0?'':'disabled'} aria-label="Karte ziehen">${g.stock.length}</button>${K.card(top())}
+  ${g.wish!==null?`<div class="wish">${K.svg(g.wish)}gewünscht:<b>${K.SN[g.wish]}</b></div>`:''}${g.pen>0?`<div class="wish"><b style="font-size:26px">+${g.pen}</b>ziehen</div>`:''}</div>
+  <div class="msg">${esc(g.msg||'')}</div>`;
+  if(g.phase==='play'){
+    let t='';
+    if(me<0)t='Du schaust zu.';
+    else if(myTurn){
+      if(pending9>=0)t='Welche Farbe wünschst du dir?';
+      else if(g.pen>0)t=g.konter&&my.some(c=>c.r===SEVEN)?`Kontern mit einer Siebener – oder ${g.pen} ziehen (Stapel antippen)`:`Du musst ${g.pen} Karten ziehen – Stapel antippen`;
+      else if(g.drew)t='Gezogene Karte legen oder weiter';
+      else t='Du bist dran – Karte legen oder ziehen';
+    }else t=`${g.names[g.turn]} ist dran …`;
+    h+=`<div class="msg" style="color:var(--gold)">${esc(t)}</div>`;
+  }
+  if(g.phase==='roundend')h+=`<div class="banner">${esc(g.names[g.winner])} gewinnt die Runde!</div><div class="acts"><button class="btn" id="next">Nächste Runde</button></div>`;
+  const L=myTurn&&pending9<0?my.filter(c=>canPlay(c)&&(!g.drew||!g.drawn||(c.s===g.drawn.s&&c.r===g.drawn.r))):[];
+  h+=`<div class="hand">${my.map((c,i)=>K.card(c,'button',`data-card="${i}" ${L.includes(c)?'':'disabled'} aria-label="${K.name(c)}"`,(L.includes(c)?' can':'')+(i===pending9?' sel':''))).join('')}</div>`;
+  if(myTurn&&pending9>=0)h+=`<div class="acts">${[0,1,2,3].map(s=>`<button class="suit" data-wish="${s}" aria-label="${K.SN[s]}">${K.svg(s)}</button>`).join('')}<button class="btn" id="cancel9">Zurück</button></div>`;
+  else if(myTurn&&g.drew&&g.pen===0)h+=`<div class="acts"><button class="btn" id="pass">Weiter</button></div>`;
+  h+=`</div>${Net.role!=='guest'?'<div class="row"><button class="btn" id="quit">Spiel beenden</button></div>':''}`;
+  el.innerHTML=h;
+}
+function send(a,d){const me=ME();pending9=-1;if(Net.role==='guest')Net.send({t:'act',a,...d});else act(a,me,d)}
+$('#app').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;const online=!!Net.role;
+  if(t.dataset.bots){if(online)cfg.obots=+t.dataset.bots;else cfg.bots=+t.dataset.bots;saveCfg();return render()}
+  if(t.id==='go'){if(!online)cfg.name=$('#nm').value.trim()||'Du';cfg.konter=$('#kon').checked;saveCfg();return newGame()}
+  if(t.id==='quit'){clearTimeout(timer);g=null;gSave();return render()}
+  const me=ME();
+  if(t.dataset.card!==undefined){const c=g.hands[me][+t.dataset.card];if(!c)return;
+    if(c.r===NINE){pending9=+t.dataset.card;return render()}
+    return send('card',{c:{s:c.s,r:c.r}})}
+  if(t.dataset.wish!==undefined){const c=g.hands[me][pending9];if(!c)return;return send('card',{c:{s:c.s,r:c.r},w:+t.dataset.wish})}
+  if(t.id==='cancel9'){pending9=-1;return render()}
+  if(t.id==='draw'||t.id==='pass')return send('draw',{});
+  if(t.id==='next')return send('next',{});
+});
+$('#app').addEventListener('change',e=>{if(e.target.id==='kon'){cfg.konter=e.target.checked;saveCfg()}});
+
+/* ---------- Online ---------- */
+Net.setup({game:'neunerln',el:$('#net'),name:()=>cfg.name||'J',max:4});
+Net.on('join',p=>{if(Net.role!=='host')return;if(g&&g.seats){const i=g.seats.indexOf(p.seat);if(i>=0){g.human[i]=true;g.names[i]=p.name}}Net.send({t:'game',g});render();step()});
+Net.on('leave',p=>{
+  if(!Net.role){g=load('nn-game',null);if(g&&g.seats)g=null;render();step();return}
+  if(Net.role==='host'&&p&&g&&g.seats){const i=g.seats.indexOf(p.seat);if(i>=0){g.human[i]=false;gSave();step()}}
+  render();
+});
+Net.on('msg',(d,from)=>{
+  if(Net.role==='host'&&d.t==='act'&&g&&g.seats){const p=g.seats.indexOf(from.seat);if(p>=0)act(d.a,p,d);return}
+  if(Net.role==='guest'&&d.t==='game'){g=d.g;pending9=-1;render()}
+});
+Net.on('change',()=>{if(!g)render()});
+render();step();
+}
+</script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")</script>
+</body>
+</html>
