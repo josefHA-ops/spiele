@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spielebuch</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#17599f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2eee6,#16130f);--ink:light-dark(#2a2118,#efe7da);--card:light-dark(#fffdf8,#221d17);
+--line:light-dark(#ddd2c0,#3e352a);--band:#7a4b1f;--acc:#e0a100;--muted:light-dark(#76664f,#b3a48c);--ok:#2e9d4a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Fredoka,system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header{background:var(--band);color:#fff;padding:16px}
+header>div{max-width:760px;margin:auto}
+h1{margin:0;font-size:30px}
+#app{max-width:760px;margin:auto;padding:10px 12px 80px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:10px;position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0}
+.tabs button{min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--card);font-weight:600;font-size:15px;padding:0 2px}
+.tabs button.an{background:var(--band);border-color:var(--band);color:#fff}
+.filter{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.filter select{flex:1 1 140px;min-height:42px;border-radius:10px;border:2px solid var(--line);background:var(--card);padding:0 8px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+.card h3{margin:0 0 8px;font-size:19px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--line)}
+th{font-size:14px;color:var(--muted);font-weight:600}
+td.z,th.z{text-align:right;white-space:nowrap}
+tr.ich td{font-weight:700;color:var(--band)}
+@media(prefers-color-scheme:dark){tr.ich td{color:var(--acc)}}
+.rate{display:inline-block;min-width:48px;font-weight:700}
+.balken{height:6px;border-radius:3px;background:var(--line);margin-top:2px}.balken i{display:block;height:100%;border-radius:3px;background:var(--acc)}
+.btn{min-height:46px;padding:0 16px;border-radius:23px;border:2px solid var(--band);background:var(--card);color:var(--band);font-weight:600}
+@media(prefers-color-scheme:dark){.btn{color:#e9c48f;border-color:#e9c48f}}
+.btn.main{background:var(--band);color:#fff;border-color:var(--band)}
+.btn.weg{border-color:#c0392b;color:#c0392b}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.note{color:var(--muted);font-size:15px;margin:6px 0}
+.vs{display:flex;align-items:center;justify-content:center;gap:14px;font-size:22px;font-weight:700;margin:8px 0}
+.vs b{font-size:40px}
+.revanche{background:light-dark(#fff3cd,#3d3112);border-radius:12px;padding:10px 12px;margin-top:8px}
+.abz{display:flex;flex-wrap:wrap;gap:6px}
+.abz span{display:inline-flex;align-items:center;gap:4px;background:light-dark(#f5ecd9,#2e271e);border-radius:14px;padding:3px 10px;font-size:15px}
+.abz span i{font-style:normal;font-size:20px}
+.abz span.aus{opacity:.35}
+.partie{display:block;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:6px}
+.partie small{color:var(--muted)}
+.partie .q{float:right;font-size:13px;border-radius:8px;padding:0 6px;background:var(--line)}
+#sheet{position:fixed;inset:0;z-index:50;background:#0008;display:flex;align-items:flex-end;justify-content:center}
+#sheet>div{background:var(--card);width:100%;max-width:620px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 14px 24px}
+#sheet h3{margin:0 0 10px}
+label.f{display:block;margin:8px 0;color:var(--muted);font-size:15px}
+label.f input,label.f select{display:block;width:100%;min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--bg);padding:0 10px;margin-top:3px;color:var(--ink);font-size:17px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chips button{min-height:38px;border-radius:19px;border:2px solid var(--line);background:var(--bg);padding:0 12px}
+.chips button.an{background:var(--band);color:#fff;border-color:var(--band)}
+.erg td input,.erg td select{width:100%;min-height:40px;border-radius:8px;border:2px solid var(--line);background:var(--bg);padding:0 6px;font-size:17px}
+.err{color:#c0392b;font-weight:600}
+.leer{text-align:center;color:var(--muted);padding:30px 10px}
+</style>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px">‹ Alle Spiele</a><h1>Spielebuch</h1></div></header>
+<div id="app"><p class="leer">Lade das Spielebuch …</p></div>
+<script src="auth.js"></script>
+<script type="module" src="tisch.js"></script>
+<script type="module">
+import * as B from './buch.js';
+import { SPIELE } from './spiele.js';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const ss = { get: k => { try { return JSON.parse(sessionStorage.getItem(k)) } catch (e) { return null } }, set: (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)) } catch (e) { } } };
+const konto = () => (window.Auth && Auth.konto) || {};
+const admin = () => !!konto().admin;
+const datum = ms => new Date(ms).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const APP = SPIELE.filter(s => !s.buch);
+let D = null, fehler = '';
+let st = Object.assign({ tab: 'rang', zeit: 'alle', spiel: '', a: '', b: '' }, ss.get('buch-ansicht') || {});
+const merk = () => ss.set('buch-ansicht', st);
+
+async function laden() {
+  try { D = await B.laden(); fehler = '' }
+  catch (e) { fehler = navigator.onLine ? 'Das Spielebuch konnte nicht geladen werden. Bitte auf der Startseite anmelden und nochmal öffnen.' : 'Das Spielebuch braucht Internet.' ; console.warn(e) }
+  zeichne();
+}
+const ZEIT = [['alle', 'Gesamt'], ['jahr', 'Dieses Jahr'], ['12m', 'Letzte 12 Monate'], ['30t', 'Letzte 30 Tage']];
+function gefiltert() {
+  const n = new Date(), ab = st.zeit === 'jahr' ? new Date(n.getFullYear(), 0, 1).getTime() : st.zeit === '12m' ? Date.now() - 365 * 864e5 : st.zeit === '30t' ? Date.now() - 30 * 864e5 : 0;
+  return D.eintraege.filter(e => e.datum >= ab);
+}
+function namenVon() { const m = {}; for (const p of B.spielerListe(D.eintraege, D.namen)) m[p.key] = p.name; return m }
+function spielOptionen() {
+  const m = new Map(); for (const e of D.eintraege) m.set(e.spiel, e.name);
+  return [...m].sort((a, b) => a[1].localeCompare(b[1], 'de'));
+}
+function filterHTML(mitSpiel = true) {
+  return `<div class="filter"><select data-f="zeit" aria-label="Zeitraum">${ZEIT.map(([v, t]) => `<option value="${v}" ${st.zeit === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
+  ${mitSpiel ? `<select data-f="spiel" aria-label="Spiel"><option value="">Alle Spiele</option>${spielOptionen().map(([v, t]) => `<option value="${esc(v)}" ${st.spiel === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : ''}</div>`;
+}
+
+function zeichne() {
+  const a = $('#app');
+  if (fehler) { a.innerHTML = `<p class="leer">${esc(fehler)}</p><div class="row" style="justify-content:center"><button class="btn" data-x="neu">Nochmal versuchen</button></div>`; return }
+  if (!D) return;
+  const tabs = [['rang', 'Rangliste'], ['vgl', 'Vergleich'], ['abz', 'Abzeichen'], ['partien', 'Partien']];
+  let h = `<div class="tabs">${tabs.map(([v, t]) => `<button data-tab="${v}" class="${st.tab === v ? 'an' : ''}">${t}</button>`).join('')}</div>`;
+  if (admin()) h += `<div class="row"><button class="btn main" data-x="eintragen">+ Echtes Spiel eintragen</button>${Object.values(D.namen).some(n => n) ? '<button class="btn" data-x="namen">Namen zuordnen</button>' : ''}</div>`;
+  if (!D.eintraege.length) { a.innerHTML = h + `<p class="leer">Noch keine Partien im Spielebuch.<br>Spiele in der App tragen sich am Ende selbst ein (nicht gegen den Computer).</p>`; return }
+  const N = namenVon();
+  if (st.tab === 'rang') {
+    const R = B.rangliste(gefiltert(), D.namen, st.spiel);
+    h += filterHTML() + `<div class="card"><h3>Rangliste${st.spiel ? ' – ' + esc((spielOptionen().find(x => x[0] === st.spiel) || [, ''])[1]) : ''}</h3>
+    ${R.length ? `<table><tr><th>#</th><th>Name</th><th class="z">Partien</th><th class="z">Siege</th><th class="z">Quote</th></tr>
+    ${R.map((r, i) => `<tr class="${r.key === D.ich ? 'ich' : ''}"><td>${i + 1}</td><td>${esc(N[r.key] || '?')}</td><td class="z">${r.partien}</td><td class="z">${r.siege}</td><td class="z"><span class="rate">${Math.round(r.rate * 100)} %</span><div class="balken"><i style="width:${Math.round(r.rate * 100)}%"></i></div></td></tr>`).join('')}</table>`
+        : '<p class="note">In diesem Zeitraum keine Partien.</p>'}
+    <p class="note">Quote = gewonnene Partien geteilt durch gespielte Partien.</p></div>`;
+  }
+  if (st.tab === 'vgl') {
+    const P = B.spielerListe(D.eintraege, D.namen);
+    if (!st.a || !P.some(p => p.key === st.a)) st.a = (P.find(p => p.key === D.ich) || P[0] || {}).key || '';
+    if (!st.b || st.b === st.a || !P.some(p => p.key === st.b)) { const R = B.rangliste(D.eintraege.filter(e => e.sp.some(s => B.schluessel(s, D.namen) === st.a)), D.namen).filter(r => r.key !== st.a); st.b = (R.sort((x, y) => y.partien - x.partien)[0] || P.find(p => p.key !== st.a) || {}).key || '' }
+    const sel = (f, v) => `<select data-f="${f}" aria-label="Spieler">${P.map(p => `<option value="${esc(p.key)}" ${p.key === v ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`;
+    h += filterHTML(false) + `<div class="filter">${sel('a', st.a)}${sel('b', st.b)}</div>`;
+    const V = B.vergleich(gefiltert(), D.namen, st.a, st.b), na = N[st.a] || '?', nb = N[st.b] || '?';
+    if (!V.n) h += `<div class="card"><p class="note">${esc(na)} und ${esc(nb)} haben in diesem Zeitraum noch nicht zusammen gespielt.</p></div>`;
+    else {
+      h += `<div class="card"><div class="vs"><span>${esc(na)}</span><b>${V.a}</b>:<b>${V.b}</b><span>${esc(nb)}</span></div>
+      <p class="note" style="text-align:center">${V.n} gemeinsame Partien${V.gleich ? ` · ${V.gleich}× gleich` : ''} (gezählt: wer besser platziert war)</p>
+      <table><tr><th>Spiel</th><th class="z">${esc(na)}</th><th class="z">${esc(nb)}</th></tr>${Object.entries(V.spiele).sort((x, y) => y[1].n - x[1].n).map(([s, r]) => `<tr><td>${esc(s)}</td><td class="z">${r.a}</td><td class="z">${r.b}</td></tr>`).join('')}</table>`;
+      const L = V.letztes;
+      if (L) { const gew = L.w === 'a' ? na : L.w === 'b' ? nb : null, verl = L.w === 'a' ? nb : na;
+        h += `<div class="revanche">${gew ? `Letztes Duell: <b>${esc(gew)}</b> hat gewonnen (${esc(L.e.name)}, ${datum(L.e.datum)}).<br>👉 <b>${esc(verl)}</b> hat noch eine Revanche gut!` : `Letztes Duell (${esc(L.e.name)}, ${datum(L.e.datum)}) ging unentschieden aus – Zeit für die Entscheidung!`}</div>` }
+      h += `</div>`;
+    }
+  }
+  if (st.tab === 'abz') {
+    const Z = B.abzeichen(D.eintraege, D.namen), P = B.spielerListe(D.eintraege, D.namen);
+    h += P.map(p => { const l = Z.get(p.key) || []; return `<div class="card"><h3>${esc(p.name)}${p.key === D.ich ? ' (du)' : ''}</h3>${l.length ? `<div class="abz">${l.map(a => `<span title="${esc(a.text)}"><i>${a.e}</i>${esc(a.name)}</span>`).join('')}</div>` : '<p class="note">Noch keine Abzeichen.</p>'}</div>` }).join('');
+    h += `<div class="card"><h3>Alle Abzeichen</h3>${B.ABZEICHEN.map(a => `<p style="margin:4px 0"><span style="font-size:20px">${a.e}</span> <b>${esc(a.name)}</b> – ${esc(a.text)}</p>`).join('')}</div>`;
+  }
+  if (st.tab === 'partien') {
+    const L = gefiltert().filter(e => !st.spiel || e.spiel === st.spiel);
+    h += filterHTML() + (L.length ? L.slice(0, 200).map(e => { const o = e.sp.map((s, i) => ({ s, i })).sort((x, y) => (x.s.p || 99) - (y.s.p || 99));
+      return `<button class="partie" data-p="${esc(e.id)}"><span class="q">${e.quelle === 'app' ? 'App' : 'Echt'}</span><b>${esc(e.name)}</b> <small>${datum(e.datum)}</small><br>${o.map(({ s, i }) => `${B.gewonnen(e, i) ? '🏆 ' : ''}${esc(s.n)}${s.pt != null ? ' (' + s.pt + ')' : ''}`).join(' · ')}</button>` }).join('') + (L.length > 200 ? `<p class="note">Nur die neuesten 200 werden gezeigt.</p>` : '')
+      : '<p class="leer">Keine Partien in diesem Zeitraum.</p>');
+  }
+  a.innerHTML = h;
+}
+
+/* ---------- Bogen (Formular, Details) ---------- */
+function sheet(html) { let d = $('#sheet'); if (!html) { if (d) d.remove(); return } if (!d) { d = document.createElement('div'); d.id = 'sheet'; document.body.appendChild(d) } d.innerHTML = `<div>${html}</div>` }
+const darfAendern = e => admin() || (e.quelle === 'echt' && e.von === D.ich);
+function details(id) {
+  const e = D.eintraege.find(x => x.id === id); if (!e) return;
+  const o = e.sp.map((s, i) => ({ s, i })).sort((x, y) => (x.s.p || 99) - (y.s.p || 99));
+  sheet(`<h3>${esc(e.name)} · ${datum(e.datum)}</h3><p class="note">${e.quelle === 'app' ? 'Automatisch aus der App eingetragen' : 'Echtes Spiel, von Hand eingetragen'}</p>
+  <table><tr><th>Platz</th><th>Name</th><th class="z">Punkte</th></tr>${o.map(({ s, i }) => `<tr><td>${s.p || '–'}.${B.gewonnen(e, i) ? ' 🏆' : ''}</td><td>${esc(s.n)}</td><td class="z">${s.pt ?? '–'}</td></tr>`).join('')}</table>
+  <div class="row">${darfAendern(e) ? `<button class="btn" data-x="bearbeiten" data-id="${esc(e.id)}">Bearbeiten</button><button class="btn weg" data-x="loeschen" data-id="${esc(e.id)}">Löschen</button>` : ''}<button class="btn" data-x="zu">Schließen</button></div>`);
+}
+/* Formular für echte Spiele (nur Josef) und zum Bearbeiten */
+let F = null, ACC = null;
+async function formular(id) {
+  if (!ACC) { try { ACC = await B.accounts() } catch (e) { ACC = [] } }
+  const e = id && D.eintraege.find(x => x.id === id);
+  F = e ? { id, spiel: e.spiel, name: e.name, datum: new Date(e.datum).toISOString().slice(0, 10), quelle: e.quelle, von: e.von, x: e.x || {},
+    sp: e.sp.map((s, i) => ({ n: s.n, u: s.u || null, p: s.p || '', pt: s.pt ?? '' })), mehr: true, anders: false }
+    : { spiel: '', name: '', datum: new Date().toISOString().slice(0, 10), quelle: 'echt', sp: [], mehr: true, anders: false };
+  zeigFormular();
+}
+function kandidaten() {
+  const m = new Map();
+  for (const a of ACC || []) m.set('u:' + a.uid, { n: a.name, u: a.uid });
+  for (const p of B.spielerListe(D.eintraege, D.namen)) if (p.account) { if (!m.has('u:' + p.key)) m.set('u:' + p.key, { n: p.name, u: p.key }) } else m.set('n:' + p.name.toLowerCase(), { n: p.name, u: null });
+  for (const n of Object.values(D.namen)) if (n && !n.uid && n.name) m.set('n:' + n.name.toLowerCase(), { n: n.name, u: null });
+  return [...m.values()].sort((a, b) => a.n.localeCompare(b.n, 'de'));
+}
+function zeigFormular(msg = '') {
+  const sel = F.sp, K = kandidaten(), istDrin = k => sel.some(s => k.u ? s.u === k.u : !s.u && s.n.toLowerCase() === k.n.toLowerCase());
+  const frei = spielOptionen().filter(([v]) => v.startsWith('x:'));
+  const n = sel.length;
+  sheet(`<h3>${F.id ? 'Partie bearbeiten' : 'Echtes Spiel eintragen'}</h3>
+  <label class="f">Spiel<select data-ff="spiel"><option value="">– bitte wählen –</option>${APP.map(s => `<option value="${s.id}" ${F.spiel === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}${frei.map(([v, t]) => `<option value="${esc(v)}" ${F.spiel === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}<option value="_neu" ${F.anders ? 'selected' : ''}>Anderes Spiel …</option></select></label>
+  ${F.anders ? `<label class="f">Name des Spiels<input data-ff="name" value="${esc(F.name)}" maxlength="30" placeholder="z. B. Rommé, Poker, Darts"></label>` : ''}
+  <label class="f">Datum<input type="date" data-ff="datum" value="${esc(F.datum)}"></label>
+  <div class="note">Mitspieler antippen (Reihenfolge egal):</div>
+  <div class="chips">${K.map((k, i) => `<button data-k="${i}" class="${istDrin(k) ? 'an' : ''}">${esc(k.n)}</button>`).join('')}</div>
+  <div class="row" style="margin-top:4px"><input data-ff="neuname" maxlength="30" placeholder="Neuer Name (ohne Account)" style="flex:1;min-height:42px;border-radius:10px;border:2px solid var(--line);background:var(--bg);padding:0 10px"><button class="btn" data-x="neuname">+ Dazu</button></div>
+  ${n ? `<table class="erg"><tr><th>Name</th><th style="width:30%">Punkte</th><th style="width:26%">Platz</th></tr>
+  ${sel.map((s, i) => `<tr><td>${esc(s.n)}</td><td><input type="number" inputmode="numeric" data-pt="${i}" value="${esc(s.pt)}"></td><td><select data-pl="${i}"><option value="">–</option>${Array.from({ length: n }, (_, k) => `<option ${+s.p === k + 1 ? 'selected' : ''}>${k + 1}</option>`).join('')}</select></td></tr>`).join('')}</table>
+  <div class="row"><button class="btn" data-x="auto">Plätze aus Punkten</button><button class="btn" data-x="mehr">${F.mehr ? 'Mehr Punkte gewinnt' : 'Weniger Punkte gewinnt'} ⇄</button></div>
+  <p class="note">Platz 1 = Sieger (bei Gleichstand mehrere). Punkte sind freiwillig.</p>` : ''}
+  ${msg ? `<p class="err">${esc(msg)}</p>` : ''}
+  <div class="row"><button class="btn main" data-x="speichern">Speichern</button><button class="btn" data-x="zu">Abbrechen</button></div>`);
+  sheet.K = K;
+}
+function formLesen() {
+  const s = $('#sheet'); if (!s || !F) return;
+  const v = q => { const e = s.querySelector(`[data-ff="${q}"]`); return e ? e.value : null };
+  if (v('datum') != null) F.datum = v('datum');
+  if (v('name') != null) F.name = v('name');
+  s.querySelectorAll('[data-pt]').forEach(e => { F.sp[+e.dataset.pt].pt = e.value === '' ? '' : Number(e.value) });
+  s.querySelectorAll('[data-pl]').forEach(e => { F.sp[+e.dataset.pl].p = e.value === '' ? '' : Number(e.value) });
+}
+async function formSpeichern() {
+  formLesen();
+  let spiel = F.spiel, name = F.name;
+  if (F.anders) { name = (F.name || '').trim(); if (!name) return zeigFormular('Bitte den Namen des Spiels eingeben.'); spiel = 'x:' + B.nameKey(name) }
+  else { if (!spiel) return zeigFormular('Bitte ein Spiel wählen.'); const a = APP.find(s => s.id === spiel); name = a ? a.name : (spielOptionen().find(x => x[0] === spiel) || [, F.name])[1] }
+  if (F.sp.length < 2) return zeigFormular('Bitte mindestens 2 Mitspieler wählen.');
+  if (!F.datum) return zeigFormular('Bitte ein Datum wählen.');
+  const pt = F.sp.map(s => s.pt === '' ? null : Number(s.pt));
+  if (F.sp.some(s => s.p === '')) { if (pt.every(x => x !== null)) { const pl = B.plaetzeAusPunkten(pt, F.mehr); F.sp.forEach((s, i) => s.p = pl[i]) } else return zeigFormular('Bitte für alle einen Platz wählen (oder bei allen Punkte eintragen).') }
+  const sp = F.sp.map((s, i) => ({ n: s.n.slice(0, 30), u: s.u || null, p: Number(s.p), pt: pt[i] }));
+  if (!sp.some(s => s.p === 1)) return zeigFormular('Mindestens einer muss Platz 1 haben.');
+  const d = new Date(F.datum + 'T12:00:00').getTime();
+  const e = { spiel, name, datum: d, quelle: F.id ? F.quelle : 'echt', von: F.von, sp, s: sp.map((s, i) => s.p === 1 ? i : -1).filter(i => i >= 0), x: F.x || {} };
+  try { await B.speichern(e, F.id); sheet(null); F = null; await laden() } catch (err) { zeigFormular('Speichern hat nicht geklappt' + (navigator.onLine ? '' : ' (kein Internet)') + '.'); console.warn(err) }
+}
+async function namenBogen() {
+  if (!ACC) { try { ACC = await B.accounts() } catch (e) { ACC = [] } }
+  const L = Object.entries(D.namen).filter(([, n]) => n && n.name).sort((a, b) => a[1].name.localeCompare(b[1].name, 'de'));
+  sheet(`<h3>Namen zuordnen</h3><p class="note">Mitspieler ohne Account werden mit Namen gemerkt. Bekommt jemand später einen Account, hier zuordnen – dann zählen alte Partien zu seinem Account.</p>
+  ${L.length ? `<table>${L.map(([k, n]) => `<tr><td>${esc(n.name)}</td><td><select data-zu="${esc(k)}"><option value="">– kein Account –</option>${ACC.map(a => `<option value="${esc(a.uid)}" ${n.uid === a.uid ? 'selected' : ''}>${esc(a.name)}${a.voll && a.voll !== a.name ? ' (' + esc(a.voll) + ')' : ''}</option>`).join('')}</select></td></tr>`).join('')}</table>` : '<p class="note">Keine freien Namen.</p>'}
+  <div class="row"><button class="btn" data-x="zuneu">Fertig</button></div>`);
+}
+
+document.addEventListener('click', async ev => {
+  const t = ev.target.closest('button'); if (!t) { if (ev.target.id === 'sheet') sheet(null); return }
+  if (t.dataset.tab) { st.tab = t.dataset.tab; merk(); return zeichne() }
+  if (t.dataset.p) return details(t.dataset.p);
+  if (t.dataset.k !== undefined && F) { formLesen(); const k = sheet.K[+t.dataset.k], i = F.sp.findIndex(s => k.u ? s.u === k.u : !s.u && s.n.toLowerCase() === k.n.toLowerCase());
+    if (i >= 0) F.sp.splice(i, 1); else F.sp.push({ n: k.n, u: k.u, p: '', pt: '' }); return zeigFormular() }
+  const x = t.dataset.x; if (!x) return;
+  if (x === 'neu') { fehler = ''; $('#app').innerHTML = '<p class="leer">Lade …</p>'; return laden() }
+  if (x === 'zu') { sheet(null); F = null; return }
+  if (x === 'eintragen') return formular();
+  if (x === 'bearbeiten') return formular(t.dataset.id);
+  if (x === 'loeschen') { if (!confirm('Diese Partie wirklich löschen?')) return; try { await B.loeschen(t.dataset.id); sheet(null); await laden() } catch (e) { alert('Löschen hat nicht geklappt.') } return }
+  if (x === 'neuname') { formLesen(); const inp = $('#sheet [data-ff="neuname"]'), n = (inp.value || '').trim().slice(0, 30); if (!n) return;
+    if (!F.sp.some(s => s.n.toLowerCase() === n.toLowerCase())) F.sp.push({ n, u: null, p: '', pt: '' }); return zeigFormular() }
+  if (x === 'auto') { formLesen(); const pt = F.sp.map(s => s.pt === '' ? null : Number(s.pt)); if (pt.some(v => v === null)) return zeigFormular('Für „Plätze aus Punkten“ bei allen Punkte eintragen.'); const pl = B.plaetzeAusPunkten(pt, F.mehr); F.sp.forEach((s, i) => s.p = pl[i]); return zeigFormular() }
+  if (x === 'mehr') { formLesen(); F.mehr = !F.mehr; return zeigFormular() }
+  if (x === 'speichern') return formSpeichern();
+  if (x === 'namen') return namenBogen();
+  if (x === 'zuneu') { sheet(null); return laden() }
+});
+document.addEventListener('change', async ev => {
+  const t = ev.target;
+  if (t.dataset.f) { st[t.dataset.f] = t.value; merk(); return zeichne() }
+  if (t.dataset.ff === 'spiel' && F) { formLesen(); if (t.value === '_neu') { F.anders = true; F.spiel = '' } else { F.anders = false; F.spiel = t.value } return zeigFormular() }
+  if (t.dataset.zu !== undefined) { try { await B.zuordnen(t.dataset.zu, t.value); D.namen[t.dataset.zu].uid = t.value || null } catch (e) { alert('Zuordnen hat nicht geklappt.') } }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') sheet(null) });
+laden();
+</script>
+<script>/* Offline-Speicher + automatische Updates */
+if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let done=false;
+navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!done){done=true;location.reload()}});
+navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{const u=()=>r.update().catch(()=>{});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")u()});setInterval(u,30*60*1000)}).catch(()=>{})}</script>
+</body>
+</html>

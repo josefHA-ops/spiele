@@ -137,7 +137,7 @@ function bForbidden(k){const R=bR();if(!R.hook)return -1;const d=bDealer(k),s=B.
 const bMax=n=>Math.floor(60/n);
 function bSave(){if(GAST()){Net.send({t:'act',a:'block',B});return}store('wb-game',B);if(A.tisch)Net.send({t:'block',B});bEnde()}
 function bEnde(){if(!B||B.rounds.length<bMax(B.players.length)){bGemeldet=false;return}if(bGemeldet)return;bGemeldet=true;
-  const T=bTotals(),mx=Math.max(...T),mn=Math.min(...T);A.ende({sieger:T.map((t,i)=>t===mx?i:-1).filter(i=>i>=0),verlierer:T.map((t,i)=>t===mn?i:-1).filter(i=>i>=0)})}
+  const T=bTotals(),mx=Math.max(...T),mn=Math.min(...T);A.ende({sieger:T.map((t,i)=>t===mx?i:-1).filter(i=>i>=0),verlierer:T.map((t,i)=>t===mn?i:-1).filter(i=>i>=0),punkte:T})}
 function bTotals(){return B.players.map((_,i)=>B.rounds.reduce((a,r)=>a+bPts(r.bids[i],r.tricks[i]),0))}
 function bNewRound(){const k=B.rounds.length+1;B.cur={bids:B.players.map(()=>0),tricks:B.players.map(()=>0),step:'bid'};return k}
 function renderBlock(){const el=$('#block'),od=el.querySelector('details');bDraw(el);const nd=el.querySelector('details');if(od&&od.open&&nd)nd.open=true}
@@ -183,7 +183,7 @@ const cname=c=>isJ(c)?'J (Josef)':isS(c)?'S (Steffi)':`${SN[c.s]} ${c.r}`;
 const cardHTML=(c,tag='div',attrs='',cls='')=>`<${tag} class="pc${isJ(c)?' jj':isS(c)?' ss':c.s>=2?' red':''}${cls}" ${attrs}><span class="r">${rk(c)}</span><span class="s">${isJ(c)?'Josef':isS(c)?'Steffi':SU[c.s]}</span></${tag}>`;
 let g=null,timer=null;
 let altMsg='';
-const gSave=()=>{if(GAST())return;if(g&&g.msg&&g.msg!==altMsg){altMsg=g.msg;Live.ereignis(g.msg)}store('sp-game',g);if(A.tisch)Net.send({t:'game',g});if(g&&g.phase==='over'&&!g.gemeldet){g.gemeldet=1;store('sp-game',g);const T=totals(),mx=Math.max(...T),mn=Math.min(...T);A.ende({sieger:T.map((t,i)=>t===mx?i:-1).filter(i=>i>=0),verlierer:T.map((t,i)=>t===mn?i:-1).filter(i=>i>=0)})}};
+const gSave=()=>{if(GAST())return;if(g&&g.msg&&g.msg!==altMsg){altMsg=g.msg;Live.ereignis(g.msg)}store('sp-game',g);if(A.tisch)Net.send({t:'game',g});if(g&&g.phase==='over'&&!g.gemeldet){g.gemeldet=1;store('sp-game',g);const T=totals(),mx=Math.max(...T),mn=Math.min(...T);A.ende({sieger:T.map((t,i)=>t===mx?i:-1).filter(i=>i>=0),verlierer:T.map((t,i)=>t===mn?i:-1).filter(i=>i>=0),punkte:T})}};
 const hum=p=>g.human[p];
 const ME=()=>A.tisch?A.ich:(g?g.human.indexOf(true):0);
 const maxRounds=(n,len)=>Math.min(len,Math.floor(60/n));

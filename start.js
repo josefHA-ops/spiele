@@ -3,7 +3,8 @@
    - Allein: eigene Startseite je Account (Reihenfolge, Ordner, Unterordner, "Neu"-Markierung), gespeichert im Account
    - Zusammen: Tisch eröffnen / beitreten, Tisch-Bildschirm mit Code + QR, Spielwahl, Abstimmung, Online-Liste mit "+"
    - gemerkte Spiel-Einstellungen werden im Account gespeichert (gleich auf jedem Handy) */
-import { SPIELE, SPIEL } from './spiele.js';
+import { SPIELE, SPIEL, TISCHSPIELE } from './spiele.js';
+import './buch.js';   // Spielebuch: gemerkte Ergebnisse verschicken
 import QR from './qr.js';
 
 const app = document.getElementById('app');
@@ -270,7 +271,7 @@ function tischSeite() {
     spiel = `<h2>Abstimmung</h2>
       ${meine ? `<p>Deine Stimme ist abgegeben: <b>${meine.map(id => esc(SPIEL[id] ? SPIEL[id].name : id)).join(', ')}</b></p>`
         : `<p>Tippe 2 oder 3 Spiele an, die du spielen willst.</p>
-      <div class="wahl">${SPIELE.map(s => `<button class="sw ${s.farbe}${wahl.includes(s.id) ? ' an' : ''}" data-act="waehle" data-g="${s.id}">${s.svg}<b>${esc(s.name)}</b></button>`).join('')}</div>
+      <div class="wahl">${TISCHSPIELE.map(s => `<button class="sw ${s.farbe}${wahl.includes(s.id) ? ' an' : ''}" data-act="waehle" data-g="${s.id}">${s.svg}<b>${esc(s.name)}</b></button>`).join('')}</div>
       <button class="big" data-act="stimme" ${wahl.length < 2 ? 'disabled' : ''}>Abstimmen${wahl.length ? ` (${wahl.length})` : ''}</button>`}
       <p class="klein">${fehlt.length ? 'Warten auf: ' + fehlt.map(esc).join(', ') : 'Alle haben abgestimmt.'}</p>
       ${host ? `<button class="alt" data-act="auszaehlen">Abstimmung jetzt beenden</button><button class="alt" data-act="abbrechen">Abstimmung abbrechen</button>` : ''}`;
@@ -282,7 +283,7 @@ function tischSeite() {
       <button class="big" data-act="zumspiel">${spaet ? 'Trotzdem mitspielen (wenn Platz frei ist)' : host ? 'Zurück ins Spiel' : 'Ins Spiel'}</button>`;
     if (host) spiel += `<h2>${g ? 'Anderes Spiel wählen' : 'Spiel wählen'}</h2>
       <p class="klein">Alle Handys am Tisch springen dann automatisch ins Spiel.</p>
-      <div class="wahl">${SPIELE.map(s => `<button class="sw ${s.farbe}" data-act="spiel" data-g="${s.id}">${s.svg}<b>${esc(s.name)}</b>${leute.length > s.max ? `<small>nur ${s.max} spielen mit</small>` : ''}</button>`).join('')}</div>
+      <div class="wahl">${TISCHSPIELE.map(s => `<button class="sw ${s.farbe}" data-act="spiel" data-g="${s.id}">${s.svg}<b>${esc(s.name)}</b>${leute.length > s.max ? `<small>nur ${s.max} spielen mit</small>` : ''}</button>`).join('')}</div>
       <button class="alt" data-act="abstimmung">Abstimmung starten</button>`;
     else if (!g) spiel += `<h2>Gleich geht's los</h2><p>${esc(d.hostName)} wählt das Spiel. Dein Handy springt dann automatisch hinein.</p>`;
   }

@@ -202,7 +202,8 @@ function store(p){
 function fertig(p){
   const e=p.s.map(calc).map(x=>x.end),o=p.ord||p.names.map((_,i)=>i),mx=Math.max(...e),mn=Math.min(...e);
   L.ereignis(`Partie vorbei: ${p.names.filter((_,i)=>e[i]===mx).join(' & ')} gewinnt mit ${mx}`);
-  A.ende({sieger:o.filter((_,i)=>e[i]===mx),verlierer:o.filter((_,i)=>e[i]===mn)});
+  const pt=[],kn=[];o.forEach((si,i)=>{pt[si]=e[i];kn[si]=p.s[i].kn===50?1:0});
+  A.ende({sieger:o.filter((_,i)=>e[i]===mx),verlierer:o.filter((_,i)=>e[i]===mn),punkte:pt,extra:{kniffel:kn}});
 }
 
 /* ---------- Spielzüge: nur Gastgeber bzw. allein. c = Spalte des Handelnden ---------- */

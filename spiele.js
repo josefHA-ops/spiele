@@ -15,6 +15,10 @@ export const SPIELE = [
     svg: "<svg viewBox=\"0 0 24 24\"><rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\" fill=\"#fffdf7\"/><path d=\"M12 17C8 13.8 6.6 11.9 6.6 9.8c0-1.7 1.3-2.9 2.9-2.9 1.1 0 2 .6 2.5 1.5.5-.9 1.4-1.5 2.5-1.5 1.6 0 2.9 1.2 2.9 2.9 0 2.1-1.4 4-5.4 7.2z\" fill=\"#d42a2a\"/><text x=\"7\" y=\"7.5\" font-size=\"4.5\" font-weight=\"700\" fill=\"#1a1a1a\" font-family=\"sans-serif\">K</text></svg>" },
   { id: "neunerln", datei: "neunerln.html", net: "neunerln", max: 5, name: "Neunerln", info: "Die Neuner passt immer", farbe: "nn",
     svg: "<svg viewBox=\"0 0 24 24\"><rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\" fill=\"#fffdf7\"/><text x=\"8.2\" y=\"15.5\" font-size=\"9\" font-weight=\"700\" fill=\"#2f8f3a\" font-family=\"sans-serif\">9</text></svg>" },
+  { id: "spielebuch", datei: "spielebuch.html", net: "spielebuch", max: 0, buch: true, name: "Spielebuch", info: "Rangliste, Vergleich, Abzeichen", farbe: "bu",
+    svg: "<svg viewBox=\"0 0 24 24\"><path d=\"M5 3h11a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3z\" fill=\"#fff8ea\"/><path d=\"M5 18a3 3 0 0 1 3-3h11\" stroke=\"#7a4b1f\" stroke-width=\"1.3\" fill=\"none\"/><path d=\"M10 6h5v2.5a2.5 2.5 0 0 1-5 0z\" fill=\"#e0a100\"/><path d=\"M12.5 11v2M11 13h3\" stroke=\"#e0a100\" stroke-width=\"1.2\"/></svg>" },
 ];
+/* Spiele, die man am Tisch zusammen spielen kann (ohne Spielebuch) */
+export const TISCHSPIELE = SPIELE.filter(s => !s.buch);
 export const SPIEL = Object.fromEntries(SPIELE.map(s => [s.id, s]));
 export const byNet = n => SPIELE.find(s => s.net === n);

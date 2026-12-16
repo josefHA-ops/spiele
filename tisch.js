@@ -191,7 +191,7 @@ async function dissolve() {
 
 /* ---------- Spielwahl + Abstimmung (nur Gastgeber) ---------- */
 async function choose(id, stimmen) {
-  if (!ichHost() || !SPIEL[id]) return;
+  if (!ichHost() || !SPIEL[id] || SPIEL[id].buch) return;
   const s = SPIEL[id], sp = { id: rand(8), spiel: id, net: s.net, code: rand(4), t: F.dbTime() };
   if (stimmen) sp.stimmen = stimmen;
   hold = true;
@@ -206,7 +206,7 @@ let zaehlt = false;
 async function endVote() {
   if (!ichHost() || !data.abst || zaehlt) return;
   const n = {};
-  Object.values(data.stimmen || {}).forEach(v => (Array.isArray(v) ? v : Object.values(v || {})).forEach(id => { if (SPIEL[id]) n[id] = (n[id] || 0) + 1 }));
+  Object.values(data.stimmen || {}).forEach(v => (Array.isArray(v) ? v : Object.values(v || {})).forEach(id => { if (SPIEL[id] && !SPIEL[id].buch) n[id] = (n[id] || 0) + 1 }));
   const max = Math.max(0, ...Object.values(n));
   if (!max) return cancelVote();
   const top = Object.keys(n).filter(k => n[k] === max);

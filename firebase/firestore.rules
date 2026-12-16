@@ -59,6 +59,34 @@ service cloud.firestore {
             || (resource.data.kind == 'google' && googleMail() && request.auth.token.email.lower() == resource.data.email));
     }
 
+    // Spielebuch (Plan Spiele-Optimierung B): alle mit Account sehen alles.
+    // App-Spiele trägt das Handy des Gastgebers am Spielende ein; echte Spiele nur Josef.
+    // Ändern/Löschen: Josef, bei echten Spielen auch wer sie eingetragen hat.
+    function buchOk(d) {
+      return d.keys().hasOnly(['spiel', 'name', 'datum', 'quelle', 'von', 'sp', 's', 'x', 't'])
+        && d.spiel is string && d.spiel.size() > 0 && d.spiel.size() <= 40
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 40
+        && d.datum is number && d.quelle in ['app', 'echt']
+        && d.sp is list && d.sp.size() >= 2 && d.sp.size() <= 12
+        && d.s is list && d.s.size() <= 12 && d.x is map;
+    }
+    match /buch/{id} {
+      allow read: if active();
+      allow create: if active() && buchOk(request.resource.data) && request.resource.data.von == request.auth.uid
+        && (request.resource.data.quelle == 'app' || isAdmin());
+      allow update: if buchOk(request.resource.data) && request.resource.data.quelle == resource.data.quelle
+        && (isAdmin() || (active() && resource.data.quelle == 'echt' && resource.data.von == request.auth.uid
+            && request.resource.data.von == resource.data.von));
+      allow delete: if isAdmin() || (active() && resource.data.quelle == 'echt' && resource.data.von == request.auth.uid);
+    }
+    // Freie Namen (Mitspieler ohne Account): anlegen darf jeder mit Account, zuordnen nur Josef
+    match /buchnamen/{key} {
+      allow read: if active();
+      allow create: if active() && request.resource.data.keys().hasOnly(['name', 'uid'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 30 && request.resource.data.uid == null;
+      allow update, delete: if isAdmin();
+    }
+
     // Freigabeliste für Google-Adressen (Dokument-ID = Adresse in Kleinbuchstaben)
     match /allow/{email} {
       allow get: if googleMail() && request.auth.token.email.lower() == email;

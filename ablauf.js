@@ -267,6 +267,7 @@ function los(){
   starte({spieler:sp,regeln:p.regeln,start,tisch:!!tisch,runde:1});
 }
 function starte(su){
+  su=Object.assign({},su,{lauf:Date.now().toString(36)+Math.random().toString(36).slice(2,8)});   // Kennung dieses Spiels (Spielebuch)
   setup=su;phase='spiel';endeInfo=null;pause=[];
   ls.set(KEY(),{setup,phase,tisch});
   if(window.Live&&(su.runde||1)===1)Live.neu();
@@ -303,10 +304,32 @@ function zurPrep(reiheAendern){
 
 /* ---------- Spielende ---------- */
 function ende(info){
-  if(!setup)return;endeInfo=info||{};phase='ende';
+  if(!setup)return;endeInfo=info||{};
+  if(phase!=='ende')ergebnis(endeInfo);
+  phase='ende';
   ls.set(KEY(),{setup,phase:'spiel',tisch});
   if(tisch)Net.send({t:'_ende',info:endeInfo});
   zeigeEnde();
+}
+/* Spielebuch (A8/B1): Ergebnis automatisch eintragen – nur Gastgeber bzw. allein, nicht gegen den Computer, mind. 2 Menschen.
+   info: {sieger:[i], verlierer:[i], punkte:[…] (optional, mehr = besser), extra:{kniffel:[…], vergessen:[…]}}; teil = mehrere Ergebnisse pro Spiel (z. B. Neunerln-Runden) */
+function ergebnis(info,teil){
+  try{
+    if(!setup||(tisch&&!isHost())||!window.Auth||!Auth.konto)return;
+    const sp=setup.spieler;if(sp.length<2||sp.some(x=>x.art!=='mensch'))return;
+    const leute=(window.Tisch&&Tisch.data&&Tisch.data.leute)||{};
+    const uidVon=x=>{if(!tisch)return x.id==='L0'?Auth.konto.uid:null;
+      const e=Object.entries(leute).find(([,l])=>l&&!l.gast&&l.name===x.name);return e?e[0]:null};
+    const sieger=(info.sieger||[]).filter(i=>i>=0&&i<sp.length);
+    const pt=Array.isArray(info.punkte)&&info.punkte.length===sp.length?info.punkte.map(v=>typeof v==='number'?v:null):null;
+    let platz;
+    if(pt&&pt.every(v=>v!==null))platz=pt.map(v=>1+pt.filter(w=>w>v).length);
+    else{const verl=(info.verlierer||[]);platz=sp.map((_,i)=>sieger.includes(i)?1:(verl.includes(i)&&sp.length>2?sp.length:2));if(!sieger.length)platz=sp.map(()=>1)}
+    const e={id:(setup.lauf||Date.now().toString(36))+(teil!=null?'-'+teil:''),spiel:S.id,name:S.name,datum:Date.now(),quelle:'app',
+      sp:sp.map((x,i)=>({n:String(x.name).slice(0,30),u:uidVon(x),p:platz[i],pt:pt?pt[i]:null})),s:sieger,x:info.extra||{}};
+    const l=ls.get('buch-ausgang')||[];if(!l.some(x=>x.id===e.id)&&!(ls.get('buch-gesendet')||[]).includes(e.id)){l.push(e);ls.set('buch-ausgang',l.slice(-50));ls.set('buch-gesendet',(ls.get('buch-gesendet')||[]).concat(e.id).slice(-30))}
+    import('./buch.js').then(m=>m.senden()).catch(()=>{});
+  }catch(err){console.warn('Spielebuch',err)}
 }
 function zeigeEnde(){
   let e=document.getElementById('ab-ende');
@@ -435,7 +458,7 @@ function spiel(steck){
     ov.hidden=false;ov.innerHTML=`<div class="in"><h2>${esc(S.name)}</h2><div class="box"><p>Verbinde mit dem Gastgeber …</p></div></div>`;
   }
 }
-window.Ablauf={spiel,ende,
+window.Ablauf={spiel,ende,ergebnis,
   get setup(){return setup},get tisch(){return !!tisch},get host(){return isHost()},get pausiert(){return pause.length>0||hostWeg},get phase(){return phase},
   get ich(){return setup&&tisch?setup.spieler.findIndex(x=>x.cid===Net.cid):-1},
   darf(i){const x=setup&&setup.spieler[i];if(!x||x.art!=='mensch'||this.pausiert)return false;return tisch?x.cid===Net.cid:true},
