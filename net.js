@@ -3,8 +3,8 @@
    (WLAN, mobile Daten, iPhone/iPad/Android gemischt).
    Der Ersteller ("host") hält den Spielstand und schickt ihn an alle ("guest").
    Es wird parallel über zwei Server gesendet; doppelte Nachrichten werden aussortiert.
-   Verwendung in einem Spiel:
-     Net.setup({game:'vier', el:container, name:()=>'J', max:1})
+   Verwendung (nur über ablauf.js, wenn ein Spiel vom Tisch aus gestartet wurde):
+     Net.setup({game:'vier', name:()=>'J', max:12})
      Net.on('join', {cid,name,seat}) · Net.on('leave', info|null) · Net.on('msg', (data, from)) · Net.on('change')
      Net.send(data)   // host: an alle; guest: an host
      Net.role         // null | 'host' | 'guest'
@@ -86,7 +86,7 @@ async function join(c,fromSetup){
     if(d.t==='seat'){clearTimeout(joinT);Net.seat=d.seat;const was=state;set('connected');if(was!=='connected')emit('join',{seat:d.seat});return}
     if(d.t==='full'){clearTimeout(joinT);Net.role=null;save();kill();return set('error','Das Spiel ist schon voll.')}
     if(d.t==='hb'){if(state!=='connected')hello();return}
-    if(d.t==='bye'){Net.role=null;save();kill();set('error','Das andere Handy hat das Online-Spiel beendet.');emit('leave',null);return}
+    if(d.t==='bye'){Net.role=null;save();kill();set('error','Der Gastgeber hat das Spiel beendet.');emit('leave',null);return}
     if(state!=='connected')hello();
     emit('msg',d,null);
   });
@@ -105,46 +105,12 @@ function leave(){tw=false;
   setTimeout(kill,300);Net.role=null;Net.seat=0;peers={};seats={};save();set('off');emit('leave',null);
 }
 
-/* ---------- Anzeige ---------- */
+/* ---------- Start ---------- */
 function myName(){const n=ls.get('net-name');return (n&&String(n).trim())||(opt&&opt.name&&opt.name())||'Gast'}
-const VER=25;let open=false;      // Online-Kasten eingeklappt, bis man ihn antippt
-function ui(){
-  const el=opt&&opt.el;if(!el)return;
-  const btn='class="btn"',main='class="btn main"';
-  let h='';
-  if(!Net.role&&!open&&state!=='error'){
-    h=`<button class="netopen" data-net="open" aria-expanded="false"><b>Online spielen</b><span>mit anderen Handys</span><i aria-hidden="true">›</i></button>`;
-  }else if(!Net.role){
-    h=`<label style="display:flex;align-items:center;gap:8px;margin:0 0 10px;color:inherit">Dein Name <input data-net-name maxlength="14" value="${esc(myName())}" autocomplete="off" style="flex:1;max-width:220px;min-height:44px;font-size:17px;padding:0 10px;border:2px solid currentColor;border-radius:10px;background:transparent;color:inherit;opacity:.9;margin:0"></label>
-    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-      ${!window.Auth||Auth.member?`<button ${main} data-net="host">Online-Spiel erstellen</button>`:''}
-      <span style="display:flex;gap:6px;flex:1 1 200px"><input data-net-code maxlength="4" placeholder="Code" autocapitalize="characters" autocomplete="off"
-       style="width:96px;min-height:46px;font-size:20px;letter-spacing:.15em;text-transform:uppercase;text-align:center;border:2px solid currentColor;border-radius:10px;background:transparent;color:inherit;opacity:.9">
-      <button ${btn} data-net="join">Beitreten</button></span></div>
-      ${state==='error'?`<p style="margin:8px 0 0;color:#d0342c;font-weight:600">${esc(err)}</p>`:''}
-      <p style="margin:8px 0 0;opacity:.7;font-size:15px">Jeder spielt auf seinem Gerät. Braucht Internet (WLAN oder mobile Daten). · Version ${VER}</p>
-      <button class="netopen" data-net="close" style="min-height:36px;margin-top:4px"><span>Einklappen</span></button>`;
-  }else{
-    const names=Object.values(peers).map(p=>p.name);
-    const txt=Net.role==='host'
-      ?(state==='waiting'?`Code <b style="font-size:30px;letter-spacing:.15em">${esc(code)}</b> – auf dem anderen Gerät eingeben`
-       :state==='connected'?`Online mit <b>${esc(names.join(', '))}</b> · Code ${esc(code)}${(opt.max||1)>names.length?' (weitere können beitreten)':''}`
-       :state==='error'?esc(err):'Verbinde mit Server …')
-      :(state==='connected'?`Online verbunden · Code ${esc(code)}`:state==='lost'?'Verbindung weg – warte auf das andere Gerät …':state==='error'?esc(err):'Suche Spiel '+esc(code)+' …');
-    h=`<div style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between"><span>${txt}</span><button ${btn} data-net="leave">${state==='connecting'?'Abbrechen':'Online beenden'}</button></div>`;
-  }
-  el.innerHTML=h;
-}
+const VER=26;
+function ui(){}   // Anzeige macht ablauf.js (Spielvorbereitung, Pause, Menü)
 function setup(o){
-  opt=o;ui();
-  o.el.addEventListener('click',e=>{const b=e.target.closest('[data-net]');if(!b)return;const a=b.dataset.net;
-    if(a==='host'&&(!window.Auth||Auth.member))host();
-    if(a==='join'){const v=(o.el.querySelector('[data-net-code]').value||'').trim().toUpperCase();if(v.length!==4)return set('error','Bitte den 4-stelligen Code eingeben.');join(v)}
-    if(a==='leave'){open=false;leave()}
-    if(a==='open'){open=true;ui()}
-    if(a==='close'){open=false;if(state==='error')state='off';ui()}});
-  o.el.addEventListener('input',e=>{if(e.target.matches('[data-net-name]'))ls.set('net-name',e.target.value.trim().slice(0,14))});
-  o.el.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-net-code]'))o.el.querySelector('[data-net="join"]').click()});
+  opt=o;
   const s=ls.get('net-'+o.game);
   if(s&&s.code){code=s.code;tw=!!s.tisch;s.role==='host'?host(true):join(s.code,true)}
   document.addEventListener('visibilitychange',()=>{
@@ -155,6 +121,6 @@ function setup(o){
 const Net=window.Net={role:null,seat:0,cid,get name(){return myName()},
   setup,on:(e,f)=>{(H[e]=H[e]||[]).push(f)},
   send(d){if(Net.role==='host')pub(base()+'/g',d);else if(Net.role==='guest')pub(base()+'/h',d)},
-  get connected(){return state==='connected'},
+  get connected(){return state==='connected'},get state(){return state},get fehler(){return err},VER,leave,
   get peers(){return Object.values(peers).map(info)}};
 })();

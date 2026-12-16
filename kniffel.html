@@ -104,7 +104,6 @@ thead th.turn{background:light-dark(#fff4cc,#3a3000)}
 <header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><div><h1>Kniffel-Block</h1><p>Antippen, eintragen – rechnet von selbst.</p></div><p id="mode">Lade gespeicherte Partien …</p></div></header>
 <main>
 <div id="left">
-<section class="card" style="padding:12px 14px"><div id="net"></div></section>
 <section class="card" id="dicebox"></section>
 <section class="card" id="game"><div class="empty"><p>Lade …</p></div></section>
 </div>
@@ -114,6 +113,7 @@ thead th.turn{background:light-dark(#fff4cc,#3a3000)}
 <div id="toast"></div>
 <script src="net.js"></script>
 <script src="auth.js"></script>
+<script src="ablauf.js"></script>
 <script type="module" src="tisch.js"></script>
 <script>
 {
@@ -138,12 +138,15 @@ function sorted(){return Object.values(parts).sort((a,b)=>b.created-a.created)}
 function pick(){if(!cur||!parts[cur])cur=sorted()[0]?.id||null}
 function loadLocal(){try{parts=JSON.parse(localStorage.getItem('kniffel-partien')||'{}')||{}}catch(e){parts={}}}
 function saveLocal(){try{localStorage.setItem('kniffel-partien',JSON.stringify(parts))}catch(e){}}
-let onId=null,onCid=null,remote=null;
-const ON=()=>!!(Net.role&&onId&&cur===onId),ME=()=>Net.role==='guest'?Net.seat:0;
+const A=Ablauf;
+let onId=null,remote=null,akt=null,gemeldet=null;   // akt: Partie des laufenden Spiels (Spielvorbereitung)
+try{akt=localStorage.getItem('kniffel-akt')}catch(e){}
+const ON=()=>!!(A.tisch&&onId&&cur===onId),ME=()=>{const p=parts[onId];return p&&p.cids?p.cids.indexOf(Net.cid):-1};
 function sendDice(){if(ON())Net.send({t:'dice',key:dkey,dice,held,rolls})}
 async function store(p){
   parts[p.id]=p;render();
-  if(Net.role&&p.id===onId)Net.send(Net.role==='host'?{t:'part',p}:{t:'act',a:'set',p});
+  if(A.tisch&&p.id===onId)Net.send(A.host?{t:'part',p}:{t:'act',a:'set',p});
+  if(p.id===akt&&voll(p)&&gemeldet!==p.id&&(!A.tisch||A.host)){gemeldet=p.id;fertig(p)}
   if(db){try{await db.doc('partien/'+p.id).set(p)}catch(e){toast('Speichern hat nicht geklappt')}}else saveLocal();
 }
 async function drop(id){
@@ -153,14 +156,24 @@ async function drop(id){
 function change(p,fn){undo.push({id:p.id,prev:copy(p)});if(undo.length>50)undo.shift();const n=copy(p);fn(n);store(n)}
 function doUndo(){const u=undo.pop();if(!u)return;if(u.prev){cur=u.id;store(u.prev)}else drop(u.id);toast('Rückgängig gemacht')}
 
-function newPart(force){
-  if(Net.role==='guest'&&onId){Net.send({t:'act',a:'new'});return}
-  const last=sorted()[0];const names=force?force.slice():Net.role==='host'&&onCid?(parts[onId]?parts[onId].names.slice():[Net.name,'Gast']):last?last.names.slice():['J','S'];
+/* Neue Partie aus der Spielvorbereitung: Spalten in Spielreihenfolge, wer anfängt, steht links */
+function newPart(su){
+  const n=su.spieler.length,ord=su.spieler.map((_,i)=>(su.start+i)%n);
+  const names=ord.map(i=>su.spieler[i].name),cids=ord.map(i=>su.spieler[i].cid||null);
+  const last=sorted()[0];
   const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const nr=(last?.nr||0)+1;
-  const p={id,nr,created:Date.now(),names,s:names.map(()=>({}))};
-  if(Net.role==='host'&&onCid){onId=id;try{localStorage.setItem('kniffel-on',id)}catch(e){}}
-  undo.push({id,prev:null});cur=id;store(p);
+  const p={id,nr,created:Date.now(),names,s:names.map(()=>({})),ord};
+  if(A.tisch)p.cids=cids;
+  akt=id;gemeldet=null;try{localStorage.setItem('kniffel-akt',id)}catch(e){}
+  if(A.tisch)onId=id;
+  undo=[];cur=id;store(p);
+}
+const voll=p=>p.s.every(sc=>calc(sc).filled>=13);
+function fertig(p){   // Ergebnis an den Ablauf melden (Indizes der Spielvorbereitung)
+  const e=p.s.map(calc).map(x=>x.end),o=p.ord||p.names.map((_,i)=>i);
+  const mx=Math.max(...e),mn=Math.min(...e);
+  A.ende({sieger:o.filter((_,i)=>e[i]===mx),verlierer:o.filter((_,i)=>e[i]===mn)});
 }
 function fmtDate(ms){const d=new Date(ms);return d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'})}
 function winner(p){
@@ -210,13 +223,13 @@ function render(){
   if(mode==='load'){return}
   renderDice();
   const T=p&&diceOn&&rolls?turnOf(p):-1;
-  if(!p){g.innerHTML=`<div class="empty"><h2 style="color:var(--blue);margin:0 0 6px;font-size:28px">Noch keine Partie</h2><p>Starte eine neue Partie – die Spieler kannst du danach antippen und umbenennen.</p><button class="btn main" id="np">Neue Partie starten</button></div>`;renderSide();return}
+  if(!p){g.innerHTML=`<div class="empty"><h2 style="color:var(--blue);margin:0 0 6px;font-size:28px">Noch keine Partie</h2><p>${A.tisch&&!A.host?'Warte auf den Start …':'Neue Partie: Menü ☰ oben rechts.'}</p></div>`;renderSide();return}
   const R=p.s.map(calc),maxEnd=Math.max(...R.map(r=>r.end)),lead=R.some(r=>r.end>0)?maxEnd:-1;
   const head=`<thead><tr><th class="lab">Name</th>${p.names.map((n,i)=>`<th class="${R[i].end===lead&&p.names.length>1?'lead':''}${diceOn&&turnOf(p)===i?' turn':''}"><button data-name="${i}" aria-label="Spieler ${esc(n)} umbenennen">${esc(n)}</button></th>`).join('')}${p.names.length<4?`<th style="width:48px"><button data-add aria-label="Spieler hinzufügen" style="width:100%;height:var(--rh);border:0;background:none;color:var(--blue);font-size:min(26px,calc(var(--rh)*.75))">+</button></th>`:''}</tr></thead>`;
   const extra=p.names.length<4?'<td></td>':'';
   const row=([k,l,,sub],icon)=>`<tr><th class="lab">${icon?`<span class="dice">${die(icon)}<span>${l}</span></span>`:`${l}<small>${sub}</small>`}</th>${p.s.map((sc,i)=>`<td><button data-c="${i}" data-k="${k}" class="${sc[k]==='x'?'x':''}" aria-label="${l} ${esc(p.names[i])}">${sc[k]===undefined&&i===T?`<span class="g">${scoreFor(k)}</span>`:cellTxt(sc[k])}</button></td>`).join('')}${extra}</tr>`;
   const sum=(l,f)=>`<tr class="sum"><th class="lab">${l}</th>${R.map(f).join('')}${extra}</tr>`;
-  g.innerHTML=`<div class="bar"><b>Partie ${p.nr} · ${fmtDate(p.created)}</b><span class="row" style="margin:0"><button class="btn" id="un" ${undo.length?'':'disabled'}>Rückgängig</button><button class="btn main" id="np">Neue Partie</button></span></div>
+  g.innerHTML=`<div class="bar"><b>Partie ${p.nr} · ${fmtDate(p.created)}</b><span class="row" style="margin:0">${A.tisch?'':`<button class="btn" id="un" ${undo.length?'':'disabled'}>Rückgängig</button>`}</span></div>
   <table>${head}<tbody>
   ${UP.map((r,i)=>row([r[0],r[1],0,''],i+1)).join('')}
   ${sum('gesamt',r=>`<td>${r.up}</td>`)}
@@ -251,7 +264,7 @@ function renderSide(){
   <div class="wins">${names.length?names.map(n=>`<div>${esc(n)}<b>${w[n]||0}</b></div>`).join(''):'<p class="note" style="margin:0">Noch keine fertige Partie.</p>'}</div>
   <h2>Partien</h2>
   <div class="list">${list.map(p=>{const R=p.s.map(calc),x=winner(p);return`<button data-open="${esc(p.id)}" class="${p.id===cur?'on':''}">Partie ${p.nr} · ${fmtDate(p.created)}<br><span>${p.names.map((n,i)=>`${esc(n)} ${R[i].end}`).join(' · ')}${x?` · ${x==='unentschieden'?'Unentschieden':esc(x)+' gewinnt'}`:' · läuft'}</span></button>`}).join('')}</div>
-  ${cur?`<p class="note"><button class="btn" id="del" style="border-color:#d0342c;color:#d0342c">Diese Partie löschen</button></p>`:''}
+  ${cur&&!A.tisch?`<p class="note"><button class="btn" id="del" style="border-color:#d0342c;color:#d0342c">Diese Partie löschen</button></p>`:''}
   <p class="note">Gewertet wird eine Partie, wenn alle 13 Felder jedes Spielers ausgefüllt oder gestrichen sind.</p>`;
 }
 
@@ -286,7 +299,6 @@ function delSheet(){openSheet(`<h3>Partie ${parts[cur].nr} löschen?</h3><p>Das 
 
 document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t){if(e.target.id==='sheet')close();return}
-  if(t.id==='np')return newPart();
   if(t.id==='roll')return roll();
   if(t.id==='dtog'){diceOn=!diceOn;try{localStorage.setItem('kniffel-dice',diceOn?'1':'0')}catch(e){}render();return}
   if(t.dataset.die!==undefined){const i=+t.dataset.die;held[i]=held[i]?0:1;renderDice();sendDice();return}
@@ -312,39 +324,28 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&$('#sheet').classList.contains('open')){const b=$('#sbox [data-set=input],#sbox [data-nm=save]');if(b&&(e.target.id==='nv'||e.target.id==='nn')){e.preventDefault();b.click()}}
 });
 
-/* Online */
-Net.setup({game:'kniffel',el:$('#net'),name:()=>(parts[cur]?.names[0])||'J',max:3});
-/* Online: Spalte 0 = Ersteller, Spalte n = Mitspieler auf Platz n (bis zu 4 Handys) */
-Net.on('join',p=>{if(Net.role!=='host')return;
-  const P=onId&&parts[onId];
-  if(!P){onCid=true;const n=[Net.name];while(n.length<p.seat)n.push('Gast');n[p.seat]=p.name;newPart(n);return}
-  const q=copy(P);
-  while(q.names.length<=p.seat){q.names.push('Gast');q.s.push({})}
-  if(q.names[p.seat]!==p.name&&!Object.keys(q.s[p.seat]).length)q.names[p.seat]=p.name;
-  cur=onId;store(q)});
-Net.on('leave',p=>{if(!Net.role){try{localStorage.removeItem('kniffel-on')}catch(e){}onId=null;onCid=null;remote=null;render()}});
-Net.on('msg',(d,from)=>{
-  if(d.t==='dice'){remote=d;renderDice();if(Net.role==='host'){const{_id,_f,...r}=d;Net.send(r)}return}
-  if(Net.role==='host'&&d.t==='act'){if(d.a==='set'&&d.p&&d.p.id===onId&&from&&parts[onId]&&d.p.s[from.seat]){const q=copy(parts[onId]);if(q.s[from.seat])q.s[from.seat]=d.p.s[from.seat];store(q)}if(d.a==='new')newPart();return}
-  if(Net.role==='guest'&&d.t==='part'){parts[d.p.id]=d.p;onId=d.p.id;try{localStorage.setItem('kniffel-on',onId)}catch(e){}cur=d.p.id;saveLocal();render()}
-});
+/* Online: der Gastgeber hält die Partie; jede Spalte gehört einem Handy (p.cids) */
+if(A.tisch){
+  Net.on('join',()=>{if(A.host&&onId&&parts[onId])Net.send({t:'part',p:parts[onId]})});
+  Net.on('msg',(d,from)=>{
+    if(d.t==='dice'){remote=d;renderDice();if(A.host){const{_id,_f,...r}=d;Net.send(r)}return}
+    if(A.host&&d.t==='act'){const c=parts[onId]&&parts[onId].cids?parts[onId].cids.indexOf(from&&from.cid):-1;
+      if(d.a==='set'&&d.p&&d.p.id===onId&&c>=0&&d.p.s[c]&&!A.pausiert){const q=copy(parts[onId]);q.s[c]=d.p.s[c];store(q)}return}
+    if(!A.host&&d.t==='part'){parts[d.p.id]=d.p;onId=d.p.id;cur=d.p.id;saveLocal();render()}
+  });
+}
 
 /* Laden: Konto-Speicher, sonst dieses Gerät */
 function goLocal(){if(mode!=='load')return;mode='local';loadLocal();pick();
-  {const s=localStorage.getItem('kniffel-on');if(Net.role&&s&&parts[s]){onId=s;onCid=true;cur=s}}  /* laufendes Online-Spiel nach Neuladen weiterführen */
   render()}
-const timer=setTimeout(goLocal,10000);
-const use=window.claude&&window.claude.use;
-if(!use){clearTimeout(timer);goLocal()}
-else window.claude.use('db').then(d=>{
-  if(!d){clearTimeout(timer);return goLocal()}
-  d.collection('partien').onSnapshot(s=>{
-    if(mode==='local')return;
-    clearTimeout(timer);db=d;mode='db';
-    const n={};s.docs.forEach(x=>{n[x.id]=copy(x.data())});parts=n;pick();
-    if(!$('#sheet').classList.contains('open'))render();
-  },()=>{clearTimeout(timer);goLocal()});
-}).catch(()=>{clearTimeout(timer);goLocal()});
+goLocal();
+/* Steckbrief */
+A.spiel({id:'kniffel',net:'kniffel',name:'Kniffel',min:1,max:4,einHandy:4,cpu:null,
+  optionen:[],naechste:null,
+  start:newPart,
+  gast(){render()},
+  fortsetzen(){const p=akt&&parts[akt];if(!p||(A.tisch&&!p.cids))return false;cur=akt;if(A.tisch){onId=akt;Net.send({t:'part',p})}render();if(voll(p)){gemeldet=p.id;fertig(p)}return true},
+  weiter(){render()}});
 }
 </script>
 <script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */

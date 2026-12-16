@@ -78,36 +78,27 @@ label input{flex:1;min-height:44px;font-size:16px;padding:0 10px;border:2px soli
 <section id="play">
 <div id="status"></div>
 <div id="board" role="group" aria-label="Spielbrett"></div>
-<div class="ctl"><button class="btn" id="undo">Rückgängig</button><button class="btn main" id="new">Neues Spiel</button></div>
+<div class="ctl"><button class="btn" id="undo">Rückgängig</button></div>
 </section>
 <aside>
-<section><h2>Online</h2><div id="net"></div></section>
-<section><h2>Spielstand</h2><div class="score" id="score"></div><p class="small"><button class="btn" id="reset" style="min-height:36px;font-size:15px">Stand auf 0 setzen</button></p></section>
-<section><h2>Gegner</h2>
-<div class="seg" id="mode"><button data-m="2p">Zu zweit</button><button data-m="cpu">Gegen Handy</button></div>
-<div id="lvl"><div class="seg"><button data-l="1">Leicht</button><button data-l="2">Mittel</button><button data-l="3">Schwer</button></div></div>
-<label><span class="chip p1"></span><input id="n1" maxlength="16" aria-label="Name Rot"></label>
-<label><span class="chip p2"></span><input id="n2" maxlength="16" aria-label="Name Gelb"></label>
-<p class="small">Wer anfängt, wechselt jedes Spiel.</p>
-</section>
+<section><h2>Spielstand</h2><div class="score" id="score"></div><p class="small">Wer anfängt, wechselt jedes Spiel. Neu einstellen: Menü ☰ oben rechts.</p></section>
 </aside>
 </main>
 <script src="net.js"></script>
 <script src="auth.js"></script>
+<script src="ablauf.js"></script>
 <script type="module" src="tisch.js"></script>
 <script>
 {
 const R=6,C=7,$=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-let st={names:['J','S'],mode:'2p',lvl:2,score:[0,0,0],start:1};
-try{Object.assign(st,JSON.parse(localStorage.getItem('vg-state')||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem('vg-state',JSON.stringify(st))}catch(e){}};
-let b,turn,hist,win,line,busy=false,last=-1;
-
-let onNames=['?','?'],osc=[0,0,0];
-const ON=()=>!!Net.role,me=()=>Net.role==='guest'?2:1,SC=()=>ON()?osc:st.score;
-function nm(p){if(ON())return onNames[p-1];return st.mode==='cpu'&&p===2?'Handy':st.names[p-1]}
-function sync(){if(Net.role==='host')Net.send({t:'state',b,turn,hist,win,line,last,names:onNames,score:osc,start:st.start})}
+const KEY='vg-spiel';
+let b=Array(R*C).fill(0),turn=1,hist=[],win=0,line=[],busy=false,last=-1,sc=[0,0,0],start=1,laeuft=false;
+const A=Ablauf,G=()=>A.tisch&&!A.host;   // G = Gast am Tisch (zeigt nur an, was der Gastgeber schickt)
+const nm=p=>A.name(p-1)||(p===1?'Rot':'Gelb');
+const darf=p=>A.darf(p-1);
+const save=()=>{if(!G())try{localStorage.setItem(KEY,JSON.stringify({b,turn,hist,win,line,sc,start}))}catch(e){}};
+function sync(){if(A.tisch&&A.host)Net.send({t:'state',b,turn,hist,win,line,last,score:sc})}
 function rowFor(bd,c){for(let r=R-1;r>=0;r--)if(!bd[r*C+c])return r;return -1}
 function lineAt(bd,i){
   const p=bd[i],r=i/C|0,c=i%C;
@@ -118,18 +109,19 @@ function lineAt(bd,i){
   }
   return null;
 }
-function newGame(){if(Net.role==='guest'){Net.send({t:'act',a:'new'});return}b=Array(R*C).fill(0);hist=[];win=0;line=[];last=-1;turn=st.start;busy=false;render();sync();cpuMaybe()}
+function newGame(su){if(su.runde===1)sc=[0,0,0];start=su.start+1;b=Array(R*C).fill(0);hist=[];win=0;line=[];last=-1;turn=start;busy=false;laeuft=true;save();render();sync();cpuMaybe()}
+function fertig(){const i=win===3?[]:[win-1];A.ende(win===3?{}:{sieger:i,verlierer:[2-win]})}
 function play(c){
   const r=rowFor(b,c);if(r<0||win)return false;
   const i=r*C+c;b[i]=turn;hist.push(i);last=i;
   const l=lineAt(b,i);
-  if(l){win=turn;line=l;SC()[turn-1]++;st.start=3-st.start;save()}
-  else if(hist.length===R*C){win=3;SC()[2]++;st.start=3-st.start;save()}
+  if(l){win=turn;line=l;sc[turn-1]++}
+  else if(hist.length===R*C){win=3;sc[2]++}
   else turn=3-turn;
-  render();sync();return true;
+  save();render();sync();if(win)fertig();return true;
 }
 
-/* Gegner Handy */
+/* Gegner Computer */
 const ORDER=[3,2,4,1,5,0,6];
 function evalWin(a,p){let m=0,o=0;for(const v of a){if(v===p)m++;else if(v)o++}
   if(m&&o)return 0;if(m===3)return 6;if(m===2)return 2;if(o===3)return -7;if(o===2)return -2;return 0}
@@ -148,72 +140,72 @@ function negamax(bd,d,a,be,p,n){
     const v=-negamax(bd,d-1,-be,-a,3-p,n+1);bd[i]=0;
     if(v>best)best=v;if(v>a)a=v;if(a>=be)break}
   return best}
-function cpuMove(){
-  const depth=[0,2,5,7][st.lvl],bd=b.slice(),p=turn,free=ORDER.filter(c=>rowFor(bd,c)>=0);
-  if(st.lvl===1&&Math.random()<.35)return free[Math.random()*free.length|0];
+function cpuMove(lvl){
+  const depth=[0,2,5,7][lvl],bd=b.slice(),p=turn,free=ORDER.filter(c=>rowFor(bd,c)>=0);
+  if(lvl===1&&Math.random()<.35)return free[Math.random()*free.length|0];
   let best=-1e9,pick=free[0];
   for(const c of free){const r=rowFor(bd,c),i=r*C+c;bd[i]=p;
     const v=lineAt(bd,i)?1e6:-negamax(bd,depth-1,-1e9,1e9,3-p,hist.length+1);bd[i]=0;
     if(v>best){best=v;pick=c}}
   return pick}
 function cpuMaybe(){
-  if(ON()||st.mode!=='cpu'||turn!==2||win)return;
-  busy=true;$('#status').innerHTML=`<span class="chip p2"></span>Handy überlegt …`;
-  document.querySelectorAll('.col').forEach(x=>x.disabled=true);$('#undo').disabled=true;
-  setTimeout(()=>{const c=cpuMove();busy=false;play(c)},450);
+  if(G()||!laeuft||busy||win||!A.cpu(turn-1)||A.pausiert)return;
+  busy=true;render();
+  setTimeout(()=>{busy=false;if(win||!A.cpu(turn-1)||A.pausiert)return render();play(cpuMove((A.setup.spieler[turn-1].stufe||0)+1));cpuMaybe()},450);
 }
 
 function render(){
   const s=$('#status');
-  if(win===3)s.innerHTML='Unentschieden – Brett voll.';
+  const ich=A.tisch?darf(turn):!A.cpu(turn-1);
+  if(!laeuft)s.innerHTML='Warte auf den Start …';
+  else if(win===3)s.innerHTML='Unentschieden – Brett voll.';
   else if(win)s.innerHTML=`<span class="chip p${win}"></span>${esc(nm(win))} gewinnt!`;
-  else s.innerHTML=`<span class="chip p${turn}"></span>${ON()?(turn===me()?'Du bist dran':esc(nm(turn))+' ist dran …'):esc(nm(turn))+' '+(busy?'überlegt …':'ist dran')}`;
+  else s.innerHTML=`<span class="chip p${turn}"></span>${A.tisch&&darf(turn)?'Du bist dran':esc(nm(turn))+' '+(busy||A.cpu(turn-1)?'überlegt …':'ist dran')}`;
   $('#board').innerHTML=Array.from({length:C},(_,c)=>{
     const full=rowFor(b,c)<0;
-    return`<button class="col" data-c="${c}" ${full||win||busy||(ON()&&turn!==me())?'disabled':''} aria-label="Spalte ${c+1}">${Array.from({length:R},(_,r)=>{
+    return`<button class="col" data-c="${c}" ${full||win||busy||!laeuft||!ich?'disabled':''} aria-label="Spalte ${c+1}">${Array.from({length:R},(_,r)=>{
       const i=r*C+c,v=b[i];
       return`<span class="hole">${v?`<i class="p${v}${i===last&&!line.length?' drop':''}${line.includes(i)?' win':''}" style="--from:${-(r+1)*108}%"></i>`:''}</span>`}).join('')}</button>`}).join('');
-  $('#score').innerHTML=`<div><span>${esc(nm(1))}</span><b style="color:var(--red)">${SC()[0]}</b></div><div><span>${esc(nm(2))}</span><b style="color:#d9a900">${SC()[1]}</b></div><div><span>Unentsch.</span><b>${SC()[2]}</b></div>`;
-  $('#undo').disabled=!hist.length||busy||ON();
-  $('#mode').closest('section').hidden=ON();
-  document.querySelectorAll('#mode button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===st.mode));
-  document.querySelectorAll('#lvl button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.l===st.lvl));
-  $('#lvl').hidden=st.mode!=='cpu';last=-1;
+  $('#score').innerHTML=`<div><span>${esc(nm(1))}</span><b style="color:var(--red)">${sc[0]}</b></div><div><span>${esc(nm(2))}</span><b style="color:#d9a900">${sc[1]}</b></div><div><span>Unentsch.</span><b>${sc[2]}</b></div>`;
+  $('#undo').hidden=A.tisch;$('#undo').disabled=!hist.length||busy;
+  last=-1;
   $('#play').classList.toggle('over',!!win);
-  $('#n2').disabled=st.mode==='cpu';$('#n2').value=st.mode==='cpu'?'Handy':st.names[1];
 }
+/* Rückgängig (nur allein): bis wieder ein Mensch dran ist */
 function undo(){
-  if(!hist.length||busy)return;
-  if(win){st.score[win===3?2:win-1]--;st.start=3-st.start;save()}
-  const steps=st.mode==='cpu'&&hist.length>1&&(win?win===2:turn===1)?2:1;
-  for(let k=0;k<steps;k++){const i=hist.pop();b[i]=0}
-  win=0;line=[];last=-1;turn=hist.length%2===0?st.start:3-st.start;render();cpuMaybe();
+  if(!hist.length||busy||A.tisch)return;
+  if(win){sc[win===3?2:win-1]--}
+  do{const i=hist.pop();b[i]=0}while(hist.length&&A.cpu((hist.length%2===0?start:3-start)-1));
+  win=0;line=[];last=-1;turn=hist.length%2===0?start:3-start;save();render();cpuMaybe();
 }
 
-$('#board').addEventListener('click',e=>{const t=e.target.closest('.col');if(!t||busy)return;const c=+t.dataset.c;
-  if(ON()){if(turn!==me()||win)return;if(Net.role==='guest')Net.send({t:'act',a:'play',c});else play(c);return}
+$('#board').addEventListener('click',e=>{const t=e.target.closest('.col');if(!t||busy||win||!laeuft)return;const c=+t.dataset.c;
+  if(A.tisch){if(!darf(turn))return;if(!A.host)Net.send({t:'act',a:'play',c});else{play(c);cpuMaybe()}return}
+  if(A.cpu(turn-1)||A.pausiert)return;
   if(play(c))cpuMaybe()});
-/* Online */
-Net.setup({game:'vier',el:$('#net'),name:()=>st.names[0],max:1});
-let onCid=null;
-Net.on('join',p=>{if(Net.role!=='host')return;if(p.cid===onCid){onNames[1]=p.name;render();return sync()}onCid=p.cid;onNames=[Net.name,p.name];osc=[0,0,0];newGame()});
-Net.on('leave',()=>{if(!Net.role){onCid=null}if(!Net.role){newGame()}else render()});
-Net.on('msg',(d,from)=>{
-  if(Net.role==='host'&&d.t==='act'){if(d.a==='new')newGame();if(d.a==='play'&&turn===2&&!win)play(d.c);return}
-  if(Net.role==='guest'&&d.t==='state'){b=d.b;turn=d.turn;hist=d.hist;win=d.win;line=d.line;last=d.last;onNames=d.names;osc=d.score;render()}
-  if(Net.role==='guest'&&d.t==='bye'){}
-});
-Net.on('change',()=>render());
 $('#board').addEventListener('keydown',e=>{const t=e.target.closest('.col');if(!t)return;const c=+t.dataset.c;
   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const cols=[...document.querySelectorAll('.col')];cols[(c+(e.key==='ArrowRight'?1:6))%7].focus()}});
-$('#new').onclick=newGame;$('#undo').onclick=undo;
-$('#reset').onclick=()=>{st.score=[0,0,0];save();render()};
-$('#mode').onclick=e=>{const t=e.target.closest('button');if(!t||t.dataset.m===st.mode)return;st.mode=t.dataset.m;save();newGame()};
-$('#lvl').onclick=e=>{const t=e.target.closest('button');if(!t)return;st.lvl=+t.dataset.l;save();render()};
-$('#n1').value=st.names[0];
-$('#n1').oninput=e=>{st.names[0]=e.target.value.trim()||'Rot';save();render()};
-$('#n2').oninput=e=>{st.names[1]=e.target.value.trim()||'Gelb';save();render()};
-newGame();
+$('#undo').onclick=undo;
+
+/* Steckbrief */
+A.spiel({id:'vier-gewinnt',net:'vier',name:'Vier gewinnt',min:2,max:2,einHandy:2,
+  cpu:{stufen:['Leicht','Mittel','Schwer'],standard:1,namen:['Handy']},
+  optionen:[],naechste:'reihum',rundenText:'Wer anfängt, wechselt jedes Spiel.',
+  start:newGame,
+  gast(){laeuft=false;b=Array(R*C).fill(0);win=0;line=[];render()},
+  fortsetzen(){try{const d=JSON.parse(localStorage.getItem(KEY));if(!d||!d.b)return false;({b,turn,hist,win,line,sc,start}=d);laeuft=true;render();sync();if(win)fertig();else cpuMaybe();return true}catch(e){return false}},
+  cpuUebernimmt(){render();cpuMaybe()},
+  weiter(){render();sync();cpuMaybe()}});
+/* Online: Gastgeber hält den Spielstand */
+if(A.tisch){
+  Net.on('join',()=>{if(A.host&&laeuft)sync()});
+  Net.on('msg',(d,from)=>{
+    if(A.host&&d.t==='act'&&d.a==='play'&&laeuft&&!win&&!A.pausiert&&from&&A.idx(from.cid)===turn-1){play(d.c);cpuMaybe()}
+    if(!A.host&&d.t==='state'){b=d.b;turn=d.turn;hist=d.hist;win=d.win;line=d.line;last=d.last;sc=d.score;laeuft=true;render()}
+  });
+  Net.on('change',()=>render());
+}
+render();
 }
 </script>
 <script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */

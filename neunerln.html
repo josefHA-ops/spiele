@@ -64,7 +64,6 @@ details li{font-size:15px}
 <body>
 <header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a>
 <h1>Neunerln</h1><p>Farbe oder Wert – die Neuner passt immer.</p></div></header>
-<div class="wrap" id="netw" style="padding-bottom:0"><div id="net" class="card" style="margin:0;padding:12px 14px"></div></div>
 <div class="wrap" id="app"></div>
 <div class="wrap" style="padding-top:0"><details class="card"><summary>Regeln, wie die App spielt</summary>
 <ul>
@@ -85,6 +84,7 @@ details li{font-size:15px}
 </ul></details></div>
 <script src="net.js"></script>
 <script src="auth.js"></script>
+<script src="ablauf.js"></script>
 <script type="module" src="tisch.js"></script>
 <script src="karten.js"></script>
 <script>
@@ -94,11 +94,12 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const K=Karten,BOTS=['Hans','Resi','Sepp','Vroni'],SEVEN=0,EIGHT=1,NINE=2,TEN=3,KING=6,ACE=7,HERZ=2;
-let cfg=Object.assign({bots:2,obots:0,name:'J',konter:true,extrem:false,wins:{}},load('nn-cfg',{}));
-let g=load('nn-game',null),timer=null,pending9=-1,pendingGive=-1;
+const A=Ablauf,GAST=()=>A.tisch&&!A.host;
+let cfg=Object.assign({wins:{}},load('nn-cfg',{}));
+let g=null,timer=null,pending9=-1,pendingGive=-1;
 const saveCfg=()=>store('nn-cfg',cfg);
-const gSave=()=>{if(Net.role==='guest')return;store('nn-game',g);if(Net.role==='host')Net.send({t:'game',g})};
-const ME=()=>Net.role==='guest'?(g&&g.seats?g.seats.indexOf(Net.seat):-1):0;
+const gSave=()=>{if(GAST())return;store('nn-game',g);if(A.tisch)Net.send({t:'game',g})};
+const ME=()=>A.tisch?A.ich:(g?g.human.indexOf(true):0);
 
 /* ---------- Regeln ---------- */
 const top=()=>g.pile[g.pile.length-1];
@@ -115,12 +116,10 @@ function drawOne(){
   if(!g.stock.length){const t=g.pile.pop();g.stock=K.shuffle(g.pile);g.pile=[t]}
   return g.stock.pop()||null;
 }
-function newGame(){
-  const online=Net.role==='host';
-  const humans=online?[{n:Net.name,s:0},...Net.peers.sort((a,b)=>a.seat-b.seat).map(p=>({n:p.name,s:p.seat}))]:[{n:(cfg.name||'Du').trim()||'Du',s:0}];
-  const n=Math.max(2,Math.min(5,humans.length+(online?cfg.obots:cfg.bots))),bots=n-humans.length;
-  g={n,names:[...humans.map(h=>h.n),...BOTS.slice(0,bots)],human:[...humans.map(()=>true),...Array(bots).fill(false)],
-     seats:online?[...humans.map(h=>h.s),...Array(bots).fill(-1)]:null,konter:cfg.konter,extrem:!!cfg.extrem,dealer:Math.random()*n|0,round:0,wins:Array(n).fill(0)};
+function newGame(su){
+  const n=su.spieler.length;
+  g={n,names:su.spieler.map(x=>x.name),human:su.spieler.map(x=>x.art==='mensch'),
+     konter:su.regeln.konter!==false,extrem:!!su.regeln.extrem,dealer:(su.start+n-1)%n,round:0,wins:Array(n).fill(0)};   // wer anfängt, legt in Runde 1 zuerst
   deal();gSave();render();step();
 }
 function deal(){
@@ -136,7 +135,7 @@ function nextTurn(skip,eight){const sk=(g.turn+1)%g.n;g.turn=(g.turn+1+(skip?1:0
 /* Extrem: wer keine Karten hat, gewinnt erst, wenn er wieder dran wäre und keiner ihn zurückgeholt hat */
 function land(){if(g.extrem&&g.phase==='play'&&!g.sub&&!g.hands[g.turn].length&&g.pen===0)win(g.turn)}
 function win(p){g.phase='roundend';g.winner=p;g.wins[p]++;g.sub=null;g.msg=`${g.names[p]} hat keine Karten mehr!`;
-  if(Net.role!=='guest'){cfg.wins[g.names[p]]=(cfg.wins[g.names[p]]||0)+1;saveCfg()}}
+  if(!GAST()){cfg.wins[g.names[p]]=(cfg.wins[g.names[p]]||0)+1;saveCfg()}}
 function doPlay(p,c,wish){
   const h=g.hands[p],i=h.findIndex(x=>x.s===c.s&&x.r===c.r);h.splice(i,1);g.pile.push(c);g.last={p,c};
   g.wish=c.r===NINE?wish:null;
@@ -179,7 +178,12 @@ function doDraw(p){
   g.drew=true;g.msg=`${g.names[p]} zieht eine Karte`;
   if(!c||!canPlay(c)){g.msg+=c?' und passt':' – Stapel leer';nextTurn(false)}else g.drawn=c;
 }
-function nextRound(){g.dealer=(g.dealer+1)%g.n;deal()}
+/* Nächste Runde: der Verlierer beginnt = wer die meisten Karten übrig hat; bei Gleichstand der Erste davon nach dem Gewinner */
+function nextRound(){
+  const mx=Math.max(...g.hands.map(h=>h.length));let v=(g.winner+1)%g.n;
+  for(let k=1;k<=g.n;k++){const q=(g.winner+k)%g.n;if(g.hands[q].length===mx){v=q;break}}
+  g.dealer=(v+g.n-1)%g.n;deal();
+}
 
 /* ---------- Computer ---------- */
 function bestSuit(h){const cnt=[0,0,0,0];h.forEach(c=>{if(c.r!==NINE)cnt[c.s]++});return cnt.indexOf(Math.max(...cnt))}
@@ -208,7 +212,7 @@ function botTurn(p){
   doPlay(p,pick,pick.r===NINE?bestSuit(rest.length?rest:h):null);
 }
 function step(){
-  clearTimeout(timer);if(!g||Net.role==='guest')return;
+  clearTimeout(timer);if(!g||GAST()||A.pausiert)return;
   if(g.phase==='play'&&!g.human[g.turn]){timer=setTimeout(()=>{botTurn(g.turn);gSave();render();step()},800)}
 }
 function act(a,p,d){
@@ -225,21 +229,8 @@ function act(a,p,d){
 
 /* ---------- Anzeige ---------- */
 function render(){
-  const el=$('#app'),online=!!Net.role;
-  if(!g){
-    if(Net.role==='guest'){el.innerHTML=`<div class="card"><h2>Online-Neunerln</h2><p class="sub">Warte, bis das Spiel auf dem anderen Handy gestartet wird.</p></div>`;return}
-    const humans=online?[Net.name,...Net.peers.sort((a,b)=>a.seat-b.seat).map(p=>p.name)]:null;
-    const opts=online?Array.from({length:Math.max(0,5-humans.length)+1},(_,i)=>i):[1,2,3,4];
-    const W=Object.entries(cfg.wins);
-    el.innerHTML=`<div class="card"><h2>Neues Spiel</h2>
-    ${online?`<p><b>Am Tisch:</b> ${humans.map(esc).join(', ')}</p>`:`<label>Dein Name<input id="nm" maxlength="14" value="${esc(cfg.name)}"></label>`}
-    <div class="sub">Computer-${online?'Spieler dazu':'Gegner'}</div><div class="seg">${opts.map(n=>`<button data-bots="${n}" aria-pressed="${(online?cfg.obots:cfg.bots)===n}">${n}</button>`).join('')}</div>
-    <label class="chk"><input type="checkbox" id="kon" ${cfg.konter?'checked':''}> Siebener dürfen gekontert werden (2 → 4 → 6 …)</label>
-    <label class="chk"><input type="checkbox" id="ext" ${cfg.extrem?'checked':''}> <span><b>Extrem</b> – Zehner: Karte verdeckt zuschieben · Herz-König: 4 ziehen</span></label>
-    <div class="row"><button class="btn main" id="go" ${online&&humans.length+cfg.obots<2?'disabled':''}>Spiel starten</button></div>
-    ${W.length?`<p class="sub">Gewonnene Runden: ${W.map(([k,v])=>`${esc(k)} ${v}`).join(' · ')}</p>`:''}</div>`;
-    return;
-  }
+  const el=$('#app'),online=A.tisch;
+  if(!g){const W=Object.entries(cfg.wins);el.innerHTML=`<div class="card"><p class="sub">Warte auf den Start …</p>${W.length?`<p class="sub">Gewonnene Runden: ${W.map(([k,v])=>`${esc(k)} ${v}`).join(' · ')}</p>`:''}</div>`;return}
   const me=ME(),my=g.hands[me]||[],myTurn=g.phase==='play'&&g.turn===me;
   let h=`<div class="felt"><div class="seats">${g.names.map((nm,i)=>`<div class="seat${g.turn===i&&g.phase==='play'?' turn':''}"><div class="n">${esc(nm)}${i===me&&online?' (du)':''}</div><div class="d">${g.hands[i].length} ${g.hands[i].length===1?'Karte':'Karten'}${g.sub&&g.sub.k==='resp'&&g.sub.p===i?` <b>+${g.sub.pack.length} verdeckt</b>`:''} · ${g.wins[i]} Siege</div></div>`).join('')}</div>
   <div class="mid"><button class="stock" id="draw" ${myTurn&&pending9<0&&!g.sub?'':'disabled'} aria-label="Karte ziehen">${g.stock.length}</button>${K.card(top())}
@@ -260,7 +251,7 @@ function render(){
     }else t=`${g.names[g.turn]} ist dran …`;
     h+=`<div class="msg" style="color:var(--gold)">${esc(t)}</div>`;
   }
-  if(g.phase==='roundend')h+=`<div class="banner">${esc(g.names[g.winner])} gewinnt die Runde!</div><div class="acts"><button class="btn" id="next">Nächste Runde</button></div>`;
+  if(g.phase==='roundend')h+=`<div class="banner">${esc(g.names[g.winner])} gewinnt die Runde!</div><div class="acts"><button class="btn" id="next" ${me<0?'disabled':''}>Nächste Runde</button></div><p class="sub" style="text-align:center">Die nächste Runde beginnt der Verlierer (die meisten Karten übrig).</p>`;
   const giving=myTurn&&g.sub&&g.sub.k==='give';
   const L=giving?my.slice():myTurn&&pending9<0?my.filter(c=>canPlay(c)&&(!g.drew||!g.drawn||(c.s===g.drawn.s&&c.r===g.drawn.r))):[];
   h+=`<div class="hand">${my.map((c,i)=>K.card(c,'button',`data-card="${i}" ${L.includes(c)?'':'disabled'} aria-label="${K.name(c)}"`,(L.includes(c)?' can':'')+(i===pending9||(giving&&i===pendingGive)?' sel':''))).join('')}</div>`;
@@ -268,15 +259,12 @@ function render(){
   else if(giving){h+=`<div class="acts">${g.names.map((nm,i)=>i===me?'':`<button class="btn" data-give="${i}">An ${esc(nm)}</button>`).join('')}</div>`}
   else if(myTurn&&g.sub)h+=`<div class="acts"><button class="btn" id="take">Karten nehmen</button></div>`;
   else if(myTurn&&g.drew&&g.pen===0)h+=`<div class="acts"><button class="btn" id="pass">Weiter</button></div>`;
-  h+=`</div>${Net.role!=='guest'?'<div class="row"><button class="btn" id="quit">Spiel beenden</button></div>':''}`;
+  h+=`</div>`;
   el.innerHTML=h;
 }
-function send(a,d){const me=ME();pending9=-1;pendingGive=-1;if(Net.role==='guest')Net.send({t:'act',a,...d});else act(a,me,d)}
+function send(a,d){const me=ME();pending9=-1;pendingGive=-1;if(GAST())Net.send({t:'act',a,...d});else act(a,me,d)}
 $('#app').addEventListener('click',e=>{
-  const t=e.target.closest('button');if(!t)return;const online=!!Net.role;
-  if(t.dataset.bots){if(online)cfg.obots=+t.dataset.bots;else cfg.bots=+t.dataset.bots;saveCfg();return render()}
-  if(t.id==='go'){if(!online)cfg.name=$('#nm').value.trim()||'Du';cfg.konter=$('#kon').checked;cfg.extrem=$('#ext').checked;saveCfg();return newGame()}
-  if(t.id==='quit'){if(!confirm('Spiel wirklich beenden? Der Spielstand geht verloren.'))return;clearTimeout(timer);g=null;gSave();return render()}
+  const t=e.target.closest('button');if(!t||!g||A.pausiert||ME()<0)return;
   const me=ME();
   if(t.dataset.card!==undefined&&g.sub&&g.sub.k==='give'){const i=+t.dataset.card;pendingGive=pendingGive===i?-1:i;return render()}
   if(t.dataset.give!==undefined){const c=g.hands[me][pendingGive];return send('give',{to:+t.dataset.give,c:c?{s:c.s,r:c.r}:null})}
@@ -289,22 +277,28 @@ $('#app').addEventListener('click',e=>{
   if(t.id==='draw'||t.id==='pass')return send('draw',{});
   if(t.id==='next')return send('next',{});
 });
-$('#app').addEventListener('change',e=>{if(e.target.id==='kon'){cfg.konter=e.target.checked;saveCfg()}if(e.target.id==='ext'){cfg.extrem=e.target.checked;saveCfg()}});
 
-/* ---------- Online ---------- */
-Net.setup({game:'neunerln',el:$('#net'),name:()=>cfg.name||'J',max:4});
-Net.on('join',p=>{if(Net.role!=='host')return;if(g&&g.seats){const i=g.seats.indexOf(p.seat);if(i>=0){g.human[i]=true;g.names[i]=p.name}}Net.send({t:'game',g});render();step()});
-Net.on('leave',p=>{
-  if(!Net.role){g=load('nn-game',null);if(g&&g.seats)g=null;render();step();return}
-  if(Net.role==='host'&&p&&g&&g.seats){const i=g.seats.indexOf(p.seat);if(i>=0){g.human[i]=false;gSave();step()}}
-  render();
-});
-Net.on('msg',(d,from)=>{
-  if(Net.role==='host'&&d.t==='act'&&g&&g.seats){const p=g.seats.indexOf(from.seat);if(p>=0)act(d.a,p,d);return}
-  if(Net.role==='guest'&&d.t==='game'){g=d.g;pending9=-1;pendingGive=-1;render()}
-});
-Net.on('change',()=>{if(!g)render()});
-render();step();
+/* ---------- Steckbrief ---------- */
+A.spiel({id:'neunerln',net:'neunerln',name:'Neunerln',min:2,max:5,einHandy:1,
+  cpu:{namen:BOTS,standard:0},
+  optionen:[{id:'konter',name:'Siebener dürfen gekontert werden (2 → 4 → 6 …)',werte:'janein',standard:true},
+    {id:'extrem',name:'Extrem (Zehner: Karte verdeckt zuschieben · Herz-König: 4 ziehen)',werte:'janein',standard:false}],
+  alteRegeln(){const c=load('nn-cfg',{});return {konter:c.konter!==false,extrem:!!c.extrem}},
+  naechste:'verlierer',rundenText:'Jede weitere Runde beginnt der Verlierer (wer die meisten Karten übrig hat).',
+  start(su){clearTimeout(timer);pending9=-1;pendingGive=-1;newGame(su)},
+  gast(){g=null;render()},
+  fortsetzen(){g=load('nn-game',null);if(!g||!g.human)return false;render();gSave();step();return true},
+  cpuUebernimmt(i){if(g){g.human[i]=false;gSave();render()}},
+  weiter(){render();step()}});
+/* ---------- Online: Gastgeber hält den Spielstand ---------- */
+if(A.tisch){
+  Net.on('join',()=>{if(A.host&&g)Net.send({t:'game',g})});
+  Net.on('msg',(d,from)=>{
+    if(A.host&&d.t==='act'&&g){const p=from?A.idx(from.cid):-1;if(p>=0&&!A.pausiert)act(d.a,p,d);return}
+    if(!A.host&&d.t==='game'){g=d.g;pending9=-1;pendingGive=-1;render()}
+  });
+}
+render();
 }
 </script>
 <script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */

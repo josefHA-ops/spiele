@@ -16,7 +16,7 @@ const rid = () => Math.random().toString(36).slice(2, 9);
 const ZURUECK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
 
 /* ================= gemerkte Einstellungen im Account ================= */
-const EINST = ['nn-cfg', 'sp-setup', 'wb-setup', 'wa-cfg', 'kniffel-dice'];   // Neunerln, Stiche, Wizard-Block, Watten, Kniffel-Würfel
+const EINST = [...['kniffel', 'vier-gewinnt', 'muehle', 'schiffe', 'stiche', 'watten', 'neunerln'].map(i => 'regeln-' + i), 'kniffel-dice', 'nn-cfg', 'wa-cfg'];   // gemerkte Regeln je Spiel, Kniffel-Würfel, Siege Neunerln/Watten
 const fp = d => JSON.stringify(EINST.map(k => [k, d[k] ?? null]));
 let syncLauf = false;
 async function syncEinst() {
@@ -384,11 +384,7 @@ app.addEventListener('submit', async e => {
   el.textContent = ''; b.disabled = true; b.textContent = '…';
   const r = await T().join(code, null, false);
   b.disabled = false; b.textContent = 'Beitreten';
-  if (r) {   // vielleicht ein Code aus dem alten Weg (Online-Spiel direkt im Spiel)
-    if (/Kein Tisch/.test(r) && window.Auth) { el.textContent = 'Suche Spiel …'; const m = await Auth.joinGuest(code, (who() && (who().display || who().name)) || 'Gast'); el.textContent = m ? 'Kein Tisch und kein Spiel mit diesem Code gefunden.' : '' }
-    else el.textContent = r;
-    return;
-  }
+  if (r) return el.textContent = r;
   ss.set('tisch-ansicht', null);
 });
 

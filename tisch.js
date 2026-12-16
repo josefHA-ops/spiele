@@ -165,7 +165,7 @@ async function join(code, name, gast) {   // gibt Fehlertext zurück oder ''
   setTisch({ code, name, gast: !!gast });
   return '';
 }
-async function joinGuest(code, name) {   // Gast ohne Account: '' = drin, 'fehlt' = kein Tisch (dann alter Weg), sonst Fehlertext
+async function joinGuest(code, name) {   // Gast ohne Account: '' = drin, 'fehlt' = kein Tisch, sonst Fehlertext
   await boot();
   code = String(code || '').trim().toUpperCase();
   try { if (!auth.currentUser) { await F.signInAnonymously(auth); uid = auth.currentUser.uid } }

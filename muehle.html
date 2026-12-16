@@ -82,18 +82,10 @@ main{display:block;padding:8px 16px}
 <div id="status"></div>
 <div id="tray"></div>
 <svg id="board" viewBox="0 0 700 700" role="group" aria-label="Spielbrett"></svg>
-<div class="ctl"><button class="btn" id="undo">Rückgängig</button><button class="btn main" id="new">Neues Spiel</button></div>
+<div class="ctl"><button class="btn" id="undo">Rückgängig</button></div>
 </section>
 <aside>
-<section><h2>Online</h2><div id="net"></div></section>
-<section><h2>Spielstand</h2><div class="score" id="score"></div><p class="small"><button class="btn" id="reset" style="min-height:36px;font-size:15px">Stand auf 0 setzen</button></p></section>
-<section><h2>Gegner</h2>
-<div class="seg" id="mode"><button data-m="2p">Zu zweit</button><button data-m="cpu">Gegen Handy</button></div>
-<div id="lvl"><div class="seg"><button data-l="1">Leicht</button><button data-l="2">Mittel</button><button data-l="3">Schwer</button></div></div>
-<label><span class="st w"></span><input id="n1" maxlength="16" aria-label="Name Weiß"></label>
-<label><span class="st b"></span><input id="n2" maxlength="16" aria-label="Name Schwarz"></label>
-<p class="small">Wer anfängt, wechselt jedes Spiel.</p>
-</section>
+<section><h2>Spielstand</h2><div class="score" id="score"></div><p class="small">Wer anfängt, wechselt jedes Spiel. Neu einstellen: Menü ☰ oben rechts.</p></section>
 <section><h2>Regeln kurz</h2>
 <details><summary>Anzeigen</summary>
 <p><b>Setzen:</b> Jeder hat 9 Steine und setzt abwechselnd einen auf einen freien Punkt.</p>
@@ -106,6 +98,7 @@ main{display:block;padding:8px 16px}
 </main>
 <script src="net.js"></script>
 <script src="auth.js"></script>
+<script src="ablauf.js"></script>
 <script type="module" src="tisch.js"></script>
 <script>
 {
@@ -118,11 +111,9 @@ const MOF=P.map((_,i)=>MILLS.filter(m=>m.includes(i)));
 const XY=i=>[P[i][0]*100+50,P[i][1]*100+50];
 const QUIET=100;
 
-let st={names:['J','S'],mode:'2p',lvl:2,score:[0,0,0],start:1};
-try{Object.assign(st,JSON.parse(localStorage.getItem('mu-state')||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem('mu-state',JSON.stringify(st))}catch(e){}};
-
-let s,hist,sel=-1,pend=null,over=0,busy=false,last=null;
+const KEY='mu-spiel',A=Ablauf,G=()=>A.tisch&&!A.host;
+let s={b:Array(24).fill(0),tp:[9,9],turn:1,quiet:0},hist=[],sel=-1,pend=null,over=0,busy=false,last=null,sc=[0,0,0],laeuft=false;
+const save=()=>{if(!G())try{localStorage.setItem(KEY,JSON.stringify({s,hist,over,last,sc}))}catch(e){}};
 
 const cnt=(b,p)=>{let n=0;for(const x of b)if(x===p)n++;return n};
 const phase=(g,p)=>g.tp[p-1]>0?'set':cnt(g.b,p)===3?'fly':'move';
@@ -158,35 +149,35 @@ function negamax(g,d,a,be){
   for(const m of ms){const v=-negamax(apply(g,m),d-1,-be,-a);if(v>best)best=v;if(v>a)a=v;if(a>=be)break}
   return best;
 }
-function cpuMove(){
-  const ms=moves(s),fly=phase(s,1)==='fly'||phase(s,2)==='fly',depth=Math.min([0,1,2,4][st.lvl],fly?2:4);
-  if(st.lvl===1&&Math.random()<.4)return ms[Math.random()*ms.length|0];
+function cpuMove(lvl){
+  const ms=moves(s),fly=phase(s,1)==='fly'||phase(s,2)==='fly',depth=Math.min([0,1,2,4][lvl],fly?2:4);
+  if(lvl===1&&Math.random()<.4)return ms[Math.random()*ms.length|0];
   let best=-1e9,pick=[];
   for(const m of ms){const v=-negamax(apply(s,m),depth-1,-1e9,1e9);if(v>best){best=v;pick=[m]}else if(v===best)pick.push(m)}
   return pick[Math.random()*pick.length|0];
 }
 
-let onNames=['?','?'],osc=[0,0,0];
-const ON=()=>!!Net.role,me=()=>Net.role==='guest'?2:1,SC=()=>ON()?osc:st.score;
-function nm(p){if(ON())return onNames[p-1];return st.mode==='cpu'&&p===2?'Handy':st.names[p-1]}
-function sync(){if(Net.role==='host')Net.send({t:'state',s,over,last,names:onNames,score:osc})}
+const nm=p=>A.name(p-1)||(p===1?'Weiß':'Schwarz');
+const meinZug=()=>laeuft&&!over&&!busy&&(A.tisch?A.darf(s.turn-1):!A.cpu(s.turn-1)&&!A.pausiert);
+function sync(){if(A.tisch&&A.host)Net.send({t:'state',s,over,last,score:sc})}
 const col=p=>p===1?'Weiß':'Schwarz';
-function newGame(){if(Net.role==='guest'){Net.send({t:'act',a:'new'});return}s={b:Array(24).fill(0),tp:[9,9],turn:st.start,quiet:0};hist=[];sel=-1;pend=null;over=0;busy=false;last=null;render();sync();cpuMaybe()}
+function newGame(su){if(su.runde===1)sc=[0,0,0];s={b:Array(24).fill(0),tp:[9,9],turn:su.start+1,quiet:0};hist=[];sel=-1;pend=null;over=0;busy=false;last=null;laeuft=true;save();render();sync();cpuMaybe()}
+function fertig(){A.ende(over===3?{}:{sieger:[over-1],verlierer:[2-over]})}
 function commit(m){
-  if(Net.role==='guest'){Net.send({t:'act',a:'move',m});sel=-1;pend=null;render();return}
+  if(G()){Net.send({t:'act',a:'move',m});sel=-1;pend=null;render();return}
   hist.push(s);s=apply(s,m);last=m;sel=-1;pend=null;
   const r=result(s);
-  if(r===-1){over=3-s.turn;SC()[over-1]++;st.start=3-st.start;save()}
-  else if(r===0){over=3;SC()[2]++;st.start=3-st.start;save()}
-  render();sync();cpuMaybe();
+  if(r===-1){over=3-s.turn;sc[over-1]++}
+  else if(r===0){over=3;sc[2]++}
+  save();render();sync();if(over)fertig();else cpuMaybe();
 }
 function cpuMaybe(){
-  if(ON()||st.mode!=='cpu'||s.turn!==2||over)return;
+  if(G()||!laeuft||busy||over||!A.cpu(s.turn-1)||A.pausiert)return;
   busy=true;render();
-  setTimeout(()=>{const m=cpuMove();busy=false;commit(m)},500);
+  setTimeout(()=>{busy=false;if(over||!A.cpu(s.turn-1)||A.pausiert)return render();commit(cpuMove((A.setup.spieler[s.turn-1].stufe||0)+1))},500);
 }
 function tap(i){
-  if(over||busy||(ON()?s.turn!==me():(st.mode==='cpu'&&s.turn===2)))return;
+  if(!meinZug())return;
   const p=s.turn,ph=phase(s,p);
   if(pend){const b=view();if(removable(b,3-p).includes(i))commit({...pend,r:i});return}
   const go=(f,t)=>{const b=s.b.slice();if(f>=0)b[f]=0;b[t]=p;
@@ -201,17 +192,18 @@ function render(){
   const b=view(),p=s.turn,ph=phase(s,p);
   const chip=x=>`<span class="st ${x===1?'w':'b'}"></span>`;
   let t;
-  if(over===3)t='Unentschieden – 50 Züge ohne Mühle.';
+  if(!laeuft)t='Warte auf den Start …';
+  else if(over===3)t='Unentschieden – 50 Züge ohne Mühle.';
   else if(over)t=`${chip(over)}${esc(nm(over))} gewinnt!`;
-  else if(busy)t=`${chip(p)}Handy überlegt …`;
+  else if(busy||A.cpu(p-1))t=`${chip(p)}${esc(nm(p))} überlegt …`;
   else if(pend)t=`${chip(p)}Mühle! ${esc(nm(p))} nimmt einen Stein`;
-  else if(ON()&&p===me())t=`${chip(p)}Du ${ph==='set'?'setzt':ph==='fly'?'springst':'ziehst'}`;
-  else t=`${chip(p)}${esc(nm(p))} ${ph==='set'?'setzt':ph==='fly'?'springt':'zieht'}${ON()?' …':''}`;
+  else if(A.tisch&&A.darf(p-1))t=`${chip(p)}Du ${ph==='set'?'setzt':ph==='fly'?'springst':'ziehst'}`;
+  else t=`${chip(p)}${esc(nm(p))} ${ph==='set'?'setzt':ph==='fly'?'springt':'zieht'}`;
   $('#status').innerHTML=t;
   $('#tray').textContent=[1,2].map(q=>`${col(q)} (${nm(q)}): ${cnt(s.b,q)} auf dem Brett${s.tp[q-1]?`, ${s.tp[q-1]} zu setzen`:''}`).join(' · ');
   let h='<rect x="50" y="50" width="600" height="600" class="ln"/><rect x="150" y="150" width="400" height="400" class="ln"/><rect x="250" y="250" width="200" height="200" class="ln"/><path d="M350 50V250M350 450V650M50 350H250M450 350H650" class="ln"/>';
   for(const m of MILLS)if(b[m[0]]&&m.every(j=>b[j]===b[m[0]])){const[a,c]=[XY(m[0]),XY(m[2])];h+=`<line x1="${a[0]}" y1="${a[1]}" x2="${c[0]}" y2="${c[1]}" class="mill"/>`}
-  const tg=!over&&!busy&&!pend?(ph==='set'?b.map((v,i)=>v?-1:i).filter(i=>i>=0):sel>=0?dests(s,sel):[]):[];
+  const tg=meinZug()&&!pend?(ph==='set'?b.map((v,i)=>v?-1:i).filter(i=>i>=0):sel>=0?dests(s,sel):[]):[];
   const rm=pend?removable(b,3-p):[];
   for(let i=0;i<24;i++){const[x,y]=XY(i);
     h+=`<circle cx="${x}" cy="${y}" r="11" class="pt"/>`;
@@ -224,47 +216,42 @@ function render(){
     h+=`<circle cx="${x}" cy="${y}" r="48" class="hit" data-i="${i}" tabindex="-1"/>`;
   }
   $('#board').innerHTML=h;
-  $('#score').innerHTML=`<div><span>${esc(nm(1))} (Weiß)</span><b>${SC()[0]}</b></div><div><span>${esc(nm(2))} (Schwarz)</span><b>${SC()[1]}</b></div><div><span>Unentsch.</span><b>${SC()[2]}</b></div>`;
-  $('#undo').disabled=(!hist.length&&!pend&&sel<0)||busy||(ON()&&!pend&&sel<0);
-  $('#mode').closest('section').hidden=ON();
+  $('#score').innerHTML=`<div><span>${esc(nm(1))} (Weiß)</span><b>${sc[0]}</b></div><div><span>${esc(nm(2))} (Schwarz)</span><b>${sc[1]}</b></div><div><span>Unentsch.</span><b>${sc[2]}</b></div>`;
+  $('#undo').disabled=(!hist.length&&!pend&&sel<0)||busy||(A.tisch&&!pend&&sel<0);
   $('#play').classList.toggle('over',!!over);
-  document.querySelectorAll('#mode button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===st.mode));
-  document.querySelectorAll('#lvl button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.l===st.lvl));
-  $('#lvl').hidden=st.mode!=='cpu';
-  $('#n2').disabled=st.mode==='cpu';$('#n2').value=st.mode==='cpu'?'Handy':st.names[1];
 }
 function undo(){
   if(busy)return;
   if(pend||sel>=0){pend=null;sel=-1;render();return}
   if(!hist.length)return;
-  if(over){st.score[over===3?2:over-1]--;st.start=3-st.start;save();over=0}
+  if(A.tisch)return;
+  if(over){sc[over===3?2:over-1]--;over=0}
   s=hist.pop();
-  if(st.mode==='cpu'&&s.turn===2&&hist.length)s=hist.pop();
-  last=null;render();cpuMaybe();
+  while(A.cpu(s.turn-1)&&hist.length)s=hist.pop();
+  last=null;save();render();cpuMaybe();
 }
 
 $('#board').addEventListener('click',e=>{const t=e.target.closest('[data-i]');if(t)tap(+t.dataset.i)});
-/* Online */
-Net.setup({game:'muehle',el:$('#net'),name:()=>st.names[0],max:1});
-let onCid=null;
-Net.on('join',p=>{if(Net.role!=='host')return;if(p.cid===onCid){onNames[1]=p.name;render();return sync()}onCid=p.cid;onNames=[Net.name,p.name];osc=[0,0,0];newGame()});
-Net.on('leave',()=>{if(!Net.role){onCid=null}if(!Net.role)newGame();else render()});
-Net.on('msg',d=>{
-  if(Net.role==='host'&&d.t==='act'){
-    if(d.a==='new')newGame();
-    if(d.a==='move'&&s.turn===2&&!over){const m=moves(s).find(x=>x.f===d.m.f&&x.t===d.m.t&&x.r===d.m.r);if(m)commit(m)}
-    return}
-  if(Net.role==='guest'&&d.t==='state'){s=d.s;over=d.over;last=d.last;onNames=d.names;osc=d.score;sel=-1;pend=null;render()}
-});
-Net.on('change',()=>render());
-$('#new').onclick=newGame;$('#undo').onclick=undo;
-$('#reset').onclick=()=>{st.score=[0,0,0];save();render()};
-$('#mode').onclick=e=>{const t=e.target.closest('button');if(!t||t.dataset.m===st.mode)return;st.mode=t.dataset.m;save();newGame()};
-$('#lvl').onclick=e=>{const t=e.target.closest('button');if(!t)return;st.lvl=+t.dataset.l;save();render()};
-$('#n1').value=st.names[0];
-$('#n1').oninput=e=>{st.names[0]=e.target.value.trim()||'Weiß';save();render()};
-$('#n2').oninput=e=>{st.names[1]=e.target.value.trim()||'Schwarz';save();render()};
-newGame();
+$('#undo').onclick=undo;
+/* Steckbrief */
+A.spiel({id:'muehle',net:'muehle',name:'Mühle',min:2,max:2,einHandy:2,
+  cpu:{stufen:['Leicht','Mittel','Schwer'],standard:1,namen:['Handy']},
+  optionen:[],naechste:'reihum',rundenText:'Wer anfängt, wechselt jedes Spiel.',
+  start:newGame,
+  gast(){laeuft=false;s={b:Array(24).fill(0),tp:[9,9],turn:1,quiet:0};over=0;render()},
+  fortsetzen(){try{const d=JSON.parse(localStorage.getItem(KEY));if(!d||!d.s)return false;({s,hist,over,last,sc}=d);laeuft=true;render();sync();if(over)fertig();else cpuMaybe();return true}catch(e){return false}},
+  cpuUebernimmt(){render();cpuMaybe()},
+  weiter(){render();sync();cpuMaybe()}});
+/* Online: Gastgeber hält den Spielstand */
+if(A.tisch){
+  Net.on('join',()=>{if(A.host&&laeuft)sync()});
+  Net.on('msg',(d,from)=>{
+    if(A.host&&d.t==='act'&&d.a==='move'&&laeuft&&!over&&!A.pausiert&&from&&A.idx(from.cid)===s.turn-1){const m=moves(s).find(x=>x.f===d.m.f&&x.t===d.m.t&&x.r===d.m.r);if(m)commit(m)}
+    if(!A.host&&d.t==='state'){s=d.s;over=d.over;last=d.last;sc=d.score;laeuft=true;sel=-1;pend=null;render()}
+  });
+  Net.on('change',()=>render());
+}
+render();
 }
 </script>
 <script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */

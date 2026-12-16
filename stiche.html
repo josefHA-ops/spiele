@@ -104,13 +104,12 @@ header p,header h1{display:none}header{padding-top:6px}
 </head>
 <body>
 <header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a>
-<h1>Stiche</h1><p>Ansagen, Stiche machen, Punkte zählen.</p>
-<nav role="tablist"><button role="tab" data-tab="block">Wizard-Block</button><button role="tab" data-tab="spiel">Kartenspiel</button></nav></div></header>
-<div style="max-width:1000px;margin:auto;padding:16px 16px 0"><div id="net" class="card" style="margin:0;padding:12px 14px"></div></div>
-<main id="block"></main>
+<h1>Stiche</h1><p>Ansagen, Stiche machen, Punkte zählen.</p></div></header>
+<main id="block" hidden></main>
 <main id="spiel" hidden></main>
 <script src="net.js"></script>
 <script src="auth.js"></script>
+<script src="ablauf.js"></script>
 <script type="module" src="tisch.js"></script>
 <script>
 {
@@ -120,46 +119,32 @@ const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}c
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const pts=(b,t)=>b===t?20+10*t:-10*Math.abs(b-t);
 
-/* ---------- Tabs ---------- */
-let tab=load('st-tab','block');
-function showTab(){document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));$('#block').hidden=tab!=='block';$('#spiel').hidden=tab!=='spiel'}
-document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.tab;store('st-tab',tab);showTab()};
+const A=Ablauf,GAST=()=>A.tisch&&!A.host;
+/* ---------- Art: Kartenspiel (Handy teilt aus) oder nur Block (echte Wizard-Karten) – wird in der Spielvorbereitung gewählt ---------- */
+let tab='spiel';
+function showTab(){$('#block').hidden=tab!=='block';$('#spiel').hidden=tab!=='spiel'}
 
 /* ---------- Wizard-Block ---------- */
-let B=load('wb-game',null),bset=Object.assign({n:4,names:['J','S','Spieler 3','Spieler 4','Spieler 5','Spieler 6'],first:0,hook:false,zero:false,c:20,p:10,always:false},load('wb-setup',{})),bconfirm=false;
+let B=null,bGemeldet=false;
 const BR0={hook:false,zero:false,c:20,p:10,always:false};
 function bR(){return Object.assign({},BR0,B&&B.rules)}
 function bPts(b,t){const R=bR();return b===t?R.c+t*R.p:(R.always?t*R.p:0)-Math.abs(b-t)*R.p}
-function bStart(names,first){B={players:names,rounds:[],first,rules:{hook:bset.hook,zero:bset.zero,c:bset.c,p:bset.p,always:bset.always}};bNewRound();bSave()}
+function bStart(su){const n=su.spieler.length,R=su.regeln;bGemeldet=false;
+  B={players:su.spieler.map(x=>x.name),rounds:[],first:(su.start+n-1)%n,rules:{hook:!!R.hook,zero:!!R.zero,c:R.c||20,p:R.p||10,always:!!R.always}};bNewRound();bSave()}
 function bDealer(k){return((B.first||0)+k-1)%B.players.length}
 function bForbidden(k){const R=bR();if(!R.hook)return -1;const d=bDealer(k),s=B.cur.bids.reduce((a,b,i)=>i===d?a:a+b,0),f=k-s;return f<0||(f===0&&R.zero)?-1:f}
 const bMax=n=>Math.floor(60/n);
-function bSave(){if(Net.role==='guest'){Net.send({t:'act',a:'block',B});return}store('wb-game',B);if(Net.role==='host')Net.send({t:'block',B})}
+function bSave(){if(GAST()){Net.send({t:'act',a:'block',B});return}store('wb-game',B);if(A.tisch)Net.send({t:'block',B});bEnde()}
+function bEnde(){if(!B||B.rounds.length<bMax(B.players.length)){bGemeldet=false;return}if(bGemeldet)return;bGemeldet=true;
+  const T=bTotals(),mx=Math.max(...T),mn=Math.min(...T);A.ende({sieger:T.map((t,i)=>t===mx?i:-1).filter(i=>i>=0),verlierer:T.map((t,i)=>t===mn?i:-1).filter(i=>i>=0)})}
 function bTotals(){return B.players.map((_,i)=>B.rounds.reduce((a,r)=>a+bPts(r.bids[i],r.tricks[i]),0))}
 function bNewRound(){const k=B.rounds.length+1;B.cur={bids:B.players.map(()=>0),tricks:B.players.map(()=>0),step:'bid'};return k}
 function renderBlock(){const el=$('#block'),od=el.querySelector('details');bDraw(el);const nd=el.querySelector('details');if(od&&od.open&&nd)nd.open=true}
 function bDraw(el){
-  if(!B){
-    if(bset.first>=bset.n)bset.first=0;
-    const nm=i=>(bset.names[i]||'').trim()||'Spieler '+(i+1);
-    el.innerHTML=`<div class="card"><h2>Neuer Block</h2><p class="sub">Für eure echten Wizard-Karten. Ihr tippt pro Runde Ansagen und Stiche ein, gerechnet wird automatisch.</p>
-    <div class="sub">Spieler</div><div class="seg" id="bn">${[3,4,5,6].map(n=>`<button data-bn="${n}" aria-pressed="${bset.n===n}">${n}</button>`).join('')}</div>
-    ${Array.from({length:bset.n},(_,i)=>`<label>Spieler ${i+1}<input data-bname="${i}" maxlength="14" value="${esc(bset.names[i]||'')}"></label>`).join('')}
-    <div class="sub">Wer gibt in Runde 1?</div><div class="seg">${Array.from({length:bset.n},(_,i)=>`<button data-bfirst="${i}" aria-pressed="${bset.first===i}">${esc(nm(i))}</button>`).join('')}</div>
-    <details><summary>Regeln &amp; Punkte</summary>
-    <label class="chk"><input type="checkbox" data-bopt="hook" ${bset.hook?'checked':''}> Ansagen dürfen nicht genau aufgehen (Geber muss ausweichen)</label>
-    <label class="chk" style="margin-left:34px${bset.hook?'':';opacity:.4'}"><input type="checkbox" data-bopt="zero" ${bset.zero?'checked':''} ${bset.hook?'':'disabled'}> Ausnahme: 0 darf der Geber immer sagen</label>
-    <div class="sub">Punkte fürs Treffen</div><div class="seg">${[10,20,30].map(v=>`<button data-bc="${v}" aria-pressed="${bset.c===v}">${v}</button>`).join('')}</div>
-    <div class="sub">Punkte je Stich</div><div class="seg">${[5,10,20].map(v=>`<button data-bp="${v}" aria-pressed="${bset.p===v}">${v}</button>`).join('')}</div>
-    <label class="chk"><input type="checkbox" data-bopt="always" ${bset.always?'checked':''}> Stiche zählen immer (auch bei falscher Ansage +${bset.p} je Stich)</label>
-    </details>
-    <p class="sub">Richtig angesagt: ${bset.c} + ${bset.p} je Stich. Daneben: −${bset.p} je Stich Abweichung${bset.always?`, dazu +${bset.p} je gemachtem Stich`:''}.</p>
-    <div class="row"><button class="btn main" id="bstart">Block starten</button></div></div>`;
-    return;
-  }
+  if(!B){el.innerHTML=`<div class="card"><p class="sub">Warte auf den Start …</p></div>`;return}
   const n=B.players.length,max=bMax(n),k=B.rounds.length+1,done=B.rounds.length>=max,T=bTotals(),best=Math.max(...T);
   let h='';
-  if(done){const w=B.players.filter((_,i)=>T[i]===best);h+=`<div class="banner">${w.map(esc).join(' & ')} ${w.length>1?'gewinnen':'gewinnt'} mit ${best} Punkten!</div><div class="row" style="margin-bottom:14px"><button class="btn main" id="bagain">Nochmal mit denselben Spielern</button></div>`}
+  if(done){const w=B.players.filter((_,i)=>T[i]===best);h+=`<div class="banner">${w.map(esc).join(' & ')} ${w.length>1?'gewinnen':'gewinnt'} mit ${best} Punkten!</div>`}
   else{
     const dealer=bDealer(k),order=Array.from({length:n},(_,j)=>(dealer+1+j)%n),c=B.cur,bid=c.step==='bid',fb=bid?bForbidden(k):-1,bad=fb>=0&&c.bids[dealer]===fb;
     const sb=c.bids.reduce((a,b)=>a+b,0),st=c.tricks.reduce((a,b)=>a+b,0);
@@ -174,27 +159,17 @@ function bDraw(el){
   B.rounds.forEach((r,ri)=>{h+=`<tr><td>${ri+1}</td>${B.players.map((_,i)=>{const p=bPts(r.bids[i],r.tricks[i]);run[i]+=p;return`<td class="${r.bids[i]===r.tricks[i]?'hit':'miss'}"><b>${run[i]}</b><small>${r.bids[i]}/${r.tricks[i]} · ${p>0?'+':''}${p}</small></td>`}).join('')}</tr>`});
   if(!B.rounds.length)h+=`<tr><td colspan="${n+1}" style="color:var(--muted)">Noch keine Runde gewertet.</td></tr>`;
   h+=`</tbody></table></div><p class="sub" style="margin-top:8px">Klein darunter: angesagt/gemacht · Punkte der Runde</p>
-  <div class="row">${B.rounds.length?'<button class="btn" id="bundo">Letzte Runde korrigieren</button>':''}${bconfirm?'<button class="btn main" id="bnewok" style="background:var(--red);border-color:var(--red)">Ja, neuer Block</button><button class="btn" id="bnewno">Abbrechen</button>':'<button class="btn" id="bnew">Neuer Block</button>'}</div></div>`;
+  <div class="row">${B.rounds.length?'<button class="btn" id="bundo">Letzte Runde korrigieren</button>':''}</div></div>`;
   el.innerHTML=h;
 }
-$('#block').addEventListener('change',e=>{const o=e.target.dataset.bopt;if(o){bset[o]=e.target.checked;store('wb-setup',bset);renderBlock()}});
-$('#block').addEventListener('input',e=>{const i=e.target.dataset.bname;if(i!==undefined){bset.names[+i]=e.target.value;store('wb-setup',bset);const b=$(`#block [data-bfirst="${i}"]`);if(b)b.textContent=e.target.value.trim()||'Spieler '+(+i+1)}});
 $('#block').addEventListener('click',e=>{
-  const t=e.target.closest('button');if(!t)return;
-  if(t.dataset.bn){bset.n=+t.dataset.bn;store('wb-setup',bset);return renderBlock()}
-  if(t.dataset.bfirst){bset.first=+t.dataset.bfirst;store('wb-setup',bset);return renderBlock()}
-  if(t.dataset.bc){bset.c=+t.dataset.bc;store('wb-setup',bset);return renderBlock()}
-  if(t.dataset.bp){bset.p=+t.dataset.bp;store('wb-setup',bset);return renderBlock()}
-  if(t.id==='bstart'){bStart(Array.from({length:bset.n},(_,i)=>(bset.names[i]||'').trim()||'Spieler '+(i+1)),bset.first);return renderBlock()}
-  if(t.id==='bagain'){const R=bR();Object.assign(bset,R);store('wb-setup',bset);bStart(B.players.slice(),((B.first||0)+1)%B.players.length);return renderBlock()}
+  const t=e.target.closest('button');if(!t||!B||A.pausiert)return;
+  if(A.tisch&&A.ich<0)return;   // Zuschauer tragen nichts ein
   if(t.dataset.st){const[i,d]=t.dataset.st.split(':').map(Number),k=B.rounds.length+1,a=B.cur.step==='bid'?B.cur.bids:B.cur.tricks;a[i]=Math.max(0,Math.min(k,a[i]+d));bSave();return renderBlock()}
   if(t.id==='bnext'){B.cur.step='trick';B.cur.tricks=B.cur.bids.slice();bSave();return renderBlock()}
   if(t.id==='bback'){B.cur.step='bid';bSave();return renderBlock()}
   if(t.id==='bscore'){B.rounds.push({bids:B.cur.bids,tricks:B.cur.tricks});bNewRound();bSave();return renderBlock()}
   if(t.id==='bundo'){const r=B.rounds.pop();B.cur={bids:r.bids,tricks:r.tricks,step:'trick'};bSave();return renderBlock()}
-  if(t.id==='bnew'){bconfirm=true;return renderBlock()}
-  if(t.id==='bnewno'){bconfirm=false;return renderBlock()}
-  if(t.id==='bnewok'){bconfirm=false;B=null;bSave();return renderBlock()}
 });
 
 /* ---------- Kartenspiel ---------- */
@@ -205,13 +180,10 @@ const isJ=c=>c.s===JS,isS=c=>c.s===SS,spec=c=>c.s>=JS;
 const rk=c=>isJ(c)?'J':isS(c)?'S':String(c.r);
 const cname=c=>isJ(c)?'J (Josef)':isS(c)?'S (Steffi)':`${SN[c.s]} ${c.r}`;
 const cardHTML=(c,tag='div',attrs='',cls='')=>`<${tag} class="pc${isJ(c)?' jj':isS(c)?' ss':c.s>=2?' red':''}${cls}" ${attrs}><span class="r">${rk(c)}</span><span class="s">${isJ(c)?'Josef':isS(c)?'Steffi':SU[c.s]}</span></${tag}>`;
-let sset=Object.assign({bots:3,obots:1,len:99,hook:false,name:'J'},load('sp-setup',{}));
-if(!sset.v2){sset.len=99;sset.v2=1}   /* neue Regeln: standardmäßig alle Runden */
-let g=load('sp-game',null),timer=null;
-if(g&&!g.v2)g=null;   /* Spiel aus der alten 52-Karten-Version verwerfen */
-const gSave=()=>{if(Net.role==='guest')return;store('sp-game',g);if(Net.role==='host')Net.send({t:'game',g})};
-const hum=p=>g.human?g.human[p]:p===0;
-const ME=()=>Net.role==='guest'?(g&&g.seats?g.seats.indexOf(Net.seat):-1):0;
+let g=null,timer=null;
+const gSave=()=>{if(GAST())return;store('sp-game',g);if(A.tisch)Net.send({t:'game',g});if(g&&g.phase==='over'&&!g.gemeldet){g.gemeldet=1;store('sp-game',g);const T=totals(),mx=Math.max(...T),mn=Math.min(...T);A.ende({sieger:T.map((t,i)=>t===mx?i:-1).filter(i=>i>=0),verlierer:T.map((t,i)=>t===mn?i:-1).filter(i=>i>=0)})}};
+const hum=p=>g.human[p];
+const ME=()=>A.tisch?A.ich:(g?g.human.indexOf(true):0);
 const maxRounds=(n,len)=>Math.min(len,Math.floor(60/n));
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 function deal(){
@@ -223,12 +195,10 @@ function deal(){
   g.bids=Array(n).fill(null);g.won=Array(n).fill(0);g.trick=[];g.turn=(g.dealer+1)%n;g.leader=g.turn;g.msg='';g.lastWin=-1;
   g.phase=g.trump&&isS(g.trump)?'trump':'bid';   // S aufgedeckt: Geber bestimmt Trumpf
 }
-function newGame(){
-  const online=Net.role==='host';
-  const humans=online?[{n:Net.name,s:0},...Net.peers.sort((a,b)=>a.seat-b.seat).map(p=>({n:p.name,s:p.seat}))]:[{n:(sset.name||'Du').trim()||'Du',s:0}];
-  const n=Math.min(6,humans.length+(online?sset.obots:sset.bots)),bots=n-humans.length;
-  g={n,names:[...humans.map(h=>h.n),...BOTS.slice(0,bots)],human:[...humans.map(()=>true),...Array(bots).fill(false)],seats:online?[...humans.map(h=>h.s),...Array(bots).fill(-1)]:null,
-    max:maxRounds(n,sset.len),hook:sset.hook,round:1,v2:1,dealer:Math.random()*n|0,hist:[]};
+function newGame(su){
+  const n=su.spieler.length;
+  g={n,names:su.spieler.map(x=>x.name),human:su.spieler.map(x=>x.art==='mensch'),
+    max:maxRounds(n,su.regeln.laenge||99),hook:!!su.regeln.hook,round:1,v2:1,dealer:(su.start+n-1)%n,hist:[]};   // wer anfängt, sagt in Runde 1 zuerst an
   deal();gSave();renderSpiel();step();
 }
 /* zu bedienende Farbe: erste Farbkarte; S zuerst = alles frei; nur J bisher = noch frei */
@@ -275,8 +245,8 @@ function collect(){
 }
 function nextRound(){g.round++;g.dealer=(g.dealer+1)%g.n;deal()}
 function step(){
-  clearTimeout(timer);if(!g||Net.role==='guest')return;
-  if(g.phase==='trickdone'){timer=setTimeout(()=>{collect();gSave();renderSpiel();step()},1300);return}
+  clearTimeout(timer);if(!g||GAST()||A.pausiert)return;
+  if(g.phase==='trickdone'){timer=setTimeout(()=>{if(A.pausiert)return;collect();gSave();renderSpiel();step()},1300);return}
   if(g.phase==='trump'&&!hum(g.dealer)){timer=setTimeout(()=>{doTrump(g.dealer,botTrump(g.dealer));gSave();renderSpiel();step()},700);return}
   if((g.phase==='bid'||g.phase==='play')&&!hum(g.turn)){
     timer=setTimeout(()=>{const p=g.turn;if(g.phase==='bid')doBid(p,botBid(p));else doPlay(p,botCard(p));gSave();renderSpiel();step()},g.phase==='bid'?500:750);
@@ -284,26 +254,8 @@ function step(){
 }
 function totals(){return g.names.map((_,i)=>g.hist.reduce((a,r)=>a+r[i].p,0))}
 function renderSpiel(){
-  const el=$('#spiel'),online=!!Net.role;
-  if(!g){
-    if(Net.role==='guest'){el.innerHTML=`<div class="card"><h2>Online-Kartenspiel</h2><p class="sub">Warte, bis das Spiel auf dem anderen Handy gestartet wird.</p></div>`;return}
-    const humans=online?[Net.name,...Net.peers.sort((a,b)=>a.seat-b.seat).map(p=>p.name)]:null;
-    const botOpts=online?Array.from({length:Math.min(4,6-humans.length)+1},(_,i)=>i):[2,3,4];
-    el.innerHTML=`<div class="card"><h2>Neues Kartenspiel</h2><p class="sub">${online?'Online: jeder spielt auf seinem Handy, freie Plätze übernehmen Computer.':'Du gegen Computer-Spieler.'} </p><details><summary>Regeln</summary><ul style="font-size:15px;padding-left:20px;margin:4px 0">
-<li>60 Karten: 4 Farben mit 1–13, dazu 4× <b>S</b> (Steffi – höchste Karte) und 4× <b>J</b> (Josef – niedrigste Karte).</li>
-<li>Runde 1: jeder 1 Karte, Runde 2: 2 Karten usw. Alle Runden: 20 bei 3 Spielern, 15 bei 4, 12 bei 5, 10 bei 6.</li>
-<li>Die oberste Karte vom Rest bestimmt Trumpf. J aufgedeckt: kein Trumpf. S aufgedeckt: der Geber wählt Trumpf. Letzte Runde: kein Trumpf.</li>
-<li>Jeder sagt an, wie viele Stiche er macht. Farbe muss bedient werden – S und J darf man aber immer legen.</li>
-<li>Den Stich bekommt das erste S, sonst der höchste Trumpf, sonst die höchste Karte der angespielten Farbe. Nur J im Stich: das erste J.</li>
-<li>Kommt ein S zuerst, ist alles frei. Kommt ein J zuerst, bestimmt die nächste Karte die Farbe.</li>
-<li>Genau getroffen: 20 + 10 je Stich. Daneben: −10 je Stich Abweichung.</li></ul></details>
-    ${online?`<p><b>Am Tisch:</b> ${humans.map(esc).join(', ')}</p>`:`<label>Dein Name<input id="sname" maxlength="14" value="${esc(sset.name)}"></label>`}
-    <div class="sub">Computer-${online?'Spieler dazu':'Gegner'}</div><div class="seg" id="sb">${botOpts.map(n=>`<button data-sb="${n}" aria-pressed="${(online?sset.obots:sset.bots)===n}">${n}</button>`).join('')}</div>
-    <div class="sub">Länge</div><div class="seg">${[[5,'Kurz (5)'],[10,'Mittel (10)'],[99,'Alle Runden']].map(([v,l])=>`<button data-sl="${v}" aria-pressed="${sset.len===v}">${l}</button>`).join('')}</div>
-    <label class="chk"><input type="checkbox" id="shook" ${sset.hook?'checked':''}> Ansagen dürfen nicht genau aufgehen (Geber muss ausweichen)</label>
-    <div class="row"><button class="btn main" id="sgo" ${online&&humans.length+sset.obots<2?'disabled':''}>Spiel starten</button></div></div>`;
-    return;
-  }
+  const el=$('#spiel'),online=A.tisch;
+  if(!g){el.innerHTML=`<div class="card"><p class="sub">Warte auf den Start …</p></div>`;return}
   const T=totals(),n=g.n,ph=g.phase,me=ME(),my=g.hands[me]||[];
   let h=`<div class="felt"><div class="info"><b>Runde ${g.round} von ${g.max} · ${g.round} ${g.round===1?'Karte':'Karten'}</b>
    <span class="trump">Trumpf: ${g.trump?cardHTML(g.trump):''}${g.ts>=0?SU[g.ts]+' '+SN[g.ts]:g.phase==='trump'?'Geber wählt':'keiner'}</span></div>
@@ -317,12 +269,19 @@ function renderSpiel(){
     const last=g.hist[g.hist.length-1];
     h+=`<div class="msg">${ph==='over'?'Spiel vorbei!':'Runde vorbei'}</div><div style="text-align:center">${g.names.map((nm,i)=>`${esc(nm)}: ${last[i].b}/${last[i].t} → ${last[i].p>0?'+':''}${last[i].p}`).join(' · ')}</div>`;
     if(ph==='over'){const best=Math.max(...T);h+=`<div class="msg" style="color:var(--gold)">${g.names.filter((_,i)=>T[i]===best).map(esc).join(' & ')} gewinnt mit ${best} Punkten</div>`}
-    h+=`<div class="row" style="justify-content:center">${ph==='over'?(Net.role==='guest'?'<span>Neues Spiel startet das andere Handy.</span>':'<button class="btn main" id="sagain">Neues Spiel</button>'):'<button class="btn main" id="snext">Nächste Runde</button>'}</div>`;
+    if(ph!=='over')h+=`<div class="row" style="justify-content:center"><button class="btn main" id="snext" ${me<0?'disabled':''}>Nächste Runde</button></div>`;
   }
   const can=ph==='play'&&g.turn===me?legal(my):[];
   h+=`<div class="hand">${my.map((c,i)=>cardHTML(c,'button',`data-card="${i}" ${can.includes(c)?'':'disabled'} aria-label="${cname(c)}"`,can.includes(c)?' can':'')).join('')}</div></div>`;
   h+=`<details class="card"><summary>Punkte-Tabelle</summary><div class="scroll"><table><thead><tr><th>R.</th>${g.names.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${(()=>{const run=g.names.map(()=>0);return g.hist.map((r,ri)=>`<tr><td>${ri+1}</td>${r.map((x,i)=>{run[i]+=x.p;return`<td class="${x.p>0?'hit':'miss'}"><b>${run[i]}</b><small>${x.b}/${x.t} · ${x.p>0?'+':''}${x.p}</small></td>`}).join('')}</tr>`).join('')||`<tr><td colspan="${n+1}">Noch keine Runde fertig.</td></tr>`})()}</tbody></table></div></details>
-  ${Net.role==='guest'?'':'<div class="row"><button class="btn" id="squit">Spiel beenden</button></div>'}`;
+  <details class="card"><summary>Regeln</summary><ul style="font-size:15px;padding-left:20px;margin:4px 0">
+<li>60 Karten: 4 Farben mit 1–13, dazu 4× <b>S</b> (Steffi – höchste Karte) und 4× <b>J</b> (Josef – niedrigste Karte).</li>
+<li>Runde 1: jeder 1 Karte, Runde 2: 2 Karten usw. Alle Runden: 20 bei 3 Spielern, 15 bei 4, 12 bei 5, 10 bei 6.</li>
+<li>Die oberste Karte vom Rest bestimmt Trumpf. J aufgedeckt: kein Trumpf. S aufgedeckt: der Geber wählt Trumpf. Letzte Runde: kein Trumpf.</li>
+<li>Jeder sagt an, wie viele Stiche er macht. Farbe muss bedient werden – S und J darf man aber immer legen.</li>
+<li>Den Stich bekommt das erste S, sonst der höchste Trumpf, sonst die höchste Karte der angespielten Farbe. Nur J im Stich: das erste J.</li>
+<li>Kommt ein S zuerst, ist alles frei. Kommt ein J zuerst, bestimmt die nächste Karte die Farbe.</li>
+<li>Genau getroffen: 20 + 10 je Stich. Daneben: −10 je Stich Abweichung.</li></ul></details>`;
   el.innerHTML=h;
 }
 function act(a,p,d){ /* Spielzug von Spieler p (host oder offline) */
@@ -335,13 +294,8 @@ function act(a,p,d){ /* Spielzug von Spieler p (host oder offline) */
 }
 $('#spiel').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
-  const online=!!Net.role;
-  if(t.dataset.sb){if(online)sset.obots=+t.dataset.sb;else sset.bots=+t.dataset.sb;store('sp-setup',sset);return renderSpiel()}
-  if(t.dataset.sl){sset.len=+t.dataset.sl;store('sp-setup',sset);return renderSpiel()}
-  if(t.id==='sgo'){if(!online)sset.name=$('#sname').value.trim()||'Du';sset.hook=$('#shook').checked;store('sp-setup',sset);return newGame()}
-  if(t.id==='squit'){if(!confirm('Spiel wirklich beenden? Der Spielstand geht verloren.'))return;clearTimeout(timer);g=null;gSave();return renderSpiel()}
-  if(t.id==='sagain'){g=null;gSave();return renderSpiel()}
-  const me=ME(),guest=Net.role==='guest';
+  if(!g||A.pausiert)return;
+  const me=ME(),guest=GAST();if(me<0)return;
   let a=null,d={};
   if(t.id==='snext')a='next';
   if(t.dataset.bid!==undefined){a='bid';d.b=+t.dataset.bid}
@@ -350,33 +304,45 @@ $('#spiel').addEventListener('click',e=>{
   if(!a)return;
   if(guest)Net.send({t:'act',a,...d});else act(a,me,d);
 });
-$('#spiel').addEventListener('change',e=>{if(e.target.id==='shook'){sset.hook=e.target.checked;store('sp-setup',sset)}});
 
-/* ---------- Online ---------- */
-Net.setup({game:'stiche',el:$('#net'),name:()=>sset.name||'J',max:5});
-Net.on('join',p=>{
-  if(Net.role!=='host')return;
-  if(g&&g.seats){const i=g.seats.indexOf(p.seat);if(i>=0){g.human[i]=true;g.names[i]=p.name}}
-  Net.send({t:'block',B});Net.send({t:'game',g});renderSpiel();step();
-});
-Net.on('leave',p=>{
-  if(!Net.role){B=load('wb-game',null);g=load('sp-game',null);if(g&&g.seats)g=null;renderBlock();renderSpiel();step();return}
-  if(Net.role==='host'&&p&&g&&g.seats){const i=g.seats.indexOf(p.seat);if(i>=0){g.human[i]=false;gSave();step()}}
-  renderSpiel();
-});
-Net.on('msg',(d,from)=>{
-  if(Net.role==='host'&&d.t==='act'){
-    if(d.a==='block'){B=d.B;bSave();return renderBlock()}
-    if(g&&g.seats){const p=g.seats.indexOf(from.seat);if(p>=0)act(d.a,p,d)}
-    return}
-  if(Net.role==='guest'){
-    if(d.t==='block'){B=d.B;renderBlock()}
-    if(d.t==='game'){g=d.g;renderSpiel()}
-  }
-});
-Net.on('change',()=>{if(!g)renderSpiel()});
-
-showTab();renderBlock();renderSpiel();step();
+/* ---------- Steckbrief ---------- */
+const block=r=>r&&r.art==='block';
+A.spiel({id:'stiche',net:'stiche',name:'Stiche',min:3,max:6,
+  einHandy:r=>block(r)?6:1,
+  cpu:r=>block(r)?null:{namen:BOTS,standard:0},
+  optionen:[
+    {id:'art',name:'Was spielt ihr?',werte:[['karten','Kartenspiel am Handy'],['block','Nur Block (echte Karten)']],standard:'karten'},
+    {id:'laenge',name:'Länge',werte:[[5,'Kurz (5)'],[10,'Mittel (10)'],[99,'Alle Runden']],standard:99,nur:r=>!block(r)},
+    {id:'hook',name:'Ansagen dürfen nicht genau aufgehen',werte:'janein',standard:false},
+    {id:'zero',name:'Ausnahme: 0 darf der Geber immer sagen',werte:'janein',standard:false,nur:r=>block(r)&&r.hook},
+    {id:'c',name:'Punkte fürs Treffen',werte:[[10,'10'],[20,'20'],[30,'30']],standard:20,nur:block},
+    {id:'p',name:'Punkte je Stich',werte:[[5,'5'],[10,'10'],[20,'20']],standard:10,nur:block},
+    {id:'always',name:'Stiche zählen immer (auch bei falscher Ansage)',werte:'janein',standard:false,nur:block}],
+  alteRegeln(){const c=load('sp-setup',{}),b=load('wb-setup',{});return {laenge:c.v2&&c.len?c.len:99,hook:!!c.hook,zero:!!b.zero,c:b.c||20,p:b.p||10,always:!!b.always}},
+  naechste:'reihum',rundenText:'Der Geber wechselt jede Runde reihum. Wer anfängt, sagt in Runde 1 zuerst an.',
+  start(su){clearTimeout(timer);tab=block(su.regeln)?'block':'spiel';showTab();if(tab==='block'){g=null;bStart(su);renderBlock()}else{B=null;newGame(su)}},
+  gast(su){tab=block(su.regeln)?'block':'spiel';showTab();g=null;B=null;renderBlock();renderSpiel()},
+  fortsetzen(su){tab=block(su.regeln)?'block':'spiel';showTab();
+    if(tab==='block'){B=load('wb-game',null);if(!B)return false;bGemeldet=false;renderBlock();if(A.tisch)Net.send({t:'block',B});bEnde();return true}
+    g=load('sp-game',null);if(!g||!g.human)return false;if(g.phase==='over')g.gemeldet=0;renderSpiel();gSave();step();return true},
+  cpuUebernimmt(i){if(g){g.human[i]=false;gSave();renderSpiel()}},
+  weiter(){renderBlock();renderSpiel();step()}});
+/* ---------- Online: Gastgeber hält den Spielstand ---------- */
+if(A.tisch){
+  Net.on('join',()=>{if(!A.host)return;if(B)Net.send({t:'block',B});if(g)Net.send({t:'game',g})});
+  Net.on('msg',(d,from)=>{
+    if(A.host&&d.t==='act'){
+      const p=from?A.idx(from.cid):-1;if(p<0||A.pausiert)return;
+      if(d.a==='block'&&B){B=d.B;bSave();return renderBlock()}
+      if(g)act(d.a,p,d);
+      return}
+    if(!A.host){
+      if(d.t==='block'){B=d.B;renderBlock()}
+      if(d.t==='game'){g=d.g;renderSpiel()}
+    }
+  });
+}
+showTab();renderSpiel();
 }
 </script>
 <script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */

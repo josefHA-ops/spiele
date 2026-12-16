@@ -138,12 +138,9 @@ function loginScreen(msg = '', name = '') {
     if (code.length !== 4) return ge.textContent = 'Bitte den 4-stelligen Code eingeben.';
     if (!nm) return ge.textContent = 'Bitte deinen Namen eingeben.';
     ge.textContent = 'Suche Tisch …';
-    // zuerst einen Tisch mit diesem Code suchen, sonst ein laufendes Online-Spiel (alter Weg)
     const t = window.Tisch ? await Tisch.joinGuest(code, nm) : 'fehlt';
     if (t === '') { sessionStorage.removeItem('tisch-link'); ov.hidden = true; document.documentElement.classList.remove('guest'); fire(); return }
-    if (t !== 'fehlt') return ge.textContent = t;
-    ge.textContent = 'Suche Spiel …';
-    ge.textContent = await Auth.joinGuest(code, nm) || '';
+    ge.textContent = t === 'fehlt' ? 'Kein Tisch mit diesem Code gefunden.' : t;
   };
 }
 

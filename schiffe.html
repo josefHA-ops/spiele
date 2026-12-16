@@ -84,10 +84,10 @@ header{display:none}
 </head>
 <body>
 <header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Schiffe versenken</h1><p>Flotte verteilen, abwechselnd schießen, alles versenken.</p></div></header>
-<div id="netw" style="max-width:1000px;margin:auto;padding:16px 16px 0"><div id="net" class="card" style="max-width:none;margin:0"></div></div>
 <div id="app"></div>
 <script src="net.js"></script>
 <script src="auth.js"></script>
+<script src="ablauf.js"></script>
 <script type="module" src="tisch.js"></script>
 <script>
 {
@@ -95,10 +95,9 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const FLEET=[[5,'Schlachtschiff'],[4,'Kreuzer'],[3,'Zerstörer'],[3,'Zerstörer'],[2,'U-Boot']];
 const L='ABCDEFGHIJ',coord=i=>L[i%10]+(Math.floor(i/10)+1);
-let cfg={names:['J','S'],mode:'cpu',score:[0,0]};
-try{Object.assign(cfg,JSON.parse(localStorage.getItem('sv-state')||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem('sv-state',JSON.stringify(cfg))}catch(e){}};
-let G={phase:'start'};
+const KEY='sv-spiel',A=Ablauf,GAST=()=>A.tisch&&!A.host;
+let G={phase:'start'},sc=[0,0];
+const save=()=>{if(!GAST())try{localStorage.setItem(KEY,JSON.stringify({G,sc}))}catch(e){}};
 
 const newPl=name=>({name,ships:FLEET.map(([len,n])=>({len,n,cells:[]})),at:Array(100).fill(-1),shots:Array(100).fill(0)});
 const nb=i=>{const r=i/10|0,c=i%10,o=[];for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const rr=r+dr,cc=c+dc;if((dr||dc)&&rr>=0&&rr<10&&cc>=0&&cc<10)o.push(rr*10+cc)}return o};
@@ -115,19 +114,23 @@ function randomize(pl){
 }
 const sunk=(pl,si)=>si>=0&&pl.ships[si].cells.every(i=>pl.shots[i]===2);
 const allSunk=pl=>pl.ships.every((_,si)=>sunk(pl,si));
-let onNames=['?','?'],osc=[0,0];
-const ON=()=>!!Net.role,ME=()=>Net.role==='guest'?1:0;
-const nm=i=>ON()?onNames[i]:G.mode==='cpu'&&i===1?'Handy':cfg.names[i];
-function sync(){if(Net.role==='host')Net.send({t:'state',G,names:onNames,score:osc})}
-function beginOnline(){G={phase:'setup',mode:'online',P:[newPl(onNames[0]),newPl(onNames[1])],who:0,sel:0,hor:true,cur:0,last:-1,msg:'',busy:false,ready:[false,false]};render();sync()}
-function maybeStart(){if(G.ready[0]&&G.ready[1]){G.phase='play';G.cur=0;G.last=-1;G.msg=nm(0)+' fängt an.'}}
+const ON=()=>A.tisch,ME=()=>Math.max(0,A.ich),ZU=()=>ON()&&A.ich<0;   // ZU: schaut nur zu
+const nm=i=>A.name(G.map?G.map[i]:i)||'Spieler '+(i+1);
+function sync(){if(A.tisch&&A.host)Net.send({t:'state',G,score:sc})}
+function beginOnline(){G={phase:'setup',mode:'online',map:[0,1],P:[newPl(nm(0)),newPl(nm(1))],who:0,sel:0,hor:true,cur:0,first:A.setup.start,last:-1,msg:'',busy:false,ready:[false,false]};
+  A.setup.spieler.forEach((x,i)=>{if(x.art==='cpu'){randomize(G.P[i]);G.ready[i]=true}});save();render();sync()}
+function maybeStart(){if(G.ready[0]&&G.ready[1]){G.phase='play';G.cur=G.first||0;G.last=-1;G.msg=nm(G.cur)+' fängt an.';save();setTimeout(cpuOnline,50)}}
 function hostShot(sh,i){
-  const opp=G.P[1-sh];if(G.phase!=='play'||G.cur!==sh||opp.shots[i])return;
+  const opp=G.P[1-sh];if(G.phase!=='play'||G.cur!==sh||opp.shots[i]||A.pausiert)return;
   const r=shoot(opp,i);
   if(r==='win')return finish(sh);
   G.msg=`${nm(sh)}: ${coord(i)} – ${r==='miss'?'Wasser':r==='hit'?'Treffer!':r.slice(5)+' versenkt!'}`;
   if(r==='miss')G.cur=1-sh;
-  render();sync();
+  save();render();sync();cpuOnline();
+}
+function cpuOnline(){   // Computer-Mitspieler am Tisch (z. B. wenn der Gastgeber ihn dazunimmt)
+  if(!ON()||!A.host||G.phase!=='play'||!A.cpu(G.cur)||G.cpuT)return;
+  G.cpuT=1;setTimeout(()=>{delete G.cpuT;if(G.phase==='play'&&A.cpu(G.cur)&&!A.pausiert)hostShot(G.cur,cpuPick(G.P[1-G.cur]))},900);
 }
 
 function boardHTML(pl,o){
@@ -144,26 +147,24 @@ function fleetHTML(pl,sel,setup){
 }
 
 /* Ablauf */
-function startScreen(){
-  $('#app').innerHTML=`<div class="card"><h2>Neues Spiel</h2><p class="sub">Flotte: 1× Schlachtschiff (5), 1× Kreuzer (4), 2× Zerstörer (3), 1× U-Boot (2). Schiffe dürfen sich nicht berühren. Treffer = nochmal schießen.</p>
-  <div class="seg" id="mode"><button data-m="cpu" aria-pressed="${cfg.mode==='cpu'}">Gegen Handy</button><button data-m="2p" aria-pressed="${cfg.mode==='2p'}">Zu zweit</button></div>
-  <label>Spieler 1<input id="n1" maxlength="16" value="${esc(cfg.names[0])}"></label>
-  ${cfg.mode==='2p'?`<label>Spieler 2<input id="n2" maxlength="16" value="${esc(cfg.names[1])}"></label>`:''}
-  <div class="row"><button class="btn main" id="go">Los geht's</button></div>
-  <div class="score">${cfg.mode==='cpu'?`<span>${esc(cfg.names[0])} gegen Handy: <b>${cfg.score[0]}</b> : <b>${cfg.score[1]}</b></span>`:`<span>Siege ${esc(cfg.names[0])}: <b>${cfg.score[0]}</b></span><span>Siege ${esc(cfg.names[1])}: <b>${cfg.score[1]}</b></span>`}<button class="btn" id="reset" style="min-height:36px;font-size:15px">Stand auf 0</button></div></div>`;
-}
-function begin(){
-  G={phase:'setup',mode:cfg.mode,P:[newPl(nm(0)),newPl(nm(1))],who:0,sel:0,hor:true,cur:0,last:-1,msg:'',busy:false};
+function begin(su){
+  if(su.runde===1)sc=[0,0];
+  if(ON())return beginOnline();
+  const ci=su.spieler.findIndex(x=>x.art==='cpu');
+  const map=ci<0?[0,1]:[1-ci,ci];   // im Spiel: 0 = Mensch, 1 = Computer
+  G={phase:'setup',mode:ci<0?'2p':'cpu',map,P:[null,null],who:0,sel:0,hor:true,cur:0,first:map.indexOf(su.start),last:-1,msg:'',busy:false};
+  G.P=[newPl(nm(0)),newPl(nm(1))];
   if(G.mode==='cpu')randomize(G.P[1]);
-  render();
+  save();render();
 }
 function setupDone(){
   if(ON()){const m=ME();G.ready[m]=true;
-    if(m===1)Net.send({t:'act',a:'fleet',ships:G.P[1].ships.map(s=>s.cells)});else{maybeStart();sync()}
+    if(!A.host)Net.send({t:'act',a:'fleet',ships:G.P[m].ships.map(s=>s.cells)});else{maybeStart();save();sync()}
     return render()}
   if(G.mode==='2p'&&G.who===0){G.who=1;G.sel=0;cover(`Handy an ${esc(nm(1))} geben`,`${esc(nm(0))} bitte nicht hinschauen – ${esc(nm(1))} verteilt jetzt die Flotte.`,`Ich bin ${esc(nm(1))}`,render);return}
-  G.phase='play';G.cur=0;G.msg='Tippe auf ein Feld im gegnerischen Meer.';
-  if(G.mode==='2p')cover(`Handy an ${esc(nm(0))} geben`,'Die Schlacht beginnt.',`Ich bin ${esc(nm(0))}`,render);else render();
+  G.phase='play';G.cur=G.first||0;G.msg='Tippe auf ein Feld im gegnerischen Meer.';save();
+  if(G.mode==='2p')cover(`Handy an ${esc(nm(G.cur))} geben`,'Die Schlacht beginnt.',`Ich bin ${esc(nm(G.cur))}`,render);
+  else if(G.cur===1){G.msg=nm(1)+' fängt an …';G.busy=true;render();setTimeout(cpuTurn,900)}else render();
 }
 function cover(t,sub,btn,next){
   const d=document.createElement('div');d.className='cover';d.innerHTML=`<div><h2>${t}</h2><p>${sub}</p><button class="btn" id="cv">${btn}</button></div>`;
@@ -177,17 +178,17 @@ function shoot(target,i){
   return'hit';
 }
 function playerShot(i){
-  if(G.busy)return;
-  if(ON()){if(G.cur!==ME())return;if(Net.role==='guest')Net.send({t:'act',a:'shot',i});else hostShot(0,i);return}
+  if(G.busy||A.pausiert)return;
+  if(ON()){if(ZU()||G.cur!==ME())return;if(!A.host)Net.send({t:'act',a:'shot',i});else hostShot(ME(),i);return}
   const me=G.cur,opp=G.P[1-me],r=shoot(opp,i);
   if(r==='win')return finish(me);
   if(r==='miss'){G.msg=`${coord(i)}: Wasser.`;G.waiting=true}
   else G.msg=r==='hit'?`${coord(i)}: Treffer! Nochmal.`:`${coord(i)}: ${r.slice(5)} versenkt! Nochmal.`;
-  render();
-  if(r==='miss'&&G.mode==='cpu'){G.busy=true;setTimeout(cpuTurn,800)}
+  if(r==='miss'&&G.mode==='cpu'){G.busy=true;G.waiting=false;G.cur=1;setTimeout(cpuTurn,800)}
+  save();render();
 }
 function nextPlayer(){
-  G.waiting=false;G.cur=1-G.cur;G.last=-1;G.msg='Du bist dran.';
+  G.waiting=false;G.cur=1-G.cur;G.last=-1;G.msg='Du bist dran.';save();
   cover(`Handy an ${esc(nm(G.cur))} geben`,`${esc(nm(1-G.cur))} bitte nicht aufs Brett schauen.`,`Ich bin ${esc(nm(G.cur))}`,render);
 }
 function cpuPick(pl){
@@ -211,18 +212,21 @@ function cpuTurn(){
   const me=G.P[0],i=cpuPick(me),r=shoot(me,i);
   G.cpuLast=i;
   if(r==='win'){G.busy=false;return finish(1)}
-  G.msg=r==='miss'?`Handy schießt ${coord(i)}: Wasser. Du bist dran.`:r==='hit'?`Handy schießt ${coord(i)}: Treffer …`:`Handy versenkt dein ${r.slice(5)} …`;
+  const h=esc(nm(1));
+  G.msg=r==='miss'?`${h} schießt ${coord(i)}: Wasser. Du bist dran.`:r==='hit'?`${h} schießt ${coord(i)}: Treffer …`:`${h} versenkt dein ${r.slice(5)} …`;
   render();
-  if(r==='miss'){G.busy=false;G.last=-1;render()}else setTimeout(cpuTurn,900);
+  if(r==='miss'){G.busy=false;G.cur=0;G.last=-1;save();render()}else setTimeout(cpuTurn,900);
 }
 function finish(w){
-  G.phase='over';G.win=w;G.busy=false;if(ON())osc[w]++;else{cfg.score[w]++;save()}render();sync();
+  G.phase='over';G.win=w;G.busy=false;sc[w]++;save();render();sync();
+  A.ende({sieger:[G.map[w]],verlierer:[G.map[1-w]]});
 }
 
 function render(){
   const a=$('#app');
-  if(G.phase==='start')return startScreen();
+  if(G.phase==='start'){a.innerHTML='<p class="msg">Warte auf den Start …</p>';return}
   if(G.phase==='setup'){
+    if(ZU()){a.innerHTML=`<p class="msg">${esc(nm(0))} und ${esc(nm(1))} verteilen ihre Flotten …</p>`;return}
     if(ON())G.who=ME();
     const pl=G.P[G.who],all=pl.ships.every(s=>s.cells.length);
     if(ON()&&G.ready[G.who]){a.innerHTML=`<p class="msg">Flotte steht. Warte auf ${esc(nm(1-G.who))} …</p>${boardHTML(pl,{id:'own',reveal:true,label:'Eigenes Meer'})}`;return}
@@ -230,26 +234,22 @@ function render(){
     ${fleetHTML(pl,G.sel,true)}
     <div class="row"><button class="btn" id="rot">${G.hor?'Waagrecht ↔':'Senkrecht ↕'}</button><button class="btn" id="rnd">Zufällig verteilen</button><button class="btn" id="clr">Alle weg</button></div>
     ${boardHTML(pl,{id:'setup',reveal:true,click:true,label:'Eigenes Meer'})}
-    <div class="row"><button class="btn main" id="ready" ${all?'':'disabled'}>Fertig</button><button class="btn" id="quit">Abbrechen</button></div>`;
+    <div class="row"><button class="btn main" id="ready" ${all?'':'disabled'}>Fertig</button></div>`;
     return;
   }
   const me=ON()?ME():G.phase==='over'?0:G.mode==='cpu'?0:G.cur,opp=1-me,P=G.P,over=G.phase==='over';
-  const canShoot=!over&&!G.busy&&!G.waiting&&(!ON()||G.cur===me);
+  const canShoot=!over&&!G.busy&&!G.waiting&&!A.pausiert&&(!ON()||(!ZU()&&G.cur===me));
   a.innerHTML=`<p class="msg">${over?`${esc(nm(G.win))} gewinnt!`:esc(G.msg)}${ON()&&!over?`<br><span style="color:var(--acc)">${G.cur===me?'Du bist dran – schieß!':esc(nm(G.cur))+' ist dran …'}</span>`:''}</p>
   <div class="boards">
    <div><h3>Meer von ${esc(nm(opp))}${G.mode==='2p'&&!over?` – ${esc(nm(me))} schießt`:''}</h3>${boardHTML(P[opp],{id:'enemy',click:canShoot,reveal:over,last:G.last,label:'Gegnerisches Meer'})}${fleetHTML(P[opp])}</div>
-   <div><h3>Dein Meer (${esc(nm(me))})</h3>${boardHTML(P[me],{id:'own',small:true,reveal:true,last:G.mode==='cpu'?G.cpuLast:-1,label:'Eigenes Meer'})}</div>
+   <div><h3>${ZU()?'Meer von':'Dein Meer'} (${esc(nm(me))})</h3>${boardHTML(P[me],{id:'own',small:true,reveal:!ZU(),last:G.mode==='cpu'?G.cpuLast:-1,label:'Eigenes Meer'})}</div>
   </div>
-  <div class="row">${G.waiting?`<button class="btn main" id="pass">Weiter – Handy an ${esc(nm(1-G.cur))}</button>`:''}${over?'<button class="btn main" id="again">Neues Spiel</button>':''}${ON()?'':`<button class="btn" id="quit">${over?'Zum Start':'Spiel abbrechen'}</button>`}</div>`;
+  <div class="row">${G.waiting?`<button class="btn main" id="pass">Weiter – Handy an ${esc(nm(1-G.cur))}</button>`:''}</div>
+  <p class="sub" style="text-align:center">Stand: ${esc(nm(0))} <b>${sc[0]}</b> : <b>${sc[1]}</b> ${esc(nm(1))}</p>`;
 }
 
 document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
-  if(t.dataset.m){cfg.mode=t.dataset.m;save();return startScreen()}
-  if(t.id==='go'){cfg.names[0]=($('#n1').value.trim()||'Spieler 1').slice(0,16);if($('#n2'))cfg.names[1]=($('#n2').value.trim()||'Spieler 2').slice(0,16);save();return begin()}
-  if(t.id==='reset'){cfg.score=[0,0];save();return startScreen()}
-  if(t.id==='quit'){if(!confirm('Spiel wirklich beenden? Der Spielstand geht verloren.'))return;G={phase:'start'};return render()}
-  if(t.id==='again'){if(ON()){if(Net.role==='guest')Net.send({t:'act',a:'again'});else beginOnline();return}return begin()}
   if(t.id==='pass')return nextPlayer();
   if(G.phase==='setup'){
     const pl=G.P[G.who];
@@ -267,23 +267,32 @@ document.addEventListener('click',e=>{
   }
   if(G.phase==='play'&&t.dataset.b==='enemy')playerShot(+t.dataset.i);
 });
-/* Online */
-Net.setup({game:'schiffe',el:$('#net'),name:()=>cfg.names[0],max:1});
-let onCid=null;
-Net.on('join',p=>{if(Net.role!=='host')return;if(p.cid===onCid&&G.mode==='online'){render();return sync()}onCid=p.cid;onNames=[Net.name,p.name];osc=[0,0];beginOnline()});
-Net.on('leave',p=>{if(!Net.role){onCid=null;G={phase:'start'};render()}});
-Net.on('msg',d=>{
-  if(Net.role==='host'&&d.t==='act'){
-    if(d.a==='fleet'&&G.mode==='online'&&G.phase==='setup'){const pl=G.P[1];d.ships.forEach((c,si)=>put(pl,si,c));G.ready[1]=true;maybeStart();render();sync()}
-    if(d.a==='shot')hostShot(1,d.i);
-    if(d.a==='again'&&G.phase==='over')beginOnline();
-    return}
-  if(Net.role==='guest'&&d.t==='state'){
-    const keep=G.mode==='online'&&G.phase==='setup'&&d.G.phase==='setup'&&!d.G.ready[1]?{p:G.P[1],sel:G.sel,hor:G.hor}:null;
-    G=d.G;onNames=d.names;osc=d.score;
-    if(keep){G.P[1]=keep.p;G.sel=keep.sel;G.hor=keep.hor}else if(G.phase==='setup'){G.sel=0;G.hor=true}
-    render()}
-});
+/* Steckbrief */
+A.spiel({id:'schiffe',net:'schiffe',name:'Schiffe versenken',min:2,max:2,einHandy:2,
+  cpu:{standard:0,namen:['Handy']},
+  optionen:[],naechste:null,zuschauen:false,
+  start:begin,
+  gast(){G={phase:'start'};render()},
+  fortsetzen(){try{const d=JSON.parse(localStorage.getItem(KEY));if(!d||!d.G||!d.G.P)return false;G=d.G;sc=d.sc||[0,0];G.waiting=false;
+    if(G.mode==='cpu'&&G.phase==='play'&&G.cur===1){G.busy=true;setTimeout(cpuTurn,900)}else G.busy=false;
+    render();sync();if(G.phase==='over')A.ende({sieger:[G.map[G.win]],verlierer:[G.map[1-G.win]]});return true}catch(e){return false}},
+  weiter(){render();sync();cpuOnline()}});
+/* Online: Gastgeber hält den Spielstand */
+if(A.tisch){
+  Net.on('join',()=>{if(A.host&&G.P)sync()});
+  Net.on('msg',(d,from)=>{
+    const i=from?A.idx(from.cid):-1;
+    if(A.host&&d.t==='act'&&i>=0){
+      if(d.a==='fleet'&&G.mode==='online'&&G.phase==='setup'){const pl=G.P[i];d.ships.forEach((c,si)=>put(pl,si,c));G.ready[i]=true;maybeStart();save();render();sync()}
+      if(d.a==='shot')hostShot(i,d.i);
+      return}
+    if(!A.host&&d.t==='state'){
+      const m=ME(),keep=!ZU()&&G.mode==='online'&&G.phase==='setup'&&d.G.phase==='setup'&&!d.G.ready[m]&&G.P?{p:G.P[m],sel:G.sel,hor:G.hor}:null;
+      G=d.G;sc=d.score;
+      if(keep){G.P[m]=keep.p;G.sel=keep.sel;G.hor=keep.hor}else if(G.phase==='setup'){G.sel=0;G.hor=true}
+      render()}
+  });
+}
 render();
 }
 </script>
