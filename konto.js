@@ -41,6 +41,7 @@ function say(e) {
   if (/popup-blocked/.test(c)) return 'Das Google-Fenster wurde blockiert. Bitte nochmal tippen.';
   if (/popup-closed|cancelled-popup/.test(c)) return '';
   if (/email-already-in-use/.test(c)) return 'Diesen Namen gibt es schon. Bitte den Namen etwas anders schreiben (z. B. mit Nachnamen).';
+  if (/credential-already-in-use|provider-already-linked/.test(c)) return 'Dieses Google-Konto ist schon mit einem anderen Spiele-Account verbunden. Bitte frag Josef.';
   if (/requires-recent-login/.test(c)) return 'Bitte melde dich einmal ab und wieder an und versuch es dann nochmal.';
   if (/permission-denied/.test(c)) return 'Das ist nicht erlaubt.';
   console.warn(e);
@@ -172,7 +173,7 @@ async function afterSignIn(user, invite) {
       forget();
       const want = invite && invite.email;
       return loginScreen(want ? `Du hast „${mail}“ gewählt. Freigeschaltet ist aber „${want}“. Bitte nochmal tippen und das richtige Google-Konto wählen.`
-        : `Die Google-Adresse „${mail}“ ist nicht freigeschaltet. Bitte frag Josef.`);
+        : `Die Google-Adresse „${mail}“ ist nicht freigeschaltet. Hast du schon einen Account? Dann melde dich mit Name und Passwort an und tippe oben auf „Mit Google verbinden“. Sonst frag Josef.`);
     }
     d = { kind: 'google', email: mail, display: '', mustSetup: true, status: 'active', admin: false };
     await F.setDoc(userDoc(user.uid), { ...d, created: F.serverTimestamp() });
@@ -241,8 +242,10 @@ function done(first, loginName) {
     ${ios ? `<div class="help">${share}<p>Unten in Safari auf das Teilen-Zeichen tippen.</p>${plus}<p>Dann „Zum Home-Bildschirm“ wählen und „Hinzufügen“ tippen.</p>${home}<p>Fertig: Die Spiele sind jetzt ein Symbol auf deinem Handy.</p></div>`
       : `<div class="help">${dots}<p>Oben rechts im Browser auf die drei Punkte tippen.</p>${plus}<p>Dann „Zum Startbildschirm hinzufügen“ oder „App installieren“ wählen.</p>${home}<p>Fertig: Die Spiele sind jetzt ein Symbol auf deinem Handy.</p></div>`}
   </div>`}
+  ${loginName ? `<div class="box"><h2>Auch mit Google anmelden?</h2><p>Wenn du willst, verbinde jetzt dein Google-Konto. Dann kannst du dich später auch mit einem Tipp anmelden.</p><button class="alt" data-link>${G} Mit Google verbinden</button></div>` : ''}
   <button data-go>Los geht's</button>`);
   ov.querySelector('[data-go]').onclick = hide;
+  const lk = ov.querySelector('[data-link]'); if (lk) lk.onclick = () => linkGoogle();
   const ib = ov.querySelector('[data-install]'); if (ib) ib.onclick = async () => { installEv.prompt(); installEv = null; ib.remove() };
 }
 
@@ -387,9 +390,29 @@ function createdScreen(code, who) {
 function bar() {
   const el = $('#kontobar'); if (!el) return;
   if (!me) { el.innerHTML = ''; return }
-  el.innerHTML = `<span>Hallo, <b>${esc(me.display || me.name)}</b></span>${me.admin ? '<button data-create>Account erstellen</button>' : ''}<button data-out>Abmelden</button>`;
+  const u = auth.currentUser, canLink = u && u.uid === me.uid && !u.providerData.some(p => p.providerId === 'google.com');
+  el.innerHTML = `<span>Hallo, <b>${esc(me.display || me.name)}</b></span>${canLink ? '<button data-link>Mit Google verbinden</button>' : ''}${me.admin ? '<button data-create>Account erstellen</button>' : ''}<button data-out>Abmelden</button>`;
+  const l = el.querySelector('[data-link]'); if (l) l.onclick = () => linkGoogle();
   el.querySelector('[data-out]').onclick = () => logout();
   const c = el.querySelector('[data-create]'); if (c) c.onclick = () => createScreen();
+}
+/* Name-Account zusätzlich mit Google verbinden: danach geht beides ins selbe Konto */
+function linkGoogle() {
+  show(`<h1>Mit Google verbinden</h1><div class="box">
+    <p>Danach kannst du dich auch mit deinem Google-Konto anmelden. Name und Passwort gehen weiterhin.</p>
+    <button data-google>${G} Google-Konto wählen</button><p class="err" role="alert"></p></div>
+    <button class="alt" data-close>Zurück</button>`);
+  ov.querySelector('[data-close]').onclick = hide;
+  ov.querySelector('[data-google]').onclick = async e => {
+    const b = e.currentTarget; busy(b, true, 'Google …');
+    try {
+      const p = new F.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+      const c = await F.linkWithPopup(auth.currentUser, p);
+      const mail = (c.user.providerData.find(x => x.providerId === 'google.com') || {}).email || '';
+      show(`<h1>Verbunden!</h1><div class="box"><p>Ab jetzt kannst du auf „Mit Google anmelden“ tippen${mail ? ` und <b>${esc(mail)}</b> wählen` : ''}.</p></div><button data-close>Fertig</button>`);
+      ov.querySelector('[data-close]').onclick = hide; bar();
+    } catch (x) { busy(b, false); err(say(x)) }
+  };
 }
 async function logout() { try { await F.signOut(auth) } catch (e) { } forget(); loginScreen() }
 
