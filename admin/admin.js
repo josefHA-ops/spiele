@@ -13,19 +13,40 @@
      loeschen "Name"
      name    "Name" "Neuer Anzeigename"
      admin   "Name"                      Admin-Recht geben (nur für Josef gedacht)
+     abgleich                            Online-Liste/Tisch-Rechte neu aus den Accounts aufbauen (läuft nach jedem Befehl automatisch)
    "Name" darf der Anmeldename, der Anzeigename oder die Google-Adresse sein. */
 const { initializeApp, cert } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
 const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestore');
+const { getDatabase } = require('firebase-admin/database');
 const crypto = require('crypto');
 
 const KEY = process.env.SPIELE_KEY || '/home/claude/.config/spiele-firebase/key.json';
 const SITE = process.env.SPIELE_URL || 'https://josefha-ops.github.io/spiele/';
 const DOMAIN = 'spiele.invalid', START = '1234', PW = p => 'Sp-' + p, DAYS = 7;
 
-if (process.env.FIRESTORE_EMULATOR_HOST) initializeApp({ projectId: process.env.GCLOUD_PROJECT || 'demo-spiele' });
-else initializeApp({ credential: cert(require(KEY)) });
-const auth = getAuth(), db = getFirestore();
+const DBURL = 'https://jhs-spiele-default-rtdb.europe-west1.firebasedatabase.app';
+if (process.env.FIRESTORE_EMULATOR_HOST) initializeApp({ projectId: process.env.GCLOUD_PROJECT || 'demo-spiele', databaseURL: DBURL });
+else initializeApp({ credential: cert(require(KEY)), databaseURL: DBURL });
+const auth = getAuth(), db = getFirestore(), rt = getDatabase();
+const mailKey = m => String(m || '').toLowerCase().replace(/\./g, ',');
+
+/* Realtime Database (Tisch, online, Einladungen) aus den Accounts abgleichen:
+   members = wer einen Tisch eröffnen / online gesehen werden darf, admins = Josef, allowMail = freigeschaltete Google-Adressen */
+async function abgleich() {
+  const users = await db.collection('users').get(), allow = await db.collection('allow').get();
+  const members = {}, admins = {}, allowMail = {}, locked = new Set();
+  for (const d of users.docs) {
+    const x = d.data();
+    if (x.status !== 'active') { if (x.email) locked.add(x.email); continue }
+    members[d.id] = { name: (x.display || (x.fullName || '').split(' ')[0] || (x.email || '').split('@')[0] || 'Spieler').slice(0, 20) };
+    if (x.admin === true) admins[d.id] = true;
+  }
+  for (const d of allow.docs) if (!locked.has(d.id)) allowMail[mailKey(d.id)] = true;
+  await rt.ref().update({ members, admins, allowMail });
+  for (const uid of Object.keys((await rt.ref('online').get()).val() || {})) if (!members[uid]) await rt.ref('online/' + uid).remove();
+  return Object.keys(members).length;
+}
 
 function nameKey(n) {
   return String(n).trim().toLowerCase()
@@ -127,6 +148,10 @@ const [cmd, a1, a2] = process.argv.slice(2);
       console.log(`${who(u)} heißt jetzt „${d}“.`);
       break;
     }
+    case 'abgleich': {
+      console.log(`Abgeglichen: ${await abgleich()} aktive Accounts.`);
+      break;
+    }
     case 'admin': {
       const u = await find(a1 || '');
       await db.doc('users/' + u.uid).update({ admin: true });
@@ -135,6 +160,8 @@ const [cmd, a1, a2] = process.argv.slice(2);
     }
     default:
       console.log(require('fs').readFileSync(__filename, 'utf8').split('*/')[0].replace(/^#!.*\n\/\*\s?/, ''));
+      process.exit(0);
   }
+  if (cmd !== 'abgleich' && cmd !== 'liste') await abgleich();
   process.exit(0);
 })().catch(e => die(e.message));

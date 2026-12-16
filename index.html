@@ -18,13 +18,67 @@ header{background:#17599f;color:#fff;padding:14px 16px}
 header div,main{max-width:900px;margin:auto}
 h1{margin:0;font-size:34px;line-height:1.05}
 header p{margin:4px 0 0;opacity:.85}
-main{padding:14px;display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
-main a{display:flex;flex-direction:column;justify-content:end;min-height:128px;border-radius:18px;padding:12px 14px;color:#fff;text-decoration:none;position:relative;overflow:hidden}
-main a:focus-visible{outline:4px solid #ffb400;outline-offset:3px}
-main a b{font-size:21px;line-height:1.1;position:relative}
-main a span{opacity:.85;font-size:13px;line-height:1.25;position:relative}
-main a svg{position:absolute;right:-6px;top:-6px;width:72px;height:72px;opacity:.95}
-.k{background:#17599f}.v{background:#1650c2}.m{background:#6b3f17}.s{background:#0b3a5b}.w{background:#0d4a35}.wa{background:#7a1f1f}.nn{background:#1f4e7a}
+main{max-width:900px;margin:auto;padding:14px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:640px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tile{display:flex;flex-direction:column;justify-content:end;align-items:flex-start;text-align:left;min-height:128px;border-radius:18px;padding:12px 14px;color:#fff;text-decoration:none;position:relative;overflow:hidden;border:0;font:inherit;cursor:pointer;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.tile:focus-visible{outline:4px solid #ffb400;outline-offset:3px}
+.tile b{font-size:21px;line-height:1.1;position:relative}
+.tile>span{opacity:.85;font-size:13px;line-height:1.25;position:relative}
+.tile>svg{position:absolute;right:-6px;top:-6px;width:72px;height:72px;opacity:.95}
+.tile .neu{position:absolute;left:10px;top:10px;background:#ffb400;color:#10233a;font:700 13px Fredoka,system-ui,sans-serif;font-style:normal;padding:2px 9px;border-radius:10px}
+.tile.ord{background:#3d4d66}
+.tile .mini{position:absolute;right:8px;top:8px;display:grid;grid-template-columns:repeat(2,30px);gap:4px}
+.tile .mini i{width:30px;height:30px;border-radius:8px;display:block;padding:2px}.tile .mini svg{width:100%;height:100%}
+.tile.neuord{background:transparent;color:var(--muted);border:3px dashed currentColor;justify-content:center;align-items:center;text-align:center}
+.tile.lift{transform:scale(1.04);box-shadow:0 8px 24px #0006}
+.tile.platz{opacity:.25}
+.tile.drop{outline:4px solid #ffb400;outline-offset:2px;transform:scale(1.05)}
+.ghost{position:fixed!important;left:0;top:0;z-index:90;pointer-events:none;opacity:.92;box-shadow:0 12px 30px #0007;margin:0}
+.pfad{display:flex;align-items:center;gap:10px;margin:0 0 12px}.pfad b{font-size:24px}
+.hoch{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:24px;border:2px solid currentColor;background:none;color:var(--ink);cursor:pointer}
+.hoch.drop{background:#ffb400;color:#10233a}
+.tipp{color:var(--muted);font-size:14px;margin:14px 2px 0}
+.wahl2{display:grid;gap:14px}
+.gross{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:150px;justify-content:end;padding:18px;border-radius:22px;border:0;color:#fff;font:inherit;text-align:left;cursor:pointer}
+.gross b{font-size:34px;line-height:1}.gross span{opacity:.9}
+.gross.allein{background:#17599f}.gross.zus{background:#0d6b4a}
+.tabs{display:flex;gap:6px;background:light-dark(#dbe5f3,#16233a);padding:5px;border-radius:26px;margin:0 0 14px}
+.tabs button{flex:1;min-height:44px;border-radius:22px;border:0;background:none;color:var(--ink);font:600 18px Fredoka,system-ui,sans-serif;cursor:pointer}
+.tabs button[aria-selected=true]{background:#17599f;color:#fff}
+.banner{display:block;width:100%;min-height:52px;margin:0 0 14px;border-radius:16px;border:0;background:#0d6b4a;color:#fff;font:600 17px Fredoka,system-ui,sans-serif;cursor:pointer}
+.card{background:light-dark(#fff,#111d31);border-radius:20px;padding:16px;margin:0 0 14px;box-shadow:0 1px 4px #0001}
+.card h2{margin:0 0 8px;font-size:23px}.card h2:not(:first-child){margin-top:18px}.card p{margin:0 0 10px}
+.card button,.card .btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin:0 0 10px;padding:0 16px;border-radius:26px;border:0;background:#17599f;color:#fff;font:600 19px Fredoka,system-ui,sans-serif;cursor:pointer}
+.card button.alt{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--muted)}
+.card button.big{min-height:62px;font-size:22px}
+.card button:disabled{opacity:.5}
+.klein{color:var(--muted);font-size:15px}
+.err{color:#d0342c;font-weight:600;margin:0}.err:empty{display:none}
+.reihe{display:flex;gap:8px}.reihe input{flex:1;min-height:52px;font-size:24px;letter-spacing:.2em;text-transform:uppercase;text-align:center;border:2px solid var(--muted);border-radius:14px;background:none;color:var(--ink)}
+.reihe button{width:auto;margin:0}
+.tisch .kopf{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 8px}
+.tisch .code{font-size:48px;font-weight:700;letter-spacing:.12em;line-height:1.1}
+.tisch small{color:var(--muted)}
+.tisch .qr{width:132px;height:132px;flex:none;background:#fff;border-radius:12px;padding:4px}.tisch .qr svg{width:100%;height:100%;display:block}
+.leute{list-style:none;margin:0;padding:0}
+.leute li{display:flex;align-items:center;gap:10px;min-height:56px;border-bottom:1px solid light-dark(#e3e9f2,#1f2c44)}.leute li:last-child{border:0}
+.leute li>span{flex:1;display:flex;flex-direction:column}.leute small{color:var(--muted);font-size:14px}
+.leute .leer{color:var(--muted)}
+.dot{width:12px;height:12px;border-radius:6px;background:#9aa7ba;flex:none}.dot.on{background:#2fb35a}
+.card .plus{width:48px;height:48px;min-height:0;margin:0;padding:0;font-size:30px;border-radius:24px;background:#0d6b4a}
+.ok{font-size:24px;color:#2fb35a;font-weight:700;padding:0 10px}.eing{color:var(--muted);font-size:14px}
+.wahl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.card .sw{position:relative;flex-direction:column;align-items:flex-start;justify-content:end;min-height:84px;margin:0;padding:8px 10px;border-radius:14px;overflow:hidden;text-align:left}
+.card .sw svg{position:absolute;right:-4px;top:-4px;width:44px;height:44px}.card .sw b{font-size:17px;position:relative}.card .sw small{font-size:12px;opacity:.85;position:relative}
+.card .sw.an{outline:4px solid #ffb400;outline-offset:2px}.card .sw.an::after{content:"✓";position:absolute;left:8px;top:4px;font-size:22px}
+#sheet{position:fixed;inset:0;z-index:85;background:#0008;display:flex;align-items:flex-end;justify-content:center}
+#sheet .in{background:var(--bg);color:var(--ink);width:100%;max-width:520px;max-height:85vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 16px calc(16px + env(safe-area-inset-bottom))}
+#sheet h2{margin:0 0 10px}#sheet p{margin:0 0 10px}
+#sheet button,#sheet .btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;margin:0 0 8px;border-radius:27px;border:0;background:#17599f;color:#fff;font:600 19px Fredoka,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+#sheet button.alt{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--muted)}
+#sheet input{display:block;width:100%;min-height:52px;font-size:20px;padding:0 12px;border:2px solid var(--muted);border-radius:12px;margin:4px 0 12px;background:none;color:var(--ink)}
+.k,.card .sw.k,.mini .k{background:#17599f}.v,.card .sw.v,.mini .v{background:#1650c2}.m,.card .sw.m,.mini .m{background:#6b3f17}.s,.card .sw.s,.mini .s{background:#0b3a5b}.w,.card .sw.w,.mini .w{background:#0d4a35}.wa,.card .sw.wa,.mini .wa{background:#7a1f1f}.nn,.card .sw.nn,.mini .nn{background:#1f4e7a}
 footer{max-width:900px;margin:auto;padding:0 16px 24px;color:var(--muted);font-size:14px}
 footer a{color:inherit}
 .guest main,.guest footer{visibility:hidden}
@@ -36,18 +90,20 @@ footer a{color:inherit}
 </head>
 <body>
 <header><div><h1>Spiele</h1><p>Läuft auch ohne Internet.</p><div id="kontobar"></div></div></header>
-<main>
-<a class="k" href="kniffel.html"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="4" fill="#fff"/><g fill="#17599f"><circle cx="8" cy="8" r="1.8"/><circle cx="16" cy="8" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="8" cy="16" r="1.8"/><circle cx="16" cy="16" r="1.8"/></g></svg><b>Kniffel</b><span>Block mit Würfeln</span></a>
-<a class="v" href="vier-gewinnt.html"><svg viewBox="0 0 24 24"><circle cx="7" cy="7" r="3.6" fill="#f7c600"/><circle cx="16" cy="7" r="3.6" fill="#e5383b"/><circle cx="7" cy="16" r="3.6" fill="#e5383b"/><circle cx="16" cy="16" r="3.6" fill="#f7c600"/></svg><b>Vier gewinnt</b><span>Zu zweit oder gegen Handy</span></a>
-<a class="m" href="muehle.html"><svg viewBox="0 0 24 24" fill="none" stroke="#f0c58f" stroke-width="1.4"><rect x="3" y="3" width="18" height="18"/><rect x="7" y="7" width="10" height="10"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="3" cy="3" r="2.2" fill="#fbf6ec" stroke="none"/><circle cx="17" cy="17" r="2.2" fill="#1f1a16" stroke="#fbf6ec"/></svg><b>Mühle</b><span>Zu zweit oder gegen Handy</span></a>
-<a class="s" href="schiffe.html"><svg viewBox="0 0 24 24"><path d="M3 15h18l-3 5H6z" fill="#8c9aa8"/><rect x="9" y="9" width="6" height="6" fill="#8c9aa8"/><path d="M2 21c2-1.4 3-1.4 5 0s3 1.4 5 0 3-1.4 5 0 3 1.4 5 0" stroke="#9fd0f5" stroke-width="1.4" fill="none"/></svg><b>Schiffe versenken</b><span>Gegen Handy oder zu zweit</span></a>
-<a class="w" href="stiche.html"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="9" height="13" rx="1.5" fill="#fff" transform="rotate(-12 8 11)"/><rect x="10" y="5" width="9" height="13" rx="1.5" fill="#fff" stroke="#0d4a35" stroke-width=".6" transform="rotate(10 15 11)"/><text x="13.2" y="14" font-size="6" fill="#d42a2a" font-family="sans-serif" transform="rotate(10 15 11)">♥</text></svg><b>Stiche</b><span>Wizard-Block &amp; Kartenspiel</span></a>
-<a class="wa" href="watten.html"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2" fill="#fffdf7"/><path d="M12 17C8 13.8 6.6 11.9 6.6 9.8c0-1.7 1.3-2.9 2.9-2.9 1.1 0 2 .6 2.5 1.5.5-.9 1.4-1.5 2.5-1.5 1.6 0 2.9 1.2 2.9 2.9 0 2.1-1.4 4-5.4 7.2z" fill="#d42a2a"/><text x="7" y="7.5" font-size="4.5" font-weight="700" fill="#1a1a1a" font-family="sans-serif">K</text></svg><b>Böhmisch Watten</b><span>Von 20 runter</span></a>
-<a class="nn" href="neunerln.html"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2" fill="#fffdf7"/><text x="8.2" y="15.5" font-size="9" font-weight="700" fill="#2f8f3a" font-family="sans-serif">9</text></svg><b>Neunerln</b><span>Die Neuner passt immer</span></a>
-</main>
-<footer>Spielstände werden nur auf diesem Gerät gespeichert. Online gegeneinander: im Spiel „Online-Spiel erstellen“ tippen und den Code auf dem anderen Handy eingeben (braucht Internet; läuft über einen öffentlichen Vermittlungs-Server).</footer>
+<main id="app"><div class="grid">
+<a class="tile k" href="kniffel.html"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="4" fill="#fff"/><g fill="#17599f"><circle cx="8" cy="8" r="1.8"/><circle cx="16" cy="8" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="8" cy="16" r="1.8"/><circle cx="16" cy="16" r="1.8"/></g></svg><b>Kniffel</b><span>Block mit Würfeln</span></a>
+<a class="tile v" href="vier-gewinnt.html"><svg viewBox="0 0 24 24"><circle cx="7" cy="7" r="3.6" fill="#f7c600"/><circle cx="16" cy="7" r="3.6" fill="#e5383b"/><circle cx="7" cy="16" r="3.6" fill="#e5383b"/><circle cx="16" cy="16" r="3.6" fill="#f7c600"/></svg><b>Vier gewinnt</b><span>Zu zweit oder gegen Handy</span></a>
+<a class="tile m" href="muehle.html"><svg viewBox="0 0 24 24" fill="none" stroke="#f0c58f" stroke-width="1.4"><rect x="3" y="3" width="18" height="18"/><rect x="7" y="7" width="10" height="10"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="3" cy="3" r="2.2" fill="#fbf6ec" stroke="none"/><circle cx="17" cy="17" r="2.2" fill="#1f1a16" stroke="#fbf6ec"/></svg><b>Mühle</b><span>Zu zweit oder gegen Handy</span></a>
+<a class="tile s" href="schiffe.html"><svg viewBox="0 0 24 24"><path d="M3 15h18l-3 5H6z" fill="#8c9aa8"/><rect x="9" y="9" width="6" height="6" fill="#8c9aa8"/><path d="M2 21c2-1.4 3-1.4 5 0s3 1.4 5 0 3-1.4 5 0 3 1.4 5 0" stroke="#9fd0f5" stroke-width="1.4" fill="none"/></svg><b>Schiffe versenken</b><span>Gegen Handy oder zu zweit</span></a>
+<a class="tile w" href="stiche.html"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="9" height="13" rx="1.5" fill="#fff" transform="rotate(-12 8 11)"/><rect x="10" y="5" width="9" height="13" rx="1.5" fill="#fff" stroke="#0d4a35" stroke-width=".6" transform="rotate(10 15 11)"/><text x="13.2" y="14" font-size="6" fill="#d42a2a" font-family="sans-serif" transform="rotate(10 15 11)">♥</text></svg><b>Stiche</b><span>Wizard-Block &amp; Kartenspiel</span></a>
+<a class="tile wa" href="watten.html"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2" fill="#fffdf7"/><path d="M12 17C8 13.8 6.6 11.9 6.6 9.8c0-1.7 1.3-2.9 2.9-2.9 1.1 0 2 .6 2.5 1.5.5-.9 1.4-1.5 2.5-1.5 1.6 0 2.9 1.2 2.9 2.9 0 2.1-1.4 4-5.4 7.2z" fill="#d42a2a"/><text x="7" y="7.5" font-size="4.5" font-weight="700" fill="#1a1a1a" font-family="sans-serif">K</text></svg><b>Böhmisch Watten</b><span>Von 20 runter</span></a>
+<a class="tile nn" href="neunerln.html"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2" fill="#fffdf7"/><text x="8.2" y="15.5" font-size="9" font-weight="700" fill="#2f8f3a" font-family="sans-serif">9</text></svg><b>Neunerln</b><span>Die Neuner passt immer</span></a>
+</div></main>
+<footer>Laufende Spielstände bleiben auf diesem Gerät. Startseite und gemerkte Einstellungen hängen an deinem Account. Zusammen spielen braucht Internet.</footer>
 <script src="auth.js"></script>
 <script type="module" src="konto.js"></script>
+<script type="module" src="tisch.js"></script>
+<script type="module" src="start.js"></script>
 <script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */
 if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let done=false;
 navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!done){done=true;location.reload()}});

@@ -10,3 +10,8 @@ export {
   getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, updateDoc, deleteDoc,
   serverTimestamp, Timestamp
 } from 'firebase/firestore/lite';
+export { signInAnonymously } from 'firebase/auth';
+export {
+  getDatabase, connectDatabaseEmulator, ref, get, set, update, remove, onValue, onDisconnect,
+  serverTimestamp as dbTime, goOffline, goOnline
+} from 'firebase/database';

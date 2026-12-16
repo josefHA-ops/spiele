@@ -1,0 +1,293 @@
+/* Tisch (Plan Abschnitte 1–3, 13): läuft auf der Startseite UND auf jeder Spielseite.
+   - Tisch eröffnen (nur mit Account), beitreten per Code/QR/Einladung (auch Gäste ohne Account)
+   - Gastgeber wählt das Spiel oder startet eine Abstimmung → alle Handys springen automatisch ins Spiel
+   - Online-Status der Accounts (was spielt wer), Einladungen als großes Fenster
+   Daten: Firebase Realtime Database (Regeln: firebase/database.rules.json).
+   Die Spiele selbst laufen übergangsweise noch über ihren eigenen Online-Teil (net.js):
+   tisch.js trägt dafür vor dem Sprung ins Spiel Rolle + Spiel-Code in localStorage "net-<spiel>" ein. */
+import { SPIELE, SPIEL, byNet } from './spiele.js';
+
+const ls = { get: k => { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } } };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const page = (location.pathname.split('/').pop() || 'index.html');
+const isIndex = page === 'index.html' || page === '';
+const hier = SPIELE.find(s => s.datei === page);
+const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const rand = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => A[x % A.length]).join('');
+const konto = () => window.Auth && Auth.konto;
+const EINL_MAX = 3 * 3600e3;   // Einladungen älter als 3 Stunden werden ignoriert
+
+let fb = null, F, auth, R, rt;
+let tisch = ls.get('tisch');   // {code, name, gast}
+let data = null, uid = null, offTisch = null, offDa = null, hold = false, conn = false, gehe = false;
+const H = new Set(), emit = () => H.forEach(f => { try { f() } catch (e) { console.error(e) } });
+
+async function boot() {
+  if (fb) return;
+  fb = await import('./fb.js'); ({ F, auth, R, rt } = fb);
+  await auth.authStateReady();
+  uid = auth.currentUser && auth.currentUser.uid;
+  F.onAuthStateChanged(auth, u => {
+    const n = u && u.uid;
+    if (n === uid) return;
+    uid = n; if (!uid && tisch && !isIndex) setTisch(null);
+    member(); watch();
+  });
+  F.onValue(F.ref(rt, '.info/connected'), s => { conn = s.val() === true; if (conn) { presence(); da() } emit() });
+}
+const isMember = () => !!(uid && auth.currentUser && !auth.currentUser.isAnonymous && konto() && konto().uid === uid);
+const myName = () => (tisch && tisch.name) || (konto() && (konto().display || konto().name.split(' ')[0])) || ls.get('net-name') || 'Gast';
+
+/* ---------- Online-Status (nur Accounts) ---------- */
+const cid = rand(6);
+function wo() { return hier ? hier.name : tisch ? 'am Tisch' : 'Startseite' }
+function presence() {
+  if (!isMember() || !conn) return;
+  const r = R('online/' + uid + '/' + cid);
+  F.onDisconnect(r).remove().then(() => F.set(r, { name: myName().slice(0, 20), wo: wo(), tisch: tisch ? tisch.code : null, t: F.dbTime() })).catch(() => { });
+}
+let offOnline = [], online = { members: {}, online: {} };
+const onlineH = new Set();
+function watchOnline() {   // Liste "Wer ist online" (nur wenn jemand sie anzeigt)
+  offOnline.forEach(f => f()); offOnline = [];
+  if (!isMember() || !onlineH.size) return;
+  const up = k => s => { online[k] = s.val() || {}; onlineH.forEach(f => f(onlineList())) };
+  offOnline.push(F.onValue(R('members'), up('members'), () => { }), F.onValue(R('online'), up('online'), () => { }));
+}
+function onlineList() {
+  return Object.entries(online.members).filter(([id]) => id !== uid).map(([id, m]) => {
+    const c = Object.values(online.online[id] || {}); const on = c.length > 0;
+    const x = c.sort((a, b) => (b.t || 0) - (a.t || 0))[0] || {};
+    return { uid: id, name: (x.name || m.name || '?'), on, wo: x.wo || '', tisch: x.tisch || null };
+  }).sort((a, b) => (b.on - a.on) || a.name.localeCompare(b.name));
+}
+
+/* ---------- Einladungen (großes Fenster) ---------- */
+let offEinl = null, einl = {};
+function member() {
+  if (offEinl) { offEinl(); offEinl = null }
+  watchOnline();
+  if (!isMember()) return;
+  presence();
+  offEinl = F.onValue(R('einladungen/' + uid), s => { einl = s.val() || {}; zeigeEinladung() }, () => { });
+}
+let einlOffen = null;
+function zeigeEinladung() {
+  const now = Date.now();
+  const list = Object.entries(einl).filter(([from, e]) => {
+    const alt = e && e.t && now - e.t > EINL_MAX, schon = tisch && e && e.tisch === tisch.code;
+    if (!e || alt || schon) { F.remove(R('einladungen/' + uid + '/' + from)).catch(() => { }); return false }
+    return true;
+  });
+  if (!list.length) { if (einlOffen) { modal(null); einlOffen = null } return }
+  const [from, e] = list[0];
+  if (einlOffen === from) return;
+  einlOffen = from;
+  modal(`<h2>Einladung</h2><p><b>${esc(e.von)}</b> lädt dich an den Tisch ein.</p>
+    ${tisch ? `<p><small>Du sitzt gerade an einem anderen Tisch (${esc(tisch.code)}). Beim Beitreten verlässt du ihn.</small></p>` : ''}
+    <p class="t-err"></p>
+    <button data-t="ja">Beitreten</button><button data-t="nein" class="alt">Nein, danke</button>`, async b => {
+    const weg = () => F.remove(R('einladungen/' + uid + '/' + from)).catch(() => { });
+    if (b === 'nein') { await F.set(R('tische/' + e.tisch + '/eingeladen/' + uid), 'nein').catch(() => { }); weg(); einlOffen = null; modal(null); return }
+    const er = document.querySelector('#tisch-modal .t-err'); er.textContent = 'Einen Moment …';
+    if (tisch) await leave().catch(() => { });
+    const r = await join(e.tisch, myName(), false);
+    weg(); einlOffen = null;
+    if (r) { er.textContent = r; setTimeout(() => modal(null), 2500); return }
+    modal(null);
+    if (!isIndex) location.href = './';
+  });
+}
+
+/* ---------- Tisch ---------- */
+function setTisch(t) {
+  tisch = t; ls.set('tisch', t);
+  if (!t) { data = null; ls.set('tisch-gesehen', null) }
+  cleanNet(); presence(); watch(); pill(); emit();
+}
+/* alte Spiel-Verbindungen vom Tisch aufräumen, damit ein Spiel später "allein" nicht wieder online startet */
+function cleanNet() {
+  if (tisch && !data) return;   // Tischdaten noch nicht da (z. B. offline) → nichts anfassen
+  const sp = data && data.spiel;
+  for (const s of SPIELE) {
+    const n = ls.get('net-' + s.net);
+    if (n && n.tisch && !(sp && sp.net === s.net && sp.code === n.code)) ls.set('net-' + s.net, null);
+  }
+}
+function watch() {
+  if (offTisch) { offTisch(); offTisch = null }
+  if (offDa) { offDa(); offDa = null }
+  if (!tisch || !uid) { data = null; emit(); return }
+  const code = tisch.code;
+  offTisch = F.onValue(R('tische/' + code), s => {
+    if (!tisch || tisch.code !== code || gehe) return;
+    data = s.val();
+    if (!data) { setTisch(null); hinweis('Der Tisch wurde aufgelöst.'); return }
+    if (!data.leute || !data.leute[uid]) { setTisch(null); hinweis('Du bist nicht mehr am Tisch.'); return }
+    cleanNet(); autoNav(); gastgeberAufgaben(); pill(); emit();
+  }, x => { console.warn('Tisch', x); if (/permission/i.test(x.message || x.code || '')) { setTisch(null) } });
+  da();
+}
+function da() {   // "ist gerade da" (grauer Punkt, wenn die App zu ist)
+  if (!tisch || !uid || !conn) return;
+  const r = R('tische/' + tisch.code + '/leute/' + uid + '/da');
+  F.onDisconnect(r).remove().then(() => F.set(r, true)).catch(() => { });
+}
+const ichHost = () => !!(data && uid && data.host === uid);
+
+async function open() {   // Tisch eröffnen (nur mit Account)
+  await boot();
+  if (!isMember()) throw new Error('Nur mit Account möglich.');
+  for (let i = 0; i < 5; i++) {
+    const code = rand(4), name = myName();
+    try {
+      await F.set(R('tische/' + code), { host: uid, hostName: name, t: F.dbTime(), leute: { [uid]: { name, gast: false, ab: F.dbTime(), da: true } } });
+      setTisch({ code, name });
+      return code;
+    } catch (x) { if (!/permission/i.test(x.message || x.code || '')) throw x }   // Code schon vergeben → anderen nehmen
+  }
+  throw new Error('Kein freier Code gefunden. Bitte nochmal tippen.');
+}
+async function join(code, name, gast) {   // gibt Fehlertext zurück oder ''
+  await boot();
+  code = String(code || '').trim().toUpperCase();
+  if (!uid) return 'Bitte zuerst anmelden.';
+  let d;
+  try { d = (await F.get(R('tische/' + code))).val() } catch (x) { return /permission/i.test(x.message || '') ? 'Kein Tisch mit diesem Code gefunden.' : 'Keine Internetverbindung.' }
+  if (!d) return 'Kein Tisch mit diesem Code gefunden.';
+  name = String(name || (konto() && (konto().display || konto().name.split(' ')[0])) || ls.get('net-name') || 'Gast').trim().slice(0, 14) || 'Gast';
+  const alt = d.leute && d.leute[uid];
+  try { await F.update(R('tische/' + code + '/leute/' + uid), alt ? { name, da: true } : { name, gast: !!gast, ab: F.dbTime(), da: true }) }
+  catch (x) { return 'Beitreten hat nicht geklappt. Bitte nochmal versuchen.' }
+  if (tisch && tisch.code !== code) await leave(true).catch(() => { });
+  // läuft schon ein Spiel: nicht automatisch hineinspringen (Neue schauen zu bis zum nächsten Spiel; am Tisch gibt es "Trotzdem mitspielen")
+  if (d.spiel) ls.set('tisch-gesehen', code + ':' + d.spiel.id);
+  setTisch({ code, name, gast: !!gast });
+  return '';
+}
+async function joinGuest(code, name) {   // Gast ohne Account: '' = drin, 'fehlt' = kein Tisch (dann alter Weg), sonst Fehlertext
+  await boot();
+  code = String(code || '').trim().toUpperCase();
+  try { if (!auth.currentUser) { await F.signInAnonymously(auth); uid = auth.currentUser.uid } }
+  catch (x) { return /network/i.test(x.code || '') ? 'Keine Internetverbindung.' : 'fehlt' }
+  let d; try { d = (await F.get(R('tische/' + code))).val() } catch (x) { d = null }
+  if (!d) return 'fehlt';
+  ls.set('net-name', String(name).slice(0, 14));
+  return join(code, name, true);
+}
+async function leave(still) {
+  if (!tisch) return;
+  const code = tisch.code;
+  gehe = true;
+  try { if (fb && uid) await F.remove(R('tische/' + code + '/leute/' + uid)).catch(() => { }) } finally { gehe = false }
+  if (!still) setTisch(null);
+}
+async function dissolve() {
+  if (!ichHost()) return;
+  gehe = true;
+  try { await F.remove(R('tische/' + tisch.code)) } finally { gehe = false }
+  setTisch(null);
+}
+
+/* ---------- Spielwahl + Abstimmung (nur Gastgeber) ---------- */
+async function choose(id, stimmen) {
+  if (!ichHost() || !SPIEL[id]) return;
+  const s = SPIEL[id], sp = { id: rand(8), spiel: id, net: s.net, code: rand(4), t: F.dbTime() };
+  if (stimmen) sp.stimmen = stimmen;
+  hold = true;
+  try { await F.update(R('tische/' + tisch.code), { spiel: sp, abst: null, stimmen: null, t: F.dbTime() }) }
+  finally { hold = false }
+  autoNav();
+}
+async function startVote() { if (ichHost()) await F.update(R('tische/' + tisch.code), { abst: { t: F.dbTime() }, stimmen: null }) }
+async function vote(ids) { if (data && data.abst) await F.set(R('tische/' + tisch.code + '/stimmen/' + uid), ids.slice(0, 3)) }
+async function cancelVote() { if (ichHost()) await F.update(R('tische/' + tisch.code), { abst: null, stimmen: null }) }
+let zaehlt = false;
+async function endVote() {
+  if (!ichHost() || !data.abst || zaehlt) return;
+  const n = {};
+  Object.values(data.stimmen || {}).forEach(v => (Array.isArray(v) ? v : Object.values(v || {})).forEach(id => { if (SPIEL[id]) n[id] = (n[id] || 0) + 1 }));
+  const max = Math.max(0, ...Object.values(n));
+  if (!max) return cancelVote();
+  const top = Object.keys(n).filter(k => n[k] === max);
+  zaehlt = true;
+  try { await choose(top[Math.floor(Math.random() * top.length)], max) } finally { zaehlt = false }
+}
+function gastgeberAufgaben() {   // Abstimmung endet von selbst, wenn alle abgestimmt haben
+  if (!ichHost() || !data.abst || hold) return;
+  const wer = Object.keys(data.leute || {}), st = data.stimmen || {};
+  if (wer.length && wer.every(w => st[w])) endVote();
+}
+async function invite(to) {
+  if (!ichHost()) return;
+  await F.update(F.ref(rt), {
+    ['tische/' + tisch.code + '/eingeladen/' + to]: 'offen',
+    ['einladungen/' + to + '/' + uid]: { tisch: tisch.code, von: myName(), t: F.dbTime() }
+  });
+}
+
+/* ---------- automatisch ins gewählte Spiel ---------- */
+function autoNav() {
+  if (hold || !data || !data.spiel || !tisch) return;
+  const sp = data.spiel, key = tisch.code + ':' + sp.id;
+  if (ls.get('tisch-gesehen') === key) return;
+  ls.set('tisch-gesehen', key);
+  go();
+}
+function go() {   // ins aktuelle Spiel des Tisches
+  const sp = data && data.spiel, g = sp && byNet(sp.net); if (!g) return;
+  ls.set('net-name', myName());
+  ls.set('net-' + sp.net, { role: ichHost() ? 'host' : 'guest', code: sp.code, tisch: true });
+  ls.set('tisch-gesehen', tisch.code + ':' + sp.id);
+  if (page === g.datei) location.reload(); else location.href = g.datei;
+}
+
+/* ---------- kleine Oberfläche: Fenster, Hinweis, "Tisch"-Knopf auf Spielseiten ---------- */
+const CSS = `
+#tisch-modal{position:fixed;inset:0;z-index:80;background:#0009;display:flex;align-items:center;justify-content:center;padding:16px;font:18px/1.45 Fredoka,system-ui,sans-serif}
+#tisch-modal>div{background:#17599f;color:#fff;border-radius:22px;padding:22px 18px;max-width:420px;width:100%;box-shadow:0 10px 40px #0008}
+#tisch-modal h2{margin:0 0 8px;font-size:28px}#tisch-modal p{margin:0 0 12px}
+#tisch-modal button{display:block;width:100%;min-height:58px;border-radius:29px;border:0;background:#fff;color:#17599f;font:600 21px Fredoka,system-ui,sans-serif;margin:0 0 10px;cursor:pointer}
+#tisch-modal button.alt{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px #ffffffb0}
+#tisch-modal .t-err{color:#ffd54a;font-weight:600;min-height:0}
+#tisch-pill{position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:70;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:22px;background:#17599f;color:#fff;font:600 16px Fredoka,system-ui,sans-serif;text-decoration:none;box-shadow:0 3px 12px #0005}
+#tisch-hinweis{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:90;background:#10233a;color:#fff;padding:12px 18px;border-radius:14px;font:600 17px Fredoka,system-ui,sans-serif;box-shadow:0 4px 18px #0006;max-width:90vw}`;
+let css = false;
+function addCss() { if (css) return; css = true; const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st) }
+function modal(html, onBtn) {
+  addCss();
+  let m = document.getElementById('tisch-modal');
+  if (!html) { if (m) m.remove(); return }
+  if (!m) { m = document.createElement('div'); m.id = 'tisch-modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); document.body.appendChild(m) }
+  m.innerHTML = `<div>${html}</div>`;
+  m.onclick = e => { const b = e.target.closest('[data-t]'); if (b && onBtn) onBtn(b.dataset.t) };
+}
+function hinweis(t) {
+  addCss();
+  const h = document.createElement('div'); h.id = 'tisch-hinweis'; h.textContent = t; h.setAttribute('role', 'status');
+  document.body.appendChild(h); setTimeout(() => h.remove(), 4000);
+}
+function pill() {
+  if (isIndex) return;
+  addCss();
+  let p = document.getElementById('tisch-pill');
+  if (!tisch) { if (p) p.remove(); return }
+  if (!p) { p = document.createElement('a'); p.id = 'tisch-pill'; p.href = './'; document.body.appendChild(p) }
+  p.innerHTML = `‹ Tisch <span style="opacity:.8;font-weight:500">${esc(tisch.code)}</span>`;
+  p.title = 'Zurück zum Tisch (andere Spiele, Leute einladen)';
+}
+
+/* ---------- Schnittstelle für die Startseite (start.js) und konto.js ---------- */
+window.Tisch = {
+  get code() { return tisch && tisch.code }, get info() { return tisch }, get data() { return data }, get uid() { return uid },
+  get host() { return ichHost() }, get member() { return fb ? isMember() : !!konto() }, get online() { return conn },
+  on(f) { H.add(f); return () => H.delete(f) },
+  onOnline(f) { onlineH.add(f); boot().then(() => { watchOnline(); f(onlineList()) }); return () => { onlineH.delete(f); if (!onlineH.size) watchOnline() } },
+  boot, open, join, joinGuest, leave, dissolve, choose, startVote, vote, endVote, cancelVote, invite, go, hinweis
+};
+
+/* Start: Firebase nur laden, wenn es gebraucht wird (Account oder offener Tisch) – allein ohne Account startet alles sofort und offline */
+pill();
+if (konto() || tisch) boot().then(() => { member(); watch() }).catch(e => console.warn('Tisch', e));
+else if (isIndex) document.addEventListener('konto', () => { if (konto() && !fb) boot().then(() => { member(); watch() }) });
+if (isIndex) document.addEventListener('konto', () => { if (fb) { const n = auth.currentUser && auth.currentUser.uid; if (n !== uid) { uid = n; member(); watch() } else member() } });

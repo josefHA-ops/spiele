@@ -2,8 +2,7 @@
    Einladungslinks, erstes Anmelden (Anzeigename + eigenes Passwort), "Account erstellen" für Josef,
    Account-Speicher (Konto.store). Läuft auf der Startseite (index.html).
    Spielseiten prüfen nur den gemerkten Account (auth.js), damit sie offline sofort starten. */
-import * as F from './firebase.js';
-import CFG from './firebase-config.js';
+import { F, CFG, EMU, auth, db, R, mailKey } from './fb.js';
 
 const DOMAIN = 'spiele.invalid';            // interne Login-Adresse: name@spiele.invalid (es werden nie Mails verschickt)
 const START = '1234';                        // Startpasswort (Plan Abschnitt 11)
@@ -20,15 +19,6 @@ export function nameKey(n) {
 }
 const mailOf = n => nameKey(n) + '@' + DOMAIN;
 
-/* ---------- Firebase starten ---------- */
-const EMU = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && localStorage.getItem('fb-emu');
-const app = F.initializeApp(CFG);
-const auth = F.initializeAuth(app, {
-  persistence: [F.indexedDBLocalPersistence, F.browserLocalPersistence],
-  popupRedirectResolver: F.browserPopupRedirectResolver
-});
-const db = F.getFirestore(app);
-if (EMU) { F.connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true }); F.connectFirestoreEmulator(db, 'localhost', 8080) }
 const userDoc = uid => F.doc(db, 'users', uid);
 
 /* ---------- Fehlermeldungen in einfachen Worten ---------- */
@@ -83,7 +73,8 @@ function show(html) {
   ov.innerHTML = `<div class="in">${html}</div>`; ov.hidden = false; ov.scrollTop = 0;
   const f = ov.querySelector('input:not([type=checkbox]):not([value]),input[data-focus]'); if (f && !matchMedia('(pointer:coarse)').matches) f.focus();
 }
-function hide() { if (ov) ov.hidden = true; document.documentElement.classList.remove('guest') }
+function hide() { if (ov) ov.hidden = true; document.documentElement.classList.remove('guest'); fire() }
+const fire = () => document.dispatchEvent(new Event('konto'));   // Startseite (start.js) neu aufbauen
 function err(msg) { const e = ov && ov.querySelector('.err'); if (e) e.textContent = msg || '' }
 function busy(btn, on, txt) { if (!btn) return; if (on) { btn.dataset.t = btn.textContent; btn.textContent = txt || 'Einen Moment …'; btn.disabled = true } else { btn.textContent = btn.dataset.t || btn.textContent; btn.disabled = false } }
 const pwField = (lab = 'Passwort', ac = 'current-password') => `<label>${lab}<input type="password" data-pw autocomplete="${ac}"></label>
@@ -97,12 +88,17 @@ function remember(uid, d) {
   me = { uid, name: d.fullName || d.email || '', display: d.display || '', admin: d.admin === true, kind: d.kind || 'name' };
   window.Auth && Auth.set(me);
   bar();
+  // Name für Online-Liste und Tisch (Realtime Database); klappt nur, wenn der Account dort eingetragen ist
+  const u = auth.currentUser;
+  if (u && u.uid === uid) F.set(R('members/' + uid), { name: (me.display || me.name.split(' ')[0] || 'Spieler').slice(0, 20) }).catch(() => { });
+  fire();
 }
-function forget() { me = null; window.Auth && Auth.clear(); bar() }
+function forget() { me = null; window.Auth && Auth.clear(); bar(); fire() }
 
 /* ---------- Startbildschirm: Anmelden ---------- */
 function loginScreen(msg = '', name = '') {
   document.documentElement.classList.add('guest');
+  const tl = sessionStorage.getItem('tisch-link') || '';
   show(`<h1>Spiele</h1><p>Schön, dass du da bist!</p>
   <div class="box"><h2>Anmelden</h2>
     <button data-google>${G} Mit Google anmelden</button>
@@ -114,10 +110,11 @@ function loginScreen(msg = '', name = '') {
       <button>Anmelden</button>
     </form>
   </div>
-  <details class="box gast"><summary>Als Gast mitspielen (mit Code)</summary>
+  <details class="box gast"${tl ? ' open' : ''}><summary>Als Gast mitspielen (mit Code)</summary>
+    ${tl ? '<p>Du wurdest an einen Tisch eingeladen. Ohne Account einfach deinen Namen eingeben und auf „Mitspielen“ tippen.</p>' : ''}
     <form data-gast>
-      <label>Code vom Gastgeber<input data-code maxlength="4" autocomplete="off" autocapitalize="characters"></label>
-      <label>Dein Name<input data-gname maxlength="14" autocomplete="off" value="${esc(localStorage.getItem('net-name') ? JSON.parse(localStorage.getItem('net-name')) : '')}"></label>
+      <label>Code vom Gastgeber<input data-code maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(tl)}"></label>
+      <label>Dein Name<input data-gname maxlength="14" autocomplete="off"${tl ? ' data-focus' : ''} value="${esc(localStorage.getItem('net-name') ? JSON.parse(localStorage.getItem('net-name')) : '')}"></label>
       <p class="gerr err" role="alert"></p>
       <button>Mitspielen</button>
     </form>
@@ -140,6 +137,11 @@ function loginScreen(msg = '', name = '') {
     const ge = ov.querySelector('.gerr');
     if (code.length !== 4) return ge.textContent = 'Bitte den 4-stelligen Code eingeben.';
     if (!nm) return ge.textContent = 'Bitte deinen Namen eingeben.';
+    ge.textContent = 'Suche Tisch …';
+    // zuerst einen Tisch mit diesem Code suchen, sonst ein laufendes Online-Spiel (alter Weg)
+    const t = window.Tisch ? await Tisch.joinGuest(code, nm) : 'fehlt';
+    if (t === '') { sessionStorage.removeItem('tisch-link'); ov.hidden = true; document.documentElement.classList.remove('guest'); fire(); return }
+    if (t !== 'fehlt') return ge.textContent = t;
     ge.textContent = 'Suche Spiel …';
     ge.textContent = await Auth.joinGuest(code, nm) || '';
   };
@@ -354,6 +356,7 @@ function createScreen(kind = 'name') {
         finally { F.deleteApp(app2).catch(() => { }) }
         await F.setDoc(userDoc(uid), { kind: 'name', fullName: full, nameKey: nameKey(full), display: '', mustSetup: true, status: 'active', admin: false, created: F.serverTimestamp(), by: me.uid });
         await F.setDoc(F.doc(db, 'invites', code), { ...base, uid, email: mailOf(full), fullName: full });
+        await F.set(R('members/' + uid), { name: full.split(' ')[0].slice(0, 20) }).catch(x => console.warn('members', x));
         createdScreen(code, full);
       } catch (x) { busy(b, false); err(say(x)) }
     } else {
@@ -362,6 +365,7 @@ function createScreen(kind = 'name') {
       busy(b, true, 'Erstelle …');
       try {
         await F.setDoc(F.doc(db, 'allow', mail), { by: me.uid, created: F.serverTimestamp() });
+        await F.set(R('allowMail/' + mailKey(mail)), true).catch(x => console.warn('allowMail', x));
         await F.setDoc(F.doc(db, 'invites', code), { ...base, email: mail });
         createdScreen(code, mail);
       } catch (x) { busy(b, false); err(say(x)) }
@@ -414,14 +418,17 @@ function linkGoogle() {
     } catch (x) { busy(b, false); err(say(x)) }
   };
 }
-async function logout() { try { await F.signOut(auth) } catch (e) { } forget(); loginScreen() }
+async function logout() {
+  try { if (window.Tisch && Tisch.code) await Tisch.leave() } catch (e) { }
+  try { await F.signOut(auth) } catch (e) { } forget(); loginScreen()
+}
 
 /* ---------- Account-Speicher (Plan Abschnitt 9): Daten pro Account, auf jedem Gerät gleich ---------- */
 const store = {
   async get(key) { await auth.authStateReady(); if (!auth.currentUser) return null; const s = await F.getDoc(F.doc(db, 'users', auth.currentUser.uid, 'daten', key)); return s.exists() ? s.data().v : null },
   async set(key, v) { await auth.authStateReady(); if (!auth.currentUser) throw new Error('nicht angemeldet'); await F.setDoc(F.doc(db, 'users', auth.currentUser.uid, 'daten', key), { v, t: F.serverTimestamp() }) }
 };
-window.Konto = { get user() { return me }, store, logout, nameKey };
+window.Konto = { get user() { return me }, store, logout, nameKey, ready: false };
 
 /* ---------- Start ---------- */
 async function start() {
@@ -431,7 +438,12 @@ async function start() {
   const q = new URLSearchParams(location.search);
   if (q.has('abmelden')) { history.replaceState(null, '', location.pathname); return logout() }
   if (q.get('einladung')) return inviteFlow(q.get('einladung').trim());
-  const u = auth.currentUser;
+  if (q.get('tisch')) { sessionStorage.setItem('tisch-link', q.get('tisch').trim().toUpperCase().slice(0, 4)); history.replaceState(null, '', location.pathname) }
+  let u = auth.currentUser;
+  if (u && u.isAnonymous) {   // Gast ohne Account (nur für einen Tisch angemeldet)
+    if (localStorage.getItem('tisch') && !sessionStorage.getItem('tisch-link')) { document.documentElement.classList.remove('guest'); hide(); return }
+    try { await F.signOut(auth) } catch (e) { } u = null;
+  }
   if (!u) { const was = me; forget(); return loginScreen(was ? 'Du bist abgemeldet worden. Bitte melde dich neu an. Klappt das nicht, frag Josef.' : '', was ? was.name : '') }
   // angemeldet: Account im Hintergrund prüfen (gesperrt? gelöscht? Anzeigename geändert?)
   try {
@@ -445,4 +457,4 @@ async function start() {
     loginScreen(say(x));
   }
 }
-start();
+start().finally(() => { window.Konto.ready = true; fire() });
