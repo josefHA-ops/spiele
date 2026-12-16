@@ -57,6 +57,37 @@ button.stock:disabled{opacity:.5;cursor:default}
 .banner{background:var(--gold);color:#1d1600;border-radius:14px;padding:12px 16px;font-size:21px;font-weight:700;margin:10px 0;text-align:center}
 details{margin-top:4px}summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
 details li{font-size:15px}
+/* Tisch-Ansicht (Variante A) */
+.tisch{display:flex;flex-direction:column;padding:8px 8px 6px;overflow:hidden;position:relative}
+.opps{position:relative;height:118px;flex:none}
+.opp{position:absolute;transform:translateX(-50%);width:92px;text-align:center;border-radius:12px;padding:3px 2px 4px;background:#0003;border:2px solid transparent;transition:border-color .2s}
+.opp.dran{border-color:var(--f);box-shadow:0 0 12px var(--f);background:#0005}
+.opp .n{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opp .z{font-size:13px;opacity:.9}
+.opp .z b{font-size:15px}
+.mfan{height:34px;position:relative;margin:2px auto 0;width:70px}
+.mfan i{position:absolute;left:50%;bottom:0;width:20px;height:30px;margin-left:-10px;border-radius:3px;border:1px solid #fff;background:repeating-linear-gradient(45deg,#1f4e7a 0 3px,#2a6aa3 3px 6px);transform-origin:50% 120%}
+.opp .verd{display:inline-block;background:var(--gold);color:#1d1600;border-radius:8px;padding:0 5px;font-size:12px;font-weight:700}
+.mitte{flex:1 1 auto;display:flex;justify-content:center;align-items:center;gap:20px;min-height:140px;position:relative}
+.mitte .stock{width:70px;height:104px;font-size:20px}
+#pile{position:relative}
+#pile .kc{width:84px;height:124px}#pile .kc .kr{font-size:22px}#pile .kc .ks{width:48px;height:48px}
+.wunsch{position:absolute;right:-34px;top:-22px;width:62px;height:62px;border-radius:50%;background:#fff;padding:8px;box-shadow:0 0 0 4px var(--gold),0 4px 12px #0007}
+.wunsch svg{width:100%;height:100%}
+.wtext{position:absolute;left:50%;bottom:-24px;transform:translateX(-50%);white-space:nowrap;font-weight:700;color:var(--gold);font-size:15px}
+.strafe{position:absolute;left:-30px;top:-14px;background:#e5383b;color:#fff;border-radius:16px;padding:2px 10px;font-weight:700;font-size:22px;box-shadow:0 3px 10px #0006}
+.zeile{text-align:center;font-weight:600;font-size:16px;min-height:24px;color:var(--gold);margin:2px 0}
+.tisch .acts{margin-top:4px;min-height:0}
+.tisch .acts .btn{min-height:42px}
+.tisch .acts .btn.klopf{background:var(--gold);border-color:var(--gold);color:#1d1600}
+.tisch .acts .btn.vergessen{background:#e5383b;border-color:#e5383b;color:#fff}
+.ich{display:flex;justify-content:center;gap:10px;font-size:14px;opacity:.9;margin-top:2px}
+.fan{display:flex;justify-content:center;align-items:flex-end;height:128px;padding-top:16px;flex:none}
+.fan .kc{width:64px;height:96px;transform-origin:50% 100%;transform:translateY(var(--y,0)) rotate(var(--r,0deg));transition:transform .15s}
+.fan .kc .ks{width:38px;height:38px}
+.fan button.kc.can{transform:translateY(calc(var(--y,0px) - 14px)) rotate(var(--r,0deg))}
+.fan button.kc.sel{transform:translateY(calc(var(--y,0px) - 22px)) rotate(var(--r,0deg))}
+.tisch .banner{margin:6px 0}
 @media (orientation:landscape) and (max-height:600px){header p,header h1,#netw{display:none}header{padding:6px 16px}}
 </style>
 <link rel="stylesheet" href="ui.css">
@@ -100,7 +131,7 @@ let cfg=Object.assign({wins:{}},load('nn-cfg',{}));
 let g=null,timer=null,pending9=-1,pendingGive=-1;
 const saveCfg=()=>store('nn-cfg',cfg);
 let altMsg='';
-const gSave=()=>{if(GAST())return;if(g&&g.msg&&g.msg!==altMsg){altMsg=g.msg;Live.ereignis(g.msg)}store('nn-game',g);if(A.tisch)Net.send({t:'game',g})};
+const gSave=()=>{if(GAST())return;if(g&&g.klopf)g.hands.forEach((h,i)=>{if(h.length>2)g.klopf[i]=false});if(g&&g.msg&&g.msg!==altMsg){altMsg=g.msg;Live.ereignis(g.msg)}store('nn-game',g);if(A.tisch)Net.send({t:'game',g})};
 const ME=()=>A.tisch?A.ich:(g?g.human.indexOf(true):0);
 
 /* ---------- Regeln ---------- */
@@ -121,14 +152,14 @@ function drawOne(){
 function newGame(su){
   const n=su.spieler.length;
   g={n,names:su.spieler.map(x=>x.name),human:su.spieler.map(x=>x.art==='mensch'),
-     konter:su.regeln.konter!==false,extrem:!!su.regeln.extrem,dealer:(su.start+n-1)%n,round:0,wins:Array(n).fill(0)};   // wer anfängt, legt in Runde 1 zuerst
+     konter:su.regeln.konter!==false,extrem:!!su.regeln.extrem,strafe:+su.regeln.strafe||2,dealer:(su.start+n-1)%n,round:0,wins:Array(n).fill(0)};   // wer anfängt, legt in Runde 1 zuerst
   deal();gSave();render();step();
 }
 function deal(){
   const d=K.shuffle(K.deck());g.round++;
   g.hands=Array.from({length:g.n},()=>d.splice(0,5));
   g.pile=[d.pop()];g.stock=d;g.wish=null;g.pen=0;g.penK=false;g.chain=false;g.sub=null;g.drew=false;g.phase='play';
-  g.turn=(g.dealer+1)%g.n;g.msg='';g.last=null;g.hands.forEach(sortHand);
+  g.turn=(g.dealer+1)%g.n;g.msg='';g.last=null;g.klopf=Array(g.n).fill(false);g.vg=null;g.hands.forEach(sortHand);
 }
 function sortHand(h){h.sort((a,b)=>a.s-b.s||a.r-b.r)}
 /* Extrem: Überspringen mit Achter zählt als Runde des Übersprungenen (ohne Karten = gewonnen), mit Sau nicht */
@@ -139,7 +170,7 @@ function land(){if(g.extrem&&g.phase==='play'&&!g.sub&&!g.hands[g.turn].length&&
 function win(p){g.phase='roundend';g.winner=p;g.wins[p]++;g.sub=null;g.msg=`${g.names[p]} hat keine Karten mehr!`;
   if(!GAST()){cfg.wins[g.names[p]]=(cfg.wins[g.names[p]]||0)+1;saveCfg()}}
 function doPlay(p,c,wish){
-  const h=g.hands[p],i=h.findIndex(x=>x.s===c.s&&x.r===c.r);h.splice(i,1);g.pile.push(c);g.last={p,c};
+  const h=g.hands[p],i=h.findIndex(x=>x.s===c.s&&x.r===c.r);h.splice(i,1);g.pile.push(c);g.last={p,c};g.pc=(g.pc||0)+1;letzte(p);
   g.wish=c.r===NINE?wish:null;
   let msg=`${g.names[p]} legt ${K.name(c)}`;
   if(c.r===NINE)msg+=` und wünscht ${K.SN[wish]}`;
@@ -158,12 +189,20 @@ function doPlay(p,c,wish){
   if(skip)msg+=g.n===2?` – ${g.names[(p+1)%g.n]} setzt aus, ${g.names[p]} ist nochmal dran`:` – ${g.names[(p+1)%g.n]} setzt aus`;
   g.msg=msg;nextTurn(skip,skip);
 }
+/* Klopfen: wer nur noch eine Karte hat, muss klopfen. Vergisst er es, dürfen die anderen „Vergessen!“ rufen, bis der Nächste spielt. */
+function letzte(p){if(g.hands[p].length!==1||g.klopf[p])return;if(!g.human[p])return klopfen(p);g.vg=p}
+function klopfen(p){g.klopf[p]=true;if(g.vg===p)g.vg=null;Live.ereignis(`${g.names[p]} klopft`);Live.gross(`${g.names[p]} klopft!`,{emoji:'👊',farbe:Live.farbe(p)})}
+function vergessen(p){const v=g.vg,k=g.strafe||2;g.vg=null;g.klopf[v]=false;
+  for(let i=0;i<k;i++){const c=drawOne();if(c)g.hands[v].push(c)}sortHand(g.hands[v]);
+  g.msg=`${g.names[p]} ruft „Vergessen!“ – ${g.names[v]} hat nicht geklopft und zieht ${k} Karte${k>1?'n':''}`;
+  Live.ereignis(g.msg);altMsg=g.msg;
+  Live.gross(`Vergessen! ${g.names[v]} zieht ${k}`,{emoji:'🙈',farbe:Live.farbe(p)})}
 function endSub(){const a=g.sub.after;g.sub=null;g.turn=(a+1)%g.n;g.drew=false;g.drawn=null;land()}
 function doGive(p,d){
   const s=g.sub,h=g.hands[p];
   const to=+d.to;if(!(to>=0&&to<g.n)||to===p)return false;
   let fromStock=false;
-  if(d.c){const i=h.findIndex(x=>x.s===d.c.s&&x.r===d.c.r);if(i<0)return false;s.pack.push(h.splice(i,1)[0])}
+  if(d.c){const i=h.findIndex(x=>x.s===d.c.s&&x.r===d.c.r);if(i<0)return false;s.pack.push(h.splice(i,1)[0]);letzte(p)}
   else{const x=drawOne();if(x){s.pack.push(x);fromStock=true}}   /* ohne eigene Karte: die oberste vom Stapel wird verdeckt zugeschoben */
   if(!s.pack.length){g.msg=`${g.names[p]} kann nichts zuschieben – Stapel leer`;endSub();return true}
   const n=s.pack.length;g.msg=`${g.names[p]} schiebt ${g.names[to]} ${n} verdeckte Karte${n>1?'n':''} zu${fromStock?' (vom Stapel)':''}`;
@@ -191,6 +230,7 @@ function nextRound(){
 function bestSuit(h){const cnt=[0,0,0,0];h.forEach(c=>{if(c.r!==NINE)cnt[c.s]++});return cnt.indexOf(Math.max(...cnt))}
 function botTurn(p){
   const h=g.hands[p];
+  if(g.vg!=null&&g.vg!==p)vergessen(p);   /* der Computer merkt es immer */
   if(g.sub){
     if(g.sub.k==='resp'){const t=h.find(c=>c.r===TEN);return t?doPlay(p,t,null):doTake(p)}
     const cnt=[0,0,0,0];h.forEach(c=>cnt[c.s]++);
@@ -219,6 +259,9 @@ function step(){
 }
 function act(a,p,d){
   if(g.phase!=='play'&&a!=='next')return;
+  if(a==='klopf'){if(!kannKlopfen(p))return;klopfen(p);gSave();render();return}
+  if(a==='vergessen'){if(!kannRufen(p))return;vergessen(p);gSave();render();step();return}
+  if(g.vg!=null&&g.vg!==p&&g.turn===p&&(a==='card'||a==='draw'||a==='give'))g.vg=null;   // der Nächste spielt: zu spät
   if(a==='card'&&g.turn===p){const c=g.hands[p].find(x=>x.s===d.c.s&&x.r===d.c.r);if(!c||!canPlay(c))return;
     if(g.drew&&g.drawn&&!(c.s===g.drawn.s&&c.r===g.drawn.r))return;
     if(c.r===NINE&&!(d.w>=0&&d.w<4))return;doPlay(p,c,c.r===NINE?d.w:null)}
@@ -229,42 +272,72 @@ function act(a,p,d){
   gSave();render();step();
 }
 
-/* ---------- Anzeige ---------- */
+/* ---------- Anzeige: Tisch-Ansicht (Gegner oben im Halbkreis, Stapel Mitte, eigene Hand als Fächer) ---------- */
+let gesehen=null,klickRect=null;
 function render(){
   Live.zug(g&&g.phase==='play'?(g.sub&&g.sub.k==='resp'?g.sub.p:g.turn):-1);
-  const el=$('#app'),online=A.tisch;
+  const el=$('#app');
   if(!g){const W=Object.entries(cfg.wins);el.innerHTML=`<div class="card"><p class="sub">Warte auf den Start …</p>${W.length?`<p class="sub">Gewonnene Runden: ${W.map(([k,v])=>`${esc(k)} ${v}`).join(' · ')}</p>`:''}</div>`;return}
-  const me=ME(),my=g.hands[me]||[],myTurn=g.phase==='play'&&g.turn===me;
-  let h=`<div class="felt"><div class="seats">${g.names.map((nm,i)=>`<div class="seat${g.turn===i&&g.phase==='play'?' turn':''}"><div class="n">${esc(nm)}${i===me&&online?' (du)':''}</div><div class="d">${g.hands[i].length} ${g.hands[i].length===1?'Karte':'Karten'}${g.sub&&g.sub.k==='resp'&&g.sub.p===i?` <b>+${g.sub.pack.length} verdeckt</b>`:''} · ${g.wins[i]} Siege</div></div>`).join('')}</div>
-  <div class="mid"><button class="stock" id="draw" ${myTurn&&pending9<0&&!g.sub?'':'disabled'} aria-label="Karte ziehen">${g.stock.length}</button>${K.card(top())}
-  ${g.wish!==null?`<div class="wish">${K.svg(g.wish)}gewünscht:<b>${K.SN[g.wish]}</b></div>`:''}${g.pen>0?`<div class="wish"><b style="font-size:26px">+${g.pen}</b>ziehen</div>`:''}</div>
-  <div class="msg">${esc(g.msg||'')}</div>`;
+  const me=ME(),my=me>=0?g.hands[me]:[],myTurn=me>=0&&g.phase==='play'&&g.turn===me,dranIdx=g.phase==='play'?(g.sub&&g.sub.k==='resp'?g.sub.p:g.turn):-1;
+  /* Gegner im Halbkreis: von links nach rechts in Spielreihenfolge nach mir */
+  const opp=[];for(let k=1;k<=g.n;k++){const i=((me<0?-1:me)+k+g.n)%g.n;if(i!==me)opp.push(i)}
+  const oppH=opp.map((i,j)=>{const th=Math.PI*(1-(j+1)/(opp.length+1)),x=50-Math.cos(th)*40,y=(1-Math.sin(th))*44;
+    const n=g.hands[i].length,m=Math.min(n,7),fan=Array.from({length:m},(_,q)=>`<i style="transform:rotate(${(q-(m-1)/2)*12}deg)"></i>`).join('');
+    return`<div class="opp${dranIdx===i?' dran':''}" data-seat="${i}" style="left:${x}%;top:${y}px;--f:${Live.farbe(i)}"><div class="n" style="color:${dranIdx===i?'#fff':''}">${esc(g.names[i])}</div><div class="mfan">${fan}</div><div class="z"><b>${n}</b> ${n===1?'Karte':'Karten'}${g.wins[i]?` · ★${g.wins[i]}`:''}${g.klopf&&g.klopf[i]&&n<=2?' · 👊':''}</div>${g.sub&&g.sub.k==='resp'&&g.sub.p===i?`<span class="verd">+${g.sub.pack.length} verdeckt</span>`:''}</div>`}).join('');
+  let mitte=`<button class="stock" id="draw" ${myTurn&&pending9<0&&!(g.sub&&g.sub.k==='give')?'':'disabled'} aria-label="Karte ziehen (${g.stock.length} im Stapel)">${g.stock.length}</button>
+    <div id="pile">${K.card(top())}${g.wish!==null?`<div class="wunsch" aria-label="gewünscht: ${K.SN[g.wish]}">${K.svg(g.wish)}</div><div class="wtext">${K.SN[g.wish]} gewünscht</div>`:''}${g.pen>0?`<div class="strafe">+${g.pen}</div>`:''}</div>`;
+  let zeile='';
   if(g.phase==='play'){
-    let t='';
-    if(me<0)t='Du schaust zu.';
+    if(me<0)zeile='Du schaust zu.';
     else if(myTurn){
-      if(pending9>=0)t='Welche Farbe wünschst du dir?';
-      else if(g.sub&&g.sub.k==='give')t=g.sub.pack.length?`Du schiebst ${g.sub.pack.length} verdeckte Karte${g.sub.pack.length>1?'n':''} weiter – eigene Karte dazu antippen (sonst kommt eine vom Stapel dazu), dann Empfänger wählen`:'Wem schiebst du verdeckt zu? Eigene Karte antippen – sonst kommt die oberste vom Stapel';
-      else if(g.sub)t=`${g.names[g.sub.from]} schiebt dir ${g.sub.pack.length} verdeckte Karte${g.sub.pack.length>1?'n':''} zu – mit einer Zehner abwehren oder nehmen`;
-      else if(g.pen>0)t=my.some(canPlay)?`${g.penK?'Mit der Herz-Siebener weitergeben':'Kontern mit einer Siebener'} – oder ${g.pen} ziehen (Stapel antippen)`:`Du musst ${g.pen} Karten ziehen – Stapel antippen`;
-      else if(!my.length)t='Du hast keine Karte mehr – Stapel antippen und ziehen';
-      else if(g.last&&g.last.p===me&&g.last.c.r===ACE&&!g.drew)t='Auf die Sau muss noch eine Karte – legen oder ziehen';
-      else if(g.drew)t='Gezogene Karte legen oder weiter';
-      else t='Du bist dran – Karte legen oder ziehen';
-    }else t=`${g.names[g.turn]} ist dran …`;
-    h+=`<div class="msg" style="color:var(--gold)">${esc(t)}</div>`;
+      if(pending9>=0)zeile='Welche Farbe wünschst du dir?';
+      else if(g.sub&&g.sub.k==='give')zeile=g.sub.pack.length?`${g.sub.pack.length} verdeckte Karte${g.sub.pack.length>1?'n':''} weiterschieben – eigene Karte dazu antippen (sonst vom Stapel), dann Empfänger`:'Verdeckt zuschieben: eigene Karte antippen (sonst vom Stapel), dann Empfänger';
+      else if(g.sub)zeile=`${g.names[g.sub.from]} schiebt dir ${g.sub.pack.length} verdeckte Karte${g.sub.pack.length>1?'n':''} zu – mit Zehner abwehren oder nehmen`;
+      else if(g.pen>0)zeile=my.some(canPlay)?`${g.penK?'Mit Herz-Siebener weitergeben':'Mit Siebener kontern'} – oder ${g.pen} ziehen (Stapel)`:`Du musst ${g.pen} Karten ziehen – Stapel antippen`;
+      else if(!my.length)zeile='Keine Karte mehr – Stapel antippen';
+      else if(g.last&&g.last.p===me&&g.last.c.r===ACE&&!g.drew)zeile='Auf die Sau muss noch eine Karte – legen oder ziehen';
+      else if(g.drew)zeile='Gezogene Karte legen oder weiter';
+      else zeile='Karte legen oder Stapel antippen';
+    }else zeile=`${g.names[dranIdx]} ist dran …`;
   }
-  if(g.phase==='roundend')h+=`<div class="banner">${esc(g.names[g.winner])} gewinnt die Runde!</div><div class="acts"><button class="btn" id="next" ${me<0?'disabled':''}>Nächste Runde</button></div><p class="sub" style="text-align:center">Die nächste Runde beginnt der Verlierer (die meisten Karten übrig).</p>`;
+  let acts='';
   const giving=myTurn&&g.sub&&g.sub.k==='give';
+  if(g.phase==='roundend')acts=`<div class="banner">${esc(g.names[g.winner])} gewinnt die Runde!</div><div class="acts"><button class="btn" id="next" ${me<0?'disabled':''}>Nächste Runde</button></div>`;
+  else if(myTurn&&pending9>=0)acts=`<div class="acts">${[0,1,2,3].map(s=>`<button class="suit" data-wish="${s}" aria-label="${K.SN[s]}">${K.svg(s)}</button>`).join('')}<button class="btn" id="cancel9">Zurück</button></div>`;
+  else{
+    let b='';
+    if(giving)b+=g.names.map((nm,i)=>i===me?'':`<button class="btn" data-give="${i}">An ${esc(nm)}</button>`).join('');
+    else if(myTurn&&g.sub)b+=`<button class="btn" id="take">Karten nehmen</button>`;
+    else if(myTurn&&g.drew&&g.pen===0)b+=`<button class="btn" id="pass">Weiter</button>`;
+    if(kannKlopfen(me))b+=`<button class="btn klopf" id="klopf">👊 Klopfen</button>`;
+    if(kannRufen(me))b+=`<button class="btn vergessen" id="vergessen">Vergessen! (${esc(g.names[g.vg])})</button>`;
+    acts=`<div class="acts">${b}</div>`;
+  }
   const L=giving?my.slice():myTurn&&pending9<0?my.filter(c=>canPlay(c)&&(!g.drew||!g.drawn||(c.s===g.drawn.s&&c.r===g.drawn.r))):[];
-  h+=`<div class="hand">${my.map((c,i)=>K.card(c,'button',`data-card="${i}" ${L.includes(c)?'':'disabled'} aria-label="${K.name(c)}"`,(L.includes(c)?' can':'')+(i===pending9||(giving&&i===pendingGive)?' sel':''))).join('')}</div>`;
-  if(myTurn&&pending9>=0)h+=`<div class="acts">${[0,1,2,3].map(s=>`<button class="suit" data-wish="${s}" aria-label="${K.SN[s]}">${K.svg(s)}</button>`).join('')}<button class="btn" id="cancel9">Zurück</button></div>`;
-  else if(giving){h+=`<div class="acts">${g.names.map((nm,i)=>i===me?'':`<button class="btn" data-give="${i}">An ${esc(nm)}</button>`).join('')}</div>`}
-  else if(myTurn&&g.sub)h+=`<div class="acts"><button class="btn" id="take">Karten nehmen</button></div>`;
-  else if(myTurn&&g.drew&&g.pen===0)h+=`<div class="acts"><button class="btn" id="pass">Weiter</button></div>`;
-  h+=`</div>`;
-  el.innerHTML=h;
+  /* Fächer: eine Reihe, je mehr Karten desto mehr Überlappung */
+  const cs=getComputedStyle(el),W=Math.min((el.clientWidth||360)-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0),620)-16-44,cw=64,n=my.length,sp=n>1?Math.min(cw+6,(W-cw)/(n-1)):0,rot=n>1?Math.min(4,24/n):0;
+  const fan=my.map((c,i)=>{const o=i-(n-1)/2;return K.card(c,'button',`data-card="${i}" ${L.includes(c)?'':'disabled'} aria-label="${K.name(c)}" style="margin-left:${i?sp-cw:0}px;--r:${(o*rot).toFixed(1)}deg;--y:${(o*o*rot*.35).toFixed(1)}px;z-index:${i}"`,(L.includes(c)?' can':'')+(i===pending9||(giving&&i===pendingGive)?' sel':''))}).join('');
+  el.innerHTML=`<div class="felt tisch" id="tisch"><div class="opps">${oppH}</div><div class="mitte">${mitte}</div><div class="zeile">${esc(zeile)}</div>${acts}
+    ${me>=0?`<div class="ich"><span style="color:${Live.farbe(me)};font-weight:700">● ${esc(g.names[me])}</span><span>${n} ${n===1?'Karte':'Karten'}${g.wins[me]?` · ★${g.wins[me]}`:''}${g.klopf&&g.klopf[me]&&n<=2?' · 👊 geklopft':''}</span></div><div class="fan">${fan}</div>`:''}</div>`;
+  fit();fliegen(me);
 }
+/* A7: Tisch füllt den Bildschirm, nichts muss gescrollt werden */
+function fit(){const t=$('#tisch');if(!t)return;const top=t.getBoundingClientRect().top+scrollY;t.style.height=Math.max(430,innerHeight-top-8)+'px'}
+addEventListener('resize',()=>{clearTimeout(fit.t);fit.t=setTimeout(render,150)});
+/* D2: nur die gespielte Karte fliegt vom Spieler auf den Stapel */
+function fliegen(me){
+  const k=g.pc||0;if(gesehen===null||k===gesehen||!g.last){gesehen=k;klickRect=null;return}
+  gesehen=k;const ziel=document.querySelector('#pile .kc');if(!ziel||!Live.viel){klickRect=null;return}
+  let von=null;
+  if(g.last.p===me&&klickRect)von=klickRect;
+  else{const s=document.querySelector(`.opp[data-seat="${g.last.p}"]`);if(s)von=s.getBoundingClientRect();else{const f=document.querySelector('.fan');if(f)von=f.getBoundingClientRect()}}
+  klickRect=null;if(!von)return;
+  const z=ziel.getBoundingClientRect(),dx=von.left+von.width/2-(z.left+z.width/2),dy=von.top+von.height/2-(z.top+z.height/2);
+  ziel.animate([{transform:`translate(${dx}px,${dy}px) scale(.55) rotate(-20deg)`},{transform:'none'}],{duration:480,easing:'cubic-bezier(.2,.8,.3,1)'});
+}
+/* D4: Klopfen bei der letzten Karte */
+const kannKlopfen=p=>p>=0&&g&&g.phase==='play'&&!(g.klopf&&g.klopf[p])&&(g.hands[p].length===1||(g.hands[p].length===2&&g.turn===p&&!g.sub));
+const kannRufen=p=>p>=0&&g&&g.phase==='play'&&g.vg!=null&&g.vg!==p;
 function send(a,d){const me=ME();pending9=-1;pendingGive=-1;if(GAST())Net.send({t:'act',a,...d});else act(a,me,d)}
 $('#app').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t||!g||A.pausiert||ME()<0)return;
@@ -272,10 +345,12 @@ $('#app').addEventListener('click',e=>{
   if(t.dataset.card!==undefined&&g.sub&&g.sub.k==='give'){const i=+t.dataset.card;pendingGive=pendingGive===i?-1:i;return render()}
   if(t.dataset.give!==undefined){const c=g.hands[me][pendingGive];return send('give',{to:+t.dataset.give,c:c?{s:c.s,r:c.r}:null})}
   if(t.id==='take')return send('draw',{});
+  if(t.id==='klopf')return send('klopf',{});
+  if(t.id==='vergessen')return send('vergessen',{});
   if(t.dataset.card!==undefined){const c=g.hands[me][+t.dataset.card];if(!c)return;
     if(c.r===NINE){pending9=+t.dataset.card;return render()}
-    return send('card',{c:{s:c.s,r:c.r}})}
-  if(t.dataset.wish!==undefined){const c=g.hands[me][pending9];if(!c)return;return send('card',{c:{s:c.s,r:c.r},w:+t.dataset.wish})}
+    klickRect=t.getBoundingClientRect();return send('card',{c:{s:c.s,r:c.r}})}
+  if(t.dataset.wish!==undefined){const c=g.hands[me][pending9];if(!c)return;{const b=document.querySelector(`.fan [data-card="${pending9}"]`);if(b)klickRect=b.getBoundingClientRect()}return send('card',{c:{s:c.s,r:c.r},w:+t.dataset.wish})}
   if(t.id==='cancel9'){pending9=-1;return render()}
   if(t.id==='draw'||t.id==='pass')return send('draw',{});
   if(t.id==='next')return send('next',{});
@@ -285,12 +360,13 @@ $('#app').addEventListener('click',e=>{
 A.spiel({id:'neunerln',net:'neunerln',name:'Neunerln',min:2,max:5,einHandy:1,
   cpu:{namen:BOTS,standard:0},
   optionen:[{id:'konter',name:'Siebener dürfen gekontert werden (2 → 4 → 6 …)',werte:'janein',standard:true},
+    {id:'strafe',name:'Strafkarten, wenn jemand das Klopfen vergisst',werte:[[1,'1'],[2,'2'],[3,'3'],[4,'4']],standard:2},
     {id:'extrem',name:'Extrem (Zehner: Karte verdeckt zuschieben · Herz-König: 4 ziehen)',werte:'janein',standard:false}],
   alteRegeln(){const c=load('nn-cfg',{});return {konter:c.konter!==false,extrem:!!c.extrem}},
   naechste:'verlierer',rundenText:'Jede weitere Runde beginnt der Verlierer (wer die meisten Karten übrig hat).',
   start(su){clearTimeout(timer);pending9=-1;pendingGive=-1;newGame(su)},
   gast(){g=null;render()},
-  fortsetzen(){g=load('nn-game',null);if(!g||!g.human)return false;render();gSave();step();return true},
+  fortsetzen(){g=load('nn-game',null);if(!g||!g.human)return false;if(!g.klopf){g.klopf=Array(g.n).fill(false);g.vg=null;g.strafe=g.strafe||2}render();gSave();step();return true},
   cpuUebernimmt(i){if(g){g.human[i]=false;gSave();render()}},
   weiter(){render();step()}});
 /* ---------- Online: Gastgeber hält den Spielstand ---------- */

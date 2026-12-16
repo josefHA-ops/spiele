@@ -70,6 +70,33 @@ label input{display:block;width:100%;min-height:46px;font-size:17px;padding:0 10
 .cover .btn{min-width:240px;min-height:56px;font-size:20px;background:#fff;color:var(--band);border-color:#fff}
 .score{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);margin-top:18px}
 .score b{color:var(--ink);font-size:22px}
+/* Optimierung: großes aktives Feld + Mini-Karte */
+.spielfeld{display:flex;flex-direction:column;align-items:center}
+.bd.gross{width:min(100%,520px);padding:4px;border-radius:10px;box-shadow:0 0 0 4px var(--f),0 0 18px var(--f)}
+.ftitel{font-weight:600;font-size:16px;margin:2px 0 6px;text-align:center}
+.ftitel b{color:var(--f)}
+.unten{display:flex;gap:12px;align-items:flex-start;margin-top:10px;width:min(100%,520px)}
+.mini{flex:none;width:118px}
+.mini .bd{width:118px;gap:1px;box-shadow:0 0 0 2px var(--line)}
+.mini .bd .lb{display:none}
+.mini .bd{grid-template-columns:repeat(10,minmax(0,1fr))}
+.mini h4,.unten h4{margin:0 0 3px;font-size:13px;color:var(--muted);font-weight:600}
+.unten .info{flex:1}
+.unten .fleet{gap:4px;margin:2px 0}
+.unten .fleet button{min-height:24px;font-size:0;padding:3px 5px;gap:0}
+.unten .fleet i b{width:10px;height:10px}
+.unten .score{display:block;margin-top:4px;font-size:14px}.unten .score b{font-size:17px}
+.fx{position:fixed;pointer-events:none;z-index:60;display:grid;place-items:center;transform:translate(-50%,-50%)}
+.fx.boom{font-size:58px;animation:boom .8s ease-out forwards}
+@keyframes boom{0%{transform:translate(-50%,-50%) scale(.2);opacity:1}60%{transform:translate(-50%,-50%) scale(1.25);opacity:1}100%{transform:translate(-50%,-50%) scale(1.6);opacity:0}}
+.fx.platsch{width:20px;height:20px;border-radius:50%;border:3px solid #fff;animation:platsch .7s ease-out forwards}
+@keyframes platsch{0%{transform:translate(-50%,-50%) scale(.3);opacity:1}100%{transform:translate(-50%,-50%) scale(2.6);opacity:0}}
+.bd .c.sinkt{animation:sinkt 1.1s ease-in forwards}
+@keyframes sinkt{0%{transform:none}30%{transform:rotate(-6deg)}100%{transform:translateY(25%) scale(.85);filter:brightness(.6)}}
+.setup .msg{margin-bottom:2px}
+@media(max-height:700px){.setup .sub{display:none}}
+@media(max-height:760px){.setup .sub{font-size:14px;line-height:1.3;margin-bottom:4px}.setup .fleet button{min-height:32px;font-size:13px}.setup .row{margin:6px 0}.setup .row{flex-wrap:nowrap;gap:5px}.setup .row .btn{min-height:38px;padding:0 9px;font-size:14px;white-space:nowrap}.setup .msg{font-size:18px;min-height:0}.setup .fleet{gap:4px;margin:4px 0}.setup .fleet button{padding:1px 6px;gap:5px}}
+@media(prefers-reduced-motion:reduce){.fx,.bd .c.sinkt{animation-duration:.01s}}
 @media (orientation:landscape) and (max-height:600px){
 header{display:none}
 #app{padding:8px 16px}
@@ -136,7 +163,7 @@ function cpuOnline(){   // Computer-Mitspieler am Tisch (z. B. wenn der Gastgebe
 }
 
 function boardHTML(pl,o){
-  let h=`<div class="bd${o.small?' sm':''}" role="group" aria-label="${o.label}"><span class="lb"></span>${[...L].map(l=>`<span class="lb">${l}</span>`).join('')}`;
+  let h=`<div class="bd${o.small?' sm':''}${o.cls?' '+o.cls:''}" ${o.style?`style="${o.style}"`:''} role="group" aria-label="${o.label}"><span class="lb"></span>${[...L].map(l=>`<span class="lb">${l}</span>`).join('')}`;
   for(let r=0;r<10;r++){h+=`<span class="lb">${r+1}</span>`;
     for(let c=0;c<10;c++){const i=r*10+c,si=pl.at[i],v=pl.shots[i];let k='c';
       if(v===2)k+=sunk(pl,si)?' sk':' hit';else if(v)k+=' miss'+(v===3?' auto':'');else if(si>=0&&o.reveal)k+=' ship';
@@ -174,7 +201,7 @@ function cover(t,sub,btn,next){
   d.querySelector('#cv').onclick=()=>{d.remove();next()};
 }
 function shoot(target,i){
-  const si=target.at[i];target.shots[i]=si>=0?2:1;G.last=i;
+  const si=target.at[i];target.shots[i]=si>=0?2:1;G.last=i;G.lsh=1-G.P.indexOf(target);G.sn=(G.sn||0)+1;
   if(si<0)return'miss';
   if(sunk(target,si)){target.ships[si].cells.forEach(c=>nb(c).forEach(j=>{if(!target.shots[j])target.shots[j]=3}));return allSunk(target)?'win':'sunk:'+target.ships[si].n}
   return'hit';
@@ -216,8 +243,8 @@ function cpuTurn(){
   if(r==='win'){G.busy=false;return finish(1)}
   const h=esc(nm(1));
   G.msg=r==='miss'?`${h} schießt ${coord(i)}: Wasser. Du bist dran.`:r==='hit'?`${h} schießt ${coord(i)}: Treffer …`:`${h} versenkt dein ${r.slice(5)} …`;
-  render();
-  if(r==='miss'){G.busy=false;G.cur=0;G.last=-1;save();render()}else setTimeout(cpuTurn,900);
+  save();render();
+  if(r==='miss'){save();setTimeout(()=>{G.busy=false;G.cur=0;save();render()},1000)}else setTimeout(cpuTurn,900);
 }
 function finish(w){
   G.phase='over';G.win=w;G.busy=false;sc[w]++;save();render();sync();
@@ -233,22 +260,52 @@ function render(){
     if(ON())G.who=ME();
     const pl=G.P[G.who],all=pl.ships.every(s=>s.cells.length);
     if(ON()&&G.ready[G.who]){a.innerHTML=`<p class="msg">Flotte steht. Warte auf ${esc(nm(1-G.who))} …</p>${boardHTML(pl,{id:'own',reveal:true,label:'Eigenes Meer'})}`;return}
-    a.innerHTML=`<p class="msg">${esc(nm(G.who))}: Flotte verteilen</p><p class="sub">Schiff wählen, dann Feld antippen (Anfang links bzw. oben). Gesetztes Schiff antippen = wieder aufnehmen.</p>
+    a.innerHTML=`<div class="setup"><p class="msg">${esc(nm(G.who))}: Flotte verteilen</p><p class="sub">Schiff wählen, dann Feld antippen (Anfang links bzw. oben). Gesetztes Schiff antippen = aufnehmen.</p>
     ${fleetHTML(pl,G.sel,true)}
-    <div class="row"><button class="btn" id="rot">${G.hor?'Waagrecht ↔':'Senkrecht ↕'}</button><button class="btn" id="rnd">Zufällig verteilen</button><button class="btn" id="clr">Alle weg</button></div>
+    <div class="row"><button class="btn" id="rot">${G.hor?'Waagrecht ↔':'Senkrecht ↕'}</button><button class="btn" id="rnd">Zufällig</button><button class="btn" id="clr">Alle weg</button></div>
     ${boardHTML(pl,{id:'setup',reveal:true,click:true,label:'Eigenes Meer'})}
-    <div class="row"><button class="btn main" id="ready" ${all?'':'disabled'}>Fertig</button></div>`;
-    return;
+    <div class="row"><button class="btn main" id="ready" ${all?'':'disabled'}>Fertig</button></div></div>`;
+    fitBoard();return;
   }
   const me=ON()?ME():G.phase==='over'?0:G.mode==='cpu'?0:G.cur,opp=1-me,P=G.P,over=G.phase==='over';
   const canShoot=!over&&!G.busy&&!G.waiting&&!A.pausiert&&(!ON()||(!ZU()&&G.cur===me));
-  a.innerHTML=`<p class="msg">${over?`${esc(nm(G.win))} gewinnt!`:esc(G.msg)}${ON()&&!over?`<br><span style="color:var(--acc)">${G.cur===me?'Du bist dran – schieß!':esc(nm(G.cur))+' ist dran …'}</span>`:''}</p>
-  <div class="boards">
-   <div><h3>Meer von ${esc(nm(opp))}${G.mode==='2p'&&!over?` – ${esc(nm(me))} schießt`:''}</h3>${boardHTML(P[opp],{id:'enemy',click:canShoot,reveal:over,last:G.last,label:'Gegnerisches Meer'})}${fleetHTML(P[opp])}</div>
-   <div><h3>${ZU()?'Meer von':'Dein Meer'} (${esc(nm(me))})</h3>${boardHTML(P[me],{id:'own',small:true,reveal:!ZU(),last:G.mode==='cpu'?G.cpuLast:-1,label:'Eigenes Meer'})}</div>
-  </div>
-  <div class="row">${G.waiting?`<button class="btn main" id="pass">Weiter – Handy an ${esc(nm(1-G.cur))}</button>`:''}</div>
-  <p class="sub" style="text-align:center">Stand: ${esc(nm(0))} <b>${sc[0]}</b> : <b>${sc[1]}</b> ${esc(nm(1))}</p>`;
+  /* E1: groß ist immer das Feld, auf das gerade geschossen wird; nach einem Schuss bleibt es kurz stehen, damit man das Ergebnis sieht */
+  if(gesehenSn===null)gesehenSn=G.sn||0;
+  if(G.sn!==snAlt){snAlt=G.sn;snZeit=Date.now()}
+  const frisch=G.sn&&G.sn!==gesehenSn&&G.lsh!=null;
+  let big=over?opp:1-G.cur;
+  if(!over&&G.lsh!=null&&G.lsh!==G.cur&&Date.now()-snZeit<1100){big=1-G.lsh;clearTimeout(render.t);render.t=setTimeout(render,1150-(Date.now()-snZeit))}
+  const shooter=1-big,f=Live.farbe(G.map?G.map[shooter]:shooter),mini=1-big;
+  const bigTitel=over?`Meer von ${esc(nm(big))}`:big===me&&G.mode!=='2p'?`<b>${esc(nm(shooter))}</b> schießt auf dein Meer`:`${G.mode==='2p'||shooter===me?'Du schießt':`<b>${esc(nm(shooter))}</b> schießt`} auf das Meer von ${esc(nm(big))}`;
+  a.innerHTML=`<div class="spielfeld" style="--f:${f}"><p class="ftitel">${over?`<b>${esc(nm(G.win))} gewinnt!</b>`:bigTitel}</p>
+   ${boardHTML(P[big],{id:big===opp?'enemy':'own',cls:'gross',click:canShoot&&big===opp,reveal:over||(big===me&&!ZU()),last:G.last,label:big===opp?'Gegnerisches Meer':'Eigenes Meer'})}
+   <div class="unten"><div class="mini"><h4>${mini===me&&!ZU()?'Dein Meer':'Meer von '+esc(nm(mini))}</h4>${boardHTML(P[mini],{id:'mini',reveal:over||(mini===me&&!ZU()),label:'Mini-Karte'})}</div>
+    <div class="info"><h4>Flotte von ${esc(nm(opp))}</h4>${fleetHTML(P[opp])}
+    ${G.waiting?`<button class="btn main" id="pass" style="width:100%">Weiter – Handy an ${esc(nm(1-G.cur))}</button>`:''}
+    <p class="score">Stand: ${esc(nm(0))} <b>${sc[0]}</b> : <b>${sc[1]}</b> ${esc(nm(1))}</p></div></div></div>`;
+  fitBoard();
+  if(frisch)effekt(P[big]);
+}
+let gesehenSn=null,snAlt=null,snZeit=0;
+/* A7: großes Feld so groß wie möglich, ohne dass gescrollt werden muss */
+function fitBoard(){
+  const b=document.querySelector('.bd.gross')||document.querySelector('[data-b="setup"]')?.parentNode;if(!b)return;
+  b.style.width='';
+  for(let k=0;k<3;k++){const over=document.documentElement.scrollHeight-innerHeight;if(over<=1)break;b.style.width=Math.max(150,b.offsetWidth-over-2)+'px'}
+}
+addEventListener('resize',()=>{clearTimeout(fitBoard.t);fitBoard.t=setTimeout(fitBoard,150)});
+/* E3: Treffer = Explosion, Versenkt = Schiff sinkt + „Versenkt!“, Wasser = kleiner Platscher (nur bei „viel“) */
+function effekt(pl){
+  gesehenSn=G.sn;
+  const i=G.last,cell=document.querySelector(`.bd.gross [data-i="${i}"]`);if(!cell)return;
+  const si=pl.at[i],treffer=pl.shots[i]===2,versenkt=treffer&&sunk(pl,si);
+  if(!treffer&&!Live.viel)return;
+  const r=cell.getBoundingClientRect(),d=document.createElement('div');
+  d.style.left=(r.left+r.width/2)+'px';d.style.top=(r.top+r.height/2)+'px';
+  if(treffer){d.className='fx boom';d.textContent='💥'}else d.className='fx platsch';
+  document.body.appendChild(d);setTimeout(()=>d.remove(),900);
+  if(versenkt){pl.ships[si].cells.forEach(c=>{const e=document.querySelector(`.bd.gross [data-i="${c}"]`);if(e)e.classList.add('sinkt')});
+    setTimeout(()=>Live.pop(`${esc(pl.ships[si].n)} versenkt!`,{emoji:'🚢'}),250)}
 }
 
 document.addEventListener('click',e=>{
