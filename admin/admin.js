@@ -1,0 +1,140 @@
+#!/usr/bin/env node
+/* Admin-Skript der Spiele-App (nur auf dem NUC, nur Josef bzw. Claude auf Zuruf).
+   Der Dienstkonto-Schlüssel liegt NUR auf dem NUC: /home/claude/.config/spiele-firebase/key.json
+   (niemals ins Repo – das Repo ist öffentlich).
+
+   Aufruf:  admin/spiele-admin <befehl> ...
+     liste                               alle Accounts anzeigen
+     anlegen "Voller Name" [--admin]     Account mit Namen + Startpasswort 1234, gibt Einladungslink aus
+     google  adresse@gmail.com           Google-Adresse freischalten, gibt Einladungslink aus
+     link    "Name"                      neuen Einladungslink (setzt Passwort auf 1234 zurück)
+     reset   "Name"                      Passwort auf 1234, beim nächsten Login neu wählen
+     sperren "Name" | entsperren "Name"
+     loeschen "Name"
+     name    "Name" "Neuer Anzeigename"
+     admin   "Name"                      Admin-Recht geben (nur für Josef gedacht)
+   "Name" darf der Anmeldename, der Anzeigename oder die Google-Adresse sein. */
+const { initializeApp, cert } = require('firebase-admin/app');
+const { getAuth } = require('firebase-admin/auth');
+const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestore');
+const crypto = require('crypto');
+
+const KEY = process.env.SPIELE_KEY || '/home/claude/.config/spiele-firebase/key.json';
+const SITE = process.env.SPIELE_URL || 'https://josefha-ops.github.io/spiele/';
+const DOMAIN = 'spiele.invalid', START = '1234', PW = p => 'Sp-' + p, DAYS = 7;
+
+if (process.env.FIRESTORE_EMULATOR_HOST) initializeApp({ projectId: process.env.GCLOUD_PROJECT || 'demo-spiele' });
+else initializeApp({ credential: cert(require(KEY)) });
+const auth = getAuth(), db = getFirestore();
+
+function nameKey(n) {
+  return String(n).trim().toLowerCase()
+    .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+    .normalize('NFKD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '');
+}
+const mailOf = n => nameKey(n) + '@' + DOMAIN;
+function code() { const A = 'abcdefghjkmnpqrstuvwxyz23456789'; return Array.from(crypto.randomBytes(14), x => A[x % A.length]).join('') }
+const ts = () => FieldValue.serverTimestamp();
+const exp = () => Timestamp.fromMillis(Date.now() + DAYS * 864e5);
+const die = m => { console.error('FEHLER: ' + m); process.exit(1) };
+
+async function find(q) {
+  const all = await db.collection('users').get(), k = nameKey(q), l = q.trim().toLowerCase();
+  const hit = all.docs.filter(d => { const x = d.data(); return x.nameKey === k || (x.display || '').toLowerCase() === l || (x.email || '') === l });
+  if (!hit.length) die(`Kein Account „${q}“ gefunden. (liste zeigt alle)`);
+  if (hit.length > 1) die(`„${q}“ ist nicht eindeutig: ` + hit.map(d => d.data().fullName || d.data().email).join(', '));
+  return { uid: hit[0].id, ...hit[0].data() };
+}
+async function newInvite(u) {
+  const c = code();
+  const d = u.kind === 'google' ? { kind: 'google', email: u.email } : { kind: 'name', uid: u.uid, email: mailOf(u.fullName), fullName: u.fullName };
+  await db.doc('invites/' + c).set({ ...d, used: false, by: 'admin-skript', created: ts(), expires: exp() });
+  return SITE + '?einladung=' + c;
+}
+const who = u => u.fullName || u.email;
+
+const [cmd, a1, a2] = process.argv.slice(2);
+(async () => {
+  switch (cmd) {
+    case 'liste': {
+      const all = await db.collection('users').get();
+      if (!all.size) return console.log('Noch keine Accounts.');
+      for (const d of all.docs) {
+        const x = d.data(); let dis = false; try { dis = (await auth.getUser(d.id)).disabled } catch (e) { }
+        console.log(`- ${who(x)} | Anzeigename: ${x.display || '(noch keiner)'} | ${x.kind === 'google' ? 'Google' : 'Name+Passwort'}${x.admin ? ' | ADMIN' : ''}${x.status !== 'active' || dis ? ' | GESPERRT' : ''}${x.mustSetup ? ' | Einrichtung offen' : ''}`);
+      }
+      break;
+    }
+    case 'anlegen': {
+      if (!a1) die('Name fehlt: anlegen "Voller Name"');
+      const full = a1.trim().replace(/\s+/g, ' ');
+      if (!nameKey(full)) die('Name braucht Buchstaben.');
+      const u = await auth.createUser({ email: mailOf(full), password: PW(START), displayName: full }).catch(e => die(e.code === 'auth/email-already-exists' ? 'Diesen Namen gibt es schon.' : e.message));
+      const isAdmin = process.argv.includes('--admin');
+      await db.doc('users/' + u.uid).set({ kind: 'name', fullName: full, nameKey: nameKey(full), display: '', mustSetup: true, status: 'active', admin: isAdmin, created: ts(), by: 'admin-skript' });
+      console.log(`Account „${full}“ angelegt${isAdmin ? ' (Admin)' : ''}. Startpasswort 1234.\nEinladungslink (7 Tage, einmal): ${await newInvite({ uid: u.uid, kind: 'name', fullName: full })}`);
+      break;
+    }
+    case 'google': {
+      const mail = (a1 || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) die('Bitte eine Adresse angeben: google name@gmail.com');
+      await db.doc('allow/' + mail).set({ by: 'admin-skript', created: ts() });
+      console.log(`„${mail}“ freigeschaltet.\nEinladungslink (7 Tage, einmal): ${await newInvite({ kind: 'google', email: mail })}`);
+      break;
+    }
+    case 'link':
+    case 'reset': {
+      if (!a1) die('Name fehlt.');
+      const u = await find(a1);
+      if (u.kind === 'google') {
+        if (cmd === 'reset') die(`${who(u)} meldet sich mit Google an – da gibt es kein Passwort zum Zurücksetzen.`);
+      } else {
+        await auth.updateUser(u.uid, { password: PW(START), disabled: false });
+        await db.doc('users/' + u.uid).update({ mustSetup: true, status: 'active' });
+        await auth.revokeRefreshTokens(u.uid);
+      }
+      console.log(`${who(u)}: ${u.kind === 'google' ? '' : 'Passwort ist jetzt 1234 und muss beim nächsten Anmelden neu gewählt werden.\n'}Einladungslink (7 Tage, einmal): ${await newInvite(u)}`);
+      break;
+    }
+    case 'sperren':
+    case 'entsperren': {
+      if (!a1) die('Name fehlt.');
+      const u = await find(a1), off = cmd === 'sperren';
+      await auth.updateUser(u.uid, { disabled: off });
+      if (off) await auth.revokeRefreshTokens(u.uid);
+      await db.doc('users/' + u.uid).update({ status: off ? 'locked' : 'active' });
+      console.log(`${who(u)} ist jetzt ${off ? 'gesperrt' : 'wieder freigegeben'}.`);
+      break;
+    }
+    case 'loeschen': {
+      if (!a1) die('Name fehlt.');
+      const u = await find(a1);
+      if (u.admin) die('Admin-Accounts löscht das Skript nicht.');
+      await auth.deleteUser(u.uid).catch(() => { });
+      await db.recursiveDelete(db.doc('users/' + u.uid));
+      if (u.email && u.kind === 'google') await db.doc('allow/' + u.email).delete();
+      const inv = await db.collection('invites').where('email', '==', u.kind === 'google' ? u.email : mailOf(u.fullName)).get();
+      await Promise.all(inv.docs.map(d => d.ref.delete()));
+      console.log(`${who(u)} ist gelöscht.`);
+      break;
+    }
+    case 'name': {
+      if (!a1 || !a2) die('So: name "Name" "Neuer Anzeigename"');
+      const u = await find(a1), d = a2.trim().slice(0, 14);
+      if (!d) die('Neuer Anzeigename fehlt.');
+      await db.doc('users/' + u.uid).update({ display: d });
+      console.log(`${who(u)} heißt jetzt „${d}“.`);
+      break;
+    }
+    case 'admin': {
+      const u = await find(a1 || '');
+      await db.doc('users/' + u.uid).update({ admin: true });
+      console.log(`${who(u)} ist jetzt Admin.`);
+      break;
+    }
+    default:
+      console.log(require('fs').readFileSync(__filename, 'utf8').split('*/')[0].replace(/^#!.*\n\/\*\s?/, ''));
+  }
+  process.exit(0);
+})().catch(e => die(e.message));

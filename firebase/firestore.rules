@@ -1,0 +1,68 @@
+rules_version = '2';
+// Sicherheitsregeln der Spiele-App (Firestore).
+// Grundsatz: Niemand kann sich selbst registrieren. Accounts legt nur Josef (admin) an.
+// Gäste ohne Account haben hier gar keinen Zugriff (sie spielen nur über den Tisch-Code).
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return get(/databases/$(db)/documents/users/$(request.auth.uid)).data; }
+    function hasAccount() { return signedIn() && exists(/databases/$(db)/documents/users/$(request.auth.uid)); }
+    function active() { return hasAccount() && me().status == 'active'; }
+    function isAdmin() { return active() && me().admin == true; }
+    function googleMail() {
+      return signedIn() && request.auth.token.email != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+
+    // Account-Daten: Name, Anzeigename, Status. admin/status ändert nur Josef bzw. das Admin-Skript.
+    match /users/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      // Josef legt Accounts mit Namen an
+      allow create: if isAdmin();
+      // Google-Account legt sich beim ersten Anmelden selbst an, aber nur mit freigeschalteter Adresse
+      allow create: if googleMail() && request.auth.uid == uid
+        && exists(/databases/$(db)/documents/allow/$(request.auth.token.email.lower()))
+        && request.resource.data.keys().hasOnly(['kind', 'email', 'display', 'mustSetup', 'status', 'admin', 'created'])
+        && request.resource.data.kind == 'google'
+        && request.resource.data.email == request.auth.token.email.lower()
+        && request.resource.data.status == 'active'
+        && request.resource.data.admin == false
+        && request.resource.data.mustSetup == true;
+      // Selbst ändern: nur Anzeigename und "Einrichtung fertig"
+      allow update: if active() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['display', 'mustSetup', 'updated'])
+        && request.resource.data.display is string
+        && request.resource.data.display.size() > 0 && request.resource.data.display.size() <= 14
+        && request.resource.data.mustSetup == false;
+      allow update, delete: if isAdmin();
+
+      // Account-Speicher (Startseite, gemerkte Einstellungen usw.): nur der Account selbst
+      match /daten/{key} {
+        allow read, write: if active() && request.auth.uid == uid;
+      }
+    }
+
+    // Einladungslinks: wer den (geheimen, zufälligen) Code kennt, darf ihn lesen,
+    // aber nur solange er unbenutzt und nicht abgelaufen ist.
+    match /invites/{code} {
+      allow get: if resource.data.used == false && resource.data.expires > request.time;
+      allow list, create, delete: if isAdmin();
+      allow update: if isAdmin();
+      // Eingeladene Person markiert den Link als benutzt
+      allow update: if signedIn() && resource.data.used == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'usedAt'])
+        && request.resource.data.used == true
+        && ((resource.data.kind == 'name' && request.auth.uid == resource.data.uid)
+            || (resource.data.kind == 'google' && googleMail() && request.auth.token.email.lower() == resource.data.email));
+    }
+
+    // Freigabeliste für Google-Adressen (Dokument-ID = Adresse in Kleinbuchstaben)
+    match /allow/{email} {
+      allow get: if googleMail() && request.auth.token.email.lower() == email;
+      allow read, write: if isAdmin();
+    }
+  }
+}

@@ -1,0 +1,9 @@
+# Nur lokal auf dem NUC
+.claude/settings.local.json
+node_modules/
+# Firebase-Dienstkonto-Schlüssel: NIE ins Repo
+*serviceAccount*.json
+*-firebase-adminsdk-*.json
+admin/key.json
+.firebase/
+*.log

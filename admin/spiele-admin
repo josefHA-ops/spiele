@@ -1,0 +1,4 @@
+#!/bin/bash
+# Startet das Admin-Skript mit dem Node und den Paketen auf dem NUC.
+export NODE_PATH=/home/claude/tools/fb/node_modules
+/home/claude/tools/node/bin/node "$(dirname "$0")/admin.js" "$@" 2> >(grep -v -E "deprecated|externally-sourced" >&2)

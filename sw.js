@@ -1,8 +1,8 @@
 // Offline-Speicher: Alles wird beim ersten Öffnen gespeichert.
 // Danach kommt die Seite sofort aus dem Speicher; Updates werden im Hintergrund geholt.
-const CACHE = 'spiele-v22';
+const CACHE = 'spiele-v23';
 const FILES = ['./', 'index.html', 'kniffel.html', 'vier-gewinnt.html', 'muehle.html', 'schiffe.html', 'stiche.html', 'watten.html', 'neunerln.html', 'karten.js',
-  'net.js','auth.js','ui.css','passwort.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+  'net.js','auth.js','konto.js','firebase.js','firebase-config.js','ui.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   // immer frisch vom Server holen (nicht aus dem Browser-Zwischenspeicher), sonst landen alte Dateien im neuen Speicher
@@ -15,8 +15,12 @@ self.addEventListener('activate', e => {
     .then(() => self.clients.claim()));
 });
 
+// Fremde Seiten nur für Schriften und die Online-Bibliothek speichern.
+// Anmeldung/Datenbank (Google, Firebase) gehen immer direkt ins Internet.
+const KEEP = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|unpkg\.com)\//;
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  if (new URL(e.request.url).origin !== location.origin && !KEEP.test(e.request.url)) return;
   e.respondWith(caches.open(CACHE).then(async c => {
     const hit = await c.match(e.request, { ignoreSearch: true });
     const same = new URL(e.request.url).origin === location.origin;

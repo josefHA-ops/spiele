@@ -27,10 +27,15 @@ main a svg{position:absolute;right:-6px;top:-6px;width:72px;height:72px;opacity:
 .k{background:#17599f}.v{background:#1650c2}.m{background:#6b3f17}.s{background:#0b3a5b}.w{background:#0d4a35}.wa{background:#7a1f1f}.nn{background:#1f4e7a}
 footer{max-width:900px;margin:auto;padding:0 16px 24px;color:var(--muted);font-size:14px}
 footer a{color:inherit}
+.guest main,.guest footer{visibility:hidden}
+#kontobar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-top:8px;font-size:16px}
+#kontobar:empty{display:none}
+#kontobar span{flex:1 1 auto}
+#kontobar button{min-height:40px;padding:0 14px;border-radius:20px;border:2px solid #ffffffb0;background:none;color:#fff;font:600 15px Fredoka,system-ui,sans-serif;cursor:pointer}
 </style>
 </head>
 <body>
-<header><div><h1>Spiele</h1><p>Läuft auch ohne Internet.</p></div></header>
+<header><div><h1>Spiele</h1><p>Läuft auch ohne Internet.</p><div id="kontobar"></div></div></header>
 <main>
 <a class="k" href="kniffel.html"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="4" fill="#fff"/><g fill="#17599f"><circle cx="8" cy="8" r="1.8"/><circle cx="16" cy="8" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="8" cy="16" r="1.8"/><circle cx="16" cy="16" r="1.8"/></g></svg><b>Kniffel</b><span>Block mit Würfeln</span></a>
 <a class="v" href="vier-gewinnt.html"><svg viewBox="0 0 24 24"><circle cx="7" cy="7" r="3.6" fill="#f7c600"/><circle cx="16" cy="7" r="3.6" fill="#e5383b"/><circle cx="7" cy="16" r="3.6" fill="#e5383b"/><circle cx="16" cy="16" r="3.6" fill="#f7c600"/></svg><b>Vier gewinnt</b><span>Zu zweit oder gegen Handy</span></a>
@@ -42,7 +47,7 @@ footer a{color:inherit}
 </main>
 <footer>Spielstände werden nur auf diesem Gerät gespeichert. Online gegeneinander: im Spiel „Online-Spiel erstellen“ tippen und den Code auf dem anderen Handy eingeben (braucht Internet; läuft über einen öffentlichen Vermittlungs-Server).</footer>
 <script src="auth.js"></script>
-<script>{const f=document.querySelector('footer');if(window.Auth&&Auth.enabled&&Auth.user){const p=document.createElement('p');p.innerHTML='Angemeldet als <b></b> · <a href="#" style="color:inherit">Abmelden</a>';p.querySelector('b').textContent=Auth.user;p.querySelector('a').onclick=e=>{e.preventDefault();Auth.logout()};f.appendChild(p)}}</script>
+<script type="module" src="konto.js"></script>
 <script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */
 if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let done=false;
 navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!done){done=true;location.reload()}});
