@@ -42,6 +42,14 @@ main{max-width:1000px;margin:auto;padding:16px;display:grid;gap:20px;grid-templa
 #board .rm{fill:none;stroke:var(--rem);stroke-width:7;stroke-dasharray:14 8}
 #board .last{fill:none;stroke:#fff;stroke-width:4;opacity:.8}
 #board .mill{stroke:var(--sel);stroke-width:12;opacity:.45;stroke-linecap:round}
+#board .mill.neu{animation:millneu 1.2s ease-out}
+@keyframes millneu{0%{opacity:0;stroke-width:4}40%{opacity:.95;stroke-width:22}100%{opacity:.45;stroke-width:12}}
+#board .tg.setz{opacity:.28}
+#board .kann{fill:none;stroke:var(--sel);stroke-width:5;stroke-dasharray:6 6;opacity:.8}
+#board .geist{transform-box:fill-box;transform-origin:center;animation:geist 1.4s ease-in forwards}
+#board .kreuz{stroke:var(--rem);stroke-width:9;stroke-linecap:round;transform-box:fill-box;transform-origin:center;animation:geist 1.4s ease-in forwards}
+@keyframes geist{0%{opacity:1;transform:scale(1)}45%{opacity:1;transform:scale(1.18)}100%{opacity:0;transform:scale(.2)}}
+@media(prefers-reduced-motion:reduce){#board .geist,#board .kreuz,#board .mill.neu{animation-duration:.01s}}
 .ctl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:22px}
 .btn{min-height:44px;padding:0 18px;border-radius:22px;border:2px solid var(--band);background:var(--card);color:var(--band);font-weight:600}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .btn{color:#f0c58f;border-color:#f0c58f}}
@@ -158,6 +166,7 @@ function cpuMove(lvl){
   return pick[Math.random()*pick.length|0];
 }
 
+let gezeigt='',gezeigtT=0;
 const nm=p=>A.name(p-1)||(p===1?'Weiß':'Schwarz');
 const meinZug=()=>laeuft&&!over&&!busy&&(A.tisch?A.darf(s.turn-1):!A.cpu(s.turn-1)&&!A.pausiert);
 function sync(){if(A.tisch&&A.host)Net.send({t:'state',s,over,last,score:sc})}
@@ -166,7 +175,8 @@ function newGame(su){if(su.runde===1)sc=[0,0,0];s={b:Array(24).fill(0),tp:[9,9],
 function fertig(){A.ende(over===3?{}:{sieger:[over-1],verlierer:[2-over]})}
 function commit(m){
   if(G()){Net.send({t:'act',a:'move',m});sel=-1;pend=null;render();return}
-  {const n=nm(s.turn);Live.ereignis(`${n} ${m.f<0?'setzt auf':'zieht auf'} Punkt ${m.t+1}${m.r>=0?' – Mühle! nimmt einen Stein':''}`)}
+  {const n=nm(s.turn);Live.ereignis(`${n} ${m.f<0?'setzt auf':'zieht auf'} Punkt ${m.t+1}${m.r>=0?' – Mühle! nimmt einen Stein':''}`);
+   if(m.r>=0)Live.gross('Mühle!',{emoji:'⭐',klein:`${n} nimmt einen Stein`})}
   hist.push(s);s=apply(s,m);last=m;sel=-1;pend=null;
   const r=result(s);
   if(r===-1){over=3-s.turn;sc[over-1]++}
@@ -205,20 +215,27 @@ function render(){
   $('#status').innerHTML=t;
   $('#tray').textContent=[1,2].map(q=>`${col(q)} (${nm(q)}): ${cnt(s.b,q)} auf dem Brett${s.tp[q-1]?`, ${s.tp[q-1]} zu setzen`:''}`).join(' · ');
   let h='<rect x="50" y="50" width="600" height="600" class="ln"/><rect x="150" y="150" width="400" height="400" class="ln"/><rect x="250" y="250" width="200" height="200" class="ln"/><path d="M350 50V250M350 450V650M50 350H250M450 350H650" class="ln"/>';
-  for(const m of MILLS)if(b[m[0]]&&m.every(j=>b[j]===b[m[0]])){const[a,c]=[XY(m[0]),XY(m[2])];h+=`<line x1="${a[0]}" y1="${a[1]}" x2="${c[0]}" y2="${c[1]}" class="mill"/>`}
+  const neuK=last?JSON.stringify(last)+s.b.join(''):'';if(neuK&&neuK!==gezeigt){gezeigt=neuK;gezeigtT=Date.now()}
+  const alter=Date.now()-gezeigtT,frisch=!!neuK&&alter<1400,del=`style="animation-delay:-${alter}ms"`;
+  for(const m of MILLS)if(b[m[0]]&&m.every(j=>b[j]===b[m[0]])){const[a,c]=[XY(m[0]),XY(m[2])];const np=pend&&m.includes(pend.t),nu=np||(frisch&&last.r>=0&&m.includes(last.t));h+=`<line x1="${a[0]}" y1="${a[1]}" x2="${c[0]}" y2="${c[1]}" class="mill${nu&&Live.viel?' neu':''}" ${np?'':del}/>`}
   const tg=meinZug()&&!pend?(ph==='set'?b.map((v,i)=>v?-1:i).filter(i=>i>=0):sel>=0?dests(s,sel):[]):[];
   const rm=pend?removable(b,3-p):[];
+  const kann=meinZug()&&!pend&&ph!=='set'&&sel<0?[...Array(24).keys()].filter(i=>b[i]===p&&dests(s,i).length):[];
   for(let i=0;i<24;i++){const[x,y]=XY(i);
     h+=`<circle cx="${x}" cy="${y}" r="11" class="pt"/>`;
     if(last&&last.r===i&&!b[i])h+=`<circle cx="${x}" cy="${y}" r="30" class="rm" style="opacity:.5"/>`;
     if(b[i])h+=`<circle cx="${x}" cy="${y}" r="36" class="pc ${b[i]===1?'pw':'pb'}"/>`;
     if(last&&last.t===i&&b[i]&&!pend)h+=`<circle cx="${x}" cy="${y}" r="20" class="last" style="stroke:${b[i]===1?'#8a7a66':'#fff'}"/>`;
-    if(tg.includes(i)&&ph!=='set')h+=`<circle cx="${x}" cy="${y}" r="16" class="tg"/>`;
+    if(tg.includes(i))h+=`<circle cx="${x}" cy="${y}" r="${ph==='set'?13:16}" class="tg${ph==='set'?' setz':''}"/>`;
+    if(kann.includes(i))h+=`<circle cx="${x}" cy="${y}" r="44" class="kann"/>`;
     if(i===sel)h+=`<circle cx="${x}" cy="${y}" r="44" class="sl"/>`;
     if(rm.includes(i))h+=`<circle cx="${x}" cy="${y}" r="44" class="rm"/>`;
     h+=`<circle cx="${x}" cy="${y}" r="48" class="hit" data-i="${i}" tabindex="-1"/>`;
   }
+  if(frisch&&last.r>=0&&!b[last.r]){const[x,y]=XY(last.r),farbe=s.b[last.t]===1?'pb':'pw';
+    h+=`<g><circle cx="${x}" cy="${y}" r="36" class="pc ${farbe} geist" ${del}/><path d="M${x-22} ${y-22}L${x+22} ${y+22}M${x+22} ${y-22}L${x-22} ${y+22}" class="kreuz" ${del}/></g>`}
   $('#board').innerHTML=h;
+  if(frisch){clearTimeout(render.t);render.t=setTimeout(()=>{if(Date.now()-gezeigtT>=1400)render()},1450-alter)}
   $('#score').innerHTML=`<div><span>${esc(nm(1))} (Weiß)</span><b>${sc[0]}</b></div><div><span>${esc(nm(2))} (Schwarz)</span><b>${sc[1]}</b></div><div><span>Unentsch.</span><b>${sc[2]}</b></div>`;
   $('#undo').disabled=(!hist.length&&!pend&&sel<0)||busy||(A.tisch&&!pend&&sel<0);
   $('#play').classList.toggle('over',!!over);

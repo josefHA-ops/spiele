@@ -93,6 +93,22 @@ tr.tot td{font-weight:700;background:var(--card)}
 .bids button:disabled{opacity:.3}
 .trump{display:flex;align-items:center;gap:8px}
 .trump .pc{width:40px;height:58px;padding:3px 4px}.trump .pc .r{font-size:14px}.trump .pc .s{font-size:20px}.trump .pc.jj .s,.trump .pc.ss .s{font-size:9px}
+/* Tisch-Layout (kartentisch.js) */
+.kt .trbox{flex:none;text-align:center;font-size:13px;line-height:1.25;margin-right:10px;align-self:center}
+.kt .trbox .pc{margin:0 auto 4px;width:64px;height:92px;box-shadow:0 0 0 3px #fff6,0 4px 10px #0006}
+.kt .trbox .pc .r{font-size:22px}.kt .trbox .pc .s{font-size:34px}
+.kt .trbox b{font-size:15px}.kt .trbox b.rot{color:#ffb3b3}
+.kt .pc.leer{display:flex;align-items:center;justify-content:center;background:#fff3;color:#fff;border-style:dashed}
+.kt .mid{flex:1 1 auto;display:flex;justify-content:center;align-items:center;min-width:0}
+.kt .suits,.kt .bids{margin:0}
+.kt .bids{gap:5px}.kt .bids button{width:44px;height:44px;font-size:19px}.kt .bids.viele button{width:40px;height:40px;font-size:17px}
+.kt .ende{text-align:center;font-size:15px}.kt .ende>b{font-size:19px;display:block;margin-bottom:4px}
+.kt .ende .hit{color:#b9f5d2}.kt .ende .miss{color:#ffc9c9}
+.kt .ende .sieg{color:var(--gold);font-weight:700;font-size:18px;margin:6px 0}
+.kt .ende .btn{margin-top:8px}
+.kt-ich.dran{color:var(--gold)}
+.kt-fan .pc{flex:none;padding:4px 6px}
+.kt-fan button.pc:disabled{opacity:1;filter:brightness(.72)}
 details{margin-top:12px}summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
 .inline{display:inline-flex;gap:8px;align-items:center}
 @media (orientation:landscape) and (max-height:600px){
@@ -111,6 +127,7 @@ header p,header h1{display:none}header{padding-top:6px}
 <script src="auth.js"></script>
 <script src="ablauf.js"></script>
 <script src="live.js"></script>
+<script src="kartentisch.js"></script>
 <script type="module" src="tisch.js"></script>
 <script>
 {
@@ -256,27 +273,37 @@ function step(){
   }
 }
 function totals(){return g.names.map((_,i)=>g.hist.reduce((a,r)=>a+r[i].p,0))}
+let klick=null;
 function renderSpiel(){
   if(tab==='spiel')Live.zug(g&&(g.phase==='bid'||g.phase==='play')?g.turn:g&&g.phase==='trump'?g.dealer:-1);
   const el=$('#spiel'),online=A.tisch;
   if(!g){el.innerHTML=`<div class="card"><p class="sub">Warte auf den Start …</p></div>`;return}
+  KT.vor(el);
   const T=totals(),n=g.n,ph=g.phase,me=ME(),my=g.hands[me]||[];
-  let h=`<div class="felt"><div class="info"><b>Runde ${g.round} von ${g.max} · ${g.round} ${g.round===1?'Karte':'Karten'}</b>
-   <span class="trump">Trumpf: ${g.trump?cardHTML(g.trump):''}${g.ts>=0?SU[g.ts]+' '+SN[g.ts]:g.phase==='trump'?'Geber wählt':'keiner'}</span></div>
-  <div class="seats">${g.names.map((nm,i)=>`<div class="seat${g.turn===i&&(ph==='bid'||ph==='play')?' turn':''}"><div class="n">${esc(nm)}${i===me&&online?' (du)':''}${i===g.dealer?' · gibt':''}</div><div class="d">Ansage ${g.bids[i]??'–'} · Stiche ${g.won[i]} · ${T[i]} P.</div></div>`).join('')}</div>
-  <div class="trick">${g.trick.map(x=>`<figure class="${x.p===g.lastWin?'win':''}">${cardHTML(x.c)}<figcaption>${esc(g.names[x.p])}</figcaption></figure>`).join('')}</div>
-  <div class="msg">${esc(g.msg||'')}${!g.msg?(ph==='trump'?(g.dealer===me?'S aufgedeckt – du bestimmst Trumpf:':`${esc(g.names[g.dealer])} bestimmt Trumpf …`):ph==='bid'?(g.turn===me?'Deine Ansage: wie viele Stiche machst du?':`${esc(g.names[g.turn])} sagt an …`):ph==='play'?(g.turn===me?(g.trick.length?(led()>=0?'Du bist dran – Farbe bedienen (S und J gehen immer).':'Du bist dran – alles erlaubt.'):'Du spielst aus.'):`${esc(g.names[g.turn])} spielt …`):''):''}</div>`;
-  if(me<0)h+=`<div class="msg">Du schaust zu – beim nächsten Spiel bist du dabei.</div>`;
+  const dran=ph==='bid'||ph==='play'?g.turn:ph==='trump'?g.dealer:-1;
+  let h=`<div class="felt kt">`+KT.gegner({n,me,dran,farbe:i=>Live.farbe(i),
+    name:i=>esc(g.names[i]),anzahl:i=>(g.hands[i]||[]).length,
+    zeilen:3,info:i=>`Ansage <b>${g.bids[i]??'–'}</b><br>Stiche <b>${g.won[i]}</b><br>${T[i]} P.${i===g.dealer?'<br>gibt':''}`});
+  /* Mitte: Trumpf groß links, daneben Stich bzw. Ansage-/Trumpfauswahl */
+  const trTxt=g.ts>=0?`<b class="${g.ts>=2?'rot':''}">${SU[g.ts]} ${SN[g.ts]}</b>`:ph==='trump'?'<b>Geber wählt</b>':'<b>kein Trumpf</b>';
+  h+=`<div class="kt-mitte"><div class="trbox">${g.trump?cardHTML(g.trump):'<div class="pc leer">–</div>'}<div>Trumpf<br>${trTxt}</div></div><div class="mid">`;
   if(ph==='trump'&&g.dealer===me)h+=`<div class="suits">${SU.map((s,i)=>`<button data-trump="${i}" aria-label="${SN[i]}" style="color:${i>=2?'#d42a2a':'#111'}">${s}</button>`).join('')}</div>`;
-  if(ph==='bid'&&g.turn===me){const f=forbiddenBid(me);h+=`<div class="bids">${Array.from({length:g.round+1},(_,b)=>`<button data-bid="${b}" ${b===f?'disabled title="geht nicht auf"':''}>${b}</button>`).join('')}</div>`}
-  if(ph==='roundend'||ph==='over'){
+  else if(ph==='bid'&&g.turn===me){const f=forbiddenBid(me);h+=`<div class="bids${g.round>9?" viele":""}">${Array.from({length:g.round+1},(_,b)=>`<button data-bid="${b}" ${b===f?'disabled title="geht nicht auf"':''}>${b}</button>`).join('')}</div>`}
+  else if(ph==='roundend'||ph==='over'){
     const last=g.hist[g.hist.length-1];
-    h+=`<div class="msg">${ph==='over'?'Spiel vorbei!':'Runde vorbei'}</div><div style="text-align:center">${g.names.map((nm,i)=>`${esc(nm)}: ${last[i].b}/${last[i].t} → ${last[i].p>0?'+':''}${last[i].p}`).join(' · ')}</div>`;
-    if(ph==='over'){const best=Math.max(...T);h+=`<div class="msg" style="color:var(--gold)">${g.names.filter((_,i)=>T[i]===best).map(esc).join(' & ')} gewinnt mit ${best} Punkten</div>`}
-    if(ph!=='over')h+=`<div class="row" style="justify-content:center"><button class="btn main" id="snext" ${me<0?'disabled':''}>Nächste Runde</button></div>`;
+    h+=`<div class="ende"><b>${ph==='over'?'Spiel vorbei!':'Runde vorbei'}</b>${g.names.map((nm,i)=>`<div class="${last[i].p>0?'hit':'miss'}">${esc(nm)}: ${last[i].b}/${last[i].t} → ${last[i].p>0?'+':''}${last[i].p}</div>`).join('')}`;
+    if(ph==='over'){const best=Math.max(...T);h+=`<div class="sieg">${g.names.filter((_,i)=>T[i]===best).map(esc).join(' & ')} gewinnt mit ${best} Punkten</div>`}
+    if(ph!=='over')h+=`<button class="btn main" id="snext" ${me<0?'disabled':''}>Nächste Runde</button>`;
+    h+=`</div>`;
   }
+  else h+=`<div class="kt-stich">${g.trick.map(x=>`<figure class="${x.p===g.lastWin?'win':''}">${cardHTML(x.c)}<figcaption>${esc(g.names[x.p])}</figcaption></figure>`).join('')}</div>`;
+  h+=`</div></div>`;
+  const msg=g.msg||(ph==='trump'?(g.dealer===me?'S aufgedeckt – du bestimmst Trumpf':`${g.names[g.dealer]} bestimmt Trumpf …`):ph==='bid'?(g.turn===me?'Deine Ansage: wie viele Stiche machst du?':`${g.names[g.turn]} sagt an …`):ph==='play'?(g.turn===me?(g.trick.length?(led()>=0?'Du bist dran – Farbe bedienen (S und J gehen immer)':'Du bist dran – alles erlaubt'):'Du spielst aus'):`${g.names[g.turn]} spielt …`):'');
+  h+=`<div class="kt-zeile">${esc(msg)}</div>`;
+  if(me<0)h+=`<div class="kt-ich">Du schaust zu – beim nächsten Spiel bist du dabei. · Runde ${g.round}/${g.max}</div>`;
+  else h+=`<div class="kt-ich${dran===me?' dran':''}"><span>${online?esc(g.names[me])+' (du)':'Du'}${me===g.dealer?' · gibst':''}</span><span>Ansage <b>${g.bids[me]??'–'}</b></span><span>Stiche <b>${g.won[me]}</b></span><span>${T[me]} P.</span><span>Runde ${g.round}/${g.max}</span></div>`;
   const can=ph==='play'&&g.turn===me?legal(my):[];
-  h+=`<div class="hand">${my.map((c,i)=>cardHTML(c,'button',`data-card="${i}" ${can.includes(c)?'':'disabled'} aria-label="${cname(c)}"`,can.includes(c)?' can':'')).join('')}</div></div>`;
+  h+=KT.faecher(el,my,(c,i,st)=>cardHTML(c,'button',`data-card="${i}" style="${st}" ${can.includes(c)?'':'disabled'} aria-label="${cname(c)}"`,can.includes(c)?' can':''))+`</div>`;
   h+=`<details class="card"><summary>Punkte-Tabelle</summary><div class="scroll"><table><thead><tr><th>R.</th>${g.names.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${(()=>{const run=g.names.map(()=>0);return g.hist.map((r,ri)=>`<tr><td>${ri+1}</td>${r.map((x,i)=>{run[i]+=x.p;return`<td class="${x.p>0?'hit':'miss'}"><b>${run[i]}</b><small>${x.b}/${x.t} · ${x.p>0?'+':''}${x.p}</small></td>`}).join('')}</tr>`).join('')||`<tr><td colspan="${n+1}">Noch keine Runde fertig.</td></tr>`})()}</tbody></table></div></details>
   <details class="card"><summary>Regeln</summary><ul style="font-size:15px;padding-left:20px;margin:4px 0">
 <li>60 Karten: 4 Farben mit 1–13, dazu 4× <b>S</b> (Steffi – höchste Karte) und 4× <b>J</b> (Josef – niedrigste Karte).</li>
@@ -286,7 +313,10 @@ function renderSpiel(){
 <li>Den Stich bekommt das erste S, sonst der höchste Trumpf, sonst die höchste Karte der angespielten Farbe. Nur J im Stich: das erste J.</li>
 <li>Kommt ein S zuerst, ist alles frei. Kommt ein J zuerst, bestimmt die nächste Karte die Farbe.</li>
 <li>Genau getroffen: 20 + 10 je Stich. Daneben: −10 je Stich Abweichung.</li></ul></details>`;
-  el.innerHTML=h;
+  const od=[...el.querySelectorAll('details')].map(d=>d.open);
+  el.innerHTML=h;el.querySelectorAll('details').forEach((d,i)=>{if(od[i])d.open=true});
+  KT.fit(el.querySelector('.kt'));
+  KT.nach({stich:g.trick.map(x=>x.p),me,gewinner:g.trick.length?-1:g.leader,klick});klick=null;
 }
 function act(a,p,d){ /* Spielzug von Spieler p (host oder offline) */
   if(a==='trump'&&g.phase==='trump'&&p===g.dealer&&d.s>=0&&d.s<4)doTrump(p,d.s);
@@ -304,7 +334,7 @@ $('#spiel').addEventListener('click',e=>{
   if(t.id==='snext')a='next';
   if(t.dataset.bid!==undefined){a='bid';d.b=+t.dataset.bid}
   if(t.dataset.trump!==undefined){a='trump';d.s=+t.dataset.trump}
-  if(t.dataset.card!==undefined){const c=(g.hands[me]||[])[+t.dataset.card];if(!c)return;a='card';d.c={s:c.s,r:c.r}}
+  if(t.dataset.card!==undefined){const c=(g.hands[me]||[])[+t.dataset.card];if(!c)return;a='card';d.c={s:c.s,r:c.r};klick=t.getBoundingClientRect()}
   if(!a)return;
   if(guest)Net.send({t:'act',a,...d});else act(a,me,d);
 });
