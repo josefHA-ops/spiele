@@ -76,6 +76,7 @@ details p,details li{font-size:15px}
 <script src="net.js"></script>
 <script src="auth.js"></script>
 <script src="ablauf.js"></script>
+<script src="live.js"></script>
 <script type="module" src="tisch.js"></script>
 <script src="karten.js"></script>
 <script>
@@ -89,7 +90,8 @@ const A=Ablauf,GAST=()=>A.tisch&&!A.host;
 let cfg=Object.assign({wins:{}},load('wa-cfg',{}));
 let g=null,timer=null,sel=[];
 const saveCfg=()=>store('wa-cfg',cfg);
-const gSave=()=>{if(GAST())return;store('wa-game',g);if(A.tisch)Net.send({t:'game',g});
+let altMsg='';
+const gSave=()=>{if(GAST())return;if(g&&g.msg&&g.msg!==altMsg){altMsg=g.msg;Live.ereignis(g.msg)}store('wa-game',g);if(A.tisch)Net.send({t:'game',g});
   if(g&&g.phase==='over'&&!g.gemeldet){g.gemeldet=1;store('wa-game',g);const mx=Math.max(...g.score);A.ende({sieger:g.winners,verlierer:g.names.map((_,p)=>p).filter(p=>g.score[p]===mx)})}};
 const ME=()=>A.tisch?A.ich:(g?g.human.indexOf(true):0);
 const hum=p=>g.human[p];
@@ -138,9 +140,9 @@ function doExchange(p,idx){
   idx=idx.slice(0,Math.min(3,g.stock.length));
   idx.sort((a,b)=>b-a).forEach(i=>{g.hands[p].splice(i,1)});
   for(let k=0;k<idx.length;k++)g.hands[p].push(g.stock.pop());
-  sortHand(g.hands[p]);g.swapped[p]=idx.length;advanceExchange(p);
+  sortHand(g.hands[p]);g.swapped[p]=idx.length;Live.ereignis(`${g.names[p]} tauscht ${idx.length} ${idx.length===1?'Karte':'Karten'}`);advanceExchange(p);
 }
-function doFold(p){g.folded[p]=true;advanceExchange(p)}
+function doFold(p){g.folded[p]=true;Live.ereignis(`${g.names[p]} steigt aus`);advanceExchange(p)}
 function advanceExchange(p){
   g.decided[p]=true;
   if(p===g.dealer){g.phase='play';g.turn=nextActive(g.dealer);g.leader=g.turn;g.msg='';return}
@@ -148,6 +150,7 @@ function advanceExchange(p){
 }
 function doPlay(p,c){
   const h=g.hands[p],i=h.findIndex(x=>x.s===c.s&&x.r===c.r);h.splice(i,1);g.trick.push({p,c});
+  Live.ereignis(`${g.names[p]} spielt ${K.name(c)}`);
   const act=g.folded.filter(f=>!f).length;
   if(g.trick.length<act){g.turn=nextActive(p);return}
   const w=winner(g.trick).p;g.lastWin=w;g.phase='trickdone';g.msg=`${g.names[w]} macht den Stich`;
@@ -199,6 +202,7 @@ function act(a,p,d){
 
 /* ---------- Anzeige ---------- */
 function render(){
+  Live.zug(g&&(g.phase==='exchange'||g.phase==='play')?g.turn:-1);
   const el=$('#app'),online=A.tisch;
   if(!g){const W=Object.entries(cfg.wins);el.innerHTML=`<div class="card"><p class="sub">Warte auf den Start …</p>${W.length?`<p class="sub">Gewonnene Spiele: ${W.map(([k,v])=>`${esc(k)} ${v}`).join(' · ')}</p>`:''}</div>`;return}
   const me=ME(),my=g.hands[me]||[],ph=g.phase,m=mult();

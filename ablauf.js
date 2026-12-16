@@ -269,6 +269,7 @@ function los(){
 function starte(su){
   setup=su;phase='spiel';endeInfo=null;pause=[];
   ls.set(KEY(),{setup,phase,tisch});
+  if(window.Live&&(su.runde||1)===1)Live.neu();
   sheet(null);zeigeEnde();if(ov)ov.hidden=true;document.body.classList.remove('ab-prep');
   if(tisch)Net.send({t:'_start',setup});
   S.start(setup);pauseUi();
@@ -404,8 +405,10 @@ function menue(){
   sheet(`<h3>${esc(S.name)}</h3>
     ${!tisch?`<button data-s="neu">Neu einstellen (Spielvorbereitung)</button>`:host?`<button data-s="neu">Spiel abbrechen – zurück zur Vorbereitung</button>`:''}
     ${tisch?'<button data-s="tisch">Zum Tisch</button>':'<button data-s="alle">Alle Spiele</button>'}
+    <button class="alt" data-s="anim">Animationen: ${ls.get('animationen')==='wenig'?'wenig':'viel'} (antippen = ${ls.get('animationen')==='wenig'?'viel':'wenig'})</button>
     <button class="alt" data-s="x">Schließen</button><p class="k" style="opacity:.6;font-size:14px;text-align:center">Version ${Net.VER||''}</p>`,s=>{
     if(s==='x')return sheet(null);
+    if(s==='anim'){ls.set('animationen',ls.get('animationen')==='wenig'?'viel':'wenig');return menue()}
     if(s==='alle')return location.href='./';if(s==='tisch')return zumTisch();
     if(s==='neu'){if(phase==='spiel')return sheet(`<h3>Wirklich abbrechen?</h3><p>Der Spielstand geht verloren.</p><button data-s="ja">Ja, abbrechen</button><button class="alt" data-s="x">Nein</button>`,t=>{sheet(null);if(t==='ja')zurPrep()});sheet(null);zurPrep()}
   });
@@ -419,6 +422,7 @@ function spiel(steck){
   if(n&&!n.tisch){ls.set('net-'+S.net,null)}
   tisch=n&&n.tisch?(ls.get('tisch')||{}).code||'tisch':null;
   if(tisch){startRegel=ls.get('ablauf-startregel:'+tisch+':'+S.id);netz();Net.setup({game:S.net,el:null,name:meinName,max:12})}
+  if(window.Live)Live.start();
   const sv=ls.get(KEY());
   if(isHost()){
     if(sv&&sv.phase==='spiel'&&sv.setup&&(sv.tisch||null)===(tisch||null)&&S.fortsetzen){   // Spielstand übersteht Neuladen

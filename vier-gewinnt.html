@@ -87,6 +87,7 @@ label input{flex:1;min-height:44px;font-size:16px;padding:0 10px;border:2px soli
 <script src="net.js"></script>
 <script src="auth.js"></script>
 <script src="ablauf.js"></script>
+<script src="live.js"></script>
 <script type="module" src="tisch.js"></script>
 <script>
 {
@@ -114,8 +115,9 @@ function fertig(){const i=win===3?[]:[win-1];A.ende(win===3?{}:{sieger:i,verlier
 function play(c){
   const r=rowFor(b,c);if(r<0||win)return false;
   const i=r*C+c;b[i]=turn;hist.push(i);last=i;
+  Live.ereignis(`${nm(turn)} wirft in Spalte ${c+1}`);
   const l=lineAt(b,i);
-  if(l){win=turn;line=l;sc[turn-1]++}
+  if(l){win=turn;line=l;sc[turn-1]++;Live.ereignis(`${nm(turn)} hat vier in einer Reihe!`)}
   else if(hist.length===R*C){win=3;sc[2]++}
   else turn=3-turn;
   save();render();sync();if(win)fertig();return true;
@@ -155,6 +157,7 @@ function cpuMaybe(){
 }
 
 function render(){
+  Live.zug(laeuft&&!win?turn-1:-1);
   const s=$('#status');
   const ich=A.tisch?darf(turn):!A.cpu(turn-1);
   if(!laeuft)s.innerHTML='Warte auf den Start …';

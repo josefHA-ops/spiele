@@ -1,8 +1,8 @@
 // Offline-Speicher: Alles wird beim ersten Öffnen gespeichert.
 // Danach kommt die Seite sofort aus dem Speicher; Updates werden im Hintergrund geholt.
-const CACHE = 'spiele-v26';
+const CACHE = 'spiele-v27';
 const FILES = ['./', 'index.html', 'kniffel.html', 'vier-gewinnt.html', 'muehle.html', 'schiffe.html', 'stiche.html', 'watten.html', 'neunerln.html', 'karten.js',
-  'net.js','auth.js','ablauf.js','konto.js','fb.js','tisch.js','start.js','spiele.js','qr.js','firebase.js','firebase-config.js','ui.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+  'net.js','auth.js','ablauf.js','live.js','konto.js','fb.js','tisch.js','start.js','spiele.js','qr.js','firebase.js','firebase-config.js','ui.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   // immer frisch vom Server holen (nicht aus dem Browser-Zwischenspeicher), sonst landen alte Dateien im neuen Speicher

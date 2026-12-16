@@ -110,6 +110,7 @@ header p,header h1{display:none}header{padding-top:6px}
 <script src="net.js"></script>
 <script src="auth.js"></script>
 <script src="ablauf.js"></script>
+<script src="live.js"></script>
 <script type="module" src="tisch.js"></script>
 <script>
 {
@@ -181,7 +182,8 @@ const rk=c=>isJ(c)?'J':isS(c)?'S':String(c.r);
 const cname=c=>isJ(c)?'J (Josef)':isS(c)?'S (Steffi)':`${SN[c.s]} ${c.r}`;
 const cardHTML=(c,tag='div',attrs='',cls='')=>`<${tag} class="pc${isJ(c)?' jj':isS(c)?' ss':c.s>=2?' red':''}${cls}" ${attrs}><span class="r">${rk(c)}</span><span class="s">${isJ(c)?'Josef':isS(c)?'Steffi':SU[c.s]}</span></${tag}>`;
 let g=null,timer=null;
-const gSave=()=>{if(GAST())return;store('sp-game',g);if(A.tisch)Net.send({t:'game',g});if(g&&g.phase==='over'&&!g.gemeldet){g.gemeldet=1;store('sp-game',g);const T=totals(),mx=Math.max(...T),mn=Math.min(...T);A.ende({sieger:T.map((t,i)=>t===mx?i:-1).filter(i=>i>=0),verlierer:T.map((t,i)=>t===mn?i:-1).filter(i=>i>=0)})}};
+let altMsg='';
+const gSave=()=>{if(GAST())return;if(g&&g.msg&&g.msg!==altMsg){altMsg=g.msg;Live.ereignis(g.msg)}store('sp-game',g);if(A.tisch)Net.send({t:'game',g});if(g&&g.phase==='over'&&!g.gemeldet){g.gemeldet=1;store('sp-game',g);const T=totals(),mx=Math.max(...T),mn=Math.min(...T);A.ende({sieger:T.map((t,i)=>t===mx?i:-1).filter(i=>i>=0),verlierer:T.map((t,i)=>t===mn?i:-1).filter(i=>i>=0)})}};
 const hum=p=>g.human[p];
 const ME=()=>A.tisch?A.ich:(g?g.human.indexOf(true):0);
 const maxRounds=(n,len)=>Math.min(len,Math.floor(60/n));
@@ -231,9 +233,10 @@ function botCard(p){
   return lose.length?lose[lose.length-1]:all[all.length-1];
 }
 function doTrump(p,s){g.ts=s;g.phase='bid';g.msg=`${g.names[p]} wählt ${SN[s]} als Trumpf`}
-function doBid(p,b){g.bids[p]=b;g.turn=(p+1)%g.n;if(g.bids.every(x=>x!==null)){g.phase='play';g.turn=g.leader;g.msg=''}}
+function doBid(p,b){g.bids[p]=b;Live.ereignis(`${g.names[p]} sagt ${b} an`);g.turn=(p+1)%g.n;if(g.bids.every(x=>x!==null)){g.phase='play';g.turn=g.leader;g.msg=''}}
 function doPlay(p,c){
   const h=g.hands[p],i=h.findIndex(x=>x.s===c.s&&x.r===c.r);h.splice(i,1);g.trick.push({p,c});
+  Live.ereignis(`${g.names[p]} spielt ${cname(c)}`);
   if(g.trick.length<g.n){g.turn=(p+1)%g.n;return}
   const w=trickWinner(g.trick).p;g.lastWin=w;g.phase='trickdone';g.msg=`${g.names[w]} macht den Stich`;
 }
@@ -254,6 +257,7 @@ function step(){
 }
 function totals(){return g.names.map((_,i)=>g.hist.reduce((a,r)=>a+r[i].p,0))}
 function renderSpiel(){
+  if(tab==='spiel')Live.zug(g&&(g.phase==='bid'||g.phase==='play')?g.turn:g&&g.phase==='trump'?g.dealer:-1);
   const el=$('#spiel'),online=A.tisch;
   if(!g){el.innerHTML=`<div class="card"><p class="sub">Warte auf den Start …</p></div>`;return}
   const T=totals(),n=g.n,ph=g.phase,me=ME(),my=g.hands[me]||[];

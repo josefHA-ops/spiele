@@ -99,6 +99,7 @@ main{display:block;padding:8px 16px}
 <script src="net.js"></script>
 <script src="auth.js"></script>
 <script src="ablauf.js"></script>
+<script src="live.js"></script>
 <script type="module" src="tisch.js"></script>
 <script>
 {
@@ -165,6 +166,7 @@ function newGame(su){if(su.runde===1)sc=[0,0,0];s={b:Array(24).fill(0),tp:[9,9],
 function fertig(){A.ende(over===3?{}:{sieger:[over-1],verlierer:[2-over]})}
 function commit(m){
   if(G()){Net.send({t:'act',a:'move',m});sel=-1;pend=null;render();return}
+  {const n=nm(s.turn);Live.ereignis(`${n} ${m.f<0?'setzt auf':'zieht auf'} Punkt ${m.t+1}${m.r>=0?' – Mühle! nimmt einen Stein':''}`)}
   hist.push(s);s=apply(s,m);last=m;sel=-1;pend=null;
   const r=result(s);
   if(r===-1){over=3-s.turn;sc[over-1]++}
@@ -189,6 +191,7 @@ function tap(i){
 function view(){if(!pend)return s.b;const b=s.b.slice();if(pend.f>=0)b[pend.f]=0;b[pend.t]=s.turn;return b}
 
 function render(){
+  Live.zug(laeuft&&!over?s.turn-1:-1);
   const b=view(),p=s.turn,ph=phase(s,p);
   const chip=x=>`<span class="st ${x===1?'w':'b'}"></span>`;
   let t;

@@ -88,6 +88,7 @@ header{display:none}
 <script src="net.js"></script>
 <script src="auth.js"></script>
 <script src="ablauf.js"></script>
+<script src="live.js"></script>
 <script type="module" src="tisch.js"></script>
 <script>
 {
@@ -97,7 +98,8 @@ const FLEET=[[5,'Schlachtschiff'],[4,'Kreuzer'],[3,'Zerstörer'],[3,'Zerstörer'
 const L='ABCDEFGHIJ',coord=i=>L[i%10]+(Math.floor(i/10)+1);
 const KEY='sv-spiel',A=Ablauf,GAST=()=>A.tisch&&!A.host;
 let G={phase:'start'},sc=[0,0];
-const save=()=>{if(!GAST())try{localStorage.setItem(KEY,JSON.stringify({G,sc}))}catch(e){}};
+let altMsg='';
+const save=()=>{if(GAST())return;if(G.msg&&G.msg!==altMsg&&G.phase!=='setup'){altMsg=G.msg;Live.ereignis(G.msg)}try{localStorage.setItem(KEY,JSON.stringify({G,sc}))}catch(e){}};
 
 const newPl=name=>({name,ships:FLEET.map(([len,n])=>({len,n,cells:[]})),at:Array(100).fill(-1),shots:Array(100).fill(0)});
 const nb=i=>{const r=i/10|0,c=i%10,o=[];for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const rr=r+dr,cc=c+dc;if((dr||dc)&&rr>=0&&rr<10&&cc>=0&&cc<10)o.push(rr*10+cc)}return o};
@@ -223,6 +225,7 @@ function finish(w){
 }
 
 function render(){
+  Live.zug(G.phase==='play'&&G.map?G.map[G.cur]:-1);
   const a=$('#app');
   if(G.phase==='start'){a.innerHTML='<p class="msg">Warte auf den Start …</p>';return}
   if(G.phase==='setup'){

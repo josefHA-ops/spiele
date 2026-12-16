@@ -251,6 +251,7 @@ const CSS = `
 #tisch-modal button.alt{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px #ffffffb0}
 #tisch-modal .t-err{color:#ffd54a;font-weight:600;min-height:0}
 #tisch-pill{position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:70;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:22px;background:#17599f;color:#fff;font:600 16px Fredoka,system-ui,sans-serif;text-decoration:none;box-shadow:0 3px 12px #0005}
+#live-bar #tisch-pill{position:static;flex:none;min-height:34px;padding:0 10px;font-size:14px;box-shadow:none;background:#ffffff26}
 #tisch-hinweis{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:90;background:#10233a;color:#fff;padding:12px 18px;border-radius:14px;font:600 17px Fredoka,system-ui,sans-serif;box-shadow:0 4px 18px #0006;max-width:90vw}`;
 let css = false;
 function addCss() { if (css) return; css = true; const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st) }
@@ -273,7 +274,9 @@ function pill() {
   let p = document.getElementById('tisch-pill');
   if (!tisch) { if (p) p.remove(); return }
   if (!p) { p = document.createElement('a'); p.id = 'tisch-pill'; p.href = './'; document.body.appendChild(p) }
-  p.innerHTML = `‹ Tisch <span style="opacity:.8;font-weight:500">${esc(tisch.code)}</span>`;
+  const bar = document.getElementById('live-bar');   // in Spielen: klein in der Ereignis-Leiste, damit nichts verdeckt wird
+  if (bar && p.parentNode !== bar) bar.appendChild(p);
+  p.innerHTML = bar ? `Tisch <span style="opacity:.8;font-weight:500">${esc(tisch.code)}</span>` : `‹ Tisch <span style="opacity:.8;font-weight:500">${esc(tisch.code)}</span>`;
   p.title = 'Zurück zum Tisch (andere Spiele, Leute einladen)';
 }
 

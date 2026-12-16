@@ -85,6 +85,7 @@ details li{font-size:15px}
 <script src="net.js"></script>
 <script src="auth.js"></script>
 <script src="ablauf.js"></script>
+<script src="live.js"></script>
 <script type="module" src="tisch.js"></script>
 <script src="karten.js"></script>
 <script>
@@ -98,7 +99,8 @@ const A=Ablauf,GAST=()=>A.tisch&&!A.host;
 let cfg=Object.assign({wins:{}},load('nn-cfg',{}));
 let g=null,timer=null,pending9=-1,pendingGive=-1;
 const saveCfg=()=>store('nn-cfg',cfg);
-const gSave=()=>{if(GAST())return;store('nn-game',g);if(A.tisch)Net.send({t:'game',g})};
+let altMsg='';
+const gSave=()=>{if(GAST())return;if(g&&g.msg&&g.msg!==altMsg){altMsg=g.msg;Live.ereignis(g.msg)}store('nn-game',g);if(A.tisch)Net.send({t:'game',g})};
 const ME=()=>A.tisch?A.ich:(g?g.human.indexOf(true):0);
 
 /* ---------- Regeln ---------- */
@@ -229,6 +231,7 @@ function act(a,p,d){
 
 /* ---------- Anzeige ---------- */
 function render(){
+  Live.zug(g&&g.phase==='play'?(g.sub&&g.sub.k==='resp'?g.sub.p:g.turn):-1);
   const el=$('#app'),online=A.tisch;
   if(!g){const W=Object.entries(cfg.wins);el.innerHTML=`<div class="card"><p class="sub">Warte auf den Start …</p>${W.length?`<p class="sub">Gewonnene Runden: ${W.map(([k,v])=>`${esc(k)} ${v}`).join(' · ')}</p>`:''}</div>`;return}
   const me=ME(),my=g.hands[me]||[],myTurn=g.phase==='play'&&g.turn===me;
