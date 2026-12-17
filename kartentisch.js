@@ -40,8 +40,8 @@ function gegner(o){
 }
 function faecher(el,karten,karte){
   css();const cs=getComputedStyle(el),W=Math.min((el.clientWidth||360)-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0),620)-16-44;
-  const cw=58,N=karten.length,teile=N>10?[karten.slice(0,Math.ceil(N/2)),karten.slice(Math.ceil(N/2))]:[karten];
-  let ab=0;   /* viele Karten: zwei Reihen übereinander, die vordere Reihe verdeckt nur den unteren Teil der hinteren */
+  const cw=58,N=karten.length,teile=N>=8?[karten.slice(0,Math.ceil(N/2)),karten.slice(Math.ceil(N/2))]:[karten];
+  let ab=0;   /* ab 8 Karten (wie Neunerln, Plan D1/I1): zwei Reihen übereinander, die vordere Reihe verdeckt nur den unteren Teil der hinteren */
   return teile.map((reihe,z)=>{const n=reihe.length,sp=n>1?Math.min(cw+6,(W-cw)/(n-1)):0,rot=n>1?Math.min(4,24/n):0,o0=ab;ab+=n;
     return`<div class="kt-fan"${z?' style="margin-top:-62px"':''}>${reihe.map((c,i)=>{const o=i-(n-1)/2;return karte(c,o0+i,`margin-left:${i?sp-cw:0}px;--r:${(o*rot).toFixed(1)}deg;--y:${(o*o*rot*.35).toFixed(1)}px;z-index:${i}`)}).join('')}</div>`}).join('');
 }

@@ -78,11 +78,6 @@ tr.tot td{font-weight:700;background:var(--card)}
 .trick figure{margin:0;text-align:center;font-size:13px}
 .trick figure.win .pc{box-shadow:0 0 0 4px var(--gold)}
 .msg{text-align:center;font-size:19px;font-weight:600;min-height:30px;margin:4px 0}
-.pc{width:58px;height:84px;border-radius:8px;background:#fff;color:#111;border:1px solid #0003;display:flex;flex-direction:column;justify-content:space-between;padding:4px 6px;font-weight:700;line-height:1;box-shadow:0 2px 0 #0003;position:relative}
-.pc .r{font-size:20px}.pc .s{font-size:30px;align-self:end}
-.pc.red{color:var(--red)}
-.pc.jj{background:#2f6fb0;color:#fff;border-color:#fff8}.pc.ss{background:#f0b429;color:#2a1a00;border-color:#fff8}
-.pc.jj .s,.pc.ss .s{font-size:12px;font-weight:600;align-self:center}
 .suits{display:flex;gap:10px;justify-content:center;margin-top:10px}.suits button{width:62px;height:62px;border-radius:50%;border:0;background:#fff;font-size:34px;line-height:1}
 .hand{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:12px}
 .hand button.pc{cursor:pointer;padding:4px 6px}
@@ -92,11 +87,10 @@ tr.tot td{font-weight:700;background:var(--card)}
 .bids button{width:54px;height:54px;border-radius:50%;border:2px solid #fff;background:#fff2;color:#fff;font-size:22px;font-weight:700}
 .bids button:disabled{opacity:.3}
 .trump{display:flex;align-items:center;gap:8px}
-.trump .pc{width:40px;height:58px;padding:3px 4px}.trump .pc .r{font-size:14px}.trump .pc .s{font-size:20px}.trump .pc.jj .s,.trump .pc.ss .s{font-size:9px}
 /* Tisch-Layout (kartentisch.js) */
 .kt .trbox{flex:none;text-align:center;font-size:13px;line-height:1.25;margin-right:10px;align-self:center}
-.kt .trbox .pc{margin:0 auto 4px;width:64px;height:92px;box-shadow:0 0 0 3px #fff6,0 4px 10px #0006}
-.kt .trbox .pc .r{font-size:22px}.kt .trbox .pc .s{font-size:34px}
+.kt .trbox .pc .r{font-size:27px}.kt .trbox .pc .i{top:31px}.kt .trbox .pc .s{font-size:38px}
+.kt .trbox .pc{margin:0 auto 4px;width:66px;height:96px;box-shadow:0 0 0 3px #fff6,0 4px 10px #0006}
 .kt .trbox b{font-size:15px}.kt .trbox b.rot{color:#ffb3b3}
 .kt .pc.leer{display:flex;align-items:center;justify-content:center;background:#fff3;color:#fff;border-style:dashed}
 .kt .mid{flex:1 1 auto;display:flex;justify-content:center;align-items:center;min-width:0}
@@ -107,7 +101,6 @@ tr.tot td{font-weight:700;background:var(--card)}
 .kt .ende .sieg{color:var(--gold);font-weight:700;font-size:18px;margin:6px 0}
 .kt .ende .btn{margin-top:8px}
 .kt-ich.dran{color:var(--gold)}
-.kt-fan .pc{flex:none;padding:4px 6px}
 .kt-fan button.pc:disabled{opacity:1;filter:brightness(.72)}
 details{margin-top:12px}summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
 .inline{display:inline-flex;gap:8px;align-items:center}
@@ -127,6 +120,7 @@ header p,header h1{display:none}header{padding-top:6px}
 <script src="auth.js"></script>
 <script src="ablauf.js"></script>
 <script src="live.js"></script>
+<script src="karten.js"></script>
 <script src="kartentisch.js"></script>
 <script type="module" src="tisch.js"></script>
 <script>
@@ -197,7 +191,7 @@ const BOTS=['Hans','Resi','Sepp','Vroni'];
 const isJ=c=>c.s===JS,isS=c=>c.s===SS,spec=c=>c.s>=JS;
 const rk=c=>isJ(c)?'J':isS(c)?'S':String(c.r);
 const cname=c=>isJ(c)?'J (Josef)':isS(c)?'S (Steffi)':`${SN[c.s]} ${c.r}`;
-const cardHTML=(c,tag='div',attrs='',cls='')=>`<${tag} class="pc${isJ(c)?' jj':isS(c)?' ss':c.s>=2?' red':''}${cls}" ${attrs}><span class="r">${rk(c)}</span><span class="s">${isJ(c)?'Josef':isS(c)?'Steffi':SU[c.s]}</span></${tag}>`;
+const cardHTML=Karten.stich;   // Kartengrafik zentral in karten.js
 let g=null,timer=null;
 let altMsg='';
 const gSave=()=>{if(GAST())return;if(g&&g.msg&&g.msg!==altMsg){altMsg=g.msg;Live.ereignis(g.msg)}store('sp-game',g);if(A.tisch)Net.send({t:'game',g});if(g&&g.phase==='over'&&!g.gemeldet){g.gemeldet=1;store('sp-game',g);const T=totals(),mx=Math.max(...T),mn=Math.min(...T);A.ende({sieger:T.map((t,i)=>t===mx?i:-1).filter(i=>i>=0),verlierer:T.map((t,i)=>t===mn?i:-1).filter(i=>i>=0),punkte:T})}};
