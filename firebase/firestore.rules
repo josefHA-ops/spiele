@@ -88,6 +88,30 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
+    // Ticketsystem (Plan K): schreiben alle mit Account, lesen nur die eigenen; Josef alles. Laufende Nummer in zaehler/tickets.
+    function ticketOk(d, id) {
+      return d.keys().hasOnly(['nr', 'uid', 'name', 'art', 'spiel', 'text', 'version', 'geraet', 'seite', 'status', 'antwort', 't'])
+        && d.uid == request.auth.uid && d.nr is int && string(d.nr) == id
+        && d.art in ['fehler', 'idee'] && d.status == 'neu' && d.antwort == ''
+        && d.text is string && d.text.size() >= 1 && d.text.size() <= 1000
+        && d.name is string && d.name.size() <= 30 && d.spiel is string && d.spiel.size() <= 40
+        && d.version is string && d.version.size() <= 20 && d.geraet is string && d.geraet.size() <= 300
+        && d.seite is string && d.seite.size() <= 100 && d.t == request.time
+        && getAfter(/databases/$(db)/documents/zaehler/tickets).data.n == d.nr;
+    }
+    match /tickets/{id} {
+      allow read: if isAdmin() || (active() && resource.data.uid == request.auth.uid);
+      allow create: if active() && ticketOk(request.resource.data, id);
+      allow update, delete: if isAdmin();
+    }
+    match /zaehler/tickets {
+      allow get: if active();
+      allow create: if active() && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1
+        && existsAfter(/databases/$(db)/documents/tickets/1);
+      allow update: if active() && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1
+        && existsAfter(/databases/$(db)/documents/tickets/$(string(request.resource.data.n)));
+    }
+
     // Freigabeliste für Google-Adressen (Dokument-ID = Adresse in Kleinbuchstaben)
     match /allow/{email} {
       allow get: if googleMail() && request.auth.token.email.lower() == email;

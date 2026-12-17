@@ -17,6 +17,10 @@
      name    "Name" "Neuer Anzeigename"
      admin   "Name"                      Admin-Recht geben (nur für Josef gedacht)
      abgleich                            Online-Liste/Tisch-Rechte neu aus den Accounts aufbauen (läuft nach jedem Befehl automatisch)
+   Tickets (Plan K – ändern NUR nach Josefs ausdrücklichem OK je Ticket):
+     tickets [alle]                      offene Tickets (neu / in Arbeit) bzw. alle anzeigen
+     ticket  <Nr>                        ein Ticket ausführlich (Text, Gerät, Version, Seite)
+     ticket-setzen <Nr> <neu|arbeit|erledigt|abgelehnt> ["Antwort an den Ersteller"]
    "Name" darf der Anmeldename, der Anzeigename oder die Google-Adresse sein. */
 const { initializeApp, cert } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
@@ -78,7 +82,9 @@ async function newInvite(u) {
 }
 const who = u => u.fullName || u.email;
 
-const [cmd, a1, a2] = process.argv.slice(2);
+const [cmd, a1, a2, a3] = process.argv.slice(2);
+const ST = { neu: 'neu', arbeit: 'in Arbeit', erledigt: 'erledigt', abgelehnt: 'abgelehnt' };
+const datum = t => t && t.toDate ? t.toDate().toLocaleString('de-DE', { timeZone: 'Europe/Berlin' }) : '?';
 (async () => {
   switch (cmd) {
     case 'liste': {
@@ -160,6 +166,26 @@ const [cmd, a1, a2] = process.argv.slice(2);
       await db.doc('users/' + u.uid).update({ display: d });
       console.log(`${who(u)} heißt jetzt „${d}“.`);
       break;
+    }
+    case 'tickets': {
+      const s = await db.collection('tickets').get();
+      const L = s.docs.map(d => d.data()).filter(t => a1 === 'alle' || t.status === 'neu' || t.status === 'arbeit').sort((a, b) => a.nr - b.nr);
+      if (!L.length) console.log(a1 === 'alle' ? 'Noch keine Tickets.' : 'Keine offenen Tickets.');
+      for (const t of L) console.log(`Nr. ${t.nr} | ${t.art === 'idee' ? 'Idee' : 'Fehler'} | ${t.spiel} | ${ST[t.status] || t.status} | ${t.name} | ${datum(t.t)}\n   ${String(t.text).replace(/\s+/g, ' ').slice(0, 160)}${t.antwort ? '\n   Antwort: ' + t.antwort : ''}`);
+      process.exit(0);
+    }
+    case 'ticket': {
+      const d = await db.doc('tickets/' + Number(a1)).get(); if (!d.exists) die(`Ticket ${a1} gibt es nicht.`);
+      const t = d.data();
+      console.log(`Ticket Nr. ${t.nr} – ${t.art === 'idee' ? 'Idee' : 'Fehler'} – Status: ${ST[t.status] || t.status}\nVon: ${t.name} · ${datum(t.t)}\nSpiel: ${t.spiel} · Seite: ${t.seite} · Version: ${t.version}\nGerät: ${t.geraet}\n\n${t.text}${t.antwort ? '\n\nAntwort: ' + t.antwort : ''}`);
+      process.exit(0);
+    }
+    case 'ticket-setzen': {
+      if (!ST[a2]) die('Status muss neu, arbeit, erledigt oder abgelehnt sein.');
+      const r = db.doc('tickets/' + Number(a1)); if (!(await r.get()).exists) die(`Ticket ${a1} gibt es nicht.`);
+      await r.update({ status: a2, ...(a3 != null ? { antwort: String(a3).slice(0, 1000) } : {}), geaendert: ts() });
+      console.log(`Ticket ${a1}: Status „${ST[a2]}“${a3 != null ? ', Antwort gespeichert' : ''}.`);
+      process.exit(0);
     }
     case 'abgleich': {
       console.log(`Abgeglichen: ${await abgleich()} aktive Accounts.`);

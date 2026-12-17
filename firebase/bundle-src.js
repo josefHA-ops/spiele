@@ -8,7 +8,7 @@ export {
 } from 'firebase/auth';
 export {
   getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, updateDoc, deleteDoc,
-  serverTimestamp, Timestamp, collection, getDocs, query, where
+  serverTimestamp, Timestamp, collection, getDocs, query, where, runTransaction
 } from 'firebase/firestore/lite';
 export { signInAnonymously } from 'firebase/auth';
 export {
