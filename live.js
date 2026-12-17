@@ -3,6 +3,8 @@
    Live.ereignis(text)      Ereignis-Zeile (Gastgeber bzw. allein) – geht an alle Handys, Antippen zeigt die letzten 20
    Live.gross(text,{emoji,konfetti,farbe})   große Ansage bei allen (z. B. „Klopf!“, „KNIFFEL!“)
    Live.konfetti()          nur hier · Live.viel = Animationen „viel“ (Menü ☰, im Account gemerkt)
+   Text-Chat am Tisch (Plan I4): Knopf 💬 in der Leiste, Nachrichten poppen kurz bei allen auf; Verlauf nur solange
+   der Tisch offen ist (sessionStorage, nicht im Account/Firebase gespeichert). Läuft über die bestehende Tisch-Verbindung.
    Kein Ton, keine Vibration (Josef 16.12.). */
 (()=>{
 const ls={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -41,15 +43,31 @@ const CSS=`
 #live-log h3{margin:0 0 8px;font-size:22px}#live-log ol{margin:0 0 12px;padding-left:22px}#live-log li{margin:0 0 4px}
 #live-log li small{opacity:.6;margin-right:6px}
 #live-log button{width:100%;min-height:48px;border-radius:24px;border:0;background:#fff;color:#0c2340;font:600 18px Fredoka,system-ui,sans-serif;cursor:pointer}
+#live-bar .chat{flex:none;position:relative;border:0;background:#ffffff26;border-radius:16px;min-width:40px;min-height:34px;font-size:18px;cursor:pointer;color:#fff}
+#live-bar .chat b{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:#e5383b;font:700 12px/18px system-ui;padding:0 4px}
+#live-chat{position:fixed;inset:0;z-index:96;background:#0008;display:flex;align-items:flex-end;justify-content:center;font:16px/1.4 Fredoka,system-ui,sans-serif}
+#live-chat>div{background:#0c2340;color:#fff;width:100%;max-width:520px;max-height:80vh;display:flex;flex-direction:column;border-radius:22px 22px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
+#live-chat h3{margin:0 0 6px;font-size:22px;display:flex;justify-content:space-between;align-items:center}
+#live-chat h3 button{border:0;background:#ffffff26;color:#fff;border-radius:18px;min-width:44px;min-height:40px;font-size:20px;cursor:pointer}
+#live-chat .ls{flex:1;overflow:auto;min-height:80px;margin:0 0 10px}
+#live-chat .m{margin:0 0 6px;padding:6px 10px;border-radius:14px;background:#ffffff1f;max-width:85%;word-wrap:break-word}
+#live-chat .m.ich{margin-left:auto;background:#1e88e5}
+#live-chat .m small{display:block;opacity:.7;font-size:13px}
+#live-chat form{display:flex;gap:8px}
+#live-chat input{flex:1;min-width:0;min-height:48px;border:0;border-radius:24px;padding:0 14px;font:18px Fredoka,system-ui,sans-serif}
+#live-chat form button{min-width:84px;min-height:48px;border:0;border-radius:24px;background:#fff;color:#0c2340;font:600 18px Fredoka,system-ui,sans-serif;cursor:pointer}
+.live-msg{position:fixed;left:50%;top:96px;transform:translateX(-50%);z-index:88;max-width:88vw;background:#0c2340;color:#fff;border-radius:16px;padding:8px 14px;box-shadow:0 6px 24px #0007;font:500 17px/1.3 Fredoka,system-ui,sans-serif;pointer-events:none;animation:livefade 3.5s linear forwards}
+.live-msg b{display:block;font-size:13px;opacity:.75}
 @media(prefers-reduced-motion:reduce){.live-pop.anim,.live-pop.anim i,.live-emo,.live-kf{animation-duration:.01s}}`;
 function ui(){
   if(bar)return;
   const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
   bar=document.createElement('div');bar.id='live-bar';
-  bar.innerHTML=`<span class="zug" hidden></span><button class="ev" aria-label="Letzte Züge anzeigen">–</button>${tisch()?'<button class="emo" aria-label="Reaktion senden">😊</button>':''}`;
+  bar.innerHTML=`<span class="zug" hidden></span><button class="ev" aria-label="Letzte Züge anzeigen">–</button>${tisch()?'<button class="emo" aria-label="Reaktion senden">😊</button><button class="chat" aria-label="Chat">💬</button>':''}`;
   const h=document.querySelector('header');if(h)h.after(bar);else document.body.prepend(bar);
   bar.querySelector('.ev').onclick=zeigLog;
   const e=bar.querySelector('.emo');if(e)e.onclick=emoLeiste;
+  const c=bar.querySelector('.chat');if(c)c.onclick=chatAuf;
   const tp=document.getElementById('tisch-pill');if(tp){bar.appendChild(tp);tp.innerHTML=tp.innerHTML.replace('‹ ','')}
   rand=document.createElement('div');rand.id='live-rand';document.body.appendChild(rand);
   zeigEv();
@@ -128,17 +146,53 @@ function zeigEmo(e,name){
   d.innerHTML=`<i>${e}</i><span>${esc(name)}</span>`;document.body.appendChild(d);setTimeout(()=>d.remove(),2500);
 }
 
+/* ---------- Text-Chat am Tisch (Plan I4) ---------- */
+const CHAT='live-chat';
+let chat=[],ungelesen=0;
+function chatLaden(){const c=(()=>{try{return JSON.parse(sessionStorage.getItem(CHAT))}catch(e){return null}})();
+  const code=(ls.get('tisch')||{}).code||'';chat=c&&c.code===code?c.m:[];}
+function chatMerken(){try{sessionStorage.setItem(CHAT,JSON.stringify({code:(ls.get('tisch')||{}).code||'',m:chat.slice(-50)}))}catch(e){}}
+function badge(){const b=bar&&bar.querySelector('.chat');if(b)b.innerHTML='💬'+(ungelesen?`<b>${ungelesen>9?'9+':ungelesen}</b>`:'')}
+function chatNeu(x,n,von){
+  x=String(x||'').slice(0,200).trim();if(!x)return;
+  const ich=von===Net.cid;chat.push({t:Date.now(),n:String(n||'').slice(0,16),x,ich});chatMerken();
+  const o=document.getElementById('live-chat');
+  if(o)zeigChat(o);
+  else if(!ich){ungelesen++;badge();
+    document.querySelectorAll('.live-msg').forEach(m=>m.remove());
+    const d=document.createElement('div');d.className='live-msg';d.innerHTML=`<b>${esc(n)}</b>${esc(x)}`;document.body.appendChild(d);setTimeout(()=>d.remove(),3600)}
+}
+function zeigChat(o){const l=o.querySelector('.ls');
+  l.innerHTML=chat.length?chat.map(m=>`<div class="m${m.ich?' ich':''}"><small>${m.ich?'Du':esc(m.n)}</small>${esc(m.x)}</div>`).join(''):'<p style="opacity:.7">Noch keine Nachrichten. Schreib was an alle am Tisch!</p>';
+  l.scrollTop=l.scrollHeight}
+function chatAuf(){
+  ungelesen=0;badge();
+  const o=document.createElement('div');o.id='live-chat';
+  o.innerHTML=`<div><h3>Chat am Tisch <button aria-label="Schließen">✕</button></h3><div class="ls"></div>
+    <form><input maxlength="200" placeholder="Nachricht …" aria-label="Nachricht" enterkeyhint="send"><button>Senden</button></form></div>`;
+  o.onclick=e=>{if(e.target===o||e.target.closest('h3 button'))o.remove()};
+  o.querySelector('form').onsubmit=e=>{e.preventDefault();const i=o.querySelector('input'),x=i.value.trim().slice(0,200);if(!x)return;i.value='';
+    if(A().host){chatNeu(x,Net.name,Net.cid);Net.send({t:'_chat',x,n:Net.name,von:Net.cid})}
+    else{chatNeu(x,'Du',Net.cid);Net.send({t:'_chat',x})}};
+  document.body.appendChild(o);zeigChat(o);
+  if(!matchMedia('(pointer:coarse)').matches)o.querySelector('input').focus();
+}
+
 /* ---------- Start (ruft ablauf.js auf) ---------- */
 function start(){
   ui();
   if(!tisch()||A().host){log=ls.get('live-log:'+location.pathname)||[];zeigEv()}
   if(!tisch())return;
+  chatLaden();
   Net.on('join',()=>{if(A().host)Net.send({t:'_log',log})});
   Net.on('msg',(d,from)=>{
     if(!d||typeof d.t!=='string')return;
     if(d.t==='_emo'){
       if(A().host&&from){zeigEmo(d.e,from.name);Net.send({t:'_emo',e:d.e,n:from.name,von:from.cid});return}
       if(!A().host&&d.von!==Net.cid)zeigEmo(d.e,d.n||'');return}
+    if(d.t==='_chat'){   // Gastgeber verteilt, damit alle (auch der Absender-Name) stimmen
+      if(A().host&&from){const x=String(d.x||'').slice(0,200);chatNeu(x,from.name,from.cid);Net.send({t:'_chat',x,n:from.name,von:from.cid});return}
+      if(!A().host&&d.von!==Net.cid)chatNeu(d.x,d.n,d.von);return}
     if(A().host)return;
     if(d.t==='_ev'){log.push({t:Date.now(),text:d.text});if(log.length>20)log=log.slice(-20);zeigEv()}
     if(d.t==='_log'){log=d.log||[];zeigEv()}
