@@ -1,6 +1,6 @@
 // Offline-Speicher: Alles wird beim ersten Öffnen gespeichert.
 // Danach kommt die Seite sofort aus dem Speicher; Updates werden im Hintergrund geholt.
-const CACHE = 'spiele-v36';
+const CACHE = 'spiele-v37';
 const FILES = ['./', 'index.html', 'kniffel.html', 'vier-gewinnt.html', 'muehle.html', 'schiffe.html', 'stiche.html', 'watten.html', 'kritisch.html', 'neunerln.html', 'spielebuch.html', 'karten.js', 'kartentisch.js',
   'net.js','auth.js','ablauf.js','live.js','buch.js','konto.js','fb.js','tisch.js','start.js','spiele.js','qr.js','firebase.js','firebase-config.js','ui.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 

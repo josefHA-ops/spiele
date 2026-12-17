@@ -19,7 +19,7 @@ const EINL_MAX = 3 * 3600e3;   // Einladungen älter als 3 Stunden werden ignori
 
 let fb = null, F, auth, R, rt;
 let tisch = ls.get('tisch');   // {code, name, gast}
-let data = null, uid = null, offTisch = null, offDa = null, hold = false, conn = false, gehe = false;
+let data = null, meinTisch = null, uid = null, offTisch = null, offDa = null, hold = false, conn = false, gehe = false;
 const H = new Set(), emit = () => H.forEach(f => { try { f() } catch (e) { console.error(e) } });
 
 async function boot() {
@@ -142,7 +142,7 @@ async function open() {   // Tisch eröffnen (nur mit Account)
     const code = rand(4), name = myName();
     try {
       await F.set(R('tische/' + code), { host: uid, hostName: name, t: F.dbTime(), leute: { [uid]: { name, gast: false, ab: F.dbTime(), da: true } } });
-      setTisch({ code, name });
+      meinTisch = code; setTisch({ code, name });
       return code;
     } catch (x) { if (!/permission/i.test(x.message || x.code || '')) throw x }   // Code schon vergeben → anderen nehmen
   }
@@ -219,7 +219,7 @@ function gastgeberAufgaben() {   // Abstimmung endet von selbst, wenn alle abges
   if (wer.length && wer.every(w => st[w])) endVote();
 }
 async function invite(to) {
-  if (!ichHost()) return;
+  if (!tisch || !(ichHost() || meinTisch === tisch.code)) return;   // auch direkt nach dem Eröffnen (Tischdaten evtl. noch nicht geladen)
   await F.update(F.ref(rt), {
     ['tische/' + tisch.code + '/eingeladen/' + to]: 'offen',
     ['einladungen/' + to + '/' + uid]: { tisch: tisch.code, von: myName(), t: F.dbTime() }

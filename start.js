@@ -236,9 +236,8 @@ function onlineHtml() {
       const drin = d.leute && d.leute[p.uid], e = d.eingeladen && d.eingeladen[p.uid];
       knopf = drin ? '<span class="ok" title="ist am Tisch">✓</span>'
         : e === 'offen' ? '<span class="eing">eingeladen</span>'
-          : p.on ? `<button class="plus" data-act="einladen" data-u="${esc(p.uid)}" aria-label="${esc(p.name)} einladen">+</button>${e === 'nein' ? '<span class="eing">hat abgelehnt</span>' : ''}`
-            : '';
-    }
+          : `<button class="plus" data-act="einladen" data-u="${esc(p.uid)}" aria-label="${esc(p.name)} einladen">+</button>${e === 'nein' ? '<span class="eing">hat abgelehnt</span>' : ''}`;
+    } else if (!T().code && who()) knopf = `<button class="plus" data-act="einladen-neu" data-u="${esc(p.uid)}" aria-label="${esc(p.name)} einladen (öffnet einen Tisch)">+</button>`;   // direkt einladen: Tisch geht automatisch auf
     return `<li><i class="dot ${p.on ? 'on' : ''}"></i><span><b>${esc(p.name)}</b><small>${esc(st)}</small></span>${knopf}</li>`;
   }).join('');
 }
@@ -252,7 +251,7 @@ function zusammen() {
   return `<section class="card">
     <h2>Zusammen spielen</h2>
     ${u ? `<button class="big" data-act="eroeffnen">Tisch eröffnen</button>
-    <p class="klein">Du bist dann Gastgeber. Die anderen kommen mit Code oder QR-Code dazu – oder du lädst sie unten mit „+“ ein.</p>` : ''}
+    <p class="klein">Du bist dann Gastgeber. Die anderen kommen mit Code oder QR-Code dazu. Oder tippe unten bei jemandem auf „+“: Dann geht dein Tisch automatisch auf und er bekommt eine Einladung.</p>` : ''}
     <form class="reihe" data-act="beitreten"><input data-code maxlength="4" placeholder="Code" autocomplete="off" autocapitalize="characters" aria-label="Tisch-Code"><button>Beitreten</button></form>
     <p class="err" id="zerr"></p>
   </section>
@@ -347,6 +346,12 @@ app.addEventListener('click', async e => {
     const url = tischLink(t.code);
     if (navigator.share) return navigator.share({ title: 'Spiele', text: 'Komm an meinen Spieltisch! Code ' + t.code + ':', url }).catch(() => { });
     try { await navigator.clipboard.writeText(url); b.textContent = 'Link kopiert ✓' } catch (x) { b.textContent = url }
+    return;
+  }
+  if (a === 'einladen-neu') {   // Account direkt einladen: erst Tisch eröffnen, dann einladen
+    b.disabled = true;
+    try { if (!t.code) await t.open(); await t.invite(b.dataset.u); ss.set('tisch-ansicht', null); render(); t.hinweis('Tisch ' + t.code + ' ist offen – Einladung ist verschickt.') }
+    catch (x) { fehler(x.message || 'Einladen hat nicht geklappt.'); b.disabled = false }
     return;
   }
   if (a === 'einladen') { b.disabled = true; try { await t.invite(b.dataset.u) } catch (x) { t.hinweis('Einladen hat nicht geklappt.'); b.disabled = false } return }
