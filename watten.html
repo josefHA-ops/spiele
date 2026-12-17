@@ -64,8 +64,6 @@ label input{display:block;width:100%;min-height:46px;font-size:17px;padding:0 10
 .kt .ende .sieg{color:var(--gold);font-weight:700;font-size:19px;margin:6px 0}.kt .ende .btn{margin-top:8px;background:#fff;color:var(--band);border-color:#fff}
 .kt .acts{margin-top:2px}
 .kt-ich.dran{color:var(--gold)}.kt-ich.aus{opacity:.6}
-.kc.krit{box-shadow:0 0 0 3px var(--gold),0 0 12px var(--gold)}
-.kc .stern{position:absolute;right:4px;top:2px;font-style:normal;color:#c98a00;font-size:15px;line-height:1}
 .kt-fan .kc{flex:none}
 .kt-fan button.kc:disabled{opacity:1;filter:brightness(.72)}
 details{margin-top:4px}summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
@@ -77,15 +75,18 @@ details p,details li{font-size:15px}
 </head>
 <body>
 <header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a>
-<h1>Böhmisch Watten</h1><p>Von 20 runter – jeder Stich zählt.</p></div></header>
+<h1>Böhmisch Watten</h1><p>Jeder gegen jeden – von 20 runter.</p></div></header>
 <div class="wrap" id="app"></div>
 <div class="wrap" style="padding-top:0"><details class="card"><summary>Regeln, wie die App spielt</summary>
 <ul>
-<li><b>Karten:</b> 32 bayerische Karten, 2–4 Spieler, jeder bekommt 5. Nach den ersten 3 Karten wird eine Karte aufgedeckt: ihre <b>Farbe ist Trumpf</b>, ihr <b>Wert ist der Schlag</b>.</li>
-<li><b>Rangfolge:</b> Maxi (Herz-König) › Belli (Schellen-7) › Spitz (Eichel-7) › Haube (Schlag in Trumpffarbe) › Blinde (die anderen Schläge, gleich hoch – der zuerst gelegte gewinnt) › Trumpf (A bis 7) › angespielte Farbe (A bis 7). Andere Farben stechen nicht.</li>
-<li><b>Bedienen:</b> Kritische, Haube und Blinde zählen als Trumpf. Wer die angespielte Farbe hat, muss sie geben – und überstechen, wenn er kann. Wer sie nicht hat, muss mit Trumpf stechen, wenn er damit den Stich holen kann; sonst darf er irgendwas legen.</li>
-<li><b>Tauschen / Aussteigen:</b> Reihum darf jeder bis zu 3 Karten vom Stapel tauschen oder aussteigen. Aussteigen geht nicht: als Geber, im ersten Spiel, wenn Herz Trumpf ist, mit 5 Punkten oder weniger, wenn man im Spiel davor schon ausgestiegen ist, und wenn sonst nur noch einer übrig wäre.</li>
-<li><b>Zählen:</b> Jeder startet bei 20. Jeder Stich −1, kein Stich +5. Ist Herz Trumpf, zählt alles doppelt. Wer zuerst auf 0 (oder drunter) kommt, gewinnt.</li>
+<li><b>Karten:</b> 32 bayerische Karten, 2–4 Spieler, jeder gegen jeden, jeder bekommt 5. <b>Keine Kritischen, kein Schlag.</b></li>
+<li><b>Trumpf:</b> Die 4. Karte des Gebers wird aufgedeckt – ihre Farbe ist Trumpf. Der Geber behält die Karte.</li>
+<li><b>Rangfolge:</b> Ass › König › Ober › Unter › 10 › 9 › 8 › 7. Trumpf sticht jede andere Farbe.</li>
+<li><b>Bedienen:</b> Wer die angespielte Farbe hat, muss sie geben – und eine höhere, wenn er damit den Stich holt (Stichzwang). Wer die Farbe nicht hat, darf frei wählen (kein Trumpfzwang).</li>
+<li><b>Tauschen</b> (Regel in der Vorbereitung): reihum bis zu 3 Karten, der Geber bis zu 2.</li>
+<li><b>Aussteigen:</b> nach dem Ansehen von Karten und Trumpf, vor dem ersten Ausspielen. Nie 3× hintereinander. Ab 3 Spielern ohne Strafe, aber nicht bei Herz-Trumpf und nur, wenn noch zwei mitspielen. Zu zweit heißt es <b>Aussetzen</b>: dem Gegner werden 5 abgezogen (bei Herz 10), das Spiel ist sofort vorbei.</li>
+<li><b>Zählen:</b> Jeder startet bei 20. Jeder Stich −1, kein Stich +5. Ist Herz Trumpf, zählt alles doppelt (−2 je Stich, +10 ohne Stich).</li>
+<li><b>Ziel</b> (Regel): „0 oder weniger“ – wer zuerst dort ist, gewinnt. Oder „genau 0“ – wer zu viele Stiche macht, bekommt den Überschuss wieder drauf (z. B. von 2 mit 3 Stichen auf 1).</li>
 <li>Der Geber wechselt reihum nach links.</li>
 </ul></details></div>
 <script src="net.js"></script>
@@ -108,35 +109,44 @@ let g=null,timer=null,sel=[];
 const saveCfg=()=>store('wa-cfg',cfg);
 let altMsg='';
 const gSave=()=>{if(GAST())return;if(g&&g.msg&&g.msg!==altMsg){altMsg=g.msg;Live.ereignis(g.msg)}store('wa-game',g);if(A.tisch)Net.send({t:'game',g});
-  if(g&&g.phase==='over'&&!g.gemeldet){g.gemeldet=1;store('wa-game',g);const mx=Math.max(...g.score);A.ende({sieger:g.winners,verlierer:g.names.map((_,p)=>p).filter(p=>g.score[p]===mx)})}};
+  if(g&&g.phase==='over'&&!g.gemeldet){g.gemeldet=1;store('wa-game',g);const mx=Math.max(...g.score);A.ende({sieger:g.winners,verlierer:g.names.map((_,p)=>p).filter(p=>g.score[p]===mx&&!g.winners.includes(p))})}};
 const ME=()=>A.tisch?A.ich:(g?g.human.indexOf(true):0);
 const hum=p=>g.human[p];
 
-/* ---------- Regeln ---------- */
-const krit=c=>c.s===2&&c.r===6?3:c.s===3&&c.r===0?2:c.s===0&&c.r===0?1:0;
-const eff=c=>krit(c)||c.r===g.sr||c.s===g.ts?'T':c.s;
-function power(c,led){const k=krit(c);if(k)return 200+k;if(c.r===g.sr)return c.s===g.ts?150:140;if(c.s===g.ts)return 100+c.r;if(c.s===led)return 50+c.r;return 0}
-function winner(tr){const led=eff(tr[0].c);let w=tr[0];for(const x of tr.slice(1))if(power(x.c,led)>power(w.c,led))w=x;return w}
+/* ---------- Regeln (Plan Spiele-Optimierung I3, Josef 17.12.: neues Regelwerk) ----------
+   Jeder gegen jeden, keine Kritischen, kein Schlag. Rangfolge A > K > O > U > 10 > 9 > 8 > 7.
+   Trumpf = 4. Karte des Gebers (aufgedeckt, der Geber behält sie). Farbzwang + Stichzwang, kein Trumpfzwang.
+   Start 20, je Stich −1, kein Stich +5, Herz-Trumpf doppelt. Ziel: 0 oder weniger bzw. genau 0 (Regel). */
+const mult=()=>g.ts===2?2:1;
+const R=()=>g.rules||{tausch:true,ziel:'null'};
+function power(c,led){return(c.s===g.ts?100:c.s===led?50:0)+c.r}
+function winner(tr){const led=tr[0].c.s;let w=tr[0];for(const x of tr.slice(1))if(power(x.c,led)>power(w.c,led))w=x;return w}
 function legal(h){
   if(!g.trick.length)return h;
-  const led=eff(g.trick[0].c),cur=power(winner(g.trick).c,led);
-  const same=h.filter(c=>eff(c)===led);
-  if(same.length){const w=same.filter(c=>power(c,led)>cur);return w.length?w:same}
-  const tw=h.filter(c=>eff(c)==='T'&&power(c,led)>cur);
-  return tw.length?tw:h;
+  const led=g.trick[0].c.s,same=h.filter(c=>c.s===led);
+  if(!same.length)return h;                                   // Farbe nicht da: frei (kein Trumpfzwang)
+  const cur=power(winner(g.trick).c,led),hi=same.filter(c=>power(c,led)>cur);
+  return hi.length?hi:same;                                   // Stichzwang: höhere Karte, wenn sie den Stich holt
 }
-const mult=()=>g.ts===2?2:1;
 const nextActive=p=>{for(let k=1;k<=g.n;k++){const q=(p+k)%g.n;if(!g.folded[q])return q}return p};
-function canFold(p){
-  if(p===g.dealer||g.handNo===1||g.ts===2||g.score[p]<=5||g.satOut[p])return false;
-  const stay=g.names.filter((_,q)=>q!==p&&!g.folded[q]).length;return stay>=2;
+const tauschMax=p=>R().tausch?Math.min(p===g.dealer?2:3,g.stock.length):0;
+/* Aussteigen: nie 3× hintereinander; zu zweit = aussetzen (Gegner −5, bei Herz −10); ab 3 nicht bei Herz und nur, wenn noch 2 spielen */
+function foldGrund(p){
+  if(g.outRow[p]>=2)return'Du bist schon 2× hintereinander ausgestiegen.';
+  if(g.n>2){if(g.ts===2)return'Bei Herz-Trumpf darf niemand aussteigen.';
+    const stay=g.names.filter((_,q)=>q!==p&&!g.folded[q]).length;if(stay<2)return'Es müssen mindestens zwei mitspielen.'}
+  return'';
 }
+const canFold=p=>g.phase==='decide'&&g.turn===p&&!foldGrund(p);
+function zielErreicht(){const z=R().ziel;return z==='genau'?g.score.some(s=>s===0):g.score.some(s=>s<=0)}
+function anwenden(p,d){g.score[p]+=d;if(R().ziel==='genau'&&g.score[p]<0)g.score[p]=-g.score[p]}   // zu viel: Überschuss wieder drauf
 
 /* ---------- Ablauf ---------- */
 function newGame(su){
-  const n=su.spieler.length;
-  g={n,names:su.spieler.map(x=>x.name),human:su.spieler.map(x=>x.art==='mensch'),
-     score:Array(n).fill(20),satOut:Array(n).fill(false),
+  const n=su.spieler.length,r=su.regeln||{};
+  g={v:3,n,names:su.spieler.map(x=>x.name),human:su.spieler.map(x=>x.art==='mensch'),
+     rules:{tausch:r.tausch!=='nein',ziel:r.ziel==='genau'?'genau':'null'},
+     score:Array(n).fill(20),outRow:Array(n).fill(0),
      dealer:(su.start+n-1)%n,handNo:0,log:[]};   // wer anfängt, ist im 1. Spiel als Erster dran
   deal();gSave();render();step();
 }
@@ -145,27 +155,38 @@ function deal(){
   g.hands=Array.from({length:n},()=>[]);
   const order=Array.from({length:n},(_,k)=>(g.dealer+1+k)%n);
   for(const p of order)g.hands[p].push(d.pop(),d.pop(),d.pop());
-  g.up=d.pop();g.ts=g.up.s;g.sr=g.up.r;
   for(const p of order)g.hands[p].push(d.pop(),d.pop());
-  g.stock=d;g.folded=Array(n).fill(false);g.decided=Array(n).fill(false);g.won=Array(n).fill(0);
-  g.trick=[];g.lastWin=-1;g.phase='exchange';g.turn=(g.dealer+1)%n;g.msg='';g.swapped=Array(n).fill(0);
+  g.up=g.hands[g.dealer][3];g.ts=g.up.s;g.upBeimGeber=true;   // 4. Karte des Gebers = Trumpf, er behält sie
+  g.stock=d;g.folded=Array(n).fill(false);g.decided=Array(n).fill(false);g.won=Array(n).fill(0);g.swapped=Array(n).fill(0);
+  g.trick=[];g.lastWin=-1;g.phase='decide';g.turn=(g.dealer+1)%n;g.msg='';g.aussetzer=-1;
   g.hands.forEach(sortHand);
 }
 function sortHand(h){h.sort((a,b)=>a.s-b.s||a.r-b.r)}
+const istUp=c=>g.up&&c.s===g.up.s&&c.r===g.up.r;
 function doExchange(p,idx){
-  idx=idx.slice(0,Math.min(3,g.stock.length));
-  idx.sort((a,b)=>b-a).forEach(i=>{g.hands[p].splice(i,1)});
+  idx=idx.slice(0,tauschMax(p));
+  idx.sort((a,b)=>b-a).forEach(i=>{const c=g.hands[p].splice(i,1)[0];if(p===g.dealer&&istUp(c))g.upBeimGeber=false});
   for(let k=0;k<idx.length;k++)g.hands[p].push(g.stock.pop());
-  sortHand(g.hands[p]);g.swapped[p]=idx.length;Live.ereignis(`${g.names[p]} tauscht ${idx.length} ${idx.length===1?'Karte':'Karten'}`);advanceExchange(p);
+  sortHand(g.hands[p]);g.swapped[p]=idx.length;
+  Live.ereignis(idx.length?`${g.names[p]} tauscht ${idx.length} ${idx.length===1?'Karte':'Karten'}`:`${g.names[p]} spielt mit`);
+  g.outRow[p]=0;weiterEntscheiden(p);
 }
-function doFold(p){g.folded[p]=true;Live.ereignis(`${g.names[p]} steigt aus`);advanceExchange(p)}
-function advanceExchange(p){
+function doFold(p){
+  g.folded[p]=true;g.outRow[p]++;
+  if(g.n===2){   // zu zweit: aussetzen, dem Gegner werden 5 (Herz 10) abgezogen, Spiel sofort zu Ende
+    const o=1-p,m=mult();g.aussetzer=p;Live.ereignis(`${g.names[p]} setzt aus – ${g.names[o]} bekommt −${5*m}`);
+    return handEnde(g.names.map((_,q)=>q===o?-5*m:null));
+  }
+  Live.ereignis(`${g.names[p]} steigt aus`);weiterEntscheiden(p);
+}
+function weiterEntscheiden(p){
   g.decided[p]=true;
   if(p===g.dealer){g.phase='play';g.turn=nextActive(g.dealer);g.leader=g.turn;g.msg='';return}
   g.turn=(p+1)%g.n;
 }
 function doPlay(p,c){
   const h=g.hands[p],i=h.findIndex(x=>x.s===c.s&&x.r===c.r);h.splice(i,1);g.trick.push({p,c});
+  if(p===g.dealer&&istUp(c))g.upBeimGeber=false;
   Live.ereignis(`${g.names[p]} spielt ${K.name(c)}`);
   const act=g.folded.filter(f=>!f).length;
   if(g.trick.length<act){g.turn=nextActive(p);return}
@@ -174,42 +195,55 @@ function doPlay(p,c){
 function collect(){
   g.won[g.lastWin]++;g.turn=g.lastWin;g.trick=[];g.lastWin=-1;g.msg='';
   if(g.hands[g.turn].length){g.phase='play';return}
-  const m=mult(),res=g.names.map((_,p)=>g.folded[p]?null:(g.won[p]?-g.won[p]*m:5*m));
-  res.forEach((d,p)=>{if(d!==null)g.score[p]+=d});
-  g.log.push({ts:g.ts,up:g.up,res,score:g.score.slice()});
-  g.satOut=g.folded.slice();
-  const min=Math.min(...g.score);
-  if(min<=0){g.phase='over';g.winners=g.names.map((_,p)=>p).filter(p=>g.score[p]===min);
-    if(!GAST()){g.winners.forEach(p=>{const nm=g.names[p];cfg.wins[nm]=(cfg.wins[nm]||0)+1});saveCfg()}}
-  else g.phase='handend';
+  const m=mult();
+  handEnde(g.names.map((_,p)=>g.folded[p]?null:(g.won[p]?-g.won[p]*m:5*m)));
+}
+function handEnde(res){
+  res.forEach((d,p)=>{if(d!==null)anwenden(p,d)});
+  g.folded.forEach((f,p)=>{if(!f)g.outRow[p]=0});
+  g.log.push({ts:g.ts,up:g.up,res,score:g.score.slice(),aus:g.aussetzer});
+  if(zielErreicht()){
+    const z=R().ziel,min=Math.min(...g.score);
+    g.winners=g.names.map((_,p)=>p).filter(p=>z==='genau'?g.score[p]===0:g.score[p]===min);
+    g.phase='over';
+    if(!GAST()){g.winners.forEach(p=>{const nm=g.names[p];cfg.wins[nm]=(cfg.wins[nm]||0)+1});saveCfg()}
+  }else g.phase='handend';
 }
 function nextHand(){g.dealer=(g.dealer+1)%g.n;deal()}
 
 /* ---------- Computer ---------- */
-const strong=c=>krit(c)||c.r===g.sr||c.s===g.ts||c.r===7;
-function botExchange(p){
-  const h=g.hands[p],st=h.filter(strong).length;
-  if(canFold(p)&&st===0&&g.score[p]>8)return doFold(p);
-  const weak=h.map((c,i)=>({c,i})).filter(x=>!strong(x.c)).sort((a,b)=>a.c.r-b.c.r).slice(0,3).map(x=>x.i);
+function staerke(h){return h.reduce((a,c)=>a+(c.s===g.ts?(c.r>=5?1:.55):c.r===7?.6:c.r===6?.25:0),0)}
+function botDecide(p){
+  const h=g.hands[p],st=staerke(h),m=mult();
+  const genug=R().ziel==='genau'&&g.score[p]<=m;   // knapp vor genau 0: lieber keinen Stich riskieren? -> spielen, Stiche meiden
+  if(!foldGrund(p)&&!genug){
+    if(g.n===2){const o=1-p;if(st<.5&&g.score[o]>5*m+2)return doFold(p)}
+    else if(st<.8)return doFold(p);
+  }
+  const max=tauschMax(p);
+  const weak=h.map((c,i)=>({c,i})).filter(x=>x.c.s!==g.ts&&x.c.r<6&&!(p===g.dealer&&istUp(x.c))).sort((a,b)=>a.c.r-b.c.r).slice(0,max).map(x=>x.i);
   doExchange(p,weak);
 }
 function botCard(p){
-  const L=legal(g.hands[p]);
-  if(!g.trick.length)return L.slice().sort((a,b)=>power(b,eff(b))-power(a,eff(a)))[0];
-  const led=eff(g.trick[0].c),cur=power(winner(g.trick).c,led),by=(a,b)=>power(a,led)-power(b,led);
-  const win=L.filter(c=>power(c,led)>cur).sort(by);
+  const L=legal(g.hands[p]),m=mult();
+  const satt=R().ziel==='genau'&&(g.won[p]+1)*m>g.score[p];          // noch ein Stich wäre zu viel
+  const val=c=>power(c,g.trick.length?g.trick[0].c.s:c.s);
+  if(!g.trick.length){const s=L.slice().sort((a,b)=>val(b)-val(a));return satt?s[s.length-1]:s[0]}
+  const led=g.trick[0].c.s,cur=power(winner(g.trick).c,led),by=(a,b)=>power(a,led)-power(b,led);
+  const win=L.filter(c=>power(c,led)>cur).sort(by),lose=L.filter(c=>power(c,led)<=cur).sort(by);
+  if(satt)return lose.length?lose[lose.length-1]:win[0];
   return win.length?win[0]:L.slice().sort(by)[0];
 }
 function step(){
   clearTimeout(timer);if(!g||GAST()||A.pausiert)return;
   if(g.phase==='trickdone'){timer=setTimeout(()=>{if(A.pausiert)return;collect();gSave();render();step()},1300);return}
-  if((g.phase==='exchange'||g.phase==='play')&&!hum(g.turn)){
-    timer=setTimeout(()=>{const p=g.turn;if(g.phase==='exchange')botExchange(p);else doPlay(p,botCard(p));gSave();render();step()},g.phase==='exchange'?700:800);
+  if((g.phase==='decide'||g.phase==='play')&&!hum(g.turn)){
+    timer=setTimeout(()=>{const p=g.turn;if(g.phase==='decide')botDecide(p);else doPlay(p,botCard(p));gSave();render();step()},g.phase==='decide'?700:800);
   }
 }
 function act(a,p,d){
-  if(a==='swap'&&g.phase==='exchange'&&g.turn===p){const idx=[...new Set(d.idx||[])].filter(i=>i>=0&&i<g.hands[p].length).slice(0,3);doExchange(p,idx)}
-  else if(a==='fold'&&g.phase==='exchange'&&g.turn===p&&canFold(p))doFold(p);
+  if(a==='swap'&&g.phase==='decide'&&g.turn===p){const idx=[...new Set(d.idx||[])].filter(i=>i>=0&&i<g.hands[p].length);doExchange(p,idx)}
+  else if(a==='fold'&&canFold(p))doFold(p);
   else if(a==='card'&&g.phase==='play'&&g.turn===p){const c=g.hands[p].find(x=>x.s===d.c.s&&x.r===d.c.r);if(!c||!legal(g.hands[p]).includes(c))return;doPlay(p,c)}
   else if(a==='next'&&g.phase==='handend')nextHand();
   else return;
@@ -218,24 +252,23 @@ function act(a,p,d){
 
 /* ---------- Anzeige ---------- */
 let klick=null;
-const KRN=['','Spitz','Belli','Maxi'];
-const kc=(c,tag='div',attrs='',cls='')=>{const k=krit(c);return K.card(c,tag,attrs,cls+(k?' krit':'')).replace(/<\/(div|button)>$/,(k?`<i class="stern" title="${KRN[k]}">★</i>`:'')+'</$1>')};
+const kc=(c,tag='div',attrs='',cls='')=>K.card(c,tag,attrs,cls);
 function render(){
-  Live.zug(g&&(g.phase==='exchange'||g.phase==='play')?g.turn:-1);
+  Live.zug(g&&(g.phase==='decide'||g.phase==='play')?g.turn:-1);
   const el=$('#app'),online=A.tisch;
   if(!g){const W=Object.entries(cfg.wins);el.innerHTML=`<div class="card"><p class="sub">Warte auf den Start …</p>${W.length?`<p class="sub">Gewonnene Spiele: ${W.map(([k,v])=>`${esc(k)} ${v}`).join(' · ')}</p>`:''}</div>`;return}
   KT.vor(el);
   const me=ME(),my=g.hands[me]||[],ph=g.phase,m=mult();
-  const dran=ph==='exchange'||ph==='play'?g.turn:-1;
-  const stand=i=>g.folded[i]?'ausgestiegen':ph==='exchange'?(g.decided[i]?`getauscht: ${g.swapped[i]}`:i===g.dealer?'gibt':'…'):`Stiche ${g.won[i]}`;
+  const dran=ph==='decide'||ph==='play'?g.turn:-1;
+  const stand=i=>g.folded[i]?(g.n===2?'setzt aus':'ausgestiegen'):ph==='decide'?(g.decided[i]?(R().tausch?`getauscht: ${g.swapped[i]}`:'spielt mit'):i===g.dealer?'gibt':'…'):`Stiche ${g.won[i]}`;
   let h=`<div class="felt kt">`+KT.gegner({n:g.n,me,dran,farbe:i=>Live.farbe(i),
-    name:i=>esc(g.names[i]),anzahl:i=>(g.hands[i]||[]).length,aus:i=>g.folded[i],
-    zeilen:2,info:i=>`<span class="pt">${g.score[i]}</span><br>${stand(i)}`});
-  /* Mitte: aufgedeckte Karte groß mit Trumpf und Schlag, daneben der Stich */
-  h+=`<div class="kt-mitte"><div class="upbox">${kc(g.up)}<div>Trumpf <b>${K.SN[g.ts]}</b><br>Schlag <b>${K.RN[g.sr]}</b>${m>1?'<br><b class="dop">Herz: doppelt!</b>':''}</div></div><div class="mid">`;
+    name:i=>esc(g.names[i]),anzahl:i=>(g.hands[i]||[]).length,aus:i=>g.folded[i],zeilen:2,
+    info:i=>`<span class="pt">${g.score[i]}</span><br>${stand(i)}`});
+  /* Mitte: Trumpfkarte groß (4. Karte des Gebers), daneben der Stich */
+  h+=`<div class="kt-mitte"><div class="upbox">${kc(g.up)}<div>Trumpf <b>${K.SN[g.ts]}</b>${m>1?'<br><b class="dop">Herz: doppelt!</b>':''}<br><small>${g.upBeimGeber?`liegt bei ${me===g.dealer?'dir':esc(g.names[g.dealer])}`:'gespielt/getauscht'}</small></div></div><div class="mid">`;
   if(ph==='handend'||ph==='over'){
     const L=g.log[g.log.length-1];
-    h+=`<div class="ende"><b>${ph==='over'?'Spiel vorbei!':'Spiel '+g.handNo+' vorbei'}</b>${g.names.map((nm,i)=>`<div>${esc(nm)}: ${L.res[i]===null?'ausgestiegen':(L.res[i]>0?'+':'')+L.res[i]} → <b>${g.score[i]}</b></div>`).join('')}`;
+    h+=`<div class="ende"><b>${ph==='over'?'Spiel vorbei!':'Spiel '+g.handNo+' vorbei'}</b>${L.aus>=0?`<div>${esc(g.names[L.aus])} hat ausgesetzt</div>`:''}${g.names.map((nm,i)=>`<div>${esc(nm)}: ${L.res[i]===null?(L.aus===i?'setzt aus':g.n===2?'±0':'ausgestiegen'):(L.res[i]>0?'+':'')+L.res[i]} → <b>${g.score[i]}</b></div>`).join('')}`;
     if(ph==='over')h+=`<div class="sieg">${g.winners.map(p=>esc(g.names[p])).join(' & ')} ${g.winners.length>1?'gewinnen':'gewinnt'}!</div>`;
     else h+=`<button class="btn" id="next" ${me<0?'disabled':''}>Nächstes Spiel</button>`;
     h+=`</div>`;
@@ -243,16 +276,19 @@ function render(){
   h+=`</div></div>`;
   let msg=g.msg;
   if(!msg){
-    if(ph==='exchange')msg=g.turn===me?'Karten zum Tauschen antippen (max. 3)':`${g.names[g.turn]} überlegt …`;
+    if(ph==='decide')msg=g.turn===me?(R().tausch?`Bis zu ${tauschMax(me)} Karten zum Tauschen antippen – oder mitspielen`:'Mitspielen oder aussteigen?'):`${g.names[g.turn]} überlegt …`;
     if(ph==='play')msg=g.turn===me?(g.trick.length?'Du bist dran':'Du spielst aus'):`${g.names[g.turn]} spielt …`;
   }
   h+=`<div class="kt-zeile">${esc(msg||'')}</div>`;
-  const ex=ph==='exchange'&&g.turn===me;
-  if(ex){const mx=Math.min(3,g.stock.length);h+=`<div class="acts"><button class="btn" id="swap">${sel.length?`${sel.length} ${sel.length===1?'Karte':'Karten'} tauschen`:'Ohne Tauschen spielen'}</button>${canFold(me)?'<button class="btn ghost" id="fold">Aussteigen</button>':''}</div>${mx<3?`<div class="kt-zeile" style="font-size:14px">Im Stapel sind nur noch ${mx} Karten.</div>`:''}`}
+  const ex=ph==='decide'&&g.turn===me;
+  if(ex){
+    const fg=foldGrund(me),o=1-me;
+    h+=`<div class="acts"><button class="btn" id="swap">${sel.length?`${sel.length} ${sel.length===1?'Karte':'Karten'} tauschen`:R().tausch?'Ohne Tauschen spielen':'Mitspielen'}</button>${fg?'':`<button class="btn ghost" id="fold">${g.n===2?`Aussetzen (${esc(g.names[o])} −${5*m})`:'Aussteigen'}</button>`}</div>${fg?`<div class="kt-zeile" style="font-size:14px;color:#fff;opacity:.85">${esc(fg)}</div>`:''}`;
+  }
   if(me<0)h+=`<div class="kt-ich">Du schaust zu – beim nächsten Spiel bist du dabei.</div>`;
-  else h+=`<div class="kt-ich${dran===me?' dran':''}${g.folded[me]?' aus':''}"><span>${online?esc(g.names[me])+' (du)':'Du'}${me===g.dealer?' · gibst':''}</span><span>Punkte <b class="pt">${g.score[me]}</b></span><span>${stand(me)}</span><span>Spiel ${g.handNo}</span></div>`;
+  else h+=`<div class="kt-ich${dran===me?' dran':''}${g.folded[me]?' aus':''}"><span>${online?esc(g.names[me])+' (du)':'Du'}${me===g.dealer?' · gibst':''}</span><span>Punkte <b class="pt">${g.score[me]}</b></span><span>${stand(me)}</span><span>Spiel ${g.handNo} · Ziel ${R().ziel==='genau'?'genau 0':'0'}</span></div>`;
   const can=ph==='play'&&g.turn===me?legal(my):[];
-  h+=KT.faecher(el,my,(c,i,st)=>{const on=ex||can.includes(c);return kc(c,'button',`data-card="${i}" style="${st}" ${on?'':'disabled'} aria-label="${K.name(c)}${krit(c)?' ('+KRN[krit(c)]+')':''}"`,(ex&&sel.includes(i)?' sel':'')+(can.includes(c)?' can':''))});
+  h+=KT.faecher(el,my,(c,i,st)=>{const on=(ex&&R().tausch)||can.includes(c);return kc(c,'button',`data-card="${i}" style="${st}" ${on?'':'disabled'} aria-label="${K.name(c)}${istUp(c)&&me===g.dealer?' (Trumpfkarte)':''}"`,(ex&&sel.includes(i)?' sel':'')+(can.includes(c)?' can':''))});
   h+=`</div>`;
   if(g.log.length)h+=`<details class="card" style="margin-top:16px"><summary>Verlauf</summary><div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%;text-align:center"><tr><th>Spiel</th>${g.names.map(x=>`<th>${esc(x)}</th>`).join('')}</tr>${g.log.map((L,k)=>`<tr><td>${k+1} · ${K.SN[L.ts]}</td>${L.score.map((s,i)=>`<td><b>${s}</b> <small>${L.res[i]===null?'–':(L.res[i]>0?'+':'')+L.res[i]}</small></td>`).join('')}</tr>`).join('')}</table></div></details>`;
   {const W=Object.entries(cfg.wins);if(W.length&&!GAST())h+=`<p class="sub" style="text-align:center">Gewonnene Spiele: ${W.map(([k,v])=>`${esc(k)} ${v}`).join(' · ')}</p>`}
@@ -266,7 +302,7 @@ $('#app').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t||!g||A.pausiert)return;
   const me=ME();if(me<0)return;let a=null,d={};
   if(t.dataset.card!==undefined){const i=+t.dataset.card;
-    if(g.phase==='exchange'&&g.turn===me){sel=sel.includes(i)?sel.filter(x=>x!==i):sel.length<Math.min(3,g.stock.length)?[...sel,i]:sel;return render()}
+    if(g.phase==='decide'&&g.turn===me){const mx=tauschMax(me);sel=sel.includes(i)?sel.filter(x=>x!==i):sel.length<mx?[...sel,i]:sel;return render()}
     const c=(g.hands[me]||[])[i];if(!c)return;a='card';d.c={s:c.s,r:c.r};klick=t.getBoundingClientRect()}
   if(t.id==='swap'){a='swap';d.idx=sel.slice()}
   if(t.id==='fold')a='fold';
@@ -277,11 +313,14 @@ $('#app').addEventListener('click',e=>{
 
 /* ---------- Steckbrief ---------- */
 A.spiel({id:'watten',net:'watten',name:'Watten',min:2,max:4,einHandy:1,
-  cpu:{namen:BOTS,standard:0},optionen:[],
+  cpu:{namen:BOTS,standard:0},
+  optionen:[
+    {id:'tausch',name:'Karten tauschen',werte:[['ja','Ja (bis 3, Geber bis 2)'],['nein','Kein Tausch']],standard:'ja'},
+    {id:'ziel',name:'Ziel',werte:[['null','0 oder weniger'],['genau','Genau 0 (zu viel zählt wieder drauf)']],standard:'null'}],
   naechste:'reihum',rundenText:'Der Geber wechselt jedes Spiel reihum.',
   start(su){clearTimeout(timer);sel=[];newGame(su)},
   gast(){g=null;sel=[];render()},
-  fortsetzen(){g=load('wa-game',null);if(!g||!g.human)return false;if(g.phase==='over')g.gemeldet=0;render();gSave();step();return true},
+  fortsetzen(){g=load('wa-game',null);if(!g||!g.human||g.v!==3)return false;if(g.phase==='over')g.gemeldet=0;render();gSave();step();return true},
   cpuUebernimmt(i){if(g){g.human[i]=false;gSave();render()}},
   weiter(){render();step()}});
 /* ---------- Online: Gastgeber hält den Spielstand ---------- */
