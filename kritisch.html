@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kritisch Watten</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#17599f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6efe9,#140b09);--ink:light-dark(#2a1410,#f3e6e1);--card:light-dark(#fff,#241513);
+--line:light-dark(#e0cfc6,#4a2c26);--band:#4a2a6b;--felt:#14603f;--felt2:#0e4a30;--gold:#f0b429;--red:#d42a2a;--muted:light-dark(#76584f,#b89a90)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Fredoka,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+header{background:var(--band);color:#fff;padding:16px}
+header>div{max-width:1000px;margin:auto}
+h1{margin:0;font-size:clamp(32px,7vw,50px);line-height:1.05}
+header p{margin:0;opacity:.85}
+.wrap{max-width:1000px;margin:auto;padding:16px}
+h2{margin:0 0 8px;font-size:24px}
+.sub{color:var(--muted);margin:0 0 12px}
+.btn{min-height:46px;padding:0 18px;border-radius:23px;border:2px solid var(--band);background:var(--card);color:var(--band);font-weight:600}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .btn{color:#cdb4f0;border-color:#cdb4f0}}
+:root[data-theme=dark] .btn{color:#cdb4f0;border-color:#cdb4f0}
+.btn.main{background:var(--band);color:#fff;border-color:var(--band)}
+.btn:disabled{opacity:.4;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.card{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.seg button{flex:1 1 70px;min-height:46px;border-radius:10px;border:2px solid var(--line);background:none;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+label{display:block;margin-bottom:8px;color:var(--muted)}
+label input{display:block;width:100%;min-height:46px;font-size:17px;padding:0 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:3px}
+.felt{background:var(--felt);color:#fff;border-radius:18px;padding:14px;box-shadow:inset 0 0 0 6px var(--felt2)}
+.info{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.info b{font-size:19px}.up{display:flex;align-items:center;gap:10px}
+.seats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px}
+.seat{background:#0003;border-radius:12px;padding:6px 10px;border:2px solid transparent}
+.seat.turn{border-color:var(--gold)}.seat.out{opacity:.5}
+.seat .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat .d{font-size:14px;opacity:.9}.seat .pt{font-size:26px;font-weight:700;line-height:1}
+.trick{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;min-height:118px;align-items:center;padding:6px 0}
+.trick figure{margin:0;text-align:center;font-size:13px}
+.trick figure.win .kc{box-shadow:0 0 0 4px var(--gold)}
+.msg{text-align:center;font-size:19px;font-weight:600;min-height:30px;margin:4px 0}
+.hand{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:14px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.acts .btn{background:#fff;color:var(--band);border-color:#fff}
+.acts .btn.ghost{background:transparent;color:#fff}
+/* Tisch-Layout (kartentisch.js) */
+#app{padding:8px}
+.kt .upbox{flex:none;text-align:center;font-size:13px;line-height:1.3;margin-right:10px;align-self:center}
+.kt .upbox .kc{margin:0 auto 4px;width:66px;height:98px;box-shadow:0 0 0 3px #fff6,0 4px 10px #0006}
+.kt .upbox .kc .ks{width:40px;height:40px}.kt .upbox b{font-size:16px}.kt .upbox .dop{color:var(--gold)}
+.kt .mid{flex:1 1 auto;display:flex;justify-content:center;align-items:center;min-width:0}
+.kt .pt{font-size:20px;font-weight:700}
+.kt .ende{text-align:center;font-size:15px}.kt .ende>b{font-size:19px;display:block;margin-bottom:4px}
+.kt .ende .sieg{color:var(--gold);font-weight:700;font-size:19px;margin:6px 0}.kt .ende .btn{margin-top:8px;background:#fff;color:var(--band);border-color:#fff}
+.kt .acts{margin-top:2px}
+.kt-ich.dran{color:var(--gold)}.kt-ich.aus{opacity:.6}
+.kt-fan .kc{flex:none}
+.kt-fan button.kc:disabled{opacity:1;filter:brightness(.72)}
+details{margin-top:4px}summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+details p,details li{font-size:15px}
+.banner{background:var(--gold);color:#1d1600;border-radius:14px;padding:12px 16px;font-size:21px;font-weight:700;margin:10px 0;text-align:center}
+@media (orientation:landscape) and (max-height:600px){header p,header h1,#netw{display:none}header{padding:6px 16px}.trick{min-height:96px}}
+.kt-opp .tm{font-size:12px;font-weight:700}
+.kc.krit{box-shadow:0 0 0 3px #f0b429,0 2px 0 #0003}
+.kt .ansage{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
+.kt .ansage .btn{min-width:64px;background:#fff;color:var(--band);border-color:#fff}
+.kt .stand{display:flex;gap:8px;justify-content:center;margin:2px 0 6px;font-size:15px}
+.kt .stand span{background:#0004;border-radius:10px;padding:3px 10px}.kt .stand b{font-size:19px}
+.kt .stand .t0{border:2px solid #ff8a80}.kt .stand .t1{border:2px solid #82b1ff}
+.kt .wert{color:var(--gold);font-weight:700}
+.kt .zeig{display:flex;gap:10px;align-items:center;justify-content:center;margin:6px 0}
+</style>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a>
+<h1>Kritisch Watten</h1><p>Mit Max, Belli und Soacher – 2 gegen 2 oder 1 gegen 1.</p></div></header>
+<div class="wrap" id="app"></div>
+<div class="wrap" style="padding-top:0"><details class="card"><summary>Regeln, wie die App spielt</summary>
+<ul>
+<li><b>Karten:</b> 32 bayerische Karten (ohne Weli), jeder bekommt 5. Gespielt wird 2 gegen 2 (Partner sitzen sich gegenüber) oder 1 gegen 1.</li>
+<li><b>Abheben:</b> Der Spieler vor dem Geber hebt ab und darf die unterste Karte ansehen. Ist sie eine Kritische, darf er sie behalten. Danach darf der Geber die nächste unterste Karte ansehen und behalten, wenn sie kritisch ist. Schaut der Abheber nicht, darf auch der Geber nicht schauen.</li>
+<li><b>Ansage:</b> Der Spieler nach dem Geber sagt den <b>Schlag</b> (einen Wert, z. B. Unter), der Geber den <b>Trumpf</b> (eine Farbe). <b>Haube</b> = die Karte, die Schlag und Trumpf zugleich ist. Kein Guater.</li>
+<li><b>Kritische:</b> Max (Herz-König) › Belli (Schellen-7) › Soacher (Eichel-7). Sie sind immer die höchsten Karten.</li>
+<li><b>Rangfolge:</b> Kritische › Haube › andere Schläge (der zuerst gespielte gewinnt) › Trumpf (Sau › König › Ober › Unter › 10 › 9 › 8 › 7) › ausgespielte Farbe › Rest.</li>
+<li><b>Zwang:</b> Nur wenn Trumpf (oder ein Schlag) ausgespielt wird, muss man Trumpf oder Schlag geben, wenn man einen hat. Kritische darf man immer spielen. Bei anderen Farben darf man frei spielen.</li>
+<li><b>Runde:</b> Wer zuerst 3 Stiche hat, gewinnt die Runde. Sie zählt 2 Punkte.</li>
+<li><b>Ausschaffen:</b> Wer dran ist, kann um einen Punkt erhöhen („Drei!“, „Vier!“ …). Das andere Team spielt mit oder geht – dann bekommt das erhöhende Team die Punkte vor der Erhöhung. Danach darf nur das andere Team weiter erhöhen.</li>
+<li><b>Gespannt:</b> Steht ein Team zwei Punkte vor dem Ziel (bei 15 ab 13), zählt die Runde automatisch 3. Das gespannte Team darf nicht ausschaffen. Geht ein gespanntes Team, bekommt der Gegner 2 Punkte.</li>
+<li><b>Maschine:</b> Wer alle drei Kritischen auf der Hand hat, gewinnt die Runde sofort mit 2 Punkten.</li>
+<li><b>Strafpunkte:</b> Hat der Abheber eine Kritische behalten und sie bis zum Rundenende nicht ausgespielt, bekommt das andere Team 2 Strafpunkte.</li>
+<li><b>Ziel</b> (Regel): Wer zuerst 15 Punkte hat, gewinnt. Der Geber wechselt reihum.</li>
+</ul></details></div>
+<script src="net.js"></script>
+<script src="auth.js"></script>
+<script src="ablauf.js"></script>
+<script src="live.js"></script>
+<script src="kartentisch.js"></script>
+<script type="module" src="tisch.js"></script>
+<script src="karten.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const K=Karten,BOTS=['Hans','Resi','Sepp'];
+const A=Ablauf,GAST=()=>A.tisch&&!A.host;
+let cfg=Object.assign({wins:{}},load('kr-cfg',{}));
+let g=null,timer=null;
+const saveCfg=()=>store('kr-cfg',cfg);
+let altMsg='';
+const gSave=()=>{if(GAST())return;if(g&&g.msg&&g.msg!==altMsg){altMsg=g.msg;Live.ereignis(g.msg)}store('kr-game',g);if(A.tisch)Net.send({t:'game',g});
+  if(g&&g.phase==='over'&&!g.gemeldet){g.gemeldet=1;store('kr-game',g);const w=g.siegTeam;
+    A.ende({sieger:g.names.map((_,p)=>p).filter(p=>g.team[p]===w),verlierer:g.names.map((_,p)=>p).filter(p=>g.team[p]!==w),punkte:g.names.map((_,p)=>g.score[g.team[p]])})}};
+const ME=()=>A.tisch?A.ich:(g?g.human.indexOf(true):0);
+const hum=p=>g.human[p];
+
+/* ---------- Regeln (Plan Spiele-Optimierung J, Josef 17.12.2026) ----------
+   Kritische: Max (Herz-König) > Belli (Schellen-7) > Soacher (Eichel-7). Dann Haube > Schläge > Trumpf > ausgespielte Farbe.
+   Farbzwang nur bei Trumpf (Schläge zählen als Trumpf), Kritische immer frei. 3 Stiche gewinnen die Runde (2 Punkte). */
+const KRIT=[{s:2,r:6,n:'Max'},{s:3,r:0,n:'Belli'},{s:0,r:0,n:'Soacher'}];
+const kritIdx=c=>KRIT.findIndex(k=>k.s===c.s&&k.r===c.r);
+const istKrit=c=>kritIdx(c)>=0;
+const gleich=(a,b)=>a&&b&&a.s===b.s&&a.r===b.r;
+const TN=()=>g.n===2?g.names.map(x=>x):[0,1].map(t=>g.names.filter((_,p)=>g.team[p]===t).join(' + '));
+const tName=t=>TN()[t];
+const ziel=()=>g.ziel;
+const gespannt=t=>g.score[t]>=ziel()-2;
+function power(c,led){
+  const k=kritIdx(c);if(k>=0)return 300-k;
+  const schlag=g.schlag!=null&&c.r===g.schlag,trumpf=g.trumpf!=null&&c.s===g.trumpf;
+  if(schlag&&trumpf)return 250;           // Haube
+  if(schlag)return 200;                   // Schläge untereinander gleich: der zuerst gespielte gewinnt
+  if(trumpf)return 100+c.r;
+  return c.s===led?50+c.r:c.r-10;
+}
+const istTrumpfArt=c=>!istKrit(c)&&(c.r===g.schlag||c.s===g.trumpf);
+function winner(tr){const led=tr[0].c.s;let w=tr[0];for(const x of tr.slice(1))if(power(x.c,led)>power(w.c,led))w=x;return w}
+function legal(h){
+  if(!g.trick.length)return h;
+  const f=g.trick[0].c;
+  if(!istTrumpfArt(f))return h;                     // Farbzwang nur bei Trumpf
+  const tr=h.filter(istTrumpfArt);
+  return tr.length?h.filter(c=>istTrumpfArt(c)||istKrit(c)):h;   // Kritische unterliegen nie einem Zwang
+}
+const partner=p=>g.n===4?(p+2)%4:-1;
+const gegnerTeam=t=>1-t;
+/* Erhöhen (Ausschaffen): nur wer dran ist, nicht gespannt, nicht zweimal hintereinander dasselbe Team */
+const kannErhoehen=p=>g.phase==='play'&&g.turn===p&&!gespannt(g.team[p])&&g.lastRaise!==g.team[p];
+
+/* ---------- Ablauf ---------- */
+function newGame(su){
+  const n=su.spieler.length,r=su.regeln||{};
+  g={v:1,n,names:su.spieler.map(x=>x.name),human:su.spieler.map(x=>x.art==='mensch'),
+     team:su.teams?su.teams.slice():su.spieler.map((_,i)=>i%2),
+     ziel:+r.ziel||15,score:[0,0],dealer:(su.start+n-1)%n,handNo:0,log:[]};
+  if(n===4&&(g.team[0]!==g.team[2]||g.team[1]!==g.team[3]))g.team=[0,1,0,1];
+  if(g.team[0]!==0)g.team=g.team.map(t=>1-t);   // Team 1 = Team des ersten Spielers
+  deal();gSave();render();step();
+}
+function deal(){
+  const n=g.n;g.handNo++;
+  g.deck=K.shuffle(K.deck());g.hands=Array.from({length:n},()=>[]);
+  g.cutter=(g.dealer+n-1)%n;g.behalten=[null,null];g.gezeigt=null;g.geschaut=false;
+  g.schlag=null;g.trumpf=null;g.trick=[];g.lastWin=-1;g.tricks=[0,0];g.msg='';
+  g.wert=(gespannt(0)||gespannt(1))?3:2;g.lastRaise=-1;g.frage=null;g.ergebnis=null;
+  g.phase='abheben';g.turn=g.cutter;
+}
+/* Abheben: a = 'schauen' | 'nicht' | 'behalten' | 'zurueck' */
+function doCut(p,a){
+  const wer=g.turn===g.cutter&&!g.behalten[0]&&g.phase==='abheben'?0:1;
+  if(!g.gezeigt){
+    if(a==='nicht'){Live.ereignis(`${g.names[p]} ${wer===0?'hebt ab, ohne zu schauen':'schaut nicht'}`);return cutWeiter(wer,false)}
+    if(a==='schauen'){g.gezeigt={p,c:g.deck[0]};Live.ereignis(`${g.names[p]} schaut die unterste Karte an`);
+      if(!istKrit(g.gezeigt.c))g.gezeigt.nix=true;return}
+    return;
+  }
+  const c=g.gezeigt.c;
+  if(a==='behalten'&&istKrit(c)){g.deck.shift();g.hands[p].push(c);g.behalten[wer]={p,c};Live.ereignis(`${g.names[p]} behält eine Karte!`)}
+  else if(a!=='zurueck'&&a!=='weiter')return;
+  else g.deck.push(g.deck.shift());   // Karte bleibt im Stapel (kommt nach unten weg)
+  g.gezeigt=null;cutWeiter(wer,true);
+}
+function cutWeiter(wer,geschaut){
+  if(wer===0&&geschaut&&g.cutter!==g.dealer){g.phase='geber';g.turn=g.dealer;return}
+  austeilen();
+}
+function austeilen(){
+  const n=g.n,order=Array.from({length:n},(_,k)=>(g.dealer+1+k)%n);
+  for(const p of order)while(g.hands[p].length<3)g.hands[p].push(g.deck.pop());
+  for(const p of order)while(g.hands[p].length<5)g.hands[p].push(g.deck.pop());
+  g.hands.forEach(sortHand);
+  const m=g.hands.findIndex(h=>KRIT.every(k=>h.some(c=>gleich(c,k))));
+  if(m>=0){g.msg=`${g.names[m]} hat die Maschine – alle drei Kritischen!`;Live.gross('Maschine!');return rundeEnde(g.team[m],2,'Maschine')}
+  g.phase='schlag';g.turn=(g.dealer+1)%n;
+}
+function sortHand(h){h.sort((a,b)=>(istKrit(b)-istKrit(a))||a.s-b.s||a.r-b.r)}
+function doSchlag(p,r){g.schlag=r;Live.gross(`Schlag: ${K.RN[r]}`);Live.ereignis(`${g.names[p]} sagt Schlag: ${K.RN[r]}`);g.phase='trumpf';g.turn=g.dealer}
+function doTrumpf(p,s){g.trumpf=s;Live.gross(`Trumpf: ${K.SN[s]}`);Live.ereignis(`${g.names[p]} sagt Trumpf: ${K.SN[s]}`);
+  g.phase='play';g.turn=(g.dealer+1)%g.n;g.leader=g.turn}
+function doPlay(p,c){
+  const h=g.hands[p],i=h.findIndex(x=>gleich(x,c));h.splice(i,1);g.trick.push({p,c});
+  Live.ereignis(`${g.names[p]} spielt ${istKrit(c)?KRIT[kritIdx(c)].n+' ('+K.name(c)+')':K.name(c)}`);
+  if(g.trick.length<g.n){g.turn=(p+1)%g.n;return}
+  const w=winner(g.trick).p;g.lastWin=w;g.phase='trickdone';g.msg=`${g.names[w]} macht den Stich`;
+}
+function collect(){
+  const w=g.lastWin,t=g.team[w];g.tricks[t]++;g.turn=w;g.trick=[];g.lastWin=-1;g.msg='';
+  if(g.tricks[t]>=3)return rundeEnde(t,g.wert,'Stiche');
+  g.phase='play';
+}
+/* Ausschaffen: Erhöhung um 1, das andere Team antwortet (der nächste Spieler dieses Teams) */
+function doRaise(p){
+  if(!kannErhoehen(p))return;const t=g.team[p];
+  g.lastRaise=t;g.frage={von:p,alt:g.wert};g.wert++;
+  let q=(p+1)%g.n;while(g.team[q]===t)q=(q+1)%g.n;
+  g.phase='antwort';g.zurueck=p;g.turn=q;
+  Live.gross(`${['','','Zwei','Drei!','Vier!','Fünf!','Sechs!','Sieben!'][g.wert]||g.wert+'!'}`);
+  Live.ereignis(`${g.names[p]} schafft aus: ${g.wert} Punkte`);
+}
+function doAntwort(p,mit){
+  if(g.phase!=='antwort'||g.turn!==p)return;
+  const f=g.frage;g.frage=null;
+  if(mit){Live.ereignis(`${g.names[p]} spielt mit (${g.wert})`);g.phase='play';g.turn=g.zurueck;return}
+  const t=g.team[f.von],pt=gespannt(g.team[p])?2:f.alt;
+  g.msg=`${g.names[p]} geht – ${tName(t)} bekommt ${pt}`;Live.ereignis(g.msg);
+  rundeEnde(t,pt,'Gehen');
+}
+function rundeEnde(t,pt,wie){
+  g.trick=[];g.score[t]+=pt;
+  const res=[0,0];res[t]+=pt;
+  let straf=null;
+  const b=g.behalten[0];
+  if(b&&wie!=='Maschine'&&g.hands[b.p].some(c=>gleich(c,b.c))){   // Abheber hat die behaltene Kritische nicht ausgespielt
+    const o=gegnerTeam(g.team[b.p]);g.score[o]+=2;res[o]+=2;straf={p:b.p,t:o};
+    Live.ereignis(`Strafe: ${g.names[b.p]} hat die behaltene Karte nicht gespielt – ${tName(o)} +2`);
+  }
+  g.ergebnis={t,pt,wie,straf,res};
+  g.log.push({schlag:g.schlag,trumpf:g.trumpf,res,score:g.score.slice(),wie});
+  if(g.score.some(s=>s>=ziel())){
+    g.siegTeam=g.score[0]>=ziel()&&g.score[0]>=g.score[1]?0:1;g.phase='over';
+    if(!GAST()){g.names.forEach((nm,p)=>{if(g.team[p]===g.siegTeam)cfg.wins[nm]=(cfg.wins[nm]||0)+1});saveCfg()}
+  }else g.phase='handend';
+}
+function nextHand(){g.dealer=(g.dealer+1)%g.n;deal()}
+
+/* ---------- Computer ---------- */
+function botCut(p){
+  if(!g.gezeigt)return doCut(p,'schauen');
+  return doCut(p,istKrit(g.gezeigt.c)?'behalten':'weiter');
+}
+function botSchlag(p){
+  const h=g.hands[p].filter(c=>!istKrit(c)),z=Array(8).fill(0);h.forEach(c=>z[c.r]+=2+c.r/8);
+  let best=0;z.forEach((v,r)=>{if(v>z[best])best=r});return doSchlag(p,h.length?best:7);
+}
+function botTrumpf(p){
+  const h=g.hands[p].filter(c=>!istKrit(c)),z=Array(4).fill(0);h.forEach(c=>z[c.s]+=1+(c.r===g.schlag?2:0)+c.r/10);
+  let best=0;z.forEach((v,s)=>{if(v>z[best])best=s});return doTrumpf(p,best);
+}
+const stark=p=>g.hands[p].filter(c=>power(c,-1)>=200).length+g.hands[p].filter(c=>c.s===g.trumpf&&power(c,-1)<200&&c.r>=5).length*.5;
+function botAntwort(p){
+  const t=g.team[p],o=1-t,st=stark(p)+(g.n===4?stark(partner(p))*.5:0);
+  const mit=g.tricks[t]>g.tricks[o]||st>=1.5||g.score[o]+g.frage.alt>=ziel()||Math.random()<.25;
+  doAntwort(p,mit);
+}
+function botCard(p){
+  const L=legal(g.hands[p]),t=g.team[p];
+  if(!g.trick.length){const s=L.slice().sort((a,b)=>power(b,b.s)-power(a,a.s));return stark(p)>=1?s[0]:s[s.length-1]}
+  const led=g.trick[0].c.s,w=winner(g.trick),cur=power(w.c,led),by=(a,b)=>power(a,led)-power(b,led);
+  if(g.team[w.p]===t)return L.slice().sort(by)[0];             // Partner sticht schon: klein zugeben
+  const win=L.filter(c=>power(c,led)>cur).sort(by);
+  return win.length?win[0]:L.slice().sort(by)[0];
+}
+function botZug(p){
+  if(kannErhoehen(p)&&g.wert<5){const t=g.team[p];if(stark(p)>=2.5||(g.tricks[t]===2&&g.tricks[1-t]<2&&stark(p)>=1)){if(Math.random()<.6)return doRaise(p)}}
+  doPlay(p,botCard(p));
+}
+function step(){
+  clearTimeout(timer);if(!g||GAST()||A.pausiert)return;
+  if(g.phase==='trickdone'){timer=setTimeout(()=>{if(A.pausiert)return;collect();gSave();render();step()},1300);return}
+  if(['abheben','geber','schlag','trumpf','play','antwort'].includes(g.phase)&&!hum(g.turn)){
+    timer=setTimeout(()=>{const p=g.turn,ph=g.phase;
+      if(ph==='abheben'||ph==='geber')botCut(p);else if(ph==='schlag')botSchlag(p);else if(ph==='trumpf')botTrumpf(p);else if(ph==='antwort')botAntwort(p);else botZug(p);
+      gSave();render();step()},ph0()?650:800);
+  }
+}
+const ph0=()=>g.phase!=='play';
+function act(a,p,d){
+  const ph=g.phase,dran=g.turn===p;
+  if(a==='cut'&&(ph==='abheben'||ph==='geber')&&dran)doCut(p,d.v);
+  else if(a==='schlag'&&ph==='schlag'&&dran&&d.v>=0&&d.v<8)doSchlag(p,+d.v);
+  else if(a==='trumpf'&&ph==='trumpf'&&dran&&d.v>=0&&d.v<4)doTrumpf(p,+d.v);
+  else if(a==='raise')doRaise(p);
+  else if(a==='antwort')doAntwort(p,!!d.v);
+  else if(a==='card'&&ph==='play'&&dran){const c=g.hands[p].find(x=>gleich(x,d.c));if(!c||!legal(g.hands[p]).includes(c))return;doPlay(p,c)}
+  else if(a==='next'&&ph==='handend')nextHand();
+  else return;
+  gSave();render();step();
+}
+
+/* ---------- Anzeige ---------- */
+let klick=null;
+const kc=(c,tag='div',attrs='',cls='')=>K.card(c,tag,attrs,cls+(istKrit(c)?' krit':''));
+const TF=['#ff8a80','#82b1ff'];
+function render(){
+  const ph=g?g.phase:'';
+  Live.zug(g&&['abheben','geber','schlag','trumpf','play','antwort'].includes(ph)?g.turn:-1);
+  const el=$('#app'),online=A.tisch;
+  if(!g){const W=Object.entries(cfg.wins);el.innerHTML=`<div class="card"><p class="sub">Warte auf den Start …</p>${W.length?`<p class="sub">Gewonnene Spiele: ${W.map(([k,v])=>`${esc(k)} ${v}`).join(' · ')}</p>`:''}</div>`;return}
+  KT.vor(el);
+  const me=ME(),my=g.hands[me]||[],dran=['abheben','geber','schlag','trumpf','play','antwort'].includes(ph)?g.turn:-1;
+  const rolle=i=>i===g.dealer?'gibt':i===g.cutter&&ph==='abheben'?'hebt ab':'';
+  let h=`<div class="felt kt">`+KT.gegner({n:g.n,me,dran,farbe:i=>Live.farbe(i),
+    name:i=>esc(g.names[i]),anzahl:i=>(g.hands[i]||[]).length,zeilen:2,
+    info:i=>`<span class="tm" style="color:${TF[g.team[i]]}">${g.n===4?(i===partner(me)?'Partner':'Gegner'):'Gegner'}</span><br>${rolle(i)||'Stiche '+g.tricks[g.team[i]]}`});
+  const ich=me>=0?g.team[me]:0;
+  h+=`<div class="stand">${[0,1].map(t=>`<span class="t${t}">${esc(tName(t))}${me>=0&&g.team[me]===t?' (du)':''}: <b>${g.score[t]}</b>${gespannt(t)?' · gespannt':''}</span>`).join('')}</div>`;
+  /* Mitte: Ansage + Stich */
+  const ans=g.schlag==null?'':`Schlag <b>${K.RN[g.schlag]}</b>${g.trumpf==null?'':` · Trumpf <b>${K.SN[g.trumpf]}</b>`}`;
+  h+=`<div class="kt-mitte"><div class="upbox">${g.trumpf!=null&&g.schlag!=null?kc({s:g.trumpf,r:g.schlag}):''}<div>${g.trumpf!=null&&g.schlag!=null?'Haube<br>':''}${ans||'Noch keine Ansage'}<br><span class="wert">Runde zählt ${g.wert}</span></div></div><div class="mid">`;
+  if(ph==='handend'||ph==='over'){
+    const E=g.ergebnis;
+    h+=`<div class="ende"><b>${ph==='over'?'Spiel vorbei!':'Runde '+g.handNo+' vorbei'}</b><div>${esc(tName(E.t))} +${E.pt}${E.wie==='Maschine'?' (Maschine)':E.wie==='Gehen'?' (Gegner ist gegangen)':''}</div>${E.straf?`<div>Strafe: ${esc(g.names[E.straf.p])} hat die behaltene Kritische nicht gespielt → ${esc(tName(E.straf.t))} +2</div>`:''}<div>Stand ${g.score[0]} : ${g.score[1]}</div>`;
+    if(ph==='over')h+=`<div class="sieg">${esc(tName(g.siegTeam))} ${g.n===4?'gewinnen':'gewinnt'}!</div>`;
+    else h+=`<button class="btn" id="next" ${me<0?'disabled':''}>Nächste Runde</button>`;
+    h+=`</div>`;
+  }else if((ph==='abheben'||ph==='geber')&&g.gezeigt&&g.gezeigt.p===me){
+    const c=g.gezeigt.c,k=istKrit(c);
+    h+=`<div class="ende"><div class="zeig">${kc(c)}</div><div>${k?`Eine Kritische: <b>${KRIT[kritIdx(c)].n}</b>!`:'Keine Kritische.'}</div><div class="acts">${k?`<button class="btn" data-cut="behalten">Behalten</button><button class="btn ghost" data-cut="zurueck">Zurücklegen</button>`:`<button class="btn" data-cut="weiter">Weiter</button>`}</div></div>`;
+  }else h+=`<div class="kt-stich">${g.trick.map(x=>`<figure class="${x.p===g.lastWin?'win':''}">${kc(x.c)}<figcaption>${esc(g.names[x.p])}</figcaption></figure>`).join('')}</div>`;
+  h+=`</div></div>`;
+  let msg=g.msg;const wer=i=>esc(g.names[i]);
+  if(!msg){
+    if(ph==='abheben')msg=g.turn===me?(g.gezeigt?'':'Du hebst ab: unterste Karte ansehen?'):`${g.names[g.turn]} hebt ab …`;
+    if(ph==='geber')msg=g.turn===me?(g.gezeigt?'':'Du gibst: unterste Karte vom Rest ansehen?'):`${g.names[g.turn]} (Geber) darf schauen …`;
+    if(ph==='schlag')msg=g.turn===me?'Sag den Schlag (einen Wert):':`${g.names[g.turn]} sagt den Schlag …`;
+    if(ph==='trumpf')msg=g.turn===me?'Sag den Trumpf (eine Farbe):':`${g.names[g.turn]} sagt den Trumpf …`;
+    if(ph==='play')msg=g.turn===me?(g.trick.length?'Du bist dran':'Du spielst aus'):`${g.names[g.turn]} spielt …`;
+    if(ph==='antwort')msg=g.turn===me?`${g.names[g.frage.von]} schafft aus – ${g.wert} Punkte. Mitspielen?`:`${g.names[g.frage.von]} schafft aus (${g.wert}) – ${g.names[g.turn]} überlegt …`;
+  }
+  h+=`<div class="kt-zeile">${esc(msg||'')}</div>`;
+  if(g.turn===me&&me>=0){
+    if((ph==='abheben'||ph==='geber')&&!g.gezeigt)h+=`<div class="acts"><button class="btn" data-cut="schauen">Ansehen</button><button class="btn ghost" data-cut="nicht">Nicht schauen</button></div>`;
+    if(ph==='schlag')h+=`<div class="ansage">${K.RN.map((x,r)=>`<button class="btn" data-schlag="${r}">${K.RL[r]==='A'?'Sau':K.RL[r]}</button>`).join('')}</div>`;
+    if(ph==='trumpf')h+=`<div class="ansage">${K.SN.map((x,s)=>`<button class="btn" data-trumpf="${s}">${x}</button>`).join('')}</div>`;
+    if(ph==='antwort')h+=`<div class="acts"><button class="btn" data-antw="1">Mitspielen (${g.wert})</button><button class="btn ghost" data-antw="0">Gehen (${esc(tName(g.team[g.frage.von]))} +${gespannt(g.team[me])?2:g.frage.alt})</button></div>`;
+    if(ph==='play'&&kannErhoehen(me))h+=`<div class="acts"><button class="btn ghost" id="raise">Ausschaffen: ${g.wert+1}!</button></div>`;
+  }
+  if(me<0)h+=`<div class="kt-ich">Du schaust zu – beim nächsten Spiel bist du dabei.</div>`;
+  else h+=`<div class="kt-ich${dran===me?' dran':''}"><span>${online?esc(g.names[me])+' (du)':'Du'}${me===g.dealer?' · gibst':''}${me===g.cutter&&ph==='abheben'?' · hebst ab':''}</span><span>Stiche ${g.tricks[ich]} : ${g.tricks[1-ich]}</span><span>Runde ${g.handNo} · Ziel ${g.ziel}</span></div>`;
+  const can=ph==='play'&&g.turn===me?legal(my):[];
+  h+=KT.faecher(el,my,(c,i,st)=>kc(c,'button',`data-card="${i}" style="${st}" ${can.includes(c)?'':'disabled'} aria-label="${K.name(c)}${istKrit(c)?' ('+KRIT[kritIdx(c)].n+')':''}"`,can.includes(c)?' can':''));
+  h+=`</div>`;
+  if(g.log.length)h+=`<details class="card" style="margin-top:16px"><summary>Verlauf</summary><div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%;text-align:center"><tr><th>Runde</th><th>Ansage</th>${[0,1].map(t=>`<th>${esc(tName(t))}</th>`).join('')}</tr>${g.log.map((L,k)=>`<tr><td>${k+1}</td><td>${L.schlag==null?L.wie:K.RL[L.schlag]+' · '+K.SN[L.trumpf]}</td>${L.score.map((s,t)=>`<td><b>${s}</b> <small>${L.res[t]?'+'+L.res[t]:''}</small></td>`).join('')}</tr>`).join('')}</table></div></details>`;
+  {const W=Object.entries(cfg.wins);if(W.length&&!GAST())h+=`<p class="sub" style="text-align:center">Gewonnene Spiele: ${W.map(([k,v])=>`${esc(k)} ${v}`).join(' · ')}</p>`}
+  const od=[...el.querySelectorAll('details')].map(d=>d.open);
+  el.innerHTML=h;el.querySelectorAll('details').forEach((d,i)=>{if(od[i])d.open=true});
+  KT.fit(el.querySelector('.kt'));
+  KT.nach({stich:g.trick.map(x=>x.p),me,gewinner:g.trick.length?-1:g.turn,klick});klick=null;
+}
+
+$('#app').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t||!g||A.pausiert)return;
+  const me=ME();if(me<0)return;let a=null,d={};
+  if(t.dataset.card!==undefined){const c=(g.hands[me]||[])[+t.dataset.card];if(!c)return;a='card';d.c={s:c.s,r:c.r};klick=t.getBoundingClientRect()}
+  if(t.dataset.cut){a='cut';d.v=t.dataset.cut}
+  if(t.dataset.schlag){a='schlag';d.v=+t.dataset.schlag}
+  if(t.dataset.trumpf){a='trumpf';d.v=+t.dataset.trumpf}
+  if(t.dataset.antw){a='antwort';d.v=t.dataset.antw==='1'}
+  if(t.id==='raise')a='raise';
+  if(t.id==='next')a='next';
+  if(!a)return;
+  if(GAST())Net.send({t:'act',a,...d});else act(a,me,d);
+});
+
+/* ---------- Steckbrief ---------- */
+A.spiel({id:'kritisch',net:'kritisch',name:'Kritisch Watten',
+  min:r=>r.modus==='1'?2:4,max:r=>r.modus==='1'?2:4,einHandy:1,
+  cpu:{namen:BOTS,standard:0},
+  teams:r=>r.modus!=='1',
+  optionen:[
+    {id:'modus',name:'Spieler',werte:[['2','2 gegen 2'],['1','1 gegen 1']],standard:'2'},
+    {id:'ziel',name:'Ziel',werte:[[11,'11 Punkte'],[15,'15 Punkte'],[18,'18 Punkte'],[21,'21 Punkte']],standard:15}],
+  naechste:'reihum',rundenText:'Der Geber wechselt jede Runde reihum.',
+  start(su){clearTimeout(timer);newGame(su)},
+  gast(){g=null;render()},
+  fortsetzen(){g=load('kr-game',null);if(!g||!g.human||g.v!==1)return false;if(g.phase==='over')g.gemeldet=0;render();gSave();step();return true},
+  cpuUebernimmt(i){if(g){g.human[i]=false;gSave();render();step()}},
+  weiter(){render();step()}});
+/* ---------- Online: Gastgeber hält den Spielstand ---------- */
+if(A.tisch){
+  Net.on('join',()=>{if(A.host&&g)Net.send({t:'game',g})});
+  Net.on('msg',(d,from)=>{
+    if(A.host&&d.t==='act'&&g){const p=from?A.idx(from.cid):-1;if(p>=0&&!A.pausiert)act(d.a,p,d);return}
+    if(!A.host&&d.t==='game'){g=d.g;render()}
+  });
+}
+render();
+}
+</script>
+<script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */
+if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let done=false;
+navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!done){done=true;location.reload()}});
+navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{const u=()=>r.update().catch(()=>{});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")u()});setInterval(u,30*60*1000)}).catch(()=>{})}</script>
+</body>
+</html>

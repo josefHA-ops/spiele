@@ -7,14 +7,15 @@
        min, max,                          // Spielerzahl (Zahl oder Funktion(regeln))
        einHandy,                          // so viele Menschen gehen an EINEM Handy (weiterreichen)
        cpu: {stufen:[…], standard, namen:[…]} | null,   // Computergegner
-       teams: false,                      // (noch kein Spiel mit Teams)
+       teams: false | (regeln)=>bool,     // Teamspiel 2 gegen 2 (Plan Startablauf 4): Gastgeber wählt jedes Mal, wie Teams gebildet
+                                          // werden (selbst einteilen / Zufall / jeder wählt selbst) und wie lange sie bleiben
        optionen: [{id, name, werte:[[wert,'Text'],…] | 'janein', standard, nur:(r)=>bool}],
        naechste: 'reihum'|'gewinner'|'verlierer'|null,  // wer beginnt das nächste Spiel; null = Gastgeber legt fest
        rundenText: 'Text für die Übersicht', zuschauen: true|false,
        start(setup), gast(setup), fortsetzen(setup)→bool, cpuUebernimmt(i), entfernen(i), weiter()
      })
-   setup = {spieler:[{id,name,art:'mensch'|'cpu',stufe,cid}], regeln, start:Index, tisch:bool}
-   Die Spieler stehen in Spielreihenfolge; start = wer anfängt. */
+   setup = {spieler:[{id,name,art:'mensch'|'cpu',stufe,cid}], regeln, start:Index, tisch:bool, teams:[0|1 je Spieler] (nur Teamspiel)}
+   Die Spieler stehen in Spielreihenfolge (Teamspiel: abwechselnd, Partner gegenüber); start = wer anfängt. */
 (()=>{
 const ls={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -61,13 +62,27 @@ function spielerVon(p){
   return ord.map(id=>all.find(x=>x.id===id));
 }
 function zuViele(p){return p.leute.length>G(p.regeln).max}
+/* ---------- Teams (2 gegen 2) ---------- */
+const teamSpiel=p=>!!(S.teams&&W(S.teams,p.regeln))&&spielerVon(p).length===4;
+function teamsVon(p){if(!p.teams)p.teams={art:null,bleiben:null,zu:{}};return p.teams}
+function losTeams(p){const t=teamsVon(p),ids=spielerVon(p).map(x=>x.id).sort(()=>Math.random()-.5);t.zu={};ids.forEach((id,i)=>t.zu[id]=i%2)}
+function teamFehler(p){
+  if(!teamSpiel(p))return'';const t=teamsVon(p),sp=spielerVon(p);
+  if(!t.art)return'Teams: bitte wählen, wie die Teams gebildet werden.';
+  const a=sp.filter(x=>t.zu[x.id]===0).length,b=sp.filter(x=>t.zu[x.id]===1).length;
+  if(a!==2||b!==2)return'Teams: in jedes Team gehören genau 2 Spieler.';
+  if(!t.bleiben)return'Teams: bitte wählen, wie lange die Teams bleiben.';
+  return'';
+}
+/* Spielreihenfolge im Teamspiel: abwechselnd Team 1 / Team 2 – Partner sitzen sich gegenüber */
+function teamReihe(p,sp){const t=teamsVon(p),A=sp.filter(x=>t.zu[x.id]===0),B=sp.filter(x=>t.zu[x.id]===1);return[A[0],B[0],A[1],B[1]]}
 function pruefe(p){
   const g=G(p.regeln),sp=spielerVon(p);
   if(sp.length<g.min)return `Es braucht mindestens ${g.min} Spieler${g.cpu?' – Computer dazunehmen':''}.`;
   if(sp.length>g.max)return `Höchstens ${g.max} Spieler.`;
   if(!tisch&&p.leute.length>g.einHandy)return g.einHandy===1?'Hier hat jeder geheime Karten: an einem Handy spielt nur einer. Bitte die anderen Menschen entfernen (oder Computer nehmen).':`An einem Handy gehen höchstens ${g.einHandy} Menschen.`;
   if(tisch&&!sp.some(x=>x.art==='mensch'))return 'Mindestens ein Mensch muss mitspielen.';
-  return '';
+  return teamFehler(p);
 }
 /* Menschen am Tisch (MQTT) in die Vorbereitung übernehmen */
 function leuteSync(){
@@ -167,6 +182,23 @@ function zeigePrep(){
     if(darf&&sp.length<g.max)h+=`<button data-a="cdazu" style="margin-top:6px">+ Computer</button>`;
   }
   h+=`</div>`;
+  /* Teams (nur Teamspiel mit 4 Spielern) */
+  if(teamSpiel(p)){
+    const t=teamsVon(p),TN=['Team 1','Team 2'],TF=['#e5383b','#1e88e5'];
+    h+=`<div class="box"><h3>Teams</h3>`;
+    if(darf)h+=`<p class="k">Wie werden die Teams gebildet?</p><div class="seg">${[['selbst','Ich teile ein'],['zufall','Zufall'],...(tisch?[['waehlen','Jeder wählt selbst']]:[])].map(([v,x])=>`<button data-a="tart" data-v="${v}" class="${t.art===v?'an':''}">${x}</button>`).join('')}</div>`;
+    else h+=`<p>${t.art==='zufall'?'Zufall':t.art==='waehlen'?'Jeder wählt sein Team selbst.':t.art==='selbst'?'Der Gastgeber teilt ein.':'Der Gastgeber wählt gleich, wie die Teams gebildet werden.'}</p>`;
+    if(t.art){
+      if(t.art==='zufall'&&darf)h+=`<button data-a="tlos" style="margin:0 0 6px">Neu auslosen</button>`;
+      h+=sp.map(x=>{const z=t.zu[x.id],me=tisch&&x.cid===Net.cid;
+        const kann=t.art==='selbst'&&darf||t.art==='waehlen'&&(me||(darf&&x.art==='cpu'));
+        return`<div class="pl"><span class="n"><b style="color:${z!=null?TF[z]:'#fff'}">${esc(x.name)}${x.art==='cpu'?' 🤖':''}${me?' (du)':''}</b><small>${z!=null?TN[z]:'noch kein Team'}</small></span>
+          ${kann?[0,1].map(k=>`<button data-a="team" data-id="${esc(x.id)}" data-v="${k}" class="${z===k?'an':''}">${TN[k]}</button>`).join(''):''}</div>`}).join('');
+    }
+    if(darf)h+=`<p class="k" style="margin-top:8px">Wie lange bleiben die Teams?</p><div class="seg">${[['spiel','Nur dieses Spiel'],['immer','Auch bei „Nochmal“']].map(([v,x])=>`<button data-a="tbleib" data-v="${v}" class="${t.bleiben===v?'an':''}">${x}</button>`).join('')}</div>`;
+    else if(t.bleiben)h+=`<p class="k">${t.bleiben==='immer'?'Teams bleiben auch bei „Nochmal“.':'Teams gelten nur für dieses Spiel.'}</p>`;
+    h+=`</div>`;
+  }
   /* Regeln */
   const opts=sichtbar(r);
   if(opts.length){
@@ -185,9 +217,11 @@ function zeigePrep(){
     h+=`</div>`;
   }
   /* Reihenfolge */
+  const team=teamSpiel(p),tf=team&&!teamFehler(p);
   if(sp.length>1){
     h+=`<div class="box"><h3>Spieler-Reihenfolge</h3>`;
-    if(frageReihe&&tisch&&darf&&p.reiheOk===undefined)h+=`<p>${sp.map(x=>esc(x.name)).join(' → ')}</p><p>Spieler-Reihenfolge ändern?</p><div class="seg"><button data-a="reiheok" data-v="0">Nein, so lassen</button><button data-a="reiheok" data-v="1">Ja, ändern</button></div>`;
+    if(team)h+=tf?`<p>${teamReihe(p,sp).map(x=>esc(x.name)).join(' → ')}</p><p class="k">Teamspiel: abwechselnd, Partner sitzen sich gegenüber.</p>`:`<p class="k">Ergibt sich aus den Teams.</p>`;
+    else if(frageReihe&&tisch&&darf&&p.reiheOk===undefined)h+=`<p>${sp.map(x=>esc(x.name)).join(' → ')}</p><p>Spieler-Reihenfolge ändern?</p><div class="seg"><button data-a="reiheok" data-v="0">Nein, so lassen</button><button data-a="reiheok" data-v="1">Ja, ändern</button></div>`;
     else h+=sp.map((x,i)=>`<div class="pl"><span class="n"><b>${i+1}. ${esc(x.name)}</b></span>${darf&&!(frageReihe&&tisch&&!p.reiheOk)?`<button data-a="hoch" data-id="${esc(x.id)}" ${i?'':'disabled'} aria-label="nach vorne">↑</button><button data-a="runter" data-id="${esc(x.id)}" ${i<sp.length-1?'':'disabled'} aria-label="nach hinten">↓</button>`:''}</div>`).join('');
     h+=`</div>`;
     /* Wer fängt an */
@@ -196,13 +230,14 @@ function zeigePrep(){
   }
   /* Übersicht */
   h+=`<div class="ueb"><h3>Übersicht</h3><div><b>Spieler:</b> ${sp.map(x=>esc(x.name)+(x.art==='cpu'?' 🤖':'')).join(', ')||'–'}</div>
+    ${tf?`<div><b>Teams:</b> ${[0,1].map(k=>sp.filter(x=>teamsVon(p).zu[x.id]===k).map(x=>esc(x.name)).join(' + ')).join(' gegen ')}</div>`:''}
     ${opts.length?`<div><b>Regeln:</b> ${opts.map(o=>esc(o.name)+': '+esc(wertText(o,r[o.id]))).join(' · ')}</div>`:''}
     ${sp.length>1?`<div><b>Beginnt:</b> ${p.start==='zufall'?'Zufall':esc((sp.find(x=>x.id===p.start)||{}).name||'Zufall')}</div>`:''}
     ${tisch&&p.leute.some(x=>!p.dabei.includes(x.id))?`<div><b>Schauen zu:</b> ${p.leute.filter(x=>!p.dabei.includes(x.id)).map(x=>esc(x.name)).join(', ')}</div>`:''}
     ${fehler?`<p class="err">${esc(fehler)}</p>`:''}
     ${!fehler&&darf&&p.quelle==='abstimmen'?'<p class="err">Erst die Abstimmung auswerten.</p>':''}
-    ${!fehler&&darf&&frageReihe&&tisch&&p.reiheOk===undefined&&sp.length>1?'<p class="err">Bitte oben beantworten: Spieler-Reihenfolge ändern?</p>':''}
-    ${darf?`<button class="los" data-a="los" ${fehler||(p.quelle==='abstimmen')||(frageReihe&&tisch&&p.reiheOk===undefined&&sp.length>1)?'disabled':''}>Los!</button>`:'<p class="k">Der Gastgeber tippt auf „Los“.</p>'}</div></div>`;
+    ${!fehler&&darf&&frageReihe&&tisch&&p.reiheOk===undefined&&sp.length>1&&!team?'<p class="err">Bitte oben beantworten: Spieler-Reihenfolge ändern?</p>':''}
+    ${darf?`<button class="los" data-a="los" ${fehler||(p.quelle==='abstimmen')||(frageReihe&&tisch&&p.reiheOk===undefined&&sp.length>1&&!team)?'disabled':''}>Los!</button>`:'<p class="k">Der Gastgeber tippt auf „Los“.</p>'}</div></div>`;
   const y=ov.scrollTop;ov.innerHTML=h;ov.scrollTop=y;
 }
 let stimmeEntwurf=null;
@@ -219,6 +254,7 @@ function klick(e){
     if(a==='melden')return Net.send({t:'_melden',ja:!p.dabei.includes(Net.cid)});
     if(a==='sopt'){const o=S.optionen.find(x=>x.id===b.dataset.o);stimmeEntwurf=Object.assign({},p.regeln,stimmeEntwurf||p.stimmen[Net.cid]||{},{[o.id]:optWert(o,b.dataset.v)});return zeigePrep()}
     if(a==='stimme'){Net.send({t:'_stimme',r:Object.assign({},p.regeln,stimmeEntwurf||{})});return}
+    if(a==='team')return Net.send({t:'_team',v:+b.dataset.v});
     return;
   }
   const sp=spielerVon(p),g=G(p.regeln);
@@ -232,13 +268,19 @@ function klick(e){
   if(a==='stufe')return aendern(p=>{const c=p.cpus[+b.dataset.i],n=(g.cpu.stufen||[]).length||1;c.stufe=(c.stufe+1)%n});
   if(a==='quelle')return aendern(p=>{p.quelle=b.dataset.v;p.stimmen={};if(p.quelle==='gemerkt')p.regeln=gemerkt();if(p.quelle==='standard')p.regeln=standard()});
   if(a==='opt')return aendern(p=>{const o=S.optionen.find(x=>x.id===b.dataset.o);p.regeln=Object.assign({},p.regeln,{[o.id]:optWert(o,b.dataset.v)});
-    const g2=G(p.regeln);while(spielerVon(p).length>g2.max&&p.cpus.length)p.cpus.pop();if(!g2.cpu)p.cpus=[]});
+    const g2=G(p.regeln);while(spielerVon(p).length>g2.max&&p.cpus.length)p.cpus.pop();if(!g2.cpu)p.cpus=[];
+    if(!tisch&&g2.cpu)while(spielerVon(p).length<g2.min)p.cpus.push(cpuNeu(p,p.cpus.length))});
   if(a==='sopt'){const o=S.optionen.find(x=>x.id===b.dataset.o);stimmeEntwurf=Object.assign({},p.regeln,stimmeEntwurf||p.stimmen[Net.cid]||{},{[o.id]:optWert(o,b.dataset.v)});return zeigePrep()}
   if(a==='stimme')return aendern(p=>{p.stimmen[Net.cid]=Object.assign({},p.regeln,stimmeEntwurf||{});stimmeEntwurf=null;auszaehlenWennFertig(p)});
   if(a==='auswerten')return aendern(p=>auszaehlen(p));
   if(a==='reiheok')return aendern(p=>{p.reiheOk=b.dataset.v==='1'});
   if(a==='hoch'||a==='runter')return aendern(p=>{const ids=spielerVon(p).map(x=>x.id),i=ids.indexOf(b.dataset.id),j=a==='hoch'?i-1:i+1;if(j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];p.reihe=ids});
   if(a==='start')return aendern(p=>{p.start=b.dataset.v});
+  if(a==='tart')return aendern(p=>{const t=teamsVon(p);t.art=b.dataset.v;t.zu={};if(t.art==='zufall')losTeams(p)});
+  if(a==='tlos')return aendern(p=>losTeams(p));
+  if(a==='tbleib')return aendern(p=>{teamsVon(p).bleiben=b.dataset.v});
+  if(a==='team')return aendern(p=>{const t=teamsVon(p),id=b.dataset.id,v=+b.dataset.v,sp=spielerVon(p);
+    if(t.zu[id]===v)return;if(sp.filter(x=>x.id!==id&&t.zu[x.id]===v).length>=2)return;t.zu[id]=v});
   if(a==='los')return los();
 }
 function eingabe(e){
@@ -260,11 +302,12 @@ function auszaehlen(p){   // je Option die meisten Stimmen; Gleichstand: bisheri
 /* ---------- Spiel starten ---------- */
 function los(){
   const p=prep;if(pruefe(p))return;
-  const sp=spielerVon(p);
+  let sp=spielerVon(p);const team=teamSpiel(p);
+  if(team)sp=teamReihe(p,sp);
   let start=p.start==='zufall'?rnd(sp.length):Math.max(0,sp.findIndex(x=>x.id===p.start));
   ls.set('regeln-'+S.id,p.regeln);   // „Gemerkt“ = letzte Einstellung dieses Spiels
   if(tisch&&Net.role==='host')ls.set('ablauf-reihe:'+tisch,sp.map(x=>x.id));
-  starte({spieler:sp,regeln:p.regeln,start,tisch:!!tisch,runde:1});
+  starte(Object.assign({spieler:sp,regeln:p.regeln,start,tisch:!!tisch,runde:1},team?{teams:sp.map(x=>teamsVon(p).zu[x.id]),teamBleiben:teamsVon(p).bleiben}:{}));
 }
 function starte(su){
   su=Object.assign({},su,{lauf:Date.now().toString(36)+Math.random().toString(36).slice(2,8)});   // Kennung dieses Spiels (Spielebuch)
@@ -288,6 +331,11 @@ function nochmal(){
     if(regel==='verlierer'&&ei.verlierer&&ei.verlierer.length)st=ei.verlierer[0];
     starte(Object.assign({},setup,{start:st,runde:(setup.runde||1)+1}));
   };
+  if(setup.teams){   // Teamspiel: Teams bleiben (dann gleich weiter) oder werden neu gebildet (zurück zur Vorbereitung)
+    if(setup.teamBleiben==='immer')return weiter();
+    if(prep&&prep.teams){prep.teams.zu={};if(prep.teams.art==='zufall')losTeams(prep)}
+    return zurPrep(true);
+  }
   if(tisch&&n>1)return sheet(`<h3>Spieler-Reihenfolge ändern?</h3><p>${setup.spieler.map(x=>esc(x.name)).join(' → ')}</p><button data-s="nein">Nein, weiter</button><button class="alt" data-s="ja">Ja, ändern</button>`,
     s=>{sheet(null);if(s==='nein')return weiter();zurPrep(true)});
   weiter();
@@ -397,6 +445,7 @@ function netz(){
       if(phase!=='prep'||!prep)return;
       const cid=from&&from.cid;
       if(d.t==='_melden'&&prep.wahl==='melden'){aendern(p=>{const g=G(p.regeln);if(!d.ja)p.dabei=p.dabei.filter(x=>x!==cid);else if(!p.dabei.includes(cid)&&spielerVon(p).length<g.max)p.dabei.push(cid)})}
+      if(d.t==='_team'&&prep.teams&&prep.teams.art==='waehlen'&&spielerVon(prep).some(x=>x.cid===cid)){aendern(p=>{const t=teamsVon(p),v=d.v===1?1:0;if(spielerVon(p).filter(x=>x.cid!==cid&&t.zu[x.id]===v).length<2)t.zu[cid]=v})}
       if(d.t==='_stimme'&&prep.quelle==='abstimmen'&&spielerVon(prep).some(x=>x.cid===cid)){aendern(p=>{p.stimmen[cid]=d.r;auszaehlenWennFertig(p)})}
       return;
     }
