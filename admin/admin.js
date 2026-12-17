@@ -7,8 +7,11 @@
      liste                               alle Accounts anzeigen
      anlegen "Voller Name" [--admin]     Account mit Namen + Startpasswort 1234, gibt Einladungslink aus
      google  adresse@gmail.com           Google-Adresse freischalten, gibt Einladungslink aus
-     link    "Name"                      neuen Einladungslink (setzt Passwort auf 1234 zurück)
-     reset   "Name"                      Passwort auf 1234, beim nächsten Login neu wählen
+     link    "Name"                      neuen Einladungslink (Name + 1234 geht wieder, siehe reset)
+     reset   "Name"                      „Passwort zurücksetzen“: Name + 1234 geht wieder.
+                                         Accounts ohne eigenes Passwort (alle außer Admins): Google-Verbindung wird gelöst,
+                                         beim nächsten Anmelden kommt wieder die Frage „Mit Google verbinden“.
+                                         Admins: Passwort 1234, beim nächsten Anmelden neu wählen.
      sperren "Name" | entsperren "Name"
      loeschen "Name"
      name    "Name" "Neuer Anzeigename"
@@ -82,8 +85,10 @@ const [cmd, a1, a2] = process.argv.slice(2);
       const all = await db.collection('users').get();
       if (!all.size) return console.log('Noch keine Accounts.');
       for (const d of all.docs) {
-        const x = d.data(); let dis = false; try { dis = (await auth.getUser(d.id)).disabled } catch (e) { }
-        console.log(`- ${who(x)} | Anzeigename: ${x.display || '(noch keiner)'} | ${x.kind === 'google' ? 'Google' : 'Name+Passwort'}${x.admin ? ' | ADMIN' : ''}${x.status !== 'active' || dis ? ' | GESPERRT' : ''}${x.mustSetup ? ' | Einrichtung offen' : ''}`);
+        const x = d.data(); let dis = false, pv = [];
+        try { const au = await auth.getUser(d.id); dis = au.disabled; pv = au.providerData.map(p => p.providerId) } catch (e) { }
+        const art = x.kind === 'google' ? 'Google' : pv.includes('password') ? (x.ohnePw ? 'Name+1234' : 'Name+Passwort') + (pv.includes('google.com') ? ' + Google' : '') : 'nur Google';
+        console.log(`- ${who(x)} | Anzeigename: ${x.display || '(noch keiner)'} | ${art}${x.admin ? ' | ADMIN' : ''}${x.status !== 'active' || dis ? ' | GESPERRT' : ''}${x.mustSetup ? ' | Einrichtung offen' : ''}`);
       }
       break;
     }
@@ -110,12 +115,20 @@ const [cmd, a1, a2] = process.argv.slice(2);
       const u = await find(a1);
       if (u.kind === 'google') {
         if (cmd === 'reset') die(`${who(u)} meldet sich mit Google an – da gibt es kein Passwort zum Zurücksetzen.`);
-      } else {
+      } else if (u.admin) {
         await auth.updateUser(u.uid, { password: PW(START), disabled: false });
         await db.doc('users/' + u.uid).update({ mustSetup: true, status: 'active' });
         await auth.revokeRefreshTokens(u.uid);
+      } else {
+        // Plan Spiele-Optimierung H: Name + 1234 wieder einschalten (z. B. Google-Konto weg)
+        const au = await auth.getUser(u.uid), g = au.providerData.some(p => p.providerId === 'google.com');
+        await auth.updateUser(u.uid, { email: mailOf(u.fullName), password: PW(START), disabled: false, ...(g ? { providersToUnlink: ['google.com'] } : {}) });
+        await db.doc('users/' + u.uid).update({ status: 'active', ...(u.mustSetup ? {} : { ohnePw: true }) });
+        await auth.revokeRefreshTokens(u.uid);
       }
-      console.log(`${who(u)}: ${u.kind === 'google' ? '' : 'Passwort ist jetzt 1234 und muss beim nächsten Anmelden neu gewählt werden.\n'}Einladungslink (7 Tage, einmal): ${await newInvite(u)}`);
+      const txt = u.kind === 'google' ? '' : u.admin ? 'Passwort ist jetzt 1234 und muss beim nächsten Anmelden neu gewählt werden.\n'
+        : 'Anmelden mit Name + 1234 geht wieder (Google-Verbindung gelöst). Beim Anmelden kommt wieder „Mit Google verbinden“.\n';
+      console.log(`${who(u)}: ${txt}Einladungslink (7 Tage, einmal): ${await newInvite(u)}`);
       break;
     }
     case 'sperren':

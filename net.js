@@ -107,7 +107,7 @@ function leave(){tw=false;
 
 /* ---------- Start ---------- */
 function myName(){const n=ls.get('net-name');return (n&&String(n).trim())||(opt&&opt.name&&opt.name())||'Gast'}
-const VER=30;
+const VER=31;
 function ui(){}   // Anzeige macht ablauf.js (Spielvorbereitung, Pause, Menü)
 function setup(o){
   opt=o;
