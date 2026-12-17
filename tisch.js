@@ -101,7 +101,7 @@ function zeigeEinladung() {
 
 /* ---------- Tisch ---------- */
 function setTisch(t) {
-  tisch = t; ls.set('tisch', t);
+  tisch = t; ls.set('tisch', t); if (t) chatStart();
   if (!t) { data = null; ls.set('tisch-gesehen', null) }
   cleanNet(); presence(); watch(); pill(); emit();
 }
@@ -291,6 +291,12 @@ window.Tisch = {
 
 /* Start: Firebase nur laden, wenn es gebraucht wird (Account oder offener Tisch) – allein ohne Account startet alles sofort und offline */
 pill();
-if (konto() || tisch) boot().then(() => { member(); watch() }).catch(e => console.warn('Tisch', e));
-else if (isIndex) document.addEventListener('konto', () => { if (konto() && !fb) boot().then(() => { member(); watch() }) });
+/* Chat (chat.js): Tisch-Chat + private Chats, auf allen Seiten */
+let chatAn = false;
+function chatStart() {
+  if (chatAn || !fb) return; chatAn = true;
+  import('./chat.js').then(m => m.startChat({ F, R, rt, isIndex, uid: () => uid, tisch: () => tisch, data: () => data, name: myName, member: isMember, on: f => { H.add(f); return () => H.delete(f) } })).catch(e => console.warn('Chat', e));
+}
+if (konto() || tisch) boot().then(() => { member(); watch(); chatStart() }).catch(e => console.warn('Tisch', e));
+else if (isIndex) document.addEventListener('konto', () => { if (konto() && !fb) boot().then(() => { member(); watch(); chatStart() }) });
 if (isIndex) document.addEventListener('konto', () => { if (fb) { const n = auth.currentUser && auth.currentUser.uid; if (n !== uid) { uid = n; member(); watch() } else member() } });

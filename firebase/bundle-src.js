@@ -12,6 +12,6 @@ export {
 } from 'firebase/firestore/lite';
 export { signInAnonymously } from 'firebase/auth';
 export {
-  getDatabase, connectDatabaseEmulator, ref, get, set, update, remove, onValue, onDisconnect,
+  getDatabase, connectDatabaseEmulator, ref, get, set, update, remove, onValue, onDisconnect, query as dbQuery, limitToLast, onChildAdded, push,
   serverTimestamp as dbTime, goOffline, goOnline
 } from 'firebase/database';

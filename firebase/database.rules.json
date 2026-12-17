@@ -48,6 +48,30 @@
           "$uid": {
             ".write": "auth != null && auth.uid === $uid && data.exists()"
           }
+        },
+        "chat": {
+          "$m": {
+            ".write": "auth != null && !data.exists() && root.child('tische').child($code).child('leute').child(auth.uid).exists()",
+            ".validate": "newData.hasChildren(['von','n','x','t']) && newData.child('von').val() === auth.uid && newData.child('x').isString() && newData.child('x').val().length > 0 && newData.child('x').val().length <= 200 && newData.child('n').isString() && newData.child('n').val().length <= 20 && newData.child('t').isNumber()"
+          }
+        }
+      }
+    },
+    "privat": {
+      "$pair": {
+        ".read": "auth != null && ($pair.beginsWith(auth.uid + '_') || $pair.endsWith('_' + auth.uid))",
+        "$m": {
+          ".write": "auth != null && !data.exists() && ($pair.beginsWith(auth.uid + '_') || $pair.endsWith('_' + auth.uid))",
+          ".validate": "newData.hasChildren(['von','n','x','t']) && newData.child('von').val() === auth.uid && newData.child('x').isString() && newData.child('x').val().length > 0 && newData.child('x').val().length <= 200 && newData.child('n').isString() && newData.child('n').val().length <= 20 && newData.child('t').isNumber()"
+        }
+      }
+    },
+    "chats": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$other": {
+          ".write": "auth != null && (auth.uid === $uid || auth.uid === $other)",
+          ".validate": "!newData.exists() || (newData.child('n').isString() && newData.child('n').val().length <= 20 && newData.child('t').isNumber() && (!newData.child('x').exists() || (newData.child('x').isString() && newData.child('x').val().length <= 60)))"
         }
       }
     }
