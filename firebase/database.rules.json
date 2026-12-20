@@ -7,6 +7,18 @@
         ".validate": "newData.hasChildren(['name']) && newData.child('name').isString() && newData.child('name').val().length <= 20"
       }
     },
+    "zeit": {
+      ".read": "auth != null && root.child('members').child(auth.uid).exists()",
+      "$uid": {
+        "$geraet": {
+          ".write": "auth != null && auth.uid === $uid && root.child('members').child(auth.uid).exists()",
+          ".validate": "$geraet.length >= 4 && $geraet.length <= 12",
+          "$spiel": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000000 && $spiel.length <= 30"
+          }
+        }
+      }
+    },
     "admins": {
       ".read": "auth != null && root.child('admins').child(auth.uid).exists()"
     },

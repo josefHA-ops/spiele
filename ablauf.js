@@ -532,8 +532,11 @@ function menue(){
 }
 
 /* ---------- Start ---------- */
+/* U4: Spielzeit messen (zeit.js) – nur solange gespielt wird, nicht in Pause/Vorbereitung */
+function zeitAn(){const q=()=>window.Zeit&&Zeit.quelle(()=>S&&phase==='spiel'&&!pause.length&&!hostWeg&&!(document.getElementById('ab-netz'))?S.id:null);
+  if(window.Zeit)return q();const s=document.createElement('script');s.src='zeit.js';s.onload=q;document.head.appendChild(s)}
 function spiel(steck){
-  S=steck;ui();
+  S=steck;ui();zeitAn();
   if(S.tipp&&!(S.optionen||[]).some(o=>o.id==='lernhilfe'))S.optionen=[...(S.optionen||[]),{id:'lernhilfe',name:'Lernhilfe ℹ️ (Tipps für alle)',werte:'janein',standard:true,nur:()=>!!tisch}];   /* am Tisch entscheidet der Gastgeber */
   // Tisch? tisch.js trägt "net-<spiel>" mit tisch:true ein. Alte Online-Verbindungen (ohne Tisch) gibt es nicht mehr.
   const n=ls.get('net-'+S.net);

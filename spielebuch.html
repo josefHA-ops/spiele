@@ -90,6 +90,38 @@ async function laden() {
   catch (e) { fehler = navigator.onLine ? 'Das Spielebuch konnte nicht geladen werden. Bitte auf der Startseite anmelden und nochmal öffnen.' : 'Das Spielebuch braucht Internet.' ; console.warn(e) }
   zeichne();
 }
+/* U4: Spielzeit – alle Accounts mit Google-Anmeldung (wie Ranglisten), Realtime Database zeit/<uid>/<gerät>/<spiel> = Sekunden */
+let Z = null;
+async function ladeZeit() {
+  Z = 'lade'; zeichne();
+  try {
+    const { F, R, auth } = await import('./fb.js'); await auth.authStateReady();
+    const ich = auth.currentUser && auth.currentUser.uid;
+    const [z, m] = await Promise.all([F.get(R('zeit')), F.get(R('members'))]);
+    const zv = z.val() || {}, mv = m.val() || {};
+    Z = Object.entries(zv).filter(([u]) => mv[u] && (mv[u].g || u === ich)).map(([u, ger]) => {
+      const sek = {}; for (const g of Object.values(ger || {})) for (const [sp, v] of Object.entries(g || {})) if (typeof v === 'number') sek[sp] = (sek[sp] || 0) + v;
+      return { uid: u, name: mv[u].name || '?', sek, ges: Object.values(sek).reduce((a, b) => a + b, 0) };
+    }).filter(x => x.ges > 0);
+  } catch (e) { console.warn('Spielzeit', e); Z = /permission/i.test(e && (e.message || e.code) || '') ? 'gesperrt' : 'fehler' }
+  zeichne();
+}
+const dauer = s => s < 60 ? 'unter 1 Min' : s < 3600 ? Math.round(s / 60) + ' Min' : Math.floor(s / 3600) + ' Std ' + Math.round((s % 3600) / 60) + ' Min';
+const SPNAME = Object.fromEntries(SPIELE.map(s => [s.id, s.name]));
+function zeitHTML() {
+  if (Z === null || Z === 'lade') return '<div class="card"><p class="note">Lade Spielzeiten …</p></div>';
+  if (Z === 'gesperrt') return '<div class="card"><p class="note">Die Spielzeit wird gerade schon gemessen, die Anzeige wird aber noch freigeschaltet. Bis dahin sammelt jedes Handy seine Zeiten und schickt sie später nach.</p></div>';
+  if (Z === 'fehler') return `<div class="card"><p class="note">${navigator.onLine ? 'Spielzeiten konnten nicht geladen werden.' : 'Die Spielzeit braucht Internet.'}</p></div>`;
+  const sp = st.zspiel || '', wert = x => sp ? (x.sek[sp] || 0) : x.ges, L = Z.filter(x => wert(x) > 0).sort((a, b) => wert(b) - wert(a));
+  const spiele = [...new Set(Z.flatMap(x => Object.keys(x.sek)))].filter(id => SPNAME[id]).sort((a, b) => SPNAME[a].localeCompare(SPNAME[b], 'de'));
+  const top = x => { const e = Object.entries(x.sek).sort((a, b) => b[1] - a[1])[0]; return e ? esc(SPNAME[e[0]] || e[0]) : '–' };
+  return `<div class="filter"><select data-f="zspiel" aria-label="Spiel"><option value="">Alle Spiele</option>${spiele.map(id => `<option value="${esc(id)}" ${sp === id ? 'selected' : ''}>${esc(SPNAME[id])}</option>`).join('')}</select></div>
+  <div class="card"><h3>Spielzeit${sp ? ' – ' + esc(SPNAME[sp] || sp) : ''}</h3>
+  ${L.length ? `<table><tr><th>#</th><th>Name</th><th class="z">Zeit</th>${sp ? '' : '<th>Am meisten</th>'}</tr>
+  ${L.map(x => `<tr class="${x.uid === D.ich ? 'ich' : ''}"><td>${1 + L.filter(y => wert(y) > wert(x)).length}</td><td>${esc(x.name)}</td><td class="z">${dauer(wert(x))}</td>${sp ? '' : `<td>${top(x)}</td>`}</tr>`).join('')}</table>`
+    : '<p class="note">Noch keine Spielzeit gemessen.</p>'}
+  <p class="note">Gezählt wird, solange ein Spiel läuft (nicht in der Pause) – am Tisch und allein, auf allen Handys zusammen. Gemessen wird seit Version 59.</p></div>`;
+}
 const ZEIT = [['alle', 'Gesamt'], ['jahr', 'Dieses Jahr'], ['12m', 'Letzte 12 Monate'], ['30t', 'Letzte 30 Tage']];
 function gefiltert() {
   const n = new Date(), ab = st.zeit === 'jahr' ? new Date(n.getFullYear(), 0, 1).getTime() : st.zeit === '12m' ? Date.now() - 365 * 864e5 : st.zeit === '30t' ? Date.now() - 30 * 864e5 : 0;
@@ -109,8 +141,9 @@ function zeichne() {
   const a = $('#app');
   if (fehler) { a.innerHTML = `<p class="leer">${esc(fehler)}</p><div class="row" style="justify-content:center"><button class="btn" data-x="neu">Nochmal versuchen</button></div>`; return }
   if (!D) return;
-  const tabs = [['rang', 'Rangliste'], ['vgl', 'Vergleich'], ['abz', 'Abzeichen'], ['partien', 'Partien']];
+  const tabs = [['rang', 'Rangliste'], ['vgl', 'Vergleich'], ['abz', 'Abzeichen'], ['zeit', 'Spielzeit'], ['partien', 'Partien']];
   let h = `<div class="tabs">${tabs.map(([v, t]) => `<button data-tab="${v}" class="${st.tab === v ? 'an' : ''}">${t}</button>`).join('')}</div>`;
+  if (st.tab === 'zeit') { a.innerHTML = h + zeitHTML(); if (Z === null) ladeZeit(); return }
   if (admin()) h += `<div class="row"><button class="btn main" data-x="eintragen">+ Echtes Spiel eintragen</button>${Object.values(D.namen).some(n => n) ? '<button class="btn" data-x="namen">Namen zuordnen</button>' : ''}</div>`;
   if (!D.eintraege.length && !(st.tab === 'abz' && (D.best || []).length)) { a.innerHTML = h + `<p class="leer">Noch keine Partien im Spielebuch.<br>Spiele in der App tragen sich am Ende selbst ein (nicht gegen den Computer).</p>`; return }
   const N = namenVon();
@@ -234,7 +267,7 @@ async function namenBogen() {
 
 document.addEventListener('click', async ev => {
   const t = ev.target.closest('button'); if (!t) { if (ev.target.id === 'sheet') sheet(null); return }
-  if (t.dataset.tab) { st.tab = t.dataset.tab; merk(); return zeichne() }
+  if (t.dataset.tab) { st.tab = t.dataset.tab; merk(); if (st.tab === 'zeit') Z = null; return zeichne() }
   if (t.dataset.p) return details(t.dataset.p);
   if (t.dataset.k !== undefined && F) { formLesen(); const k = sheet.K[+t.dataset.k], i = F.sp.findIndex(s => k.u ? s.u === k.u : !s.u && s.n.toLowerCase() === k.n.toLowerCase());
     if (i >= 0) F.sp.splice(i, 1); else F.sp.push({ n: k.n, u: k.u, p: '', pt: '' }); return zeigFormular() }

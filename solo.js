@@ -214,7 +214,10 @@ function aufraeumen(id){
   for(let i=0;i<3;i++)localStorage.removeItem('best:'+id+':'+i);
   localStorage.removeItem('solo-stufe:'+id);localStorage.removeItem('best-aus');ls.set('solo-v2:'+id,1);
 }
-function spiel(s){S=s;aufraeumen(s.id);zeigeStart();if(konto())nachsenden().catch(()=>{})}
+/* U4: Spielzeit messen (zeit.js) – nur solange wirklich gespielt wird */
+function zeitAn(){const q=()=>window.Zeit&&Zeit.quelle(()=>S&&laeuft&&!pausiert?S.id:null);
+  if(window.Zeit)return q();const s=document.createElement('script');s.src='zeit.js';s.onload=q;document.head.appendChild(s)}
+function spiel(s){S=s;aufraeumen(s.id);zeigeStart();zeitAn();if(konto())nachsenden().catch(()=>{})}
 window.Solo={spiel,ende,ereignis,pause,level,get variante(){return variante()},punkte(n){pkt=Math.max(0,Math.round(+n||0))},
   get laeuft(){return laeuft&&!pausiert},get viel(){return viel()},get lv(){return lvl}};   // Level abfragen: Solo.lv (Solo.level(n) setzt es)
 })();
