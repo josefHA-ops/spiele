@@ -147,7 +147,7 @@ function privOeffnen(o) {
 async function leute() {
   const me = T.uid(), out = {};
   const d = T.data(); if (d && d.leute) for (const [id, p] of Object.entries(d.leute)) if (id !== me) out[id] = { name: p.name, wo: 'am Tisch' };
-  if (T.member()) { try { const m = (await T.F.get(T.R('members'))).val() || {}; for (const [id, p] of Object.entries(m)) if (id !== me && !out[id]) out[id] = { name: p.name, wo: 'Account' } } catch (e) { } }
+  if (T.member()) { try { const m = (await T.F.get(T.R('members'))).val() || {}; for (const [id, p] of Object.entries(m)) if (id !== me && !out[id] && p && p.g) out[id] = { name: p.name, wo: 'Account' } } catch (e) { } }
   for (const [id, c] of Object.entries(idx)) if (!out[id]) out[id] = { name: c.n, wo: 'früherer Chat' };
   return Object.entries(out).sort((a, b) => String(a[1].name).localeCompare(String(b[1].name)));
 }

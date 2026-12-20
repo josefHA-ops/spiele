@@ -92,7 +92,8 @@ function remember(uid, d) {
   bar();
   // Name für Online-Liste und Tisch (Realtime Database); klappt nur, wenn der Account dort eingetragen ist
   const u = auth.currentUser;
-  if (u && u.uid === uid) F.set(R('members/' + uid), { name: (me.display || me.name.split(' ')[0] || 'Spieler').slice(0, 20) }).catch(() => { });
+  /* Ticket 9 (Josef 20.12.): g = mit Google angemeldet (oder Admin) – erst dann sehen andere den Account (Online, Einladen, Chat, Ranglisten) */
+  if (u && u.uid === uid) F.update(R('members/' + uid), { name: (me.display || me.name.split(' ')[0] || 'Spieler').slice(0, 20), ...(u.providerData.some(p => p.providerId === 'google.com') || me.admin ? { g: true } : {}) }).catch(() => { });
   fire();
 }
 function forget() { me = null; window.Auth && Auth.clear(); bar(); fire() }
@@ -254,6 +255,7 @@ async function verbinden(b, first) {
     if (ohne) {   // ab jetzt nur noch Google: Anmelden mit Name + 1234 abschalten
       try { await F.unlink(c.user, 'password') } catch (x) { if (!/no-such-provider/.test(x.code || '')) console.warn('unlink', x) }
     }
+    F.update(R('members/' + c.user.uid), { g: true }).catch(() => { });   // Ticket 9: ab jetzt für alle sichtbar
     bar();
     if (first) return done(true, '', mail);
     show(`<h1>Verbunden!</h1><div class="box"><p>Ab jetzt meldest du dich mit „Mit Google anmelden“ an${mail ? ` und wählst <b>${esc(mail)}</b>` : ''}.${ohne ? ' Name und 1234 gehen ab jetzt nicht mehr.' : ''}</p></div><button data-close>Fertig</button>`);

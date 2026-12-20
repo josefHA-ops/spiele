@@ -53,6 +53,12 @@ export function app(e) {
 addEventListener('online', () => senden());
 setTimeout(senden, 1500);
 
+/* Ticket 9 (Josef 20.12.): Accounts ohne Google-Anmeldung (members/<uid> ohne g) tauchen in Ranglisten, Vergleich und Abzeichen nicht auf */
+export const versteckt = new Set();
+export async function versteckteLaden() {
+  try { const m = (await fb.F.get(fb.R('members'))).val() || {}; versteckt.clear(); for (const [id, p] of Object.entries(m)) if (!(p && p.g)) versteckt.add(id) } catch (e) { }
+}
+const sichtbar = k => !versteckt.has(k);
 /* ---------- Lesen / Schreiben für spielebuch.html ---------- */
 export async function laden() {
   const u = await boot(); if (!u) throw new Error('nicht angemeldet');
@@ -60,6 +66,7 @@ export async function laden() {
   const [b, n] = await Promise.all([F.getDocs(F.collection(db, 'buch')), F.getDocs(F.collection(db, 'buchnamen'))]);
   const eintraege = b.docs.map(d => Object.assign({ id: d.id }, d.data())).filter(e => Array.isArray(e.sp)).sort((a, b) => b.datum - a.datum);
   const namen = Object.fromEntries(n.docs.map(d => [d.id, d.data()]));
+  await versteckteLaden();
   return { eintraege, namen, ich: u.uid };
 }
 export async function speichern(e, id) {
@@ -93,7 +100,7 @@ export function spielerListe(eintraege, namen) {
     const k = schluessel(s, namen), alt = m.get(k);
     if (!alt || (s.u && (!alt.hatU || e.datum > alt.zuletzt))) m.set(k, { key: k, name: s.n, zuletzt: e.datum, hatU: !!s.u, account: k.indexOf('n:') !== 0 });
   }
-  return [...m.values()].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  return [...m.values()].filter(p => sichtbar(p.key)).sort((a, b) => a.name.localeCompare(b.name, 'de'));
 }
 export const gewonnen = (e, i) => (e.s || []).includes(i);
 export function rangliste(eintraege, namen, spiel) {
@@ -105,7 +112,7 @@ export function rangliste(eintraege, namen, spiel) {
       r.partien++; if (gewonnen(e, i)) r.siege++; m.set(k, r);
     });
   }
-  return [...m.values()].map(r => Object.assign(r, { rate: r.partien ? r.siege / r.partien : 0 }))
+  return [...m.values()].filter(r => sichtbar(r.key)).map(r => Object.assign(r, { rate: r.partien ? r.siege / r.partien : 0 }))
     .sort((a, b) => b.rate - a.rate || b.siege - a.siege || b.partien - a.partien);
 }
 /* Direktvergleich: wer war in gemeinsamen Partien besser platziert */
@@ -155,6 +162,7 @@ export function abzeichen(eintraege, namen) {
   }
   const erg = new Map();
   for (const [k, r] of z) {
+    if (!sichtbar(k)) continue;
     const hat = { erster: r.siege >= 1, zehn: r.siege >= 10, stamm: r.partien >= 25, hundert: r.partien >= 100, allround: r.spieleGew.size >= 4, kniffel: r.kniffel >= 1, kniffel10: r.kniffel >= 10, k300: r.k300 >= 1, klopf: r.vergessen >= 1, zweiter: r.zweiter >= 10, pech: r.letzter >= 10, admiral: r.schiffe >= 5, echt: r.echt >= 10 };
     erg.set(k, ABZEICHEN.filter(a => hat[a.id]));
   }

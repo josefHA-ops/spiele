@@ -46,7 +46,9 @@ async function abgleich() {
   for (const d of users.docs) {
     const x = d.data();
     if (x.status !== 'active') { if (x.email) locked.add(x.email); continue }
-    members[d.id] = { name: (x.display || (x.fullName || '').split(' ')[0] || (x.email || '').split('@')[0] || 'Spieler').slice(0, 20) };
+    let g = x.admin === true;   // Ticket 9: g = mit Google angemeldet → für andere sichtbar
+    if (!g) try { g = (await auth.getUser(d.id)).providerData.some(p => p.providerId === 'google.com') } catch (e) { }
+    members[d.id] = { name: (x.display || (x.fullName || '').split(' ')[0] || (x.email || '').split('@')[0] || 'Spieler').slice(0, 20), ...(g ? { g: true } : {}) };
     if (x.admin === true) admins[d.id] = true;
   }
   for (const d of allow.docs) if (!locked.has(d.id)) allowMail[mailKey(d.id)] = true;

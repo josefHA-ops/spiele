@@ -56,7 +56,7 @@ function watchOnline() {   // Liste "Wer ist online" (nur wenn jemand sie anzeig
   offOnline.push(F.onValue(R('members'), up('members'), () => { }), F.onValue(R('online'), up('online'), () => { }));
 }
 function onlineList() {
-  return Object.entries(online.members).filter(([id]) => id !== uid).map(([id, m]) => {
+  return Object.entries(online.members).filter(([id, m]) => id !== uid && m && m.g).map(([id, m]) => {   // Ticket 9: nur Accounts mit Google-Anmeldung
     const c = Object.values(online.online[id] || {}); const on = c.length > 0;
     const x = c.sort((a, b) => (b.t || 0) - (a.t || 0))[0] || {};
     return { uid: id, name: (x.name || m.name || '?'), on, wo: x.wo || '', tisch: x.tisch || null, av: x.av || m.av || null };
