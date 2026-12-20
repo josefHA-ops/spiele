@@ -39,7 +39,7 @@ function gegner(o){
     return`<div class="kt-opp${o.dran===i?' dran':''}${o.aus&&o.aus(i)?' aus':''}" data-seat="${i}" style="left:${x}%;top:${y}px;width:${w}px;--f:${o.farbe(i)}"><div class="n">${o.name(i)}</div><div class="kt-mfan">${fan}</div><div class="z">${o.info(i)}</div></div>`}).join('')}</div>`;
 }
 function faecher(el,karten,karte){
-  css();const cs=getComputedStyle(el),W=Math.min((el.clientWidth||360)-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0),620)-16-44;
+  css();const cs=getComputedStyle(el),W=(Math.min((el.clientWidth||360)-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0),620)-16-44)/(document.documentElement.classList.contains('karten-gross')?1.2:1);   /* Karten extra groß (Mein Bereich): Fächer ist gezoomt */
   const cw=58,N=karten.length,teile=N>=8?[karten.slice(0,Math.ceil(N/2)),karten.slice(Math.ceil(N/2))]:[karten];
   let ab=0;   /* ab 8 Karten (wie Neunerln, Plan D1/I1): zwei Reihen übereinander, die vordere Reihe verdeckt nur den unteren Teil der hinteren */
   return teile.map((reihe,z)=>{const n=reihe.length,sp=n>1?Math.min(cw+6,(W-cw)/(n-1)):0,rot=n>1?Math.min(4,24/n):0,o0=ab;ab+=n;

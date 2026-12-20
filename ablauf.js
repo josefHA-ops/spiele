@@ -392,7 +392,7 @@ function zeigeEnde(){
     if(b.dataset.e==='tisch')zumTisch();};
 }
 
-function zumTisch(){ls.set(KEY(),null);if(tisch&&Net.role==='host'){Net.leave();setTimeout(()=>location.href='./',400)}else location.href='./'}
+function zumTisch(){ls.set(KEY(),null);if(tisch&&Net.role==='host'){Net.leave();setTimeout(()=>(window.Auth&&Auth.heim?Auth.heim():location.href='./'),400)}else (window.Auth&&Auth.heim?Auth.heim():location.href='./')}
 /* ---------- Pause / Wiederkehr ---------- */
 function pauseUi(){
   let d=document.getElementById('ab-pause');
@@ -414,7 +414,7 @@ function pauseUi(){
   }
   d.innerHTML=`<div>${h}</div>`;
   d.onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;const i=pause[0];
-    if(b.dataset.p==='tisch')location.href='./';
+    if(b.dataset.p==='tisch')(window.Auth&&Auth.heim?Auth.heim():location.href='./');
     if(b.dataset.p==='cpu'){setup.spieler[i]=Object.assign({},setup.spieler[i],{art:'cpu',cid:null,stufe:(G(setup.regeln).cpu.standard)||0,name:setup.spieler[i].name});pause=pause.filter(x=>x!==i);neuesSetup();S.cpuUebernimmt(i);weiter()}
     if(b.dataset.p==='weg'){const idx=i;setup.spieler.splice(idx,1);pause=pause.filter(x=>x!==idx).map(x=>x>idx?x-1:x);if(setup.start>=setup.spieler.length)setup.start=0;neuesSetup();S.entfernen(idx);weiter()}
     if(b.dataset.p==='ende'){pause=[];zurPrep()}};
@@ -460,13 +460,13 @@ function netz(){
     if(!Net.role&&tisch){   // Online-Spiel vorbei (Gastgeber hat beendet oder Beitreten ging nicht)
       zuschauerWeg();
       ui();ov.hidden=false;ov.innerHTML=`<div class="in"><h2>${esc(S.name)}</h2><div class="box"><p>${esc(Net.fehler||'Die Verbindung zum Spiel ist weg.')}</p><button data-x="tisch" style="width:100%">Zum Tisch</button></div></div>`;
-      ov.querySelector('[data-x]').onclick=()=>location.href='./';
+      ov.querySelector('[data-x]').onclick=()=>(window.Auth&&Auth.heim?Auth.heim():location.href='./');
     }
   });
 }
 function zuschauer(){   // Spiele, bei denen man nicht zuschauen kann (z. B. Schiffe): Hinweis
   if(!tisch||S.zuschauen!==false||Net.role==='host')return zuschauerWeg();
-  if(setup&&!setup.spieler.some(x=>x.cid===Net.cid)){ui();ov.hidden=false;ov.innerHTML=`<div class="in"><h2>${esc(S.name)}</h2><div class="box"><p>Diese Runde schaust du zu. Beim nächsten Spiel bist du dabei.</p><button data-x style="width:100%">Zum Tisch</button></div></div>`;ov.querySelector('[data-x]').onclick=()=>location.href='./'}
+  if(setup&&!setup.spieler.some(x=>x.cid===Net.cid)){ui();ov.hidden=false;ov.innerHTML=`<div class="in"><h2>${esc(S.name)}</h2><div class="box"><p>Diese Runde schaust du zu. Beim nächsten Spiel bist du dabei.</p><button data-x style="width:100%">Zum Tisch</button></div></div>`;ov.querySelector('[data-x]').onclick=()=>(window.Auth&&Auth.heim?Auth.heim():location.href='./')}
   else zuschauerWeg();
 }
 function zuschauerWeg(){if(ov&&phase!=='prep')ov.hidden=true}
@@ -483,7 +483,7 @@ function menue(){
     if(s==='x')return sheet(null);
     if(s==='ticket'){sheet(null);return import('./ticket.js').then(m=>m.oeffnen())}
     if(s==='anim'){ls.set('animationen',ls.get('animationen')==='wenig'?'viel':'wenig');return menue()}
-    if(s==='alle')return location.href='./';if(s==='tisch')return zumTisch();
+    if(s==='alle')return (window.Auth&&Auth.heim?Auth.heim():location.href='./');if(s==='tisch')return zumTisch();
     if(s==='neu'){if(phase==='spiel')return sheet(`<h3>Wirklich abbrechen?</h3><p>Der Spielstand geht verloren.</p><button data-s="ja">Ja, abbrechen</button><button class="alt" data-s="x">Nein</button>`,t=>{sheet(null);if(t==='ja')zurPrep()});sheet(null);zurPrep()}
   });
 }

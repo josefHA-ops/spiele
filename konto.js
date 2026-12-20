@@ -406,19 +406,12 @@ function createdScreen(code, who) {
   ov.querySelector('[data-close]').onclick = hide;
 }
 
-/* ---------- Leiste oben auf der Startseite ---------- */
+/* ---------- Kopf der Startseite: Knöpfe stehen jetzt in „Mein Bereich“ (mein.js, ☰). Hier nur noch Hintergrund-Arbeit ---------- */
 function bar() {
-  const el = $('#kontobar'); if (!el) return;
-  if (!me) { el.innerHTML = ''; return }
-  const u = auth.currentUser, canLink = u && u.uid === me.uid && !u.providerData.some(p => p.providerId === 'google.com');
-  el.innerHTML = `<span>Hallo, <b>${esc(me.display || me.name)}</b></span>${canLink ? '<button data-link>Mit Google verbinden</button>' : ''}${me.admin ? '<button data-create>Account erstellen</button>' : ''}<button data-ticket>Fehler melden / Idee</button><button data-out>Abmelden</button>`;
-  el.querySelector('[data-ticket]').onclick = () => import('./ticket.js').then(m => m.oeffnen());
+  if (!me) return;
   if (localStorage.getItem('ticket-outbox')) import('./ticket.js').then(m => m.nachsenden()).catch(() => { });   // offline geschriebene Tickets nachsenden
-  if (me.admin) import('./ticket.js').then(m => m.offeneAnzahl()).then(n => { const b = el.querySelector('[data-ticket]'); if (b && n) b.textContent = `Fehler melden / Idee (${n} offen)` }).catch(() => { });
-  const l = el.querySelector('[data-link]'); if (l) l.onclick = () => linkGoogle();
-  el.querySelector('[data-out]').onclick = () => logout();
-  const c = el.querySelector('[data-create]'); if (c) c.onclick = () => createScreen();
 }
+const kannGoogle = () => { const u = auth.currentUser; return !!(me && u && u.uid === me.uid && !u.providerData.some(p => p.providerId === 'google.com')) };
 /* Name-Account mit Google verbinden (Leiste oben). Accounts ohne eigenes Passwort: danach nur noch Google */
 function linkGoogle() {
   const ohne = !!(me && me.ohnePw && !me.admin);
@@ -439,7 +432,7 @@ const store = {
   async get(key) { await auth.authStateReady(); if (!auth.currentUser) return null; const s = await F.getDoc(F.doc(db, 'users', auth.currentUser.uid, 'daten', key)); return s.exists() ? s.data().v : null },
   async set(key, v) { await auth.authStateReady(); if (!auth.currentUser) throw new Error('nicht angemeldet'); await F.setDoc(F.doc(db, 'users', auth.currentUser.uid, 'daten', key), { v, t: F.serverTimestamp() }) }
 };
-window.Konto = { get user() { return me }, store, logout, nameKey, ready: false };
+window.Konto = { get user() { return me }, store, logout, nameKey, kannGoogle, linkGoogle: () => linkGoogle(), createScreen: () => createScreen(), ready: false };
 
 /* ---------- Start ---------- */
 async function start() {

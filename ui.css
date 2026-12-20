@@ -26,3 +26,11 @@ header nav button{min-height:44px!important;font-size:17px!important}
 header>div:has(>a[href="./"]){padding-right:58px}
 header>div>div,header>div>h1{flex:1 1 0;min-width:0}
 @media (max-width:400px){header h1{font-size:21px!important}header>div>a[href="./"]{font-size:0!important;padding:6px 14px 6px 0!important}header>div>a[href="./"]::before{content:"‹";font-size:32px;line-height:1}}   /* kleines Handy: nur „‹“, damit der Spielname Platz hat */
+/* Mein Bereich: „Karten extra groß“ (Fächer gezoomt; Breite rechnen kartentisch.js/neunerln.html mit) */
+html.karten-gross .kt-fan,html.karten-gross .felt .fan{zoom:1.2}
+html.karten-gross .kt-stich,html.karten-gross .felt .mitte{zoom:1.12}
+/* Mein Bereich: „Linkshänder“ – runde Knöpfe unten links, Knopfreihen gespiegelt */
+html.links #chat-btn{right:auto!important;left:12px!important}
+html.links #tisch-pill{right:auto!important;left:10px!important}
+html.links #live-emos{right:auto!important;left:8px!important}
+html.links .acts{flex-direction:row-reverse}

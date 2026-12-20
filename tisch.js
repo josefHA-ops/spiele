@@ -41,10 +41,11 @@ const myName = () => (tisch && tisch.name) || (konto() && (konto().display || ko
 /* ---------- Online-Status (nur Accounts) ---------- */
 const cid = rand(6);
 function wo() { return hier ? hier.name : tisch ? 'am Tisch' : 'Startseite' }
+const profil = () => { const p = ls.get('profil'); return p && p.e ? { e: String(p.e).slice(0, 8), f: String(p.f || '').slice(0, 9) } : null };   // Bild aus „Mein Bereich“ (Farbe + Emoji)
 function presence() {
   if (!isMember() || !conn) return;
   const r = R('online/' + uid + '/' + cid);
-  F.onDisconnect(r).remove().then(() => F.set(r, { name: myName().slice(0, 20), wo: wo(), tisch: tisch ? tisch.code : null, t: F.dbTime() })).catch(() => { });
+  F.onDisconnect(r).remove().then(() => F.set(r, { name: myName().slice(0, 20), wo: wo(), tisch: tisch ? tisch.code : null, t: F.dbTime(), av: profil() })).catch(() => { });
 }
 let offOnline = [], online = { members: {}, online: {} };
 const onlineH = new Set();
@@ -58,7 +59,7 @@ function onlineList() {
   return Object.entries(online.members).filter(([id]) => id !== uid).map(([id, m]) => {
     const c = Object.values(online.online[id] || {}); const on = c.length > 0;
     const x = c.sort((a, b) => (b.t || 0) - (a.t || 0))[0] || {};
-    return { uid: id, name: (x.name || m.name || '?'), on, wo: x.wo || '', tisch: x.tisch || null };
+    return { uid: id, name: (x.name || m.name || '?'), on, wo: x.wo || '', tisch: x.tisch || null, av: x.av || m.av || null };
   }).sort((a, b) => (b.on - a.on) || a.name.localeCompare(b.name));
 }
 
@@ -286,6 +287,7 @@ window.Tisch = {
   get host() { return ichHost() }, get member() { return fb ? isMember() : !!konto() }, get online() { return conn },
   on(f) { H.add(f); return () => H.delete(f) },
   onOnline(f) { onlineH.add(f); boot().then(() => { watchOnline(); f(onlineList()) }); return () => { onlineH.delete(f); if (!onlineH.size) watchOnline() } },
+  profil() { presence(); if (isMember() && conn) F.set(R('members/' + uid + '/av'), profil()).catch(() => { }) },
   boot, open, join, joinGuest, leave, dissolve, choose, startVote, vote, endVote, cancelVote, invite, go, hinweis
 };
 

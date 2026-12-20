@@ -322,7 +322,7 @@ function render(){
   }
   const L=giving?my.slice():myTurn&&pending9<0?my.filter(canPlay):[];
   /* Fächer (Plan D1, geändert 17.12.): bis 7 Karten ein Fächer, ab der 8. Karte zwei Reihen übereinander */
-  const cs=getComputedStyle(el),W=Math.min((el.clientWidth||360)-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0),620)-16-44,cw=64,n=my.length;
+  const cs=getComputedStyle(el),W=(Math.min((el.clientWidth||360)-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0),620)-16-44)/(document.documentElement.classList.contains('karten-gross')?1.2:1),cw=64,n=my.length;
   const reihen=n>=8?[my.slice(0,Math.ceil(n/2)),my.slice(Math.ceil(n/2))]:[my];let ab=0;
   const fan=reihen.map((R,z)=>{const m=R.length,sp=m>1?Math.min(cw+6,(W-cw)/(m-1)):0,rot=m>1?Math.min(4,24/m):0,o0=ab;ab+=m;
     return`<div class="fan${z?' f2':''}">${R.map((c,j)=>{const i=o0+j,o=j-(m-1)/2;return K.card(c,'button',`data-card="${i}" ${L.includes(c)?'':'disabled'} aria-label="${K.name(c)}" style="margin-left:${j?sp-cw:0}px;--r:${(o*rot).toFixed(1)}deg;--y:${(o*o*rot*.35).toFixed(1)}px;z-index:${j}"`,(L.includes(c)?' can':'')+(i===pending9||(giving&&i===pendingGive)?' sel':''))}).join('')}</div>`}).join('');

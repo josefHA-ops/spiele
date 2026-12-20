@@ -1,0 +1,84 @@
+/* Mein Bereich (Ticket 3): über ☰ oben rechts auf der Startseite.
+   Profilbild (Farbe + Emoji), Einstellungen (Animationen, Bildschirm bleibt an, Karten extra groß, Linkshänder),
+   Spielebuch & Ranglisten, Fehler melden / Idee, Account (Google verbinden, Account erstellen, Abmelden).
+   Einstellungen stehen in localStorage; mit Account gleicht start.js sie über den Account ab (EINST), Gäste nur auf diesem Handy.
+   oeffnen(zu) zeigt das Fenster; zu() wird beim Schließen gerufen (start.js: Zurückwischen). */
+const ls = { get: k => { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } } };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+export const FARBEN = ['#17599f', '#0d6b4a', '#7a1f1f', '#6b3f17', '#4a2a6b', '#b35a00', '#0b5d6b', '#3d4d66'];
+export const EMOJIS = ['🦊', '🐻', '🐱', '🐶', '🦉', '🐸', '🐧', '🦁', '🐴', '🐮', '🐷', '🐔', '🌻', '⭐', '🍀', '🎩', '👑', '🚜', '⚽', '🎲'];
+export const profil = () => { const p = ls.get('profil') || {}; return { f: FARBEN.includes(p.f) ? p.f : FARBEN[0], e: EMOJIS.includes(p.e) ? p.e : '' } };
+export function bild(p, name, gross) {   // runder Kreis mit Emoji (oder Anfangsbuchstabe)
+  p = p || {}; const e = p.e || String(name || '?').trim().charAt(0).toUpperCase() || '?';
+  return `<i class="av${gross ? ' gr' : ''}" style="background:${esc(p.f || '#3d4d66')}" aria-hidden="true">${esc(e)}</i>`;
+}
+const SCHALTER = [
+  ['animationen', 'Viele Animationen', 'Karten fliegen, Konfetti, Hervorhebungen. Aus = ruhiger.'],
+  ['wach', 'Bildschirm bleibt an', 'Beim Spielen geht das Handy nicht in den Ruhezustand.'],
+  ['karten-gross', 'Karten extra groß', 'Die eigenen Karten werden größer angezeigt.'],
+  ['linkshaender', 'Linkshänder', 'Runde Knöpfe (Chat, Tisch) sitzen unten links.'],
+];
+const an = k => k === 'animationen' ? ls.get(k) !== 'wenig' : ls.get(k) === true;
+function setze(k, v) {
+  if (k === 'animationen') ls.set(k, v ? 'viel' : 'wenig'); else ls.set(k, v ? true : null);
+  if (window.Auth && Auth.einst) Auth.einst();
+  document.dispatchEvent(new Event('einst'));   // start.js gleicht mit dem Account ab
+}
+
+let el = null, zuF = null;
+const konto = () => (window.Konto && Konto.user) || null;
+export function offen() { return !!(el && !el.hidden) }
+export function schliessen() { if (el) el.hidden = true; const f = zuF; zuF = null; if (f) f() }
+export function oeffnen(zu) {
+  if (!el) {
+    el = document.createElement('div'); el.id = 'mein'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Mein Bereich');
+    document.body.appendChild(el);
+    el.addEventListener('click', klick);
+  }
+  zuF = zu || null; zeichne(); el.hidden = false; el.scrollTop = 0;
+}
+function zeichne(msg) {
+  const k = konto(), gast = !k, name = k ? (k.display || k.name) : ((ls.get('tisch') || {}).name || ls.get('net-name') || 'Gast'), p = profil();
+  const kannG = !!(k && window.Konto && Konto.kannGoogle && Konto.kannGoogle());
+  el.innerHTML = `<div class="in">
+    <div class="mk"><button class="zu" data-m="zu" aria-label="Schließen">‹</button><h2>Mein Bereich</h2></div>
+    <div class="wer">${bild(p, name, true)}<div><b>${esc(name)}</b><small>${gast ? 'Gast – Einstellungen gelten nur auf diesem Handy' : k.admin ? 'Account · Verwalter' : 'Account'}</small></div></div>
+    <h3>Mein Bild</h3>
+    <div class="farben">${FARBEN.map(f => `<button data-f="${f}" style="background:${f}" aria-label="Farbe" ${f === p.f ? 'aria-pressed="true"' : ''}></button>`).join('')}</div>
+    <div class="emojis">${['', ...EMOJIS].map(e => `<button data-e="${e}" ${e === p.e ? 'aria-pressed="true"' : ''} aria-label="${e || 'Anfangsbuchstabe'}">${e || esc(String(name).charAt(0).toUpperCase())}</button>`).join('')}</div>
+    <h3>Einstellungen</h3>
+    ${SCHALTER.map(([key, t, info]) => `<button class="sch" data-k="${key}" role="switch" aria-checked="${an(key)}"><span><b>${t}</b><small>${info}</small></span><i></i></button>`).join('')}
+    ${gast ? '' : `<h3>Spielebuch</h3><a class="knopf" href="spielebuch.html">🏆 Ranglisten &amp; Abzeichen</a>`}
+    ${gast ? '' : `<h3>Fehler &amp; Ideen</h3><button class="knopf" data-m="ticket">Fehler melden / Idee${k.admin ? ' <span id="m-offen"></span>' : ''}</button>`}
+    ${gast ? '' : `<h3>Account</h3>
+    ${kannG ? '<button class="knopf alt" data-m="google">Mit Google verbinden</button>' : ''}
+    ${k.admin ? '<button class="knopf alt" data-m="neu">Account erstellen</button>' : ''}
+    <button class="knopf alt" data-m="ab">Abmelden</button>`}
+    ${msg ? `<p class="hinweis">${esc(msg)}</p>` : ''}
+    <p class="ver" id="m-ver"></p>
+  </div>`;
+  if (window.caches) caches.keys().then(l => { const v = l.map(x => (x.match(/^spiele-v(\d+)$/) || [])[1]).filter(Boolean).sort((a, b) => b - a)[0]; const s = el.querySelector('#m-ver'); if (s && v) s.textContent = 'Version ' + v }).catch(() => { });
+  if (k && k.admin) import('./ticket.js').then(m => m.offeneAnzahl()).then(n => { const s = el.querySelector('#m-offen'); if (s && n) s.textContent = `(${n} offen)` }).catch(() => { });
+}
+function klick(e) {
+  if (e.target === el) return schliessen();
+  const b = e.target.closest('button'); if (!b) return;
+  const p = profil();
+  if (b.dataset.f) { ls.set('profil', { ...p, f: b.dataset.f }); return geaendert() }
+  if (b.dataset.e != null) { ls.set('profil', { ...p, e: b.dataset.e }); return geaendert() }
+  if (b.dataset.k) { setze(b.dataset.k, !an(b.dataset.k)); b.setAttribute('aria-checked', an(b.dataset.k)); return }
+  const m = b.dataset.m;
+  if (m === 'zu') return schliessen();
+  if (m === 'ticket') { schliessen(); return import('./ticket.js').then(x => x.oeffnen()) }
+  if (m === 'google') { schliessen(); return Konto.linkGoogle() }
+  if (m === 'neu') { schliessen(); return Konto.createScreen() }
+  if (m === 'ab') {
+    if (!b.classList.contains('sicher')) { b.classList.add('sicher'); b.textContent = 'Wirklich abmelden? Nochmal tippen'; return }
+    schliessen(); return Konto.logout();
+  }
+}
+function geaendert() {
+  zeichne();
+  if (window.Tisch && Tisch.profil) Tisch.profil();
+  document.dispatchEvent(new Event('einst'));
+}

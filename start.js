@@ -1,11 +1,14 @@
-/* Startseite (Plan Abschnitte 1, 2, 3, 6, 9, 13):
-   - erste Frage "Allein" oder "Zusammen"
-   - Allein: eigene Startseite je Account (Reihenfolge, Ordner, Unterordner, "Neu"-Markierung), gespeichert im Account
-   - Zusammen: Tisch eröffnen / beitreten, Tisch-Bildschirm mit Code + QR, Spielwahl, Abstimmung, Online-Liste mit "+"
+/* Startseite (Tickets 1–3, 20.12.): EINE Liste
+   - Kopf mit ☰ = Mein Bereich (mein.js)
+   - Tisch-Zeile (neuer Tisch / Code eingeben bzw. „zurück zum Tisch“) · Leute online mit „+“ · Spiele & Ordner
+   - eigene Startseite je Account (Reihenfolge, Ordner, Unterordner, "Neu"-Markierung), gespeichert im Account
+   - Tisch-Bildschirm mit Code + QR, Spielwahl, Abstimmung, Online-Liste mit "+"
+   - Zurückwischen: schließt Fenster/Ordner, oben auf der Startseite erst Rückfrage „App verlassen?“
    - gemerkte Spiel-Einstellungen werden im Account gespeichert (gleich auf jedem Handy) */
 import { SPIELE, SPIEL, TISCHSPIELE } from './spiele.js';
 import './buch.js';   // Spielebuch: gemerkte Ergebnisse verschicken
 import QR from './qr.js';
+import * as M from './mein.js';
 
 const app = document.getElementById('app');
 const T = () => window.Tisch;
@@ -17,7 +20,7 @@ const rid = () => Math.random().toString(36).slice(2, 9);
 const ZURUECK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
 
 /* ================= gemerkte Einstellungen im Account ================= */
-const EINST = [...['kniffel', 'vier-gewinnt', 'muehle', 'schiffe', 'stiche', 'watten', 'kritisch', 'neunerln'].map(i => 'regeln-' + i), 'kniffel-dice', 'nn-cfg', 'wa-cfg', 'kr-cfg', 'animationen'];   // gemerkte Regeln je Spiel, Kniffel-Würfel, Siege Neunerln/Watten
+const EINST = [...['kniffel', 'vier-gewinnt', 'muehle', 'schiffe', 'stiche', 'watten', 'kritisch', 'neunerln'].map(i => 'regeln-' + i), 'kniffel-dice', 'nn-cfg', 'wa-cfg', 'kr-cfg', 'animationen', 'karten-gross', 'linkshaender', 'wach', 'profil'];   // gemerkte Regeln je Spiel, Kniffel-Würfel, Siege Neunerln/Watten
 const fp = d => JSON.stringify(EINST.map(k => [k, d[k] ?? null]));
 let syncLauf = false;
 async function syncEinst() {
@@ -30,6 +33,7 @@ async function syncEinst() {
     if (r && r.t > meta.t) {   // anderes Handy hat Neueres gespeichert → übernehmen
       EINST.forEach(k => { if (r.d && r.d[k] != null) localStorage.setItem(k, r.d[k]); else localStorage.removeItem(k) });
       ls.set(mk, { t: r.t, h: fp(r.d || {}) });
+      if (window.Auth && Auth.einst) Auth.einst(); kopf();
     } else if (fp(local) !== meta.h) {   // hier geändert → hochladen
       const t = Date.now(); await Konto.store.set('einstellungen', { t, d: local }); ls.set(mk, { t, h: fp(local) });
     }
@@ -163,10 +167,10 @@ app.addEventListener('dragstart', e => e.preventDefault());
 app.addEventListener('click', e => { if (unterdruecke && e.target.closest('#grid')) { e.preventDefault(); e.stopPropagation() } }, true);
 
 /* ---- Menü (unten aufklappend) ---- */
-function sheet(html, onAct) {
+function sheet(html, onAct, frei) {   // frei: ohne Eintrag im Verlauf (Rückfrage „App verlassen?“)
   let s = document.getElementById('sheet');
-  if (!html) { if (s) s.remove(); return }
-  if (!s) { s = document.createElement('div'); s.id = 'sheet'; s.setAttribute('role', 'dialog'); s.setAttribute('aria-modal', 'true'); document.body.appendChild(s) }
+  if (!html) { if (s) { s.remove(); if (!s.dataset.frei) raus('sheet') } return }
+  if (!s) { s = document.createElement('div'); s.id = 'sheet'; s.setAttribute('role', 'dialog'); s.setAttribute('aria-modal', 'true'); document.body.appendChild(s); if (frei) s.dataset.frei = 1; else rein('sheet') }
   s.innerHTML = `<div class="in">${html}</div>`;
   s.onclick = e => { if (e.target === s) return sheet(null); const b = e.target.closest('[data-s]'); if (b) onAct(b.dataset.s, s) };
   s.onsubmit = e => { e.preventDefault(); onAct('ok', s) };
@@ -221,15 +225,16 @@ function namensDialog(titel, wert, ok) {
 }
 
 /* ================= Zusammen: Tisch ================= */
-let onlineListe = [], offOnline = null, weg = 0;   // weg: Zwischenschritt beim Verlassen/Auflösen
+let onlineListe = [], offOnline = null, weg = 0, alleLeute = false;   // weg: Zwischenschritt beim Verlassen/Auflösen
 function online(on) {
   if (on && !offOnline && T()) offOnline = T().onOnline(l => { onlineListe = l; const el = document.getElementById('onl'); if (el) el.innerHTML = onlineHtml() });
   if (!on && offOnline) { offOnline(); offOnline = null }
 }
 function onlineHtml() {
   if (!onlineListe.length) return '<li class="leer">Noch niemand sonst hat einen Account.</li>';
-  const d = T().data, host = T().host;
-  return onlineListe.map(p => {
+  const d = T().data, host = T().host, an = onlineListe.filter(p => p.on), aus = onlineListe.length - an.length;
+  const liste = alleLeute ? onlineListe : an;
+  return (an.length ? '' : '<li class="leer">Gerade ist sonst niemand online.</li>') + liste.map(p => {
     const st = !p.on ? 'offline' : p.wo === 'am Tisch' ? 'online · am Tisch' : p.wo && p.wo !== 'Startseite' ? 'spielt ' + p.wo : 'online';
     let knopf = '';
     if (host && d) {
@@ -238,25 +243,23 @@ function onlineHtml() {
         : e === 'offen' ? '<span class="eing">eingeladen</span>'
           : `<button class="plus" data-act="einladen" data-u="${esc(p.uid)}" aria-label="${esc(p.name)} einladen">+</button>${e === 'nein' ? '<span class="eing">hat abgelehnt</span>' : ''}`;
     } else if (!T().code && who()) knopf = `<button class="plus" data-act="einladen-neu" data-u="${esc(p.uid)}" aria-label="${esc(p.name)} einladen (öffnet einen Tisch)">+</button>`;   // direkt einladen: Tisch geht automatisch auf
-    return `<li><i class="dot ${p.on ? 'on' : ''}"></i><span><b>${esc(p.name)}</b><small>${esc(st)}</small></span>${knopf}</li>`;
-  }).join('');
+    return `<li><span class="avw">${M.bild(p.av, p.name)}<i class="dot ${p.on ? 'on' : ''}"></i></span><span><b>${esc(p.name)}</b><small>${esc(st)}</small></span>${knopf}</li>`;
+  }).join('') + (aus ? `<li class="mehr"><button class="alt" data-act="alle-leute">${alleLeute ? 'Nur wer online ist' : `Alle zeigen (${aus} offline)`}</button></li>` : '');
 }
 function qrSvg(text) {
   const q = QR(0, 'M'); q.addData(text); q.make();
   return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
 }
 const tischLink = c => location.origin + location.pathname.replace(/[^/]*$/, '') + '?tisch=' + c;
-function zusammen() {
-  const u = who();
-  return `<section class="card">
-    <h2>Zusammen spielen</h2>
-    ${u ? `<button class="big" data-act="eroeffnen">Tisch eröffnen</button>
-    <p class="klein">Du bist dann Gastgeber. Die anderen kommen mit Code oder QR-Code dazu. Oder tippe unten bei jemandem auf „+“: Dann geht dein Tisch automatisch auf und er bekommt eine Einladung.</p>` : ''}
-    <form class="reihe" data-act="beitreten"><input data-code maxlength="4" placeholder="Code" autocomplete="off" autocapitalize="characters" aria-label="Tisch-Code"><button>Beitreten</button></form>
-    <p class="err" id="zerr"></p>
-  </section>
-  ${u ? `<section class="card"><h2>Wer ist online?</h2><ul class="leute" id="onl">${onlineHtml()}</ul></section>` : ''}`;
+function tischZeile() {
+  const t = T();
+  if (t && t.code) return `<button class="banner" data-act="zumtisch">Du sitzt am Tisch ${esc(t.code)} – zurück zum Tisch</button>`;
+  return `<section class="card tz"><h2>Zusammen spielen</h2>
+    <div class="tzr"><button data-act="eroeffnen">Neuer Tisch</button>
+    <form class="reihe" data-act="beitreten"><input data-code maxlength="4" placeholder="Code" autocomplete="off" autocapitalize="characters" aria-label="Tisch-Code"><button aria-label="Mit Code beitreten">Los</button></form></div>
+    <p class="err" id="zerr"></p></section>`;
 }
+function leuteKarte() { return `<section class="card"><h2>Online</h2><ul class="leute" id="onl">${onlineHtml()}</ul></section>` }
 function tischSeite() {
   const t = T(), d = t.data, code = t.code, host = t.host, u = who();
   if (!d) return `<section class="card"><h2>Tisch ${esc(code)}</h2><p>${t.online ? 'Lade Tisch …' : 'Keine Internetverbindung. Der Tisch braucht Internet.'}</p>
@@ -301,43 +304,80 @@ function tischSeite() {
     `<li><i class="dot ${p.da ? 'on' : ''}"></i><span><b>${esc(p.name)}${id === t.uid ? ' (du)' : ''}</b><small>${id === d.host ? 'Gastgeber' : p.gast ? 'Gast' : 'mit Account'}${p.da ? '' : ' · gerade weg'}</small></span></li>`).join('')}</ul></section>
   <section class="card">${spiel}</section>
   ${u ? `<section class="card"><h2>${host ? 'Online – jetzt einladen' : 'Wer ist online?'}</h2><ul class="leute" id="onl">${onlineHtml()}</ul></section>` : ''}
-  <section class="card">${ende}${u ? '<button class="alt" data-act="startseite">Allein spielen (Tisch bleibt offen)</button>' : ''}</section>`;
+  <section class="card">${ende}${u ? '<button class="alt" data-act="startseite">Zur Startseite (Tisch bleibt offen)</button>' : ''}</section>`;
 }
 
 /* ================= Aufbau ================= */
-let modus = ss.get('modus');   // null = noch nicht gewählt, 'allein', 'zusammen'
+let offeneTickets = null;
+function kopf() {   // ☰ oben rechts: Mein Bereich (Bild, Name; beim Verwalter Zahl offener Tickets)
+  const el = document.getElementById('kontobar'); if (!el) return;
+  const u = who(), t = T(), gast = !u && t && t.code && !document.documentElement.classList.contains('guest');
+  if (!u && !gast) { el.innerHTML = ''; return }
+  const name = u ? (u.display || u.name) : ((ls.get('tisch') || {}).name || 'Gast');
+  if (u && u.admin && offeneTickets == null) { offeneTickets = 0; import('./ticket.js').then(m => m.offeneAnzahl()).then(n => { offeneTickets = n || 0; kopf() }).catch(() => { }) }
+  el.innerHTML = `<button id="mein-btn" aria-label="Mein Bereich${offeneTickets ? `, ${offeneTickets} offene Tickets` : ''}">${M.bild(M.profil(), name)}<span>${esc(String(name).split(' ')[0])}</span><b aria-hidden="true">☰</b>${offeneTickets ? `<em>${offeneTickets}</em>` : ''}</button>`;
+  el.firstChild.onclick = meinBereich;
+}
+function meinBereich() { if (M.offen()) return; rein('mein'); M.oeffnen(() => raus('mein')) }
 function render() {
   const html = document.documentElement;
+  kopf();
   if (html.classList.contains('guest')) return;
   const t = T(), u = who(), amTisch = t && t.code;
   if (!u && !amTisch) { app.innerHTML = ''; return }
   let h;
   if (amTisch && ss.get('tisch-ansicht') !== 'start') { online(!!u); h = tischSeite() }
   else if (!u) h = '';
-  else if (!modus && !amTisch) {
-    online(false);
-    h = `<div class="wahl2"><button class="gross allein" data-act="allein"><b>Allein</b><span>Gegen den Computer oder mehrere an einem Handy</span></button>
-      <button class="gross zus" data-act="zusammen"><b>Zusammen</b><span>Jeder mit seinem Handy an einem Tisch</span></button></div>`;
-  } else {
-    const m = amTisch ? 'allein' : modus;
-    online(m === 'zusammen');
-    h = (amTisch ? `<button class="banner" data-act="zumtisch">Du sitzt am Tisch ${esc(t.code)} – zurück zum Tisch</button>`
-      : `<div class="tabs" role="tablist"><button role="tab" aria-selected="${m === 'allein'}" data-act="allein">Allein</button><button role="tab" aria-selected="${m === 'zusammen'}" data-act="zusammen">Zusammen</button></div>`)
-      + (m === 'zusammen' ? zusammen() : startseite());
-  }
+  else { online(!pfad.length); h = (pfad.length ? '' : tischZeile() + leuteKarte()) + startseite() }
   const fokus = document.activeElement && document.activeElement.matches('[data-code]') ? document.activeElement.value : null;
   app.innerHTML = h;
   if (fokus != null) { const c = app.querySelector('[data-code]'); if (c) { c.value = fokus; c.focus() } }
 }
 
+/* ================= Zurückwischen (Ticket 1) =================
+   Jede offene Ebene (Ordner, Menü unten, Mein Bereich) hat einen Eintrag im Verlauf: Zurück schließt sie.
+   Ganz oben liegt ein „Wächter“: Zurück fragt erst „App verlassen?“. Am Tisch führt Zurück vom Tisch zur Startseite. */
+const ebenen = [];
+let ignorier = 0, frage = false;
+function rein(art) { ebenen.push(art); history.pushState({ s: 'tief' }, '') }
+function raus(art) { const i = ebenen.lastIndexOf(art); if (i < 0) return; ebenen.splice(i, 1); ignorier++; history.back() }
+function waechter(st) { if (!ebenen.length && !frage && (!st || st.s === 'basis')) history.pushState({ s: 'wache' }, '') }
+if (!history.state) { history.replaceState({ s: 'basis' }, ''); history.pushState({ s: 'wache' }, '') }
+else if (history.state.s === 'basis') history.pushState({ s: 'wache' }, '');
+pfad.forEach(() => ebenen.push('ordner'));
+addEventListener('popstate', e => {
+  if (ignorier) { ignorier--; return waechter(e.state) }
+  const art = ebenen.pop();
+  if (art === 'sheet') sheet(null);
+  else if (art === 'mein') M.schliessen();
+  else if (art === 'ordner') { pfad.pop(); ss.set('pfad', pfad); render() }
+  else {
+    const t = T();
+    if (t && t.code && ss.get('tisch-ansicht') !== 'start' && who()) { ss.set('tisch-ansicht', 'start'); render() }
+    else if (!e.state || e.state.s === 'basis') return verlassenFrage();
+  }
+  waechter(e.state);
+});
+function verlassenFrage() {
+  frage = true;
+  sheet(`<h2>App verlassen?</h2><p>Du bist auf der Startseite. Nochmal zurück wischen oder unten tippen beendet die App.</p>
+    <button data-s="bleib">Hierbleiben</button><button class="alt" data-s="weg">App verlassen</button>`, a => {
+    frage = false; sheet(null);
+    if (a === 'weg') return history.back();
+    history.pushState({ s: 'wache' }, '');
+  }, true);
+  const s = document.getElementById('sheet');
+  if (s) s.onclick = e => { if (e.target === s) { frage = false; sheet(null); history.pushState({ s: 'wache' }, '') } else { const b = e.target.closest('[data-s]'); if (b) { frage = false; sheet(null); if (b.dataset.s === 'weg') history.back(); else history.pushState({ s: 'wache' }, '') } } };
+}
+
 app.addEventListener('click', async e => {
   const f = e.target.closest('#grid [data-f]');
-  if (f) { pfad.push(f.dataset.f); ss.set('pfad', pfad); return render() }
+  if (f) { pfad.push(f.dataset.f); ss.set('pfad', pfad); rein('ordner'); scrollTo(0, 0); return render() }
   const b = e.target.closest('[data-act]'); if (!b || b.tagName === 'FORM') return;
   const a = b.dataset.act, t = T();
   const fehler = (m) => { const el = document.getElementById('zerr'); if (el) el.textContent = m; else t.hinweis(m) };
-  if (a === 'allein' || a === 'zusammen') { modus = a; ss.set('modus', a); pfad = []; ss.set('pfad', null); return render() }
-  if (a === 'hoch') { pfad.pop(); ss.set('pfad', pfad); return render() }
+  if (a === 'alle-leute') { alleLeute = !alleLeute; const el = document.getElementById('onl'); if (el) el.innerHTML = onlineHtml(); return }
+  if (a === 'hoch') { pfad.pop(); ss.set('pfad', pfad); raus('ordner'); return render() }
   if (a === 'neuordner') return namensDialog(pfad.length ? 'Neuer Unterordner' : 'Neuer Ordner', '', n => { aktListe().list.push({ f: rid(), name: n, items: [] }); speichere(); render() });
   if (a === 'eroeffnen') { b.disabled = true; b.textContent = 'Einen Moment …'; try { await t.open(); ss.set('tisch-ansicht', null) } catch (x) { fehler(x.message || 'Hat nicht geklappt.'); b.disabled = false; b.textContent = 'Tisch eröffnen' } return }
   if (a === 'startseite') { ss.set('tisch-ansicht', 'start'); return render() }
@@ -379,7 +419,7 @@ app.addEventListener('click', async e => {
     try { a === 'aufloesen-ja' ? await t.dissolve() : await t.leave() } catch (x) { t.hinweis('Hat nicht geklappt. Internet da?'); return render() }
     ss.set('tisch-ansicht', null);
     if (gast) return location.replace('./?abmelden=1');   // Gast: zurück zur Anmeldung
-    modus = 'zusammen'; ss.set('modus', modus); return render();
+    return render();
   }
 });
 app.addEventListener('submit', async e => {
@@ -405,6 +445,7 @@ async function tischLinkPruefen() {
 }
 
 let einstLauf = null;
+document.addEventListener('einst', () => { kopf(); syncEinst() });
 document.addEventListener('konto', () => {
   render(); tischLinkPruefen();
   const u = who(); if (u && window.Konto && Konto.ready && einstLauf !== u.uid) { einstLauf = u.uid; syncEinst() }
