@@ -217,7 +217,16 @@ function aufraeumen(id){
 /* U4: Spielzeit messen (zeit.js) – nur solange wirklich gespielt wird */
 function zeitAn(){const q=()=>window.Zeit&&Zeit.quelle(()=>S&&laeuft&&!pausiert?S.id:null);
   if(window.Zeit)return q();const s=document.createElement('script');s.src='zeit.js';s.onload=q;document.head.appendChild(s)}
-function spiel(s){S=s;aufraeumen(s.id);zeigeStart();zeitAn();if(konto())nachsenden().catch(()=>{})}
+/* Josef 20.12.: Gams-Flucht wurde mit Ticket 21 neu abgestimmt → alte Rekorde einmalig zurücksetzen (Bestenliste online leert der Admin).
+   Auch nicht verschickte alte Rekorde (best-aus2) und ein gespeicherter Lauf mit den alten Regeln fallen weg. */
+const RESET={'gams-flucht':'2026-12-20'};
+function zuruecksetzen(id){
+  const r=RESET[id];if(!r||ls.get('solo-reset:'+id)===r)return;
+  localStorage.removeItem('best:'+id);localStorage.removeItem('solo-lauf:'+id);
+  const aus=(ls.get('best-aus2')||[]).filter(e=>e&&e.spiel!==id);ls.set('best-aus2',aus.length?aus:null);
+  ls.set('solo-reset:'+id,r);
+}
+function spiel(s){S=s;aufraeumen(s.id);zuruecksetzen(s.id);zeigeStart();zeitAn();if(konto())nachsenden().catch(()=>{})}
 window.Solo={spiel,ende,ereignis,pause,level,get variante(){return variante()},punkte(n){pkt=Math.max(0,Math.round(+n||0))},
   get laeuft(){return laeuft&&!pausiert},get viel(){return viel()},get lv(){return lvl}};   // Level abfragen: Solo.lv (Solo.level(n) setzt es)
 })();
