@@ -5,8 +5,8 @@
 
    Was er tut (kostenlos: Firebase Cloud Messaging, Spark-Tarif):
      1. Einladung an einen Tisch   Realtime DB einladungen/<an>/<von>   → „Steffi lädt dich an den Tisch ein“
-     2. „Du bist dran“             Realtime DB wecken/<an>/<von>        → „Du bist dran bei Watten“ (Auftrag wird danach gelöscht)
-     3. Antwort auf ein Ticket     Firestore tickets/<nr> (antwort neu) → „Antwort auf dein Ticket Nr. 4“
+     2. „Du bist dran“             Realtime DB wecken/<an>/<von>        → „Du bist dran – Kniffel: Steffi hat gewürfelt …“ (Auftrag wird danach gelöscht)
+     3. Ticket: Status/Antwort     Firestore tickets/<nr>               → EINE Meldung „Dein Ticket Nr. 4 ist erledigt ✅“ + Antwort
    Empfänger-Adressen: Firestore users/<uid>/daten/push → tokens { kurz: { tok, ton } } (legt push.js an).
    Ungültige Adressen werden gelöscht. Gleiche Meldung an dieselbe Person höchstens alle 45 s (dran) bzw. einmal (Einladung).
    Test:  PUSH_EMU=1 → Emulator (localhost), schickt nichts an Google, schreibt nur ins Protokoll („TROCKEN …“). */
@@ -64,11 +64,29 @@ rt.ref('einladungen').on('value', sicher(async s => {
     const k = `${an}/${vonUid}/${e && e.t}`; if (gesehen.has(k)) continue; gesehen.add(k);
     if (!einlBereit || !e || !e.tisch) continue;
     if (Date.now() - (e.t || 0) > 10 * 60 * 1000) continue;
-    await senden(an, { titel: 'Einladung zum Spielen', text: `${String(e.von || 'Jemand').slice(0, 20)} lädt dich an den Tisch ein.`, tag: 'einladung', url: './', ttl: 600 });
+    await senden(an, { titel: `Einladung von ${String(e.von || 'jemandem').slice(0, 20)} 🎲`, text: `${String(e.von || 'Jemand').slice(0, 20)} lädt dich an den Tisch ein – spielst du mit?`, tag: 'einladung', url: './', ttl: 600 });
   }
   einlBereit = true;
 }, 'Einladungen'), e => log('Einladungen gestoppt', e.message));
 
+/* A11 (20.12., Texte nach Gemini Aufgabe 11, mit Namen dessen, der gerade gezogen hat): Spielname = Seitentitel */
+const DRAN = [
+  [/Kniffel/, 'Deine Würfel warten! 🎲', n => `${n} hat gewürfelt – schüttel den Becher!`],
+  [/Vier gewinnt/, 'Vier gewinnt: Du bist dran!', n => `${n} hat gesetzt – wirf deinen nächsten Stein ein.`],
+  [/Mühle/, 'Mühle: Dein Zug!', n => `${n} hat gezogen – schnapp dir die nächste Mühle.`],
+  [/Schiffe/, 'Schiffe versenken: Feuer frei!', n => `${n} hat geschossen – wähle dein nächstes Zielfeld.`],
+  [/Stiche/, 'Stiche: Du bist am Zug! 🃏', n => `${n} ist fertig – jetzt kommt deine Ansage oder Karte.`],
+  [/Böhmisch/, 'Böhmisch Watten: Du bist dran!', n => `${n} hat gespielt – leg deine Karte auf den Tisch.`],
+  [/Kritisch/, 'Kritisch Watten: Auf geht’s!', n => `${n} hat gespielt – dein Team wartet auf dich!`],
+  [/Neunerln/, 'Neunerln: Karte legen! 🃏', n => `${n} ist fertig – leg ab oder zieh vom Stapel.`],
+  [/Drei in Reih/, 'Drei in Reih: Dein Zug!', n => `${n} hat gesetzt – mach deine Dreierreihe voll.`],
+];
+function dranText(sp, zug) {
+  const d = DRAN.find(([re]) => re.test(sp));
+  const titel = d ? d[1] : sp ? `Du bist dran bei ${sp}!` : 'Du bist dran!';
+  const text = zug ? (d ? d[2](zug) : `${zug} hat gezogen – jetzt bist du wieder an der Reihe.`) : 'Die anderen am Tisch warten auf dich.';
+  return { titel, text };
+}
 /* 2. „Du bist dran“: Aufträge abarbeiten und löschen */
 rt.ref('wecken').on('value', sicher(async s => {
   const alle = s.val() || {};
@@ -76,7 +94,8 @@ rt.ref('wecken').on('value', sicher(async s => {
     await rt.ref(`wecken/${an}/${vonUid}`).remove();
     if (!w || w.art !== 'dran' || Date.now() - (w.t || 0) > 5 * 60 * 1000) continue;
     if (!frei(`dran/${an}/${w.tisch}`, 45000)) continue;
-    await senden(an, { titel: 'Du bist dran!', text: w.spiel ? `${String(w.spiel).slice(0, 30)}: die anderen warten auf dich.` : 'Die anderen am Tisch warten auf dich.', tag: 'dran', url: './', ttl: 900 });
+    const sp = String(w.spiel || '').slice(0, 30), zug = String(w.zug || '').slice(0, 20);
+    await senden(an, { ...dranText(sp, zug), tag: 'dran', url: './', ttl: 900 });
   }
 }, 'Wecken'), e => log('Wecken gestoppt', e.message));
 
@@ -84,10 +103,14 @@ rt.ref('wecken').on('value', sicher(async s => {
 let ticketsBereit = !!Object.keys(stand.tickets).length;
 db.collection('tickets').onSnapshot(sicher(async q => {
   for (const d of q.docs) {
-    const t = d.data(), a = typeof t.antwort === 'string' ? t.antwort.trim() : '';
-    if (!a || stand.tickets[d.id] === a) continue;
-    stand.tickets[d.id] = a;
-    if (ticketsBereit && t.uid) await senden(t.uid, { titel: `Antwort auf dein Ticket Nr. ${t.nr || d.id}`, text: a.slice(0, 120), tag: 'ticket-' + d.id, url: './', ttl: 7 * 24 * 3600 });
+    /* A11: Status und Antwort in EINER Meldung („Ticket Nr. 4 erledigt“ + Antwort) */
+    const t = d.data(), a = typeof t.antwort === 'string' ? t.antwort.trim() : '', st = t.status || 'neu', key = st + '|' + a, alt = stand.tickets[d.id];
+    if (alt === key) continue;
+    if (alt === a && alt !== undefined) { stand.tickets[d.id] = key; continue }   // alter Merk-Stand (nur Antwort): nichts nachschicken
+    stand.tickets[d.id] = key;
+    if (!a && st === 'neu') continue;
+    const nr = t.nr || d.id, titel = st === 'erledigt' ? `Ticket Nr. ${nr} ist erledigt ✅` : st === 'arbeit' ? `Ticket Nr. ${nr}: Josef arbeitet daran 🔧` : st === 'abgelehnt' ? `Ticket Nr. ${nr}: wird nicht umgesetzt` : `Antwort zu Ticket Nr. ${nr} 💬`;
+    if (ticketsBereit && t.uid) await senden(t.uid, { titel, text: (a || 'Schau unter Mein Bereich → Fehler melden / Idee → Meine Tickets.').slice(0, 120), tag: 'ticket-' + d.id, url: './', ttl: 7 * 24 * 3600 });
   }
   ticketsBereit = true; merke();
 }, 'Tickets'), e => log('Tickets gestoppt', e.message));

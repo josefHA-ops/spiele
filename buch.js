@@ -67,7 +67,9 @@ export async function laden() {
   const eintraege = b.docs.map(d => Object.assign({ id: d.id }, d.data())).filter(e => Array.isArray(e.sp)).sort((a, b) => b.datum - a.datum);
   const namen = Object.fromEntries(n.docs.map(d => [d.id, d.data()]));
   await versteckteLaden();
-  return { eintraege, namen, ich: u.uid };
+  let best = [];   // A12: Allein-Spiele-Abzeichen aus der Bestenliste
+  try { best = (await F.getDocs(F.collection(db, 'bestenliste'))).docs.map(d => d.data()).filter(b => b && b.uid && !('stufe' in b)) } catch (e) { }
+  return { eintraege, namen, ich: u.uid, best };
 }
 export async function speichern(e, id) {
   const u = await boot(); if (!u) throw new Error('nicht angemeldet');
@@ -144,14 +146,35 @@ export const ABZEICHEN = [
   { id: 'pech', e: '🌧️', name: 'Pechvogel', text: '10-mal Letzter (bei mindestens 3 Spielern).' },
   { id: 'admiral', e: '⚓', name: 'Admiral', text: '5-mal Schiffe versenken gewonnen.' },
   { id: 'echt', e: '🃏', name: 'Am echten Tisch', text: '10 echte Partien (ohne App) gespielt.' },
+  /* A12 (20.12., Vorschläge Gemini Aufgabe 12): neue Spiele. Drei in Reih nur Partien gegen echte Mitspieler (nur die stehen im Spielebuch).
+     Allein-Spiele aus der Bestenliste (bester Lauf je Account: Punkte + Level). „Schwer“-Abzeichen → „Level 5 erreicht“. */
+  { id: 'dr1', e: '🥨', name: 'Brezn-Meister', text: 'Drei in Reih: den ersten Sieg gegen einen echten Mitspieler.' },
+  { id: 'dr10', e: '🏅', name: 'Unschlagbar', text: 'Drei in Reih: 10 Siege gegen echte Mitspieler.' },
+  { id: 'drremis', e: '🦊', name: 'Taktik-Fuchs', text: 'Drei in Reih: 5-mal unentschieden.' },
+  { id: 'dr20', e: '🎯', name: 'Stammspieler 3×3', text: 'Drei in Reih: 20 Partien gegen echte Mitspieler.' },
+  { id: 'bw100', e: '🐛', name: 'Erster Bissen', text: 'Brezn-Wurm: mindestens 100 Punkte in einem Lauf.', solo: ['brezn-wurm', 'punkte', 100] },
+  { id: 'bw300', e: '👑', name: 'Brezn-König', text: 'Brezn-Wurm: mindestens 300 Punkte in einem Lauf.', solo: ['brezn-wurm', 'punkte', 300] },
+  { id: 'bwl5', e: '🪨', name: 'Felsen-Schlängler', text: 'Brezn-Wurm: Level 5 erreicht.', solo: ['brezn-wurm', 'level', 5] },
+  { id: 'gf300', e: '🐐', name: 'Gipfelstürmer', text: 'Gams-Flucht: mindestens 300 Punkte in einem Lauf.', solo: ['gams-flucht', 'punkte', 300] },
+  { id: 'gf800', e: '⛰️', name: 'Berg-Sprinter', text: 'Gams-Flucht: mindestens 800 Punkte in einem Lauf.', solo: ['gams-flucht', 'punkte', 800] },
+  { id: 'gfl5', e: '🏔️', name: 'Gemsen-Ass', text: 'Gams-Flucht: Level 5 erreicht.', solo: ['gams-flucht', 'level', 5] },
+  { id: 'as5', e: '✈️', name: 'Erster Rundflug', text: 'Alm-Segler: mindestens 5 Tore in einem Flug.', solo: ['alm-segler', 'punkte', 5] },
+  { id: 'as15', e: '🌤️', name: 'Thermik-Profi', text: 'Alm-Segler: mindestens 15 Tore in einem Flug.', solo: ['alm-segler', 'punkte', 15] },
+  { id: 'as30', e: '🕊️', name: 'Gipfelflieger', text: 'Alm-Segler: mindestens 30 Tore in einem Flug.', solo: ['alm-segler', 'punkte', 30] },
+  { id: 'asl5', e: '💨', name: 'Föhn-Meister', text: 'Alm-Segler: Level 5 erreicht.', solo: ['alm-segler', 'level', 5] },
+  { id: 'kp1000', e: '📦', name: 'Sauber gestapelt', text: 'Kistl-Packer: mindestens 1.000 Punkte in einem Spiel.', solo: ['kistl-packer', 'punkte', 1000] },
+  { id: 'kp4000', e: '🏗️', name: 'Lager-Meister', text: 'Kistl-Packer: mindestens 4.000 Punkte in einem Spiel.', solo: ['kistl-packer', 'punkte', 4000] },
+  { id: 'kpl5', e: '🙈', name: 'Blind-Packer', text: 'Kistl-Packer: Level 5 erreicht (ohne Landeplatz-Vorschau).', solo: ['kistl-packer', 'level', 5] },
 ];
-export function abzeichen(eintraege, namen) {
-  const z = new Map(), Z = k => { let r = z.get(k); if (!r) { r = { partien: 0, siege: 0, spieleGew: new Set(), kniffel: 0, k300: 0, vergessen: 0, zweiter: 0, letzter: 0, schiffe: 0, echt: 0 }; z.set(k, r) } return r };
+export function abzeichen(eintraege, namen, best = []) {
+  const z = new Map(), Z = k => { let r = z.get(k); if (!r) { r = { partien: 0, siege: 0, spieleGew: new Set(), kniffel: 0, k300: 0, vergessen: 0, zweiter: 0, letzter: 0, schiffe: 0, echt: 0, dr: 0, drSieg: 0, drRemis: 0, solo: {} }; z.set(k, r) } return r };
+  for (const b of best) if (b && b.uid && b.spiel) Z(b.uid).solo[b.spiel] = { punkte: +b.punkte || 0, level: +b.level || 0 };
   for (const e of eintraege) {
     const n = e.sp.length, x = e.x || {};
     e.sp.forEach((s, i) => {
       const r = Z(schluessel(s, namen)); r.partien++;
       if (gewonnen(e, i)) { r.siege++; r.spieleGew.add(e.name); if (e.spiel === 'schiffe') r.schiffe++ }
+      if (e.spiel === 'drei-in-reih') { r.dr++; if (gewonnen(e, i)) r.drSieg++; if (!(e.s || []).length) r.drRemis++ }
       if (s.p === 2) r.zweiter++;
       if (n >= 3 && s.p === n && !gewonnen(e, i)) r.letzter++;
       if (e.quelle === 'echt') r.echt++;
@@ -163,7 +186,8 @@ export function abzeichen(eintraege, namen) {
   const erg = new Map();
   for (const [k, r] of z) {
     if (!sichtbar(k)) continue;
-    const hat = { erster: r.siege >= 1, zehn: r.siege >= 10, stamm: r.partien >= 25, hundert: r.partien >= 100, allround: r.spieleGew.size >= 4, kniffel: r.kniffel >= 1, kniffel10: r.kniffel >= 10, k300: r.k300 >= 1, klopf: r.vergessen >= 1, zweiter: r.zweiter >= 10, pech: r.letzter >= 10, admiral: r.schiffe >= 5, echt: r.echt >= 10 };
+    const hat = { erster: r.siege >= 1, zehn: r.siege >= 10, stamm: r.partien >= 25, hundert: r.partien >= 100, allround: r.spieleGew.size >= 4, kniffel: r.kniffel >= 1, kniffel10: r.kniffel >= 10, k300: r.k300 >= 1, klopf: r.vergessen >= 1, zweiter: r.zweiter >= 10, pech: r.letzter >= 10, admiral: r.schiffe >= 5, echt: r.echt >= 10, dr1: r.drSieg >= 1, dr10: r.drSieg >= 10, drremis: r.drRemis >= 5, dr20: r.dr >= 20 };
+    for (const a of ABZEICHEN) if (a.solo) { const b = r.solo[a.solo[0]]; hat[a.id] = !!b && b[a.solo[1]] >= a.solo[2] }
     erg.set(k, ABZEICHEN.filter(a => hat[a.id]));
   }
   return erg;

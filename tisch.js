@@ -290,12 +290,12 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') F.remove(R('tische/' + tisch.code + '/leute/' + uid + '/da')).catch(() => { });
   else da();
 });
-function wecken(name, spiel) {
+function wecken(name, spiel, zug) {
   if (!fb || !isMember() || !conn || !data || !tisch) return false;
   const L = Object.entries(data.leute || {}).filter(([, l]) => l && !l.gast);
   const ziel = L.find(([, l]) => l.name === name); if (!ziel || ziel[0] === uid || ziel[1].da) return false;
   const sender = L.filter(([, l]) => l.da).map(([id]) => id).sort()[0]; if (sender !== uid) return false;
-  F.set(R('wecken/' + ziel[0] + '/' + uid), { art: 'dran', tisch: tisch.code, spiel: String(spiel || '').slice(0, 30), von: myName().slice(0, 20), t: F.dbTime() }).catch(() => { });
+  F.set(R('wecken/' + ziel[0] + '/' + uid), { art: 'dran', tisch: tisch.code, spiel: String(spiel || '').slice(0, 30), von: myName().slice(0, 20), ...(zug ? { zug: String(zug).slice(0, 20) } : {}), t: F.dbTime() }).catch(() => { });
   return true;
 }
 

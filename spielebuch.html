@@ -112,7 +112,7 @@ function zeichne() {
   const tabs = [['rang', 'Rangliste'], ['vgl', 'Vergleich'], ['abz', 'Abzeichen'], ['partien', 'Partien']];
   let h = `<div class="tabs">${tabs.map(([v, t]) => `<button data-tab="${v}" class="${st.tab === v ? 'an' : ''}">${t}</button>`).join('')}</div>`;
   if (admin()) h += `<div class="row"><button class="btn main" data-x="eintragen">+ Echtes Spiel eintragen</button>${Object.values(D.namen).some(n => n) ? '<button class="btn" data-x="namen">Namen zuordnen</button>' : ''}</div>`;
-  if (!D.eintraege.length) { a.innerHTML = h + `<p class="leer">Noch keine Partien im Spielebuch.<br>Spiele in der App tragen sich am Ende selbst ein (nicht gegen den Computer).</p>`; return }
+  if (!D.eintraege.length && !(st.tab === 'abz' && (D.best || []).length)) { a.innerHTML = h + `<p class="leer">Noch keine Partien im Spielebuch.<br>Spiele in der App tragen sich am Ende selbst ein (nicht gegen den Computer).</p>`; return }
   const N = namenVon();
   if (st.tab === 'rang') {
     const R = B.rangliste(gefiltert(), D.namen, st.spiel);
@@ -141,7 +141,8 @@ function zeichne() {
     }
   }
   if (st.tab === 'abz') {
-    const Z = B.abzeichen(D.eintraege, D.namen), P = B.spielerListe(D.eintraege, D.namen);
+    const Z = B.abzeichen(D.eintraege, D.namen, D.best), P = B.spielerListe(D.eintraege, D.namen);
+    for (const b of D.best || []) if (!P.some(p => p.key === b.uid) && !B.versteckt.has(b.uid)) P.push({ key: b.uid, name: b.name || '?', account: true });   // nur Allein-Spiele gespielt
     h += P.map(p => { const l = Z.get(p.key) || []; return `<div class="card"><h3>${esc(p.name)}${p.key === D.ich ? ' (du)' : ''}</h3>${l.length ? `<div class="abz">${l.map(a => `<span title="${esc(a.text)}"><i>${a.e}</i>${esc(a.name)}</span>`).join('')}</div>` : '<p class="note">Noch keine Abzeichen.</p>'}</div>` }).join('');
     h += `<div class="card"><h3>Alle Abzeichen</h3>${B.ABZEICHEN.map(a => `<p style="margin:4px 0"><span style="font-size:20px">${a.e}</span> <b>${esc(a.name)}</b> – ${esc(a.text)}</p>`).join('')}</div>`;
   }

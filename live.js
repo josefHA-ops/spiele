@@ -83,7 +83,9 @@ function zug(i){
   rand.style.setProperty('--f',farbe(i));rand.classList.toggle('an',ich);
   const k=i+'|'+(A().setup.runde||1);
   /* Push „Du bist dran“: ist der Spieler am Tisch gerade weg (App im Hintergrund), weckt ihn ein Handy über den Push-Dienst */
-  if(k!==altZug&&tisch()&&!ich&&x.art==='mensch'&&window.Tisch&&Tisch.wecken){try{Tisch.wecken(x.name,document.title)}catch(e){}}
+  /* A11: wer vorher dran war, steht mit in der Meldung („Steffi hat gewürfelt“) */
+  const vorher=altZug!=null?su.spieler[+String(altZug).split('|')[0]]:null,zugName=vorher&&vorher!==x?vorher.name:'';
+  if(k!==altZug&&tisch()&&!ich&&x.art==='mensch'&&window.Tisch&&Tisch.wecken){try{Tisch.wecken(x.name,document.title,zugName)}catch(e){}}
   /* Josef 20.12.: keine große „Du bist dran!“-Anzeige mehr (verdeckte das Spielfeld) – Schild oben + leuchtender Rand reichen */
   altZug=k;
 }
