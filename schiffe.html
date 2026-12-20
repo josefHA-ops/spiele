@@ -33,6 +33,7 @@ h2{margin:0 0 6px;font-size:24px}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .btn{color:#9fd0f5;border-color:#9fd0f5}}
 :root[data-theme=dark] .btn{color:#9fd0f5;border-color:#9fd0f5}
 .btn.main{background:var(--band);color:#fff;border-color:var(--band)}
+.btn:disabled{opacity:.45}.btn.frage{background:#c62828;border-color:#c62828;color:#fff}
 .btn:disabled{opacity:.4;cursor:default}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .card{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:16px;max-width:520px}
@@ -132,10 +133,11 @@ const newPl=name=>({name,ships:FLEET.map(([len,n])=>({len,n,cells:[]})),at:Array
 const nb=i=>{const r=i/10|0,c=i%10,o=[];for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const rr=r+dr,cc=c+dc;if((dr||dc)&&rr>=0&&rr<10&&cc>=0&&cc<10)o.push(rr*10+cc)}return o};
 function cellsFor(i,len,hor){const r=i/10|0,c=i%10,o=[];for(let k=0;k<len;k++){const rr=hor?r:r+k,cc=hor?c+k:c;if(rr>9||cc>9)return null;o.push(rr*10+cc)}return o}
 function fits(pl,cells,si){return cells&&cells.every(i=>[i,...nb(i)].every(j=>pl.at[j]<0||pl.at[j]===si))}
-function put(pl,si,cells){const sh=pl.ships[si];sh.cells.forEach(i=>pl.at[i]=-1);sh.cells=cells||[];sh.cells.forEach(i=>pl.at[i]=si)}
+function put(pl,si,cells){const sh=pl.ships[si];sh.cells.forEach(i=>pl.at[i]=-1);sh.cells=cells||[];sh.cells.forEach(i=>pl.at[i]=si);
+  pl.reihe=(pl.reihe||[]).filter(x=>x!==si);if(sh.cells.length)pl.reihe.push(si)}   // Reihenfolge des Setzens (für „Zurück“)
 function randomize(pl){
   for(let tries=0;tries<200;tries++){
-    pl.at.fill(-1);pl.ships.forEach(s=>s.cells=[]);let ok=true;
+    pl.at.fill(-1);pl.ships.forEach(s=>s.cells=[]);pl.reihe=[];let ok=true;
     for(let si=0;si<pl.ships.length&&ok;si++){ok=false;
       for(let k=0;k<300;k++){const c=cellsFor(Math.random()*100|0,pl.ships[si].len,Math.random()<.5);if(fits(pl,c,si)){put(pl,si,c);ok=true;break}}}
     if(ok)return;
@@ -262,9 +264,9 @@ function render(){
     if(ON()&&G.ready[G.who]){a.innerHTML=`<p class="msg">Flotte steht. Warte auf ${esc(nm(1-G.who))} …</p>${boardHTML(pl,{id:'own',reveal:true,label:'Eigenes Meer'})}`;return}
     a.innerHTML=`<div class="setup"><p class="msg">${esc(nm(G.who))}: Flotte verteilen</p><p class="sub">Schiff wählen, dann Feld antippen (Anfang links bzw. oben). Gesetztes Schiff antippen = aufnehmen.</p>
     ${fleetHTML(pl,G.sel,true)}
-    <div class="row"><button class="btn" id="rot">${G.hor?'Waagrecht ↔':'Senkrecht ↕'}</button><button class="btn" id="rnd">Zufällig</button><button class="btn" id="clr">Alle weg</button></div>
+    <div class="row"><button class="btn" id="rot">${G.hor?'Waagrecht ↔':'Senkrecht ↕'}</button><button class="btn" id="rnd">Zufällig</button><button class="btn" id="undo" ${pl.ships.some(s=>s.cells.length)?'':'disabled'}>↶ Zurück</button></div>
     ${boardHTML(pl,{id:'setup',reveal:true,click:true,label:'Eigenes Meer'})}
-    <div class="row"><button class="btn main" id="ready" ${all?'':'disabled'}>Fertig</button></div></div>`;
+    <div class="row"><button class="btn${G.clrFrage?' frage':''}" id="clr" ${pl.ships.some(s=>s.cells.length)?'':'disabled'}>${G.clrFrage?'Wirklich alle? Nochmal tippen':'Alle entfernen'}</button><button class="btn main" id="ready" ${all?'':'disabled'} style="flex:1">Fertig</button></div></div>`;
     fitBoard();return;
   }
   const me=ON()?ME():G.phase==='over'?0:G.mode==='cpu'?0:G.cur,opp=1-me,P=G.P,over=G.phase==='over';
@@ -313,10 +315,15 @@ document.addEventListener('click',e=>{
   if(t.id==='pass')return nextPlayer();
   if(G.phase==='setup'){
     const pl=G.P[G.who];
+    if(t.id!=='clr'&&G.clrFrage)G.clrFrage=false;   // Rückfrage „Alle entfernen“ gilt nur für den nächsten Tipp
     if(t.dataset.ship){G.sel=+t.dataset.ship;return render()}
     if(t.id==='rot'){G.hor=!G.hor;return render()}
     if(t.id==='rnd'){randomize(pl);G.sel=-1;return render()}
-    if(t.id==='clr'){pl.at.fill(-1);pl.ships.forEach(s=>s.cells=[]);G.sel=0;return render()}
+    /* 21.12.: „Zurück“ nimmt nur das zuletzt gesetzte Schiff weg; alles auf einmal nur über „Alle entfernen“ mit Rückfrage */
+    if(t.id==='undo'){const r=pl.reihe||[];let si=r.length?r[r.length-1]:-1;if(si<0)si=pl.ships.map((s,k)=>s.cells.length?k:-1).filter(k=>k>=0).pop()??-1;
+      if(si>=0){put(pl,si,null);G.sel=si}return render()}
+    if(t.id==='clr'){if(!G.clrFrage){G.clrFrage=true;return render()}
+      G.clrFrage=false;pl.at.fill(-1);pl.ships.forEach(s=>s.cells=[]);pl.reihe=[];G.sel=0;return render()}
     if(t.id==='ready')return setupDone();
     if(t.dataset.b==='setup'){const i=+t.dataset.i;
       if(pl.at[i]>=0){const si=pl.at[i];put(pl,si,null);G.sel=si;return render()}
