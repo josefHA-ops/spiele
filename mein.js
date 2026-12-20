@@ -56,7 +56,7 @@ function zeichne(msg) {
     ${SCHALTER.map(([key, t, info]) => `<button class="sch" data-k="${key}" role="switch" aria-checked="${an(key)}"><span><b>${t}</b><small>${info}</small></span><i></i></button>`).join('')}
     ${gast ? '' : '<h3>Benachrichtigungen</h3><div id="m-push"><p class="hinweis">…</p></div>'}
     ${gast ? '' : `<h3>Spielebuch</h3><a class="knopf" href="spielebuch.html">🏆 Ranglisten &amp; Abzeichen</a>`}
-    ${gast ? '' : `<h3>Fehler &amp; Ideen</h3><button class="knopf" data-m="ticket">Fehler melden / Idee${k.admin ? ' <span id="m-offen"></span>' : ''}</button>`}
+    ${gast ? '' : `<h3>Fehler &amp; Ideen</h3>${k.admin ? '<button class="knopf" data-m="tickets">📋 Tickets ansehen <span id="m-offen"></span></button>' : ''}<button class="knopf${k.admin ? ' alt' : ''}" data-m="ticket">Fehler melden / Idee</button>`}
     ${gast ? '' : `<h3>Account</h3>
     ${kannG ? '<button class="knopf alt" data-m="google">Mit Google verbinden</button>' : ''}
     ${k.admin ? '<button class="knopf alt" data-m="neu">Account erstellen</button>' : ''}
@@ -78,6 +78,7 @@ function klick(e) {
   if (b.dataset.p) return pushKlick(b);
   const m = b.dataset.m;
   if (m === 'zu') return schliessen();
+  if (m === 'tickets') { schliessen(); return import('./ticket.js').then(x => x.alleOeffnen()) }
   if (m === 'ticket') { schliessen(); return import('./ticket.js').then(x => x.oeffnen()) }
   if (m === 'google') { schliessen(); return Konto.linkGoogle() }
   if (m === 'neu') { schliessen(); return Konto.createScreen() }

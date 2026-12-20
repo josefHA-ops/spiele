@@ -85,7 +85,7 @@ export function oeffnen() {
     ${k.admin ? '<button class="knopf alt" data-k="alle">Alle Tickets (Admin)</button>' : ''}
     <button class="knopf alt" data-k="zu">Schließen</button>`, async (a, b, o) => {
     if (a === 'zu') return fenster(null);
-    if (a === 'alle') return alle('offen');
+    if (a === 'alle') { direkt = false; return alle('offen') }
     if (a === 'meine') return meine();
     if (a === 'fehler' || a === 'idee') { art = a; o.querySelectorAll('.seg button').forEach(x => x.classList.toggle('an', x.dataset.k === a)); return }
     if (a === 'senden') {
@@ -120,6 +120,8 @@ async function senden(d) {
   return nr;
 }
 /* Admin (Josef): alle Tickets, Filter offen/alle, Status + Antwort setzen, festgehaltenen Spielstand erst auf Knopfdruck zeigen */
+let direkt = false;   // Liste über die rote Zahl geöffnet: Zurück schließt
+export function alleOeffnen() { if (!document.getElementById('ticket')) stand = schnappschuss(); direkt = true; return alle('offen') }
 export async function offeneAnzahl() {
   try { const { F, db } = await laden(); const s = await F.getDocs(F.query(F.collection(db, 'tickets'), F.where('status', 'in', ['neu', 'arbeit']))); return s.size } catch (e) { return 0 }
 }
@@ -142,7 +144,7 @@ async function alle(filter) {
   o.onclick = async e => {
     if (e.target === o) return fenster(null);
     const b = e.target.closest('[data-k]'); if (!b) return; const a = b.dataset.k, nr = b.dataset.nr, box = nr && o.querySelector(`.t[data-nr="${nr}"] .mehr`);
-    if (a === 'zurueck') return oeffnen();
+    if (a === 'zurueck') { if (direkt) { direkt = false; return fenster(null) } return oeffnen() }
     if (a === 'f-offen' || a === 'f-alle') { filter = a.slice(2); return zeigen() }
     if (a === 'stand') {
       box.innerHTML = '<p>Lade …</p>';
@@ -160,7 +162,7 @@ async function alle(filter) {
     if (a === 'speichern') {
       const s = (box.querySelector('[data-k=st].an') || {}).dataset?.s || 'neu', antwort = box.querySelector('[data-antw]').value.trim().slice(0, 1000);
       b.disabled = true;
-      try { await F.updateDoc(F.doc(db, 'tickets', nr), { status: s, antwort }); const t = L.find(x => String(x.nr) === nr); t.status = s; t.antwort = antwort; zeigen() }
+      try { await F.updateDoc(F.doc(db, 'tickets', nr), { status: s, antwort }); const t = L.find(x => String(x.nr) === nr); t.status = s; t.antwort = antwort; zeigen(); document.dispatchEvent(new CustomEvent('tickets-offen', { detail: L.filter(offen).length })) }
       catch (x) { b.disabled = false; b.textContent = 'Hat nicht geklappt – nochmal' }
     }
   };

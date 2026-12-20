@@ -91,7 +91,9 @@ details li{font-size:15px}
 .fan .kc .ks{width:38px;height:38px}
 .fan button.kc:disabled{opacity:1;filter:brightness(.72)}
 .fan.f2{margin-top:-66px}.fan .kc .kr{font-size:25px}.fan .kc .ki{top:29px;width:22px;height:22px}
-.fan button.kc.can{transform:translateY(calc(var(--y,0px) - 14px)) rotate(var(--r,0deg))}
+.fan button.kc.can{transform:translateY(calc(var(--y,0px) - 14px)) rotate(var(--r,0deg));box-shadow:0 0 0 3px #ffd54a,0 3px 8px #0006}
+.tisch.zwei .mitte{min-height:108px}.tisch.zwei .mitte .stock{width:62px;height:92px}.tisch.zwei .fan.f2{margin-bottom:16px}   /* Ticket 8: untere Reihe ganz sichtbar */
+.stock.gew{border-color:#ffd54a;box-shadow:0 0 0 4px #ffd54a,0 0 16px #ffd54a;transform:translateY(-6px)}.stock.gew::after{content:'wird geschoben';position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);font-size:13px;color:#ffd54a;white-space:nowrap}
 .fan button.kc.sel{transform:translateY(calc(var(--y,0px) - 22px)) rotate(var(--r,0deg))}
 .tisch .banner{margin:6px 0}
 @media (orientation:landscape) and (max-height:600px){header p,header h1,#netw{display:none}header{padding:6px 16px}}
@@ -290,14 +292,15 @@ function render(){
     const n=g.hands[i].length,m=Math.min(n,7),fan=Array.from({length:m},(_,q)=>`<i style="transform:rotate(${(q-(m-1)/2)*12}deg)"></i>`).join('');
     return`<div class="opp${dranIdx===i?' dran':''}" data-seat="${i}" style="left:${x}%;top:${y}px;--f:${Live.farbe(i)}"><div class="n" style="color:${dranIdx===i?'#fff':''}">${esc(g.names[i])}</div><div class="mfan">${fan}</div><div class="z"><b>${n}</b> ${n===1?'Karte':'Karten'}${g.wins[i]?` · ★${g.wins[i]}`:''}${g.klopf&&g.klopf[i]&&n<=2?' · 👊':''}</div>${g.sub&&g.sub.k==='resp'&&g.sub.p===i?`<span class="verd">+${g.sub.pack.length} verdeckt</span>`:''}</div>`}).join('');
   const mussZiehen=myTurn&&pending9<0&&!g.sub&&!g.drew&&!my.some(canPlay);   /* 6.7: Stapel leuchtet, wenn man ziehen muss */
-  let mitte=`<button class="stock${mussZiehen?' muss':''}" id="draw" ${myTurn&&pending9<0&&!(g.sub&&g.sub.k==='give')?'':'disabled'} aria-label="Karte ziehen (${g.stock.length} im Stapel)">${g.stock.length}</button>
+  const gebe=myTurn&&g.sub&&g.sub.k==='give',stapelOk=gebe&&(g.stock.length>0||g.pile.length>1);   /* Ticket 8: beim Zuschieben Stapel antippen = oberste Stapelkarte wird geschoben */
+  let mitte=`<button class="stock${mussZiehen?' muss':''}${gebe&&pendingGive===-2?' gew':''}" id="draw" ${(myTurn&&pending9<0&&!gebe)||stapelOk?'':'disabled'} aria-label="${gebe?'Karte vom Stapel zuschieben':'Karte ziehen'} (${g.stock.length} im Stapel)">${g.stock.length}</button>
     <div id="pile">${K.card(top())}${g.wish!==null?`<div class="wunsch" aria-label="gewünscht: ${K.SN[g.wish]}">${K.svg(g.wish)}</div><div class="wtext">${K.SN[g.wish]} gewünscht</div>`:''}${g.pen>0?`<div class="strafe">+${g.pen}</div>`:''}</div>`;
   let zeile='';
   if(g.phase==='play'){
     if(me<0)zeile='Du schaust zu.';
     else if(myTurn){
       if(pending9>=0)zeile='Welche Farbe wünschst du dir?';
-      else if(g.sub&&g.sub.k==='give')zeile=g.sub.pack.length?`${g.sub.pack.length} verdeckte Karte${g.sub.pack.length>1?'n':''} weiterschieben – eigene Karte dazu antippen (sonst vom Stapel), dann Empfänger`:'Verdeckt zuschieben: eigene Karte antippen (sonst vom Stapel), dann Empfänger';
+      else if(g.sub&&g.sub.k==='give')zeile=pendingGive===-1?(g.sub.pack.length?`${g.sub.pack.length} verdeckte Karte${g.sub.pack.length>1?'n':''} weiterschieben – eigene Karte oder Stapel antippen`:'Verdeckt zuschieben: eigene Karte oder Stapel antippen'):(pendingGive===-2?'Karte vom Stapel – jetzt Empfänger wählen':'Deine Karte – jetzt Empfänger wählen');
       else if(g.sub)zeile=`${g.names[g.sub.from]} schiebt dir ${g.sub.pack.length} verdeckte Karte${g.sub.pack.length>1?'n':''} zu – mit Zehner abwehren oder nehmen`;
       else if(g.pen>0)zeile=my.some(canPlay)?`${g.penK?'Mit Herz-Siebener weitergeben':'Mit Siebener kontern'} – oder ${g.pen} ziehen (Stapel)`:`Du musst ${g.pen} Karten ziehen – Stapel antippen`;
       else if(!my.length)zeile='Keine Karte mehr – Stapel antippen';
@@ -313,7 +316,7 @@ function render(){
   else if(myTurn&&pending9>=0)acts=`<div class="acts">${[0,1,2,3].map(s=>`<button class="suit" data-wish="${s}" aria-label="${K.SN[s]}">${K.svg(s)}</button>`).join('')}<button class="btn" id="cancel9">Zurück</button></div>`;
   else{
     let b='';
-    if(giving)b+=g.names.map((nm,i)=>i===me?'':`<button class="btn" data-give="${i}">An ${esc(nm)}</button>`).join('');
+    if(giving){const wahl=pendingGive!==-1||!(g.stock.length>0||g.pile.length>1||my.length);b+=g.names.map((nm,i)=>i===me?'':`<button class="btn" data-give="${i}" ${wahl?'':'disabled'}>An ${esc(nm)}</button>`).join('')}
     else if(myTurn&&g.sub)b+=`<button class="btn" id="take">Karten nehmen</button>`;
     else if(myTurn&&g.drew&&g.pen===0)b+=`<button class="btn" id="pass">Weiter</button>`;
     if(kannKlopfen(me))b+=`<button class="btn klopf" id="klopf">👊 Klopfen</button>`;
@@ -326,7 +329,7 @@ function render(){
   const reihen=n>=8?[my.slice(0,Math.ceil(n/2)),my.slice(Math.ceil(n/2))]:[my];let ab=0;
   const fan=reihen.map((R,z)=>{const m=R.length,sp=m>1?Math.min(cw+6,(W-cw)/(m-1)):0,rot=m>1?Math.min(4,24/m):0,o0=ab;ab+=m;
     return`<div class="fan${z?' f2':''}">${R.map((c,j)=>{const i=o0+j,o=j-(m-1)/2;return K.card(c,'button',`data-card="${i}" ${L.includes(c)?'':'disabled'} aria-label="${K.name(c)}" style="margin-left:${j?sp-cw:0}px;--r:${(o*rot).toFixed(1)}deg;--y:${(o*o*rot*.35).toFixed(1)}px;z-index:${j}"`,(L.includes(c)?' can':'')+(i===pending9||(giving&&i===pendingGive)?' sel':''))}).join('')}</div>`}).join('');
-  el.innerHTML=`<div class="felt tisch" id="tisch"><div class="opps">${oppH}</div><div class="mitte">${mitte}</div><div class="zeile">${esc(zeile)}</div>${acts}
+  el.innerHTML=`<div class="felt tisch${reihen.length>1?' zwei':''}" id="tisch"><div class="opps">${oppH}</div><div class="mitte">${mitte}</div><div class="zeile">${esc(zeile)}</div>${acts}
     ${me>=0?`<div class="ich"><span style="color:${Live.farbe(me)};font-weight:700">● ${esc(g.names[me])}</span><span>${n} ${n===1?'Karte':'Karten'}${g.wins[me]?` · ★${g.wins[me]}`:''}${g.klopf&&g.klopf[me]&&n<=2?' · 👊 geklopft':''}</span></div>${fan}`:''}</div>`;
   fit();fliegen(me);
 }
@@ -352,6 +355,7 @@ $('#app').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t||!g||A.pausiert||ME()<0)return;
   const me=ME();
   if(t.dataset.card!==undefined&&g.sub&&g.sub.k==='give'){const i=+t.dataset.card;pendingGive=pendingGive===i?-1:i;return render()}
+  if(t.id==='draw'&&g.sub&&g.sub.k==='give'){pendingGive=pendingGive===-2?-1:-2;return render()}
   if(t.dataset.give!==undefined){const c=g.hands[me][pendingGive];return send('give',{to:+t.dataset.give,c:c?{s:c.s,r:c.r}:null})}
   if(t.id==='take')return send('draw',{});
   if(t.id==='klopf')return send('klopf',{});

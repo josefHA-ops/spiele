@@ -9,7 +9,7 @@
 const ls={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const FARBEN=['#e5383b','#1e88e5','#2e9d4a','#e0a100','#8e44ad','#ef6c00'];
-const EMOJI=['👏','😂','😱','🔥','👍','🙈'];
+const EMOJI=['👏','😂','😱','🔥','👍','🙈','🤓'];   // 🤓 auf Steffis Wunsch (Ticket 7)
 const A=()=>window.Ablauf;
 const tisch=()=>A()&&A().tisch;
 let log=[],bar=null,rand=null,altZug=null,key='';

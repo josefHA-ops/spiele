@@ -315,8 +315,9 @@ function kopf() {   // ☰ oben rechts: Mein Bereich (Bild, Name; beim Verwalter
   if (!u && !gast) { el.innerHTML = ''; return }
   const name = u ? (u.display || u.name) : ((ls.get('tisch') || {}).name || 'Gast');
   if (u && u.admin && offeneTickets == null) { offeneTickets = 0; import('./ticket.js').then(m => m.offeneAnzahl()).then(n => { offeneTickets = n || 0; kopf() }).catch(() => { }) }
-  el.innerHTML = `<button id="mein-btn" aria-label="Mein Bereich${offeneTickets ? `, ${offeneTickets} offene Tickets` : ''}">${M.bild(M.profil(), name)}<span>${esc(String(name).split(' ')[0])}</span><b aria-hidden="true">☰</b>${offeneTickets ? `<em>${offeneTickets}</em>` : ''}</button>`;
+  el.innerHTML = `<button id="mein-btn" aria-label="Mein Bereich">${M.bild(M.profil(), name)}<span>${esc(String(name).split(' ')[0])}</span><b aria-hidden="true">☰</b></button>${offeneTickets ? `<button id="tk-btn" aria-label="${offeneTickets} offene Tickets ansehen">${offeneTickets}</button>` : ''}`;
   el.firstChild.onclick = meinBereich;
+  const tk = el.querySelector('#tk-btn'); if (tk) tk.onclick = () => import('./ticket.js').then(m => m.alleOeffnen());   // rote Zahl = direkt zu den Tickets (Josef 20.12.)
 }
 function meinBereich() { if (M.offen()) return; rein('mein'); M.oeffnen(() => raus('mein')) }
 function render() {
@@ -446,6 +447,7 @@ async function tischLinkPruefen() {
 
 let einstLauf = null;
 document.addEventListener('einst', () => { kopf(); syncEinst() });
+document.addEventListener('tickets-offen', e => { offeneTickets = e.detail; kopf() });   // rote Zahl gleich nachziehen
 document.addEventListener('konto', () => {
   render(); tischLinkPruefen();
   const u = who(); if (u && window.Konto && Konto.ready && einstLauf !== u.uid) { einstLauf = u.uid; syncEinst(); import('./push.js').then(m => m.auffrischen()).catch(() => { }) }
