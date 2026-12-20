@@ -491,6 +491,7 @@ function menue(){
 /* ---------- Start ---------- */
 function spiel(steck){
   S=steck;ui();
+  if(S.tipp&&!(S.optionen||[]).some(o=>o.id==='lernhilfe'))S.optionen=[...(S.optionen||[]),{id:'lernhilfe',name:'Lernhilfe ℹ️ (Tipps für alle)',werte:'janein',standard:true,nur:()=>!!tisch}];   /* am Tisch entscheidet der Gastgeber */
   // Tisch? tisch.js trägt "net-<spiel>" mit tisch:true ein. Alte Online-Verbindungen (ohne Tisch) gibt es nicht mehr.
   const n=ls.get('net-'+S.net);
   if(n&&!n.tisch){ls.set('net-'+S.net,null)}
@@ -510,6 +511,7 @@ function spiel(steck){
   }
 }
 window.Ablauf={spiel,ende,ergebnis,
+  get tippen(){return S&&S.tipp?i=>S.tipp(i):null},
   get setup(){return setup},get tisch(){return !!tisch},get host(){return isHost()},get pausiert(){return pause.length>0||hostWeg},get phase(){return phase},
   get ich(){return setup&&tisch?setup.spieler.findIndex(x=>x.cid===Net.cid):-1},
   darf(i){const x=setup&&setup.spieler[i];if(!x||x.art!=='mensch'||this.pausiert)return false;return tisch?x.cid===Net.cid:true},

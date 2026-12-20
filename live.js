@@ -17,6 +17,12 @@ const CSS=`
 #live-bar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:8px;min-height:42px;padding:4px 10px;background:#0c2340;color:#fff;font:600 16px/1.2 Fredoka,system-ui,sans-serif}
 #live-bar .zug{flex:none;max-width:45%;padding:4px 10px;border-radius:16px;background:#ffffff26;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #live-bar .ev{flex:1;min-width:0;border:0;background:none;color:#fff;font:500 15px/1.25 Fredoka,system-ui,sans-serif;text-align:left;padding:4px 0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.92}
+#live-bar .tipp{flex:none;border:0;background:#ffb400;color:#10233a;border-radius:17px;min-width:40px;min-height:34px;font-size:18px;cursor:pointer}
+#live-tipp{position:fixed;inset:0;z-index:96;background:#0008;display:flex;align-items:flex-end;justify-content:center;font:17px/1.4 Fredoka,system-ui,sans-serif}
+#live-tipp .in{background:#0c2340;color:#fff;width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom))}
+#live-tipp h3{margin:0 0 6px;font-size:20px}#live-tipp p{margin:0 0 12px}#live-tipp .w{opacity:.85;font-size:16px}
+#live-tipp button{width:100%;min-height:48px;margin:0 0 8px;border-radius:24px;border:0;background:#fff;color:#0c2340;font:600 18px Fredoka,system-ui,sans-serif;cursor:pointer}
+#live-tipp button.alt{background:none;color:#fff;box-shadow:inset 0 0 0 2px #ffffff80}
 #live-bar .emo{flex:none;border:0;background:#ffffff26;border-radius:16px;min-width:40px;min-height:34px;font-size:18px;cursor:pointer}
 #live-bar .chat{flex:none;position:relative;border:0;background:#ffffff26;border-radius:16px;min-width:40px;min-height:34px;font-size:18px;cursor:pointer;color:#fff}
 #live-emos{position:fixed;right:8px;z-index:80;display:flex;gap:4px;background:#0c2340;border-radius:24px;padding:6px;box-shadow:0 4px 18px #0006}
@@ -50,9 +56,10 @@ function ui(){
   if(bar)return;
   const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
   bar=document.createElement('div');bar.id='live-bar';
-  bar.innerHTML=`<span class="zug" hidden></span><button class="ev" aria-label="Letzte Züge anzeigen">–</button>${tisch()?'<button class="emo" aria-label="Reaktion senden">😊</button><button class="chat" data-chatknopf aria-label="Chat">💬</button>':''}`;
+  bar.innerHTML=`<span class="zug" hidden></span><button class="tipp" hidden aria-label="Tipp (Lernhilfe)">ℹ️</button><button class="ev" aria-label="Letzte Züge anzeigen">–</button>${tisch()?'<button class="emo" aria-label="Reaktion senden">😊</button><button class="chat" data-chatknopf aria-label="Chat">💬</button>':''}`;
   const h=document.querySelector('header');if(h)h.after(bar);else document.body.prepend(bar);
   bar.querySelector('.ev').onclick=zeigLog;
+  bar.querySelector('.tipp').onclick=zeigTipp;
   const e=bar.querySelector('.emo');if(e)e.onclick=emoLeiste;
   const c=bar.querySelector('.chat');if(c){c.onclick=()=>window.Chat&&Chat.auf();if(window.Chat)Chat.badge();else document.addEventListener('chat',()=>Chat.badge(),{once:true})}
   const tp=document.getElementById('tisch-pill');if(tp){bar.appendChild(tp);tp.innerHTML=tp.innerHTML.replace('‹ ','')}
@@ -68,6 +75,7 @@ function menschenHier(){const su=A()&&A().setup;return su?su.spieler.filter(ichB
 function zug(i){
   ui();
   const su=A()&&A().setup,z=bar.querySelector('.zug');
+  tippZug=i;bar.querySelector('.tipp').hidden=!tippAn(i);
   if(!su||i==null||i<0||!su.spieler[i]||A().phase==='prep'||A().phase==='ende'){z.hidden=true;rand.classList.remove('an');altZug=null;return}
   const x=su.spieler[i],ich=ichBin(x),mehrere=menschenHier()>1;
   z.hidden=false;z.style.background=farbe(i);
@@ -76,6 +84,22 @@ function zug(i){
   const k=i+'|'+(A().setup.runde||1);
   /* Josef 20.12.: keine große „Du bist dran!“-Anzeige mehr (verdeckte das Spielfeld) – Schild oben + leuchtender Rand reichen */
   altZug=k;
+}
+/* ---------- Lernhilfe ℹ️ (Schritt 11): Tipp für den eigenen Zug. Allein: Schalter in „Mein Bereich“ (Standard an).
+   Am Tisch nur, wenn der Gastgeber „Lernhilfe“ erlaubt. Das Spiel liefert den Tipp über Ablauf.spiel({tipp(i)}) → {t, w} oder null. ---------- */
+let tippZug=-1;
+function tippAn(i){
+  const a=A();if(!a||!a.tippen||a.phase!=='spiel'||i==null||i<0||!a.darf(i))return false;
+  if(ls.get('lernhilfe')===false)return false;
+  return !tisch()||!!((a.setup&&a.setup.regeln)||{}).lernhilfe;
+}
+function zeigTipp(){
+  let r=null;try{r=A().tippen(tippZug)}catch(e){console.warn('Tipp',e)}
+  let d=document.getElementById('live-tipp');if(d)d.remove();
+  d=document.createElement('div');d.id='live-tipp';d.setAttribute('role','dialog');
+  d.innerHTML=`<div class="in"><h3>ℹ️ Tipp</h3>${r?`<p><b>${esc(r.t)}</b></p>${r.w?`<p class="w" hidden>${esc(r.w)}</p><button class="alt" data-w>Warum?</button>`:''}`:'<p>Gerade kein besonderer Tipp – spiel, wie du magst.</p>'}<button data-x>Verstanden</button></div>`;
+  d.onclick=e=>{if(e.target===d||e.target.closest('[data-x]'))return d.remove();if(e.target.closest('[data-w]')){d.querySelector('.w').hidden=false;e.target.remove()}};
+  document.body.appendChild(d);
 }
 let popBis=0;
 function pop(text,o){

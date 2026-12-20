@@ -39,6 +39,7 @@ main{max-width:1000px;margin:auto;padding:16px;display:grid;gap:20px;grid-templa
 #board .pb{fill:#1f1a16;stroke:#000}
 #board .tg{fill:var(--sel);opacity:.55}
 #board .sl{fill:none;stroke:var(--sel);stroke-width:8}
+#board .tipphl{fill:none;stroke:#ffb400;stroke-width:9;stroke-dasharray:14 8}
 #board .rm{fill:none;stroke:var(--rem);stroke-width:7;stroke-dasharray:14 8}
 #board .last{fill:none;stroke:#fff;stroke-width:4;opacity:.8}
 #board .weg{stroke:#fff;stroke-width:6;stroke-dasharray:4 12;stroke-linecap:round;opacity:.75;fill:none}
@@ -237,6 +238,7 @@ function render(){
     if(tg.includes(i))h+=`<circle cx="${x}" cy="${y}" r="${ph==='set'?13:16}" class="tg${ph==='set'?' setz':''}"/>`;
     if(kann.includes(i))h+=`<circle cx="${x}" cy="${y}" r="44" class="kann"/>`;
     if(i===sel)h+=`<circle cx="${x}" cy="${y}" r="44" class="sl"/>`;
+    if(tippPkt.includes(i)&&tippZug===s.turn)h+=`<circle cx="${x}" cy="${y}" r="50" class="tipphl"/>`;
     if(rm.includes(i))h+=`<circle cx="${x}" cy="${y}" r="44" class="rm"/>`;
     h+=`<circle cx="${x}" cy="${y}" r="48" class="hit" data-i="${i}" tabindex="-1"/>`;
   }
@@ -262,7 +264,29 @@ function undo(){
 $('#board').addEventListener('click',e=>{const t=e.target.closest('[data-i]');if(t)tap(+t.dataset.i)});
 $('#undo').onclick=undo;
 /* Steckbrief */
-A.spiel({id:'muehle',net:'muehle',name:'Mühle',min:2,max:2,einHandy:2,
+/* Lernhilfe ℹ️ (live.js): Tipp für Spieler i; die betroffenen Punkte leuchten gelb gestrichelt */
+let tippPkt=[],tippZug=0;
+function zeigP(pk,r){tippPkt=pk.filter(x=>x>=0);tippZug=s.turn;render();return r}
+function tipp(i){
+  const p=i+1,o=3-p;if(over||s.turn!==p||!laeuft)return null;
+  const ph=phase(s,p),wo=ph==='set'?'Setz auf den gelben Punkt':'Zieh den gelb markierten Stein auf den anderen gelben Punkt';
+  if(pend){const b=view(),rm=removable(b,o);
+    const gefahr=rm.filter(j=>MOF[j].some(m=>m.filter(k=>b[k]===o).length===2&&m.some(k=>!b[k])));
+    return zeigP([(gefahr[0]??rm[0])],{t:'Nimm den gelb markierten Stein weg!',w:gefahr.length?'Mit diesem Stein könnte dein Gegner sonst gleich eine Mühle schließen.':'Steine in einer Mühle sind geschützt – nimm einen freien Stein.'})}
+  const ms=moves(s),zu=ms.filter(m=>m.r>=0);
+  if(zu.length)return zeigP([zu[0].f,zu[0].t],{t:`${wo} – das ist eine Mühle!`,w:'Mit einer Mühle darfst du deinem Gegner sofort einen Stein wegnehmen.'});
+  const gegner=moves({...s,turn:o}).filter(m=>m.r>=0).map(m=>m.t);
+  const block=ms.filter(m=>gegner.includes(m.t));
+  if(block.length)return zeigP([block[0].f,block[0].t],{t:`${wo} und blockiere!`,w:'Dort würde dein Gegner im nächsten Zug eine Mühle schließen.'});
+  for(const m of ms){const g=apply(s,m);if(moves({...g,turn:o}).some(x=>x.r>=0))continue;const n=new Set(moves({...g,turn:p}).filter(x=>x.r>=0).map(x=>x.t)).size;
+    if(n>=2)return zeigP([m.f,m.t],{t:`${wo} – zwei Mühlen-Chancen!`,w:'Danach kannst du an zwei Stellen eine Mühle schließen; dein Gegner kann nur eine zumachen.'})}
+  if(gegner.length)return zeigP([gegner[0]],{t:'Achtung: Dein Gegner droht eine Mühle (gelber Punkt).',w:'Du kannst den Punkt gerade nicht erreichen – pass auf, dass du nicht noch mehr Steine verlierst.'});
+  const bew=ms.map(m=>({m,v:-negamax(apply(s,m),1,-1e9,1e9)})),best=Math.max(...bew.map(x=>x.v));   /* bei gleich guten Zügen: Punkt mit den meisten Nachbarn (Kreuzung) */
+  const pick=(bew.filter(x=>x.v>=best-4).sort((a,b)=>ADJ[b.m.t].filter(j=>!s.b[j]).length-ADJ[a.m.t].filter(j=>!s.b[j]).length)[0]||{}).m;
+  if(!pick)return null;
+  return zeigP([pick.f,pick.t],{t:`Guter Zug: ${wo}.`,w:ph==='set'?'Punkte mit vielen Nachbarn (Kreuzungen) geben deinen Steinen später viel Platz zum Ziehen.':'So bleibst du beweglich und gibst deinem Gegner keine Mühle.'});
+}
+A.spiel({id:'muehle',tipp,net:'muehle',name:'Mühle',min:2,max:2,einHandy:2,
   cpu:{stufen:['Leicht','Mittel','Schwer'],standard:1,namen:['Handy']},
   optionen:[],naechste:'reihum',rundenText:'Wer anfängt, wechselt jedes Spiel.',
   start:newGame,

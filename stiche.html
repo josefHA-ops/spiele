@@ -335,7 +335,18 @@ $('#spiel').addEventListener('click',e=>{
 
 /* ---------- Steckbrief ---------- */
 const block=r=>r&&r.art==='block';
-A.spiel({id:'stiche',net:'stiche',name:'Stiche',min:3,max:6,
+/* Lernhilfe ℹ️ (live.js): Trumpf, Ansage und Karte – nach derselben Rechnung wie der Computer (botTrump/botBid/botCard) */
+function tipp(i){
+  if(!g)return null;
+  if(g.phase==='trump'&&g.dealer===i){const f=botTrump(i);return{t:`Wähl ${SN[f]} als Trumpf.`,w:'Von dieser Farbe hast du die meisten und höchsten Karten – damit holst du die meisten Stiche.'}}
+  if(g.turn!==i)return null;
+  if(g.phase==='bid'){const b=botBid(i),f=forbiddenBid(i),st=g.hands[i].filter(c=>isS(c)||(!isJ(c)&&(c.s===g.ts&&c.r>=8||c.r>=12))).length;
+    return{t:`Sag ${b} an.`,w:`Du hast ${st} starke Karte${st===1?'':'n'} (S, hohe Trümpfe, hohe Karten). Nicht jede holt sicher einen Stich.${f>=0?` Als Geber darfst du nicht ${f} sagen.`:''}`}}
+  if(g.phase!=='play')return null;
+  const c=botCard(i),need=g.bids[i]-g.won[i];
+  return{t:`Spiel ${cname(c)}.`,w:need>0?`Dir fehlen noch ${need} Stich${need>1?'e':''}${g.trick.length?wouldWin(c)?' – diese Karte holt den Stich gerade.':' – den Stich holst du hier nicht, also gib eine schwache Karte.':' – spiel deine stärkste Karte aus.'}`:need===0?'Du hast deine Ansage erreicht. Jetzt keine Stiche mehr machen – gib Karten, die nicht stechen.':'Du hast schon mehr Stiche als angesagt. Versuche, keine weiteren zu machen.'};
+}
+A.spiel({id:'stiche',tipp,net:'stiche',name:'Stiche',min:3,max:6,
   einHandy:r=>block(r)?6:1,
   cpu:r=>block(r)?null:{namen:BOTS,standard:0},
   optionen:[

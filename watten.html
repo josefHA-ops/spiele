@@ -315,7 +315,29 @@ $('#app').addEventListener('click',e=>{
 });
 
 /* ---------- Steckbrief ---------- */
-A.spiel({id:'watten',net:'watten',name:'Watten',min:2,max:4,einHandy:1,
+/* Lernhilfe ℹ️ (live.js): Tipp für Spieler i – nach den Regeln oben (Trumpf = Farbe, Bedienen + Stichzwang, Zählen, Ziel) */
+function tipp(i){
+  if(!g||g.turn!==i||g.folded[i])return null;
+  const h=g.hands[i],m=mult(),KN=c=>K.name(c),tr=h.filter(c=>c.s===g.ts),hoch=c=>c.s===g.ts||c.r>=6;
+  if(g.phase==='decide'){
+    const mx=tauschMax(i),schwach=h.filter(c=>c.s!==g.ts&&c.r<=2).slice(0,mx);
+    if(mx&&schwach.length)return{t:`Tausch deine schwachen Karten: ${schwach.map(KN).join(', ')}.`,w:'Kleine Karten ohne Trumpf holen fast nie einen Stich. Neue Karten können Trümpfe oder Säue sein.'};
+    if(canFold(i)&&g.n>2&&!tr.length&&!h.some(c=>c.r===7))return{t:'Steig lieber aus – die Hand ist schwach.',w:'Ohne Trumpf und ohne Sau machst du wahrscheinlich keinen Stich, das wären +5. Ab 3 Spielern kostet Aussteigen nichts.'};
+    return{t:'Spiel mit.',w:tr.length?`Du hast ${tr.length} Trumpf${tr.length>1?'e':''} – damit holst du Stiche.`:'Mitspielen lohnt sich, wenn du ein paar starke Karten hast.'}}
+  if(g.phase!=='play')return null;
+  const L=legal(h),genau=R().ziel==='genau',will=!genau||g.won[i]*m<g.score[i];
+  const holt=c=>{if(!g.trick.length)return true;return winner([...g.trick,{p:i,c}]).p===i};
+  const nachKraft=a=>a.slice().sort((x,y)=>power(x,g.trick.length?g.trick[0].c.s:x.s)-power(y,g.trick.length?g.trick[0].c.s:y.s));
+  if(L.length===1&&L.length<h.length)return{t:`Du musst ${KN(L[0])} geben.`,w:'Wer die angespielte Farbe hat, muss sie geben – und eine höhere, wenn sie den Stich holt.'};
+  if(!will){const weg=nachKraft(L.filter(c=>!holt(c)));const c=weg[0]||nachKraft(L)[0];
+    return{t:`Genug Stiche – wirf ${KN(c)} ab.`,w:`Mit ${g.won[i]} Stich${g.won[i]>1?'en':''} bist du auf 0. Jeder Stich mehr wäre zu viel.`}}
+  if(!g.won[i]&&h.length<=2){const c=nachKraft(L.filter(holt)).pop();if(c)return{t:`Hol dir jetzt einen Stich mit ${KN(c)}!`,w:`Ohne einen einzigen Stich bekommst du ${5*m} Punkte drauf.`}}
+  if(!g.trick.length){const c=nachKraft(L).pop();return{t:`Spiel ${KN(c)} aus.`,w:hoch(c)?'Eine starke Karte holt den Stich wahrscheinlich – du brauchst noch Stiche.':'Spiel deine stärkste Karte, solange du noch Stiche brauchst.'}}
+  const sieg=nachKraft(L.filter(holt));
+  if(sieg.length)return{t:`Stich mit ${KN(sieg[0])}.`,w:'Das ist die kleinste Karte, die den Stich gerade holt – die starken hebst du dir auf.'};
+  return{t:`Wirf ${KN(nachKraft(L)[0])} ab.`,w:'Den Stich holst du nicht – gib deine schwächste Karte.'};
+}
+A.spiel({id:'watten',tipp,net:'watten',name:'Watten',min:2,max:4,einHandy:1,
   cpu:{namen:BOTS,standard:0},
   optionen:[
     {id:'tausch',name:'Karten tauschen',werte:[['ja','Ja (zu zweit bis 5, zu dritt bis 4, zu viert bis 3)'],['nein','Kein Tausch']],standard:'ja'},

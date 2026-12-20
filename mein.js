@@ -14,13 +14,14 @@ export function bild(p, name, gross) {   // runder Kreis mit Emoji (oder Anfangs
 }
 const SCHALTER = [
   ['animationen', 'Viele Animationen', 'Karten fliegen, Konfetti, Hervorhebungen. Aus = ruhiger.'],
+  ['lernhilfe', 'Lernhilfe ℹ️', 'Beim Spielen gibt der Knopf ℹ️ einen Tipp für deinen Zug. Am Tisch nur, wenn der Gastgeber es erlaubt.'],
   ['wach', 'Bildschirm bleibt an', 'Beim Spielen geht das Handy nicht in den Ruhezustand.'],
   ['karten-gross', 'Karten extra groß', 'Die eigenen Karten werden größer angezeigt.'],
   ['linkshaender', 'Linkshänder', 'Runde Knöpfe (Chat, Tisch) sitzen unten links.'],
 ];
-const an = k => k === 'animationen' ? ls.get(k) !== 'wenig' : ls.get(k) === true;
+const an = k => k === 'animationen' ? ls.get(k) !== 'wenig' : k === 'lernhilfe' ? ls.get(k) !== false : ls.get(k) === true;
 function setze(k, v) {
-  if (k === 'animationen') ls.set(k, v ? 'viel' : 'wenig'); else ls.set(k, v ? true : null);
+  if (k === 'animationen') ls.set(k, v ? 'viel' : 'wenig'); else if (k === 'lernhilfe') ls.set(k, v ? null : false); else ls.set(k, v ? true : null);
   if (window.Auth && Auth.einst) Auth.einst();
   document.dispatchEvent(new Event('einst'));   // start.js gleicht mit dem Account ab
 }

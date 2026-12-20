@@ -195,7 +195,23 @@ $('#board').addEventListener('keydown',e=>{const t=e.target.closest('.col');if(!
 $('#undo').onclick=undo;
 
 /* Steckbrief */
-A.spiel({id:'vier-gewinnt',net:'vier',name:'Vier gewinnt',min:2,max:2,einHandy:2,
+/* Lernhilfe ℹ️ (live.js): Tipp für Spieler i – Sieg, Blocken, Doppel-Drohung, Falle darüber, Mitte */
+function tipp(i){
+  const p=i+1,o=3-p;if(win||turn!==p)return null;
+  const bd=b.slice(),frei=()=>ORDER.filter(c=>rowFor(bd,c)>=0);
+  const siege=pl=>frei().filter(c=>{const k=rowFor(bd,c)*C+c;bd[k]=pl;const w=lineAt(bd,k);bd[k]=0;return !!w});
+  const sp=c=>'Spalte '+(c+1);
+  let w=siege(p);if(w.length)return{t:`Gewinne jetzt in ${sp(w[0])}!`,w:'Mit diesem Stein hast du sofort vier in einer Reihe.'};
+  w=siege(o);if(w.length)return{t:`Blocke ${sp(w[0])}!`,w:w.length>1?'Dein Gegner hat zwei Stellen zum Gewinnen – blocke wenigstens eine.':'Sonst hat dein Gegner im nächsten Zug vier in einer Reihe.'};
+  const falle=frei().filter(c=>{const r=rowFor(bd,c);if(r<1)return false;const k=r*C+c,ob=k-C;bd[k]=p;bd[ob]=o;const x=lineAt(bd,ob);bd[ob]=0;bd[k]=0;return !!x});
+  const gut=frei().filter(c=>!falle.includes(c));
+  for(const c of gut){const k=rowFor(bd,c)*C+c;bd[k]=p;const n=siege(p).length;bd[k]=0;if(n>=2)return{t:`Bau dir eine Doppel-Drohung in ${sp(c)}!`,w:'Danach kannst du an zwei Stellen gewinnen – dein Gegner kann nur eine zumachen.'}}
+  for(const c of gut){const k=rowFor(bd,c)*C+c;bd[k]=o;const n=siege(o).length;bd[k]=0;if(n>=2)return{t:`Besetz ${sp(c)} – sonst baut dein Gegner eine Doppel-Drohung!`,w:'Würde dein Gegner dort einwerfen, hätte er zwei Stellen zum Gewinnen.'}}
+  if(falle.length)return{t:`Vorsicht: nicht in ${falle.map(sp).join(' oder ')}!`,w:'Dein Stein dort macht das Feld darüber frei – genau dort würde dein Gegner gewinnen.'};
+  if(hist.length<=6&&gut.includes(3))return{t:'Nimm dir die Mitte (Spalte 4)!',w:'Durch die mittlere Spalte laufen die meisten Viererreihen.'};
+  return{t:'Spiel lieber in den mittleren Spalten.',w:'Steine in der Mitte passen in viel mehr Viererreihen als Steine am Rand.'};
+}
+A.spiel({id:'vier-gewinnt',tipp,net:'vier',name:'Vier gewinnt',min:2,max:2,einHandy:2,
   cpu:{stufen:['Leicht','Mittel','Schwer'],standard:1,namen:['Handy']},
   optionen:[],naechste:'reihum',rundenText:'Wer anfängt, wechselt jedes Spiel.',
   start:newGame,
