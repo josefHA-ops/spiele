@@ -19,10 +19,12 @@ export const SPIELE = [
     svg: "<svg viewBox=\"0 0 24 24\"><rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\" fill=\"#fffdf7\"/><text x=\"8.2\" y=\"15.5\" font-size=\"9\" font-weight=\"700\" fill=\"#2f8f3a\" font-family=\"sans-serif\">9</text></svg>" },
   { id: "drei-in-reih", datei: "drei-in-reih.html", net: "drei-in-reih", max: 2, name: "Drei in Reih", info: "Brezn gegen Tannenzapfen", farbe: "dr",
     svg: "<svg viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M9 3v18M15 3v18M3 9h18M3 15h18\" stroke=\"#cfd8dc\" stroke-width=\"1.4\"/><circle cx=\"6\" cy=\"6\" r=\"2.2\" stroke=\"#f4b41a\" stroke-width=\"1.6\"/><circle cx=\"12\" cy=\"12\" r=\"2.2\" stroke=\"#f4b41a\" stroke-width=\"1.6\"/><ellipse cx=\"18\" cy=\"12\" rx=\"1.8\" ry=\"2.5\" fill=\"#5fb862\"/><ellipse cx=\"6\" cy=\"18\" rx=\"1.8\" ry=\"2.5\" fill=\"#5fb862\"/><circle cx=\"18\" cy=\"18\" r=\"2.2\" stroke=\"#f4b41a\" stroke-width=\"1.6\"/></svg>" },
+  { id: "brezn-wurm", datei: "brezn-wurm.html", net: "brezn-wurm", max: 1, solo: true, name: "Brezn-Wurm", info: "Allein: Brezn sammeln", farbe: "bw",
+    svg: "<svg viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M4 18c0-3 3-3 3-6s3-6 6-6 4 2 4 4\" stroke=\"#8fd16a\" stroke-width=\"3.4\" stroke-linecap=\"round\"/><circle cx=\"17\" cy=\"10\" r=\"2.4\" fill=\"#8fd16a\"/><circle cx=\"17.8\" cy=\"9.4\" r=\".7\" fill=\"#1a1a1a\"/><path d=\"M15 18.5a2.2 2.2 0 1 1 3-2.6 2.2 2.2 0 1 1 3 2.6\" stroke=\"#d99a4e\" stroke-width=\"1.6\"/></svg>" },
   { id: "spielebuch", datei: "spielebuch.html", net: "spielebuch", max: 0, buch: true, name: "Spielebuch", info: "Rangliste, Vergleich, Abzeichen", farbe: "bu",
     svg: "<svg viewBox=\"0 0 24 24\"><path d=\"M5 3h11a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3z\" fill=\"#fff8ea\"/><path d=\"M5 18a3 3 0 0 1 3-3h11\" stroke=\"#7a4b1f\" stroke-width=\"1.3\" fill=\"none\"/><path d=\"M10 6h5v2.5a2.5 2.5 0 0 1-5 0z\" fill=\"#e0a100\"/><path d=\"M12.5 11v2M11 13h3\" stroke=\"#e0a100\" stroke-width=\"1.2\"/></svg>" },
 ];
-/* Spiele, die man am Tisch zusammen spielen kann (ohne Spielebuch) */
-export const TISCHSPIELE = SPIELE.filter(s => !s.buch);
+/* Spiele, die man am Tisch zusammen spielen kann (ohne Spielebuch und Allein-Spiele) */
+export const TISCHSPIELE = SPIELE.filter(s => !s.buch && !s.solo);
 export const SPIEL = Object.fromEntries(SPIELE.map(s => [s.id, s]));
 export const byNet = n => SPIELE.find(s => s.net === n);

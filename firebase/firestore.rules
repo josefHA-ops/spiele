@@ -88,6 +88,24 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
+    // Bestenliste der Einzelspieler-Spiele (20.12.): ein Eintrag je Spiel, Stufe und Account – nur der eigene, nur ein besserer Wert
+    function bestOk(d, id) {
+      return d.keys().hasOnly(['spiel', 'stufe', 'uid', 'name', 'punkte', 't'])
+        && d.uid == request.auth.uid
+        && d.spiel in ['brezn-wurm', 'gams-flucht', 'alm-segler', 'kistl-packer']
+        && d.stufe in [0, 1, 2]
+        && id == d.spiel + '_' + string(d.stufe) + '_' + d.uid
+        && d.punkte is int && d.punkte >= 0 && d.punkte <= 10000000
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 20
+        && d.t == request.time;
+    }
+    match /bestenliste/{id} {
+      allow read: if active();
+      allow create: if active() && bestOk(request.resource.data, id);
+      allow update: if active() && bestOk(request.resource.data, id) && request.resource.data.punkte > resource.data.punkte;
+      allow delete: if isAdmin();
+    }
+
     // Ticketsystem (Plan K): schreiben alle mit Account, lesen nur die eigenen; Josef alles. Laufende Nummer in zaehler/tickets.
     function ticketOk(d, id) {
       return d.keys().hasOnly(['nr', 'uid', 'name', 'art', 'spiel', 'text', 'version', 'geraet', 'seite', 'status', 'antwort', 't'])

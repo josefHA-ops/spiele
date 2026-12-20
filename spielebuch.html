@@ -80,7 +80,7 @@ const ss = { get: k => { try { return JSON.parse(sessionStorage.getItem(k)) } ca
 const konto = () => (window.Auth && Auth.konto) || {};
 const admin = () => !!konto().admin;
 const datum = ms => new Date(ms).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
-const APP = SPIELE.filter(s => !s.buch);
+const APP = SPIELE.filter(s => !s.buch && !s.solo);
 let D = null, fehler = '';
 let st = Object.assign({ tab: 'rang', zeit: 'alle', spiel: '', a: '', b: '' }, ss.get('buch-ansicht') || {});
 const merk = () => ss.set('buch-ansicht', st);

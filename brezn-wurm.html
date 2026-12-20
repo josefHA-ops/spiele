@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Brezn-Wurm</title>
+<meta name="claude:search" content="Brezn-Wurm: Lenz, der Holzwurm, kriecht über die Wiese, frisst Brezn und wird immer länger. Nicht an den Rand oder in den eigenen Körper stoßen. Drei Stufen, Bestenliste für die Familie.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#5a3a1a">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef3fb,#08101d);--ink:light-dark(#0e1a2e,#e8eef8)}
+*{box-sizing:border-box;min-width:0}
+html,body{overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Fredoka,system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+header{background:#5a3a1a;color:#fff;padding:16px}
+header div{max-width:600px;margin:auto}
+h1{margin:0;font-size:30px;line-height:1.05}
+header p{margin:0;opacity:.85}
+#feld{display:block;margin:0 auto;touch-action:none}
+.daumen{max-width:520px;margin:0 auto;padding:6px 8px calc(6px + env(safe-area-inset-bottom));touch-action:none}
+.daumen button{border:0;border-radius:18px;background:#5a3a1a;color:#fff;font:700 26px Fredoka,system-ui,sans-serif;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+.daumen button:active,.daumen button.an{filter:brightness(1.35)}
+#punkte{display:flex;justify-content:space-between;max-width:520px;margin:0 auto;padding:4px 12px;font-weight:600}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:54px 54px;gap:8px}
+.pad button{min-height:54px}
+.pad [data-d=o]{grid-column:2;grid-row:1}.pad [data-d=l]{grid-column:1;grid-row:2}.pad [data-d=u]{grid-column:2;grid-row:2}.pad [data-d=r]{grid-column:3;grid-row:2}
+
+</style>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Brezn-Wurm</h1></div></header>
+
+<div id="punkte"><span>Punkte: <b id="pk">0</b></span><span>Länge: <b id="lg">3</b></span></div>
+<canvas id="feld" aria-label="Spielfeld: Wiese mit Wurm und Brezn"></canvas>
+<div class="daumen pad" id="pad"><button data-d="o" aria-label="Hoch">▲</button><button data-d="l" aria-label="Links">◀</button><button data-d="u" aria-label="Runter">▼</button><button data-d="r" aria-label="Rechts">▶</button></div>
+
+<script src="auth.js"></script>
+<script src="solo.js"></script>
+<script>
+{
+
+/* Brezn-Wurm: Wurm Lenz frisst Brezn (+10), Radieschen (+30, nach jeder 5. Brezn für 30 Schritte). Stufen nach Gemini Aufgabe 1. */
+const W=15,H=19,cv=document.getElementById('feld'),cx=cv.getContext('2d');
+const STUFE=[{ms:300,minus:5,wand:false,fels:false},{ms:250,minus:8,wand:true,fels:false},{ms:180,minus:10,wand:true,fels:true}];
+const FELS=[[3,4],[10,4],[3,13],[10,13]].flatMap(([x,y])=>[[x,y],[x+1,y],[x,y+1],[x+1,y+1]]);
+const DIR={o:[0,-1],u:[0,1],l:[-1,0],r:[1,0]};
+let z=null,raf=0,zelle=20;
+function groesse(){
+  const top=cv.getBoundingClientRect().top+scrollY,pad=document.getElementById('pad').offsetHeight;
+  const frei=innerHeight-top-pad-10,breit=Math.min(innerWidth-12,520);
+  zelle=Math.max(12,Math.floor(Math.min(breit/W,frei/H)));
+  const d=devicePixelRatio||1;cv.width=W*zelle*d;cv.height=H*zelle*d;cv.style.width=W*zelle+'px';cv.style.height=H*zelle+'px';cx.setTransform(d,0,0,d,0,0);
+  if(z)mal();else malLeer();
+}
+const frei=(x,y)=>!z.wurm.some(s=>s[0]===x&&s[1]===y)&&!(z.st.fels&&FELS.some(f=>f[0]===x&&f[1]===y));
+function platz(){const f=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(frei(x,y)&&!(z.brezn&&z.brezn[0]===x&&z.brezn[1]===y))f.push([x,y]);return f.length?f[Math.random()*f.length|0]:null}
+function start(stufe){
+  const st=STUFE[stufe];
+  z={st,ms:st.ms,wurm:[[7,9],[6,9],[5,9]],dir:'r',q:[],brezn:null,radi:null,radiBis:0,n:0,punkte:0,schritte:0,acc:0,t0:0,wachsen:0,aus:false};
+  z.brezn=platz();anzeigen();cancelAnimationFrame(raf);z.t0=performance.now();raf=requestAnimationFrame(tick);
+}
+function richtung(d){if(!z||z.aus)return;const letzte=z.q.length?z.q[z.q.length-1]:z.dir,[a,b]=DIR[letzte],[c,e]=DIR[d];
+  if(d===letzte||(a+c===0&&b+e===0))return;if(z.q.length<2)z.q.push(d)}
+function schritt(){
+  if(z.q.length)z.dir=z.q.shift();
+  const [dx,dy]=DIR[z.dir];let x=z.wurm[0][0]+dx,y=z.wurm[0][1]+dy;
+  if(!z.st.wand){x=(x+W)%W;y=(y+H)%H}
+  const ende=()=>{z.aus=true;mal();Solo.ende(z.punkte)};
+  if(x<0||y<0||x>=W||y>=H){Solo.ereignis(`Autsch – an den Rand gestoßen! Endstand: ${z.punkte}`);return ende()}
+  const schwanz=z.wachsen?null:z.wurm[z.wurm.length-1];
+  if(z.wurm.some(s=>s!==schwanz&&s[0]===x&&s[1]===y)||(z.st.fels&&FELS.some(f=>f[0]===x&&f[1]===y))){Solo.ereignis(`Autsch – angestoßen! Endstand: ${z.punkte}`);return ende()}
+  z.wurm.unshift([x,y]);if(z.wachsen)z.wachsen--;else z.wurm.pop();
+  z.schritte++;
+  if(z.brezn&&x===z.brezn[0]&&y===z.brezn[1]){
+    z.n++;z.punkte+=10;z.wachsen++;
+    if(z.n%3===0)z.ms=Math.max(95,z.ms-z.st.minus);
+    if(z.n%5===0){z.radi=platz();z.radiBis=z.schritte+30;Solo.ereignis(`Lecker! ${z.n} Brezn – schnell, ein Radieschen!`)}else if(z.n===1)Solo.ereignis('Die erste Brezn!');
+    z.brezn=platz();if(!z.brezn){Solo.ereignis('Die ganze Wiese voll – geschafft!');return ende()}
+  }
+  if(z.radi&&x===z.radi[0]&&y===z.radi[1]){z.punkte+=30;z.radi=null;Solo.ereignis('Radieschen erwischt! +30 Punkte')}
+  if(z.radi&&z.schritte>=z.radiBis)z.radi=null;
+  anzeigen();
+}
+function tick(t){
+  if(!z||z.aus)return;
+  if(Solo.laeuft){z.acc+=Math.min(250,t-z.t0);while(z.acc>=z.ms&&!z.aus){z.acc-=z.ms;schritt()}}
+  z.t0=t;if(!z.aus){mal();raf=requestAnimationFrame(tick)}
+}
+function anzeigen(){document.getElementById('pk').textContent=z.punkte;document.getElementById('lg').textContent=z.wurm.length+z.wachsen}
+/* Zeichnen */
+function wiese(){for(let y=0;y<H;y++)for(let x=0;x<W;x++){cx.fillStyle=(x+y)%2?'#1e4620':'#255227';cx.fillRect(x*zelle,y*zelle,zelle,zelle)}}
+function malLeer(){wiese()}
+function brezn(x,y){const c=zelle,m=[x*c+c/2,y*c+c/2];cx.save();cx.translate(m[0],m[1]);cx.strokeStyle='#d9822b';cx.lineWidth=c*.16;cx.lineCap='round';
+  cx.beginPath();cx.arc(-c*.15,-c*.02,c*.2,Math.PI*.2,Math.PI*1.9);cx.stroke();cx.beginPath();cx.arc(c*.15,-c*.02,c*.2,Math.PI*1.1,Math.PI*.8);cx.stroke();
+  cx.beginPath();cx.moveTo(-c*.25,c*.28);cx.lineTo(c*.1,-c*.05);cx.moveTo(c*.25,c*.28);cx.lineTo(-c*.1,-c*.05);cx.stroke();
+  cx.fillStyle='#fff';[[-.2,-.15],[.18,-.12],[0,.2]].forEach(([a,b])=>{cx.fillRect(a*c,b*c,c*.06,c*.06)});cx.restore()}
+function radi(x,y){const c=zelle;cx.fillStyle='#3a9a3e';cx.beginPath();cx.ellipse(x*c+c*.38,y*c+c*.22,c*.09,c*.2,-.5,0,7);cx.ellipse(x*c+c*.62,y*c+c*.22,c*.09,c*.2,.5,0,7);cx.fill();
+  cx.fillStyle='#d32f2f';cx.beginPath();cx.arc(x*c+c/2,y*c+c*.62,c*.3,0,7);cx.fill();cx.fillStyle='#fff8';cx.beginPath();cx.arc(x*c+c*.4,y*c+c*.55,c*.07,0,7);cx.fill()}
+function mal(){
+  wiese();const c=zelle;
+  if(z.st.fels){cx.fillStyle='#78909c';FELS.forEach(([x,y])=>{cx.fillRect(x*c+1,y*c+1,c-2,c-2)});cx.fillStyle='#607d8b';[[3,4],[10,4],[3,13],[10,13]].forEach(([x,y])=>{cx.beginPath();cx.arc(x*c+c,y*c+c,c*.5,0,7);cx.fill()})}
+  if(z.brezn)brezn(...z.brezn);
+  if(z.radi&&((z.radiBis-z.schritte)>8||z.schritte%2===0))radi(...z.radi);
+  for(let i=z.wurm.length-1;i>=0;i--){const [x,y]=z.wurm[i];cx.fillStyle=i%2?'#8d4925':'#9c5630';cx.beginPath();cx.arc(x*c+c/2,y*c+c/2,c*(i?.46:.5),0,7);cx.fill();
+    if(i){cx.fillStyle='#f3d5b5';cx.beginPath();cx.arc(x*c+c/2,y*c+c/2,c*.16,0,7);cx.fill()}}
+  const [hx,hy]=z.wurm[0],[dx,dy]=DIR[z.dir],mx=hx*c+c/2,my=hy*c+c/2,qx=-dy,qy=dx;
+  cx.strokeStyle='#4caf50';cx.lineWidth=2;cx.beginPath();cx.moveTo(mx+qx*c*.2,my+qy*c*.2);cx.lineTo(mx+(qx*.35+dx*.55)*c,my+(qy*.35+dy*.55)*c);cx.moveTo(mx-qx*c*.2,my-qy*c*.2);cx.lineTo(mx+(-qx*.35+dx*.55)*c,my+(-qy*.35+dy*.55)*c);cx.stroke();
+  [1,-1].forEach(s=>{const ax=mx+(qx*s*.18+dx*.12)*c,ay=my+(qy*s*.18+dy*.12)*c;cx.fillStyle='#fff';cx.beginPath();cx.arc(ax,ay,c*.12,0,7);cx.fill();cx.fillStyle='#222';cx.beginPath();cx.arc(ax+dx*c*.04,ay+dy*c*.04,c*.06,0,7);cx.fill()});
+}
+/* Steuerung: Knöpfe, Wischen auf dem Feld, Pfeiltasten */
+document.getElementById('pad').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-d]');if(b){e.preventDefault();richtung(b.dataset.d)}});
+let wx=null,wy=null;
+cv.addEventListener('pointerdown',e=>{wx=e.clientX;wy=e.clientY});
+cv.addEventListener('pointermove',e=>{if(wx==null)return;const dx=e.clientX-wx,dy=e.clientY-wy;if(Math.hypot(dx,dy)<24)return;richtung(Math.abs(dx)>Math.abs(dy)?(dx>0?'r':'l'):(dy>0?'u':'o'));wx=e.clientX;wy=e.clientY});
+addEventListener('pointerup',()=>{wx=null});
+addEventListener('keydown',e=>{const d={ArrowUp:'o',ArrowDown:'u',ArrowLeft:'l',ArrowRight:'r'}[e.key];if(d){e.preventDefault();richtung(d)}});
+addEventListener('resize',groesse);
+Solo.spiel({id:'brezn-wurm',name:'Brezn-Wurm',stufen:['Leicht','Mittel','Schwer'],einheit:'Punkte',
+  regeln:`<p>Du lenkst Lenz, den Holzwurm, über die Wiese und frisst Brezn (+10 Punkte). Mit jeder Brezn wird er ein Stück länger.</p>
+  <p>Nach jeder 5. Brezn taucht kurz ein Radieschen auf: +30 Punkte, wenn du es rechtzeitig erwischst.</p>
+  <p>Nicht gegen den Rand oder in den eigenen Körper kriechen! Alle 3 Brezn wird Lenz schneller.</p>
+  <p>Steuern: Pfeile unten antippen oder auf der Wiese wischen.</p>
+  <p><b>Leicht:</b> langsam, am Rand kommst du gegenüber wieder heraus. <b>Mittel:</b> fester Rand. <b>Schwer:</b> schneller, dazu vier Felsen.</p>`,
+  start,pause(){},weiter(){if(z)z.t0=performance.now()}});
+groesse();setTimeout(groesse,300);
+
+}
+</script>
+<script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */
+if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let done=false;
+navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!done){done=true;location.reload()}});
+navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{const u=()=>r.update().catch(()=>{});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")u()});setInterval(u,30*60*1000)}).catch(()=>{})}</script>
+</body>
+</html>

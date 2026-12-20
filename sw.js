@@ -1,7 +1,7 @@
 // Offline-Speicher: Alles wird beim ersten Öffnen gespeichert.
 // Danach kommt die Seite sofort aus dem Speicher; Updates werden im Hintergrund geholt.
-const CACHE = 'spiele-v43';
-const FILES = ['./', 'index.html', 'kniffel.html', 'vier-gewinnt.html', 'muehle.html', 'schiffe.html', 'stiche.html', 'watten.html', 'kritisch.html', 'neunerln.html', 'drei-in-reih.html', 'spielebuch.html', 'karten.js', 'kartentisch.js', 'chat.js', 'ticket.js', 'mein.js',
+const CACHE = 'spiele-v44';
+const FILES = ['./', 'index.html', 'kniffel.html', 'vier-gewinnt.html', 'muehle.html', 'schiffe.html', 'stiche.html', 'watten.html', 'kritisch.html', 'neunerln.html', 'drei-in-reih.html', 'brezn-wurm.html', 'spielebuch.html', 'karten.js', 'kartentisch.js', 'chat.js', 'ticket.js', 'mein.js', 'solo.js',
   'net.js','auth.js','ablauf.js','live.js','buch.js','konto.js','fb.js','tisch.js','start.js','spiele.js','qr.js','firebase.js','firebase-config.js','ui.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
