@@ -26,7 +26,18 @@ const CSS=`.kt{display:flex;flex-direction:column;padding:8px 8px 6px!important;
 .kt-fan>*{transform-origin:50% 100%;transform:translateY(var(--y,0)) rotate(var(--r,0deg));transition:transform .15s}
 .kt-fan>.can{transform:translateY(calc(var(--y,0px) - 14px)) rotate(var(--r,0deg))!important}
 .kt-fan>.sel{transform:translateY(calc(var(--y,0px) - 22px)) rotate(var(--r,0deg))!important}
-.kt-flug{position:fixed;z-index:60;pointer-events:none;margin:0}`;
+.kt-flug{position:fixed;z-index:60;pointer-events:none;margin:0}
+.kt-kreis{position:relative;flex:none}
+.kt-kreis svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.kt-sitz{position:absolute;transform:translateX(-50%);text-align:center;border-radius:14px;padding:3px 2px 4px;background:linear-gradient(#0005,#0005),var(--felt,#155c37);border:2px solid #fff3;line-height:1.1}
+.kt-sitz.dran{border-color:var(--f);box-shadow:0 0 14px var(--f)}
+.kt-sitz .n{font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--f)}
+.kt-sitz.dran .n{color:#fff}
+.kt-sitz .g{display:block;font:800 28px/1.1 Fredoka,system-ui,sans-serif;margin:1px 0}
+.kt-sitz .k{font-size:11px;opacity:.9;white-space:nowrap}
+.kt-sitz .chip{position:absolute;top:-9px;right:-6px;background:#fff;color:#123;font:700 10px/1 system-ui,sans-serif;border-radius:8px;padding:2px 4px}
+.kt-g-gut{color:#8ef0a4}.kt-g-drueber{color:#ff9a8f}.kt-g-frage{opacity:.45}
+.kt-g-denkt{animation:ktdenk 1s ease-in-out infinite}@keyframes ktdenk{50%{opacity:.35}}`;
 let st=null;
 function css(){if(st)return;st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st)}
 function gegner(o){
@@ -76,5 +87,21 @@ function nach(o){
   }
   alt=null;
 }
-window.KT={gegner,faecher,fit,vor,nach,css};
+/* Ticket 10 (Josef 20.12.): Sitzkreis – Mitspieler im Bogen um den Tisch, im Uhrzeigersinn: der Nächste nach mir sitzt LINKS,
+   dann oben, dann rechts, dann wieder ich (unten). Gestrichelter Pfeil-Bogen zeigt die Richtung.
+   KT.kreis({n, me, dran, name(i), gross(i), klein(i), farbe(i), chip(i)}) → HTML; gross = große Zahl (z. B. Ansage oder „1/2“) */
+function kreis(o){
+  css();const opp=[];for(let k=1;k<=o.n;k++){const i=((o.me<0?-1:o.me)+k+o.n)%o.n;if(i!==o.me)opp.push(i)}
+  const k=opp.length,bw=Math.min(innerWidth,1000)-40,w=Math.min(k<=2?88:96,Math.floor(bw/Math.max(k,2))-4),D=k>=4?58:k===3?50:34,hS=66,H=hS+D+6;
+  const span=k>=4?46:k===3?42:k===2?38:30;
+  const pos=opp.map((_,j)=>{const th=Math.PI*(1-(j+1)/(k+1)),x=50+Math.cos(th)*span;return{x,y:Math.round(D*((x-50)/span)**2)}});   /* j=0 (nach mir dran) links */
+  /* Pfeil-Bogen: von unten links (von mir) durch alle Sitze nach unten rechts (zurück zu mir) */
+  const pts=[{x:50-span*.45,y:H},...pos.map(p=>({x:p.x,y:p.y+hS/2})),{x:50+span*.45,y:H}];
+  let pfad='';pts.forEach((p,i)=>{pfad+=(i?' L':'M')+p.x.toFixed(1)+' '+p.y});
+  return`<div class="kt-kreis" style="height:${H}px"><svg viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${pfad}" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="4 4" opacity=".3" vector-effect="non-scaling-stroke"/></svg>
+    ${pts.slice(1).map((p,i)=>{const a=pts[i],mx=(a.x+p.x)/2,my=(a.y+p.y)/2,wink=Math.atan2((p.y-a.y),(p.x-a.x)*bw/100)*180/Math.PI;
+      return`<i class="kt-pf" style="position:absolute;left:${mx.toFixed(1)}%;top:${my.toFixed(0)}px;transform:translate(-50%,-50%) rotate(${wink.toFixed(0)}deg);font-style:normal;font-size:14px;opacity:.6;pointer-events:none">➤</i>`}).join('')}
+    ${opp.map((i,j)=>`<div class="kt-sitz kt-opp${o.dran===i?' dran':''}" data-seat="${i}" style="left:${pos[j].x.toFixed(1)}%;top:${pos[j].y}px;width:${w}px;--f:${o.farbe(i)}">${o.chip&&o.chip(i)?`<span class="chip">${o.chip(i)}</span>`:''}<div class="n">${o.name(i)}</div><b class="g">${o.gross(i)}</b><div class="k">${o.klein(i)}</div></div>`).join('')}</div>`;
+}
+window.KT={gegner,kreis,faecher,fit,vor,nach,css};
 })();

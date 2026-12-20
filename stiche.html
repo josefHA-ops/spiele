@@ -95,6 +95,8 @@ tr.tot td{font-weight:700;background:var(--card)}
 .kt .pc.leer{display:flex;align-items:center;justify-content:center;background:#fff3;color:#fff;border-style:dashed}
 .kt .mid{flex:1 1 auto;display:flex;justify-content:center;align-items:center;min-width:0}
 .kt .suits,.kt .bids{margin:0}
+.st-ich{align-items:center}.st-ich .st-wer{font-weight:700;color:var(--f)}.st-ich.dran .st-wer{color:#fff}
+.st-ich .st-g{font:800 28px/1 Fredoka,system-ui,sans-serif;min-width:40px;text-align:center}
 .kt .bids{gap:5px}.kt .bids button{width:44px;height:44px;font-size:19px}.kt .bids.viele button{width:40px;height:40px;font-size:17px}
 .kt .ende{text-align:center;font-size:15px}.kt .ende>b{font-size:19px;display:block;margin-bottom:4px}
 .kt .ende .hit{color:#b9f5d2}.kt .ende .miss{color:#ffc9c9}
@@ -275,9 +277,15 @@ function renderSpiel(){
   KT.vor(el);
   const T=totals(),n=g.n,ph=g.phase,me=ME(),my=g.hands[me]||[];
   const dran=ph==='bid'||ph==='play'?g.turn:ph==='trump'?g.dealer:-1;
-  let h=`<div class="felt kt">`+KT.gegner({n,me,dran,farbe:i=>Live.farbe(i),
-    name:i=>esc(g.names[i]),anzahl:i=>(g.hands[i]||[]).length,
-    zeilen:3,info:i=>`Ansage <b>${g.bids[i]??'–'}</b><br>Stiche <b>${g.won[i]}</b><br>${T[i]} P.${i===g.dealer?'<br>gibt':''}`});
+  /* Ticket 10: Sitzkreis im Uhrzeigersinn; beim Ansagen große Ansage-Zahl, im Spiel groß „gemacht/angesagt“ (z. B. 1/2) */
+  const ansage=ph==='trump'||ph==='bid';
+  const gross=i=>{const b=g.bids[i];
+    if(b==null)return dran===i&&ph==='bid'?'<span class="kt-g-denkt">…</span>':'<span class="kt-g-frage">?</span>';
+    if(ansage)return`${b}`;
+    const w=g.won[i];return`<span class="${w===b?'kt-g-gut':w>b?'kt-g-drueber':''}">${w}/${b}</span>`};
+  const klein=i=>ansage?(g.bids[i]==null?'sagt noch an':'angesagt'):`${T[i]} P.`;
+  let h=`<div class="felt kt">`+KT.kreis({n,me,dran,farbe:i=>Live.farbe(i),name:i=>esc(g.names[i]),gross,klein,
+    chip:i=>i===g.dealer?'gibt':(ph==='play'||ph==='trickdone')&&i===g.leader&&g.trick.length?'raus':''});
   /* Mitte: Trumpf groß links, daneben Stich bzw. Ansage-/Trumpfauswahl */
   const trTxt=g.ts>=0?`<b class="${g.ts>=2?'rot':''}">${SU[g.ts]} ${SN[g.ts]}</b>`:ph==='trump'?'<b>Geber wählt</b>':'<b>kein Trumpf</b>';
   h+=`<div class="kt-mitte"><div class="trbox">${g.trump?cardHTML(g.trump):'<div class="pc leer">–</div>'}<div>Trumpf<br>${trTxt}</div></div><div class="mid">`;
@@ -295,7 +303,7 @@ function renderSpiel(){
   const msg=g.msg||(ph==='trump'?(g.dealer===me?'S aufgedeckt – du bestimmst Trumpf':`${g.names[g.dealer]} bestimmt Trumpf …`):ph==='bid'?(g.turn===me?'Deine Ansage: wie viele Stiche machst du?':`${g.names[g.turn]} sagt an …`):ph==='play'?(g.turn===me?(g.trick.length?(led()>=0?'Du bist dran – Farbe bedienen (S und J gehen immer)':'Du bist dran – alles erlaubt'):'Du spielst aus'):`${g.names[g.turn]} spielt …`):'');
   h+=`<div class="kt-zeile">${esc(msg)}</div>`;
   if(me<0)h+=`<div class="kt-ich">Du schaust zu – beim nächsten Spiel bist du dabei. · Runde ${g.round}/${g.max}</div>`;
-  else h+=`<div class="kt-ich${dran===me?' dran':''}"><span>${online?esc(g.names[me])+' (du)':'Du'}${me===g.dealer?' · gibst':''}</span><span>Ansage <b>${g.bids[me]??'–'}</b></span><span>Stiche <b>${g.won[me]}</b></span><span>${T[me]} P.</span><span>Runde ${g.round}/${g.max}</span></div>`;
+  else h+=`<div class="kt-ich st-ich${dran===me?' dran':''}" style="--f:${Live.farbe(me)}"><span class="st-wer">${online?esc(g.names[me])+' (du)':'Du'}${me===g.dealer?' · gibst':''}</span><b class="st-g">${gross(me)}</b><span>${ansage?(g.bids[me]==null?'Ansage':'angesagt'):'Stiche'}</span><span>${T[me]} P.</span><span>Runde ${g.round}/${g.max}</span></div>`;
   const can=ph==='play'&&g.turn===me?legal(my):[];
   h+=KT.faecher(el,my,(c,i,st)=>cardHTML(c,'button',`data-card="${i}" style="${st}" ${can.includes(c)?'':'disabled'} aria-label="${cname(c)}"`,can.includes(c)?' can':''))+`</div>`;
   h+=`<details class="card"><summary>Punkte-Tabelle</summary><div class="scroll"><table><thead><tr><th>R.</th>${g.names.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${(()=>{const run=g.names.map(()=>0);return g.hist.map((r,ri)=>`<tr><td>${ri+1}</td>${r.map((x,i)=>{run[i]+=x.p;return`<td class="${x.p>0?'hit':'miss'}"><b>${run[i]}</b><small>${x.b}/${x.t} · ${x.p>0?'+':''}${x.p}</small></td>`}).join('')}</tr>`).join('')||`<tr><td colspan="${n+1}">Noch keine Runde fertig.</td></tr>`})()}</tbody></table></div></details>
