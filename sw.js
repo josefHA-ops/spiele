@@ -1,6 +1,6 @@
 // Offline-Speicher: Alles wird beim ersten Öffnen gespeichert.
 // Danach kommt die Seite sofort aus dem Speicher; Updates werden im Hintergrund geholt.
-const CACHE = 'spiele-v61';
+const CACHE = 'spiele-v62';
 const FILES = ['./', 'index.html', 'kniffel.html', 'vier-gewinnt.html', 'muehle.html', 'schiffe.html', 'stiche.html', 'watten.html', 'kritisch.html', 'neunerln.html', 'drei-in-reih.html', 'brezn-wurm.html', 'gams-flucht.html', 'alm-segler.html', 'kistl-packer.html', 'spielebuch.html', 'hilfe.html', 'karten.js', 'kartentisch.js', 'geheim.js', 'chat.js', 'ticket.js', 'mein.js', 'solo.js', 'push.js',
   'net.js','auth.js','ablauf.js','live.js','buch.js','konto.js','fb.js','tisch.js','start.js','spiele.js','qr.js','firebase.js','firebase-config.js','ui.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'otter.svg', 'phoenix.svg', 'zeit.js'];
 
@@ -20,6 +20,7 @@ self.addEventListener('activate', e => {
 const KEEP = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|unpkg\.com)\//;
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  if (/\/version\.json$/.test(new URL(e.request.url).pathname)) return;   // v62: Versions-Nummer immer frisch aus dem Internet
   if (new URL(e.request.url).origin !== location.origin && !KEEP.test(e.request.url)) return;
   e.respondWith(caches.open(CACHE).then(async c => {
     const hit = await c.match(e.request, { ignoreSearch: true });

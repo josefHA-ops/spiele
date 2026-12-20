@@ -56,6 +56,8 @@ const cache = sw.match(/CACHE\s*=\s*['"]spiele-v(\d+)['"]/);
 const ver = lies('net.js').match(/\bVER\s*=\s*(\d+)/);
 if (!cache || !ver) fehler.push('Version nicht gefunden (sw.js CACHE oder net.js VER)');
 else if (cache[1] !== ver[1]) fehler.push(`Version ungleich: sw.js ${cache[1]}, net.js ${ver[1]}`);
+{ const av = lies('auth.js').match(/APP_VER\s*=\s*(\d+)/), vj = JSON.parse(lies('version.json')).v;   // v62: Update-Hinweis
+  if (!av || String(vj) !== ver[1] || av[1] !== ver[1]) fehler.push(`Version ungleich: version.json ${vj}, auth.js APP_VER ${av && av[1]}, net.js ${ver && ver[1]}`); }
 
 // 4. Offline-Speicher: jede App-Datei steht in FILES, jeder FILES-Eintrag existiert
 const files = (sw.match(/FILES\s*=\s*\[([\s\S]*?)\]/) || [])[1] || '';

@@ -42,5 +42,33 @@ document.addEventListener('click',e=>{
   const a=e.target.closest&&e.target.closest('a[href="./"]');if(!a||page==='index.html')return;
   if(vonStart()){e.preventDefault();history.back()}
 });
+/* v62: Update-Sperre. version.json (vom Service Worker nie gespeichert) sagt, welche Version aktuell ist.
+   Ist sie neuer als diese App: erst still nachladen; klappt das nicht in 6 s, deckt ein Fenster die ganze App ab
+   („Neue Version ist da – bitte aktualisieren“) – spielen geht erst nach dem Aktualisieren.
+   Der Knopf holt die neue Version, löscht notfalls den Offline-Speicher (Anmeldung, Push und Spielstände bleiben) und lädt neu. */
+const APP_VER=62;let vT=0;
+async function neueVersion(){
+  if(Date.now()-vT<60000||!navigator.onLine)return;vT=Date.now();
+  let v=0;try{v=(await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json()).v|0}catch(x){return}
+  if(v<=APP_VER)return;
+  const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration().catch(()=>null);
+  if(reg)reg.update().catch(()=>{});   // klappt das, lädt die Seite von selbst neu (controllerchange)
+  setTimeout(sperre,6000);
+}
+function sperre(){
+  if(document.getElementById('upd-sperre'))return;
+  const d=document.createElement('div');d.id='upd-sperre';d.setAttribute('role','alertdialog');d.setAttribute('aria-modal','true');
+  d.style.cssText='position:fixed;inset:0;z-index:99999;background:#0c2340;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;text-align:center;font:600 22px Fredoka,system-ui,sans-serif';
+  d.innerHTML='<div>Neue Version ist da – bitte aktualisieren.</div><button type="button" data-u style="min-height:56px;min-width:220px;border:0;border-radius:16px;background:#f5c542;color:#1b1b1b;font:600 20px Fredoka,system-ui,sans-serif;padding:0 22px">Aktualisieren</button>';
+  d.querySelector('[data-u]').onclick=async e=>{
+    e.target.textContent='Lädt …';e.target.disabled=true;
+    try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(x){}
+    setTimeout(async()=>{try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(x){}location.reload()},3000);
+  };
+  document.body.appendChild(d);
+}
+Auth.neueVersion=()=>{vT=0;return neueVersion()};
+setTimeout(neueVersion,2500);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')neueVersion()});
 if(document.body)gate();else document.addEventListener('DOMContentLoaded',gate);
 })();
