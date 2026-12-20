@@ -112,6 +112,21 @@
           ".validate": "!newData.exists() || (newData.child('n').isString() && newData.child('n').val().length <= 20 && newData.child('t').isNumber() && (!newData.child('x').exists() || (newData.child('x').isString() && newData.child('x').val().length <= 60)))"
         }
       }
+    },
+    "spielnetz": {
+      "$tc": {
+        ".read": "auth != null && root.child('tische').child($tc).child('leute').child(auth.uid).exists()",
+        ".write": "auth != null && root.child('tische').child($tc).child('leute').child(auth.uid).exists()",
+        "$g": {
+          ".validate": "$g.length <= 8",
+          "$kanal": {
+            ".validate": "$kanal.matches(/^(h|g|p_[a-z0-9]{1,12})$/)",
+            "$m": {
+              ".validate": "newData.isString() && newData.val().length <= 100000"
+            }
+          }
+        }
+      }
     }
   }
 }

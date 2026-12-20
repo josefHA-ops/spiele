@@ -414,7 +414,7 @@ function beenden(){
   ls.set(KEY(),null);
   if(!tisch||Net.role!=='host')return heim();
   Net.leave();const t=window.Tisch&&Tisch.spielEnde?Tisch.spielEnde():null;
-  Promise.race([Promise.resolve(t),new Promise(r=>setTimeout(r,1500))]).then(()=>setTimeout(heim,300));
+  Promise.race([Promise.resolve(t),new Promise(r=>setTimeout(r,3000))]).then(()=>setTimeout(heim,300));
 }
 /* ---------- Pause / Wiederkehr ---------- */
 function pauseUi(){

@@ -209,6 +209,7 @@ async function leave(still) {
 async function dissolve() {
   if (!ichHost()) return;
   gehe = true;
+  await F.remove(R('spielnetz/' + tisch.code)).catch(() => { });   // U5
   try { await F.remove(R('tische/' + tisch.code)) } finally { gehe = false }
   setTisch(null);
 }
@@ -219,13 +220,17 @@ async function choose(id, stimmen) {
   const s = SPIEL[id], sp = { id: rand(8), spiel: id, net: s.net, code: rand(4), t: F.dbTime() };
   if (stimmen) sp.stimmen = stimmen;
   hold = true;
+  await F.remove(R('spielnetz/' + tisch.code)).catch(() => { });   // U5: Nachrichten alter Spiele an diesem Tisch löschen
   try { await F.update(R('tische/' + tisch.code), { spiel: sp, abst: null, stimmen: null, t: F.dbTime() }) }
   finally { hold = false }
   autoNav();
 }
 async function spielEnde() {   // U2 A: „Spiel beenden“ – Spiel vom Tisch nehmen, damit niemand in ein totes Spiel springt
   if (!ichHost() || !data || !data.spiel) return;
-  await F.update(R('tische/' + tisch.code), { spiel: null, t: F.dbTime() }).catch(() => { });
+  const tc = tisch.code;
+  await F.update(R('tische/' + tc), { spiel: null, t: F.dbTime() }).catch(() => { });
+  await new Promise(r => setTimeout(r, 1000));   // U5: kurz warten, damit alle das „Ende“ noch bekommen, dann Spiel-Nachrichten löschen
+  await F.remove(R('spielnetz/' + tc)).catch(() => { });
 }
 async function startVote() { if (ichHost()) await F.update(R('tische/' + tisch.code), { abst: { t: F.dbTime() }, stimmen: null }) }
 async function vote(ids) { if (data && data.abst) await F.set(R('tische/' + tisch.code + '/stimmen/' + uid), ids.slice(0, 3)) }
@@ -306,7 +311,7 @@ function go() {   // ins aktuelle Spiel des Tisches
   const sp = data && data.spiel, g = sp && byNet(sp.net); if (!g) return;
   ls.set('net-name', myName());
   const alt = ls.get('net-' + sp.net), gleich = alt && alt.code === sp.code;   // U2: beim Zurückkommen gemerkte Plätze behalten
-  ls.set('net-' + sp.net, { role: ichHost() ? 'host' : 'guest', code: sp.code, tisch: true, ...(gleich && alt.seats ? { seats: alt.seats } : {}) });
+  ls.set('net-' + sp.net, { role: ichHost() ? 'host' : 'guest', code: sp.code, tc: tisch.code, tisch: true, ...(gleich && alt.seats ? { seats: alt.seats } : {}) });
   ls.set('tisch-gesehen', tisch.code + ':' + sp.id);
   if (page === g.datei) location.reload(); else location.href = g.datei;
 }

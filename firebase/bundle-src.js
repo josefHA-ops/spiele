@@ -14,6 +14,6 @@ export {
 export { getMessaging, getToken, deleteToken, isSupported as pushGeht } from 'firebase/messaging';
 export { signInAnonymously } from 'firebase/auth';
 export {
-  getDatabase, connectDatabaseEmulator, ref, get, set, update, remove, onValue, onDisconnect, query as dbQuery, limitToLast, onChildAdded, push,
+  getDatabase, connectDatabaseEmulator, ref, get, set, update, remove, onValue, onDisconnect, query as dbQuery, limitToLast, onChildAdded, push, orderByKey, startAt, endAt,
   serverTimestamp as dbTime, goOffline, goOnline
 } from 'firebase/database';
