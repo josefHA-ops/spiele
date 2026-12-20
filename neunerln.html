@@ -288,7 +288,7 @@ function render(){
   const me=ME(),my=me>=0?g.hands[me]:[],myTurn=me>=0&&g.phase==='play'&&g.turn===me,dranIdx=g.phase==='play'?(g.sub&&g.sub.k==='resp'?g.sub.p:g.turn):-1;
   /* Gegner im Halbkreis: von links nach rechts in Spielreihenfolge nach mir */
   const opp=[];for(let k=1;k<=g.n;k++){const i=((me<0?-1:me)+k+g.n)%g.n;if(i!==me)opp.push(i)}
-  const oppH=opp.map((i,j)=>{const th=Math.PI*(1-(j+1)/(opp.length+1)),x=50-Math.cos(th)*40,y=(1-Math.sin(th))*44;
+  const oppH=opp.map((i,j)=>{const th=Math.PI*(1-(j+1)/(opp.length+1)),x=50+Math.cos(th)*40,   /* Uhrzeigersinn: Nächster links */y=(1-Math.sin(th))*44;
     const n=g.hands[i].length,m=Math.min(n,7),fan=Array.from({length:m},(_,q)=>`<i style="transform:rotate(${(q-(m-1)/2)*12}deg)"></i>`).join('');
     return`<div class="opp${dranIdx===i?' dran':''}" data-seat="${i}" style="left:${x}%;top:${y}px;--f:${Live.farbe(i)}"><div class="n" style="color:${dranIdx===i?'#fff':''}">${esc(g.names[i])}</div><div class="mfan">${fan}</div><div class="z"><b>${n}</b> ${n===1?'Karte':'Karten'}${g.wins[i]?` · ★${g.wins[i]}`:''}${g.klopf&&g.klopf[i]&&n<=2?' · 👊':''}</div>${g.sub&&g.sub.k==='resp'&&g.sub.p===i?`<span class="verd">+${g.sub.pack.length} verdeckt</span>`:''}</div>`}).join('');
   const mussZiehen=myTurn&&pending9<0&&!g.sub&&!g.drew&&!my.some(canPlay);   /* 6.7: Stapel leuchtet, wenn man ziehen muss */

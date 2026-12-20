@@ -45,7 +45,7 @@ function gegner(o){
   for(let k=1;k<=o.n;k++){const i=((o.me<0?-1:o.me)+k+o.n)%o.n;if(i!==o.me)opp.push(i)}
   const k=opp.length,step=Math.min(30,92/Math.max(1,k)),bw=Math.min(innerWidth,1000)-40,w=Math.min(110,Math.floor(bw*step/100)-6),yMax=k>2?26:k===2?8:0;
   const hoch=58+(o.zeilen||1)*15+yMax;   /* Gegner nebeneinander, leicht im Bogen (Mitte oben, Ränder tiefer) */
-  return`<div class="kt-opps" style="height:${hoch}px">${opp.map((i,j)=>{const d=(k-1)/2-j,x=50+d*step,y=k>1?Math.round(yMax*(d/((k-1)/2))**2):0;
+  return`<div class="kt-opps" style="height:${hoch}px">${opp.map((i,j)=>{const d=(k-1)/2-j,x=50-d*step,   /* Josef 20.12.: im Uhrzeigersinn – der Nächste sitzt links */y=k>1?Math.round(yMax*(d/((k-1)/2))**2):0;
     const n=o.anzahl(i),m=Math.min(n,7),fan=Array.from({length:m},(_,q)=>`<i style="transform:rotate(${(q-(m-1)/2)*12}deg)"></i>`).join('');
     return`<div class="kt-opp${o.dran===i?' dran':''}${o.aus&&o.aus(i)?' aus':''}" data-seat="${i}" style="left:${x}%;top:${y}px;width:${w}px;--f:${o.farbe(i)}"><div class="n">${o.name(i)}</div><div class="kt-mfan">${fan}</div><div class="z">${o.info(i)}</div></div>`}).join('')}</div>`;
 }
