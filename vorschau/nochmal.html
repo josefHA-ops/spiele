@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Vorschau: Nochmal spielen / Neu starten</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef2f7;color:#1b2330;font:17px/1.45 system-ui,sans-serif}
+header{background:#0c2340;color:#fff;padding:18px 16px}
+header h1{margin:0 0 4px;font-size:22px}
+header p{margin:0;opacity:.85;font-size:15px}
+main{max-width:760px;margin:auto;padding:12px}
+h2{margin:26px 4px 6px;font-size:21px}
+.etappe{background:#ffd54a;color:#3a2b00;border-radius:10px;padding:8px 12px;font-weight:700;margin:22px 0 4px}
+.sz{background:#fff;border-radius:16px;padding:14px;margin:12px 0;box-shadow:0 2px 8px #0001}
+.sz h3{margin:0 0 6px;font-size:18px}
+.sz .nr{display:inline-block;background:#0c2340;color:#fff;border-radius:8px;padding:0 8px;margin-right:6px;font-size:15px}
+.sz p{margin:6px 0}
+.heute{color:#7a4a00;background:#fff4dc;border-radius:8px;padding:6px 10px;font-size:15px}
+.reihe{display:flex;gap:12px;overflow-x:auto;padding:8px 2px 4px}
+.reihe>div:not(.pfeil){flex:0 0 240px}
+.phone{height:430px;background:#123;border-radius:26px;padding:10px;position:relative}
+.scr{background:#0c2340;color:#fff;height:100%;border-radius:18px;overflow:hidden;position:relative;padding:12px;font-size:14px}
+.scr .t{font-weight:700;font-size:16px;margin-bottom:8px;display:flex;gap:8px;align-items:center}
+.feld{background:#1d3a5f;border-radius:12px;height:150px;display:flex;align-items:center;justify-content:center;opacity:.55;font-size:13px}
+.sheet{position:absolute;left:8px;right:8px;bottom:8px;background:#fff;color:#0c2340;border-radius:16px;padding:12px}
+.sheet b{display:block;font-size:16px;margin-bottom:6px}
+.btn{display:block;width:100%;border:0;border-radius:22px;min-height:42px;margin:6px 0 0;font:600 15px system-ui;background:#e3e8ef;color:#0c2340}
+.btn.gr{background:#2e9d4a;color:#fff;min-height:50px;font-size:18px}
+.btn.kl{background:none;text-decoration:underline;min-height:30px;font-weight:500;font-size:14px}
+.pl{display:flex;align-items:center;justify-content:space-between;background:#1d3a5f;border-radius:10px;padding:7px 10px;margin:5px 0}
+.pl small{opacity:.75}
+.grau{opacity:.7;font-size:13px}
+.ok{color:#2e9d4a;font-weight:700}
+.sw{display:inline-flex;border-radius:16px;overflow:hidden;border:2px solid #fff3}
+.sw span{padding:3px 9px;font-size:12px;font-weight:700}
+.sw .r{background:#e5383b}.sw .b{background:#1e88e5}.sw .aus{background:#0000;opacity:.45}
+.hinweis{background:#ffffff1a;border-radius:10px;padding:6px 8px;margin:6px 0;font-size:13px}
+.pfeil{align-self:center;font-size:26px;color:#0c2340}
+.cap{font-size:13px;color:#556;text-align:center;margin-top:4px}
+.frage{background:#e8f3ff;border-left:5px solid #1e88e5;border-radius:8px;padding:8px 10px;margin-top:8px;font-size:15px}
+</style></head><body>
+<header><h1>Vorschau: Nochmal spielen &amp; neu starten</h1>
+<p>Nur ein Entwurf zum Anschauen – so würde es in der App aussehen. Bildschirme lassen sich seitlich wischen.</p></header>
+<main>
+
+<p><b>Grundidee:</b> Am Spielende gibt es <b>einen großen grünen Knopf „Nochmal“</b> (gleiche Leute, gleiche Regeln, gleich weiter). Alles andere ist klein darunter. Keine Fragen dazwischen, wenn es nicht sein muss.</p>
+
+<div class="etappe">Etappe 1 – allein, gegen den Computer und mehrere an einem Handy</div>
+
+<div class="sz"><h3><span class="nr">1</span>Spiel zu Ende → gleiche Leute, gleiche Regeln nochmal</h3>
+<div class="reihe">
+ <div><div class="phone"><div class="scr"><div class="t">‹ Vier gewinnt</div><div class="feld">Spielfeld</div>
+  <div class="sheet"><b>🎉 Steffi gewinnt!</b><button class="btn gr">Nochmal</button><button class="btn">Mitspieler oder Regeln ändern</button><button class="btn kl">Fertig</button></div></div></div><div class="cap">Spielende</div></div>
+</div>
+<p>„Nochmal“ startet sofort. Wer anfängt, wechselt automatisch so, wie es zum Spiel gehört (z. B. reihum, bei Neunerln der Verlierer).</p>
+<p class="heute">Heute: Bei Kniffel und Schiffe versenken kommt erst die Frage „Wer beginnt ab jetzt?“. Die fällt weg (Standard: reihum, änderbar in den Regeln).</p></div>
+
+<div class="sz"><h3><span class="nr">2</span>Spiel zu Ende → andere Mitspieler oder andere Regeln</h3>
+<div class="reihe">
+ <div><div class="phone"><div class="scr"><div class="t">‹ Vier gewinnt</div>
+  <div class="grau">Wer spielt mit?</div><div class="pl">Josef <small>du</small></div><div class="pl">🤖 Handy <small>Mittel ✕</small></div><div class="pl" style="justify-content:center">+ Mitspieler</div>
+  <button class="btn gr" style="margin-top:12px">Los!</button>
+  <div class="pl" style="background:none;padding:6px 0"><span class="grau">Regeln wie letztes Mal</span><span>ändern ›</span></div>
+  <div class="grau">▸ So geht das Spiel</div></div></div><div class="cap">die neue Startseite (aus B)</div></div>
+</div>
+<p>„Mitspieler oder Regeln ändern“ führt auf die normale Startseite – schon ausgefüllt mit den Leuten und Regeln von eben. Ändern, „Los!“, fertig.</p></div>
+
+<div class="sz"><h3><span class="nr">3</span>Teamspiel (Watten, Kritisch): Teams wählen und nach der Runde</h3>
+<div class="reihe">
+ <div><div class="phone"><div class="scr"><div class="t">‹ Watten</div>
+  <div class="grau">Wer spielt mit? – wähl deine Seite</div>
+  <div class="pl">Josef <span class="sw"><span class="r">Rot</span><span class="b aus">Blau</span></span></div>
+  <div class="pl">Steffi <span class="sw"><span class="r aus">Rot</span><span class="b">Blau</span></span></div>
+  <div class="pl">🤖 Sepp <span class="sw"><span class="r">Rot</span><span class="b aus">Blau</span></span></div>
+  <div class="pl">🤖 Vroni <span class="sw"><span class="r aus">Rot</span><span class="b">Blau</span></span></div>
+  <button class="btn gr" style="margin-top:10px">Los!</button>
+  <div class="grau" style="margin-top:6px">Am Anfang lost die App die Seiten aus – jeder kann umschalten.</div></div></div><div class="cap">Startseite Teamspiel</div></div>
+ <div><div class="phone"><div class="scr"><div class="t">‹ Watten</div><div class="feld">Kartentisch</div>
+  <div class="sheet"><b>Rot gewinnt!</b><button class="btn gr">Teams bleiben – Los</button><button class="btn">Teams ändern</button><button class="btn kl">Fertig</button></div></div></div><div class="cap">nach der Runde</div></div>
+</div>
+<p>Jeder schaltet seine Seite selbst um (Rot/Blau). Sind die Seiten ungleich, wenn „Los!“ gedrückt wird, gleicht die App per Zufall aus und zeigt kurz, wer gewechselt hat – „Los!“ ist also nie gesperrt.</p>
+<p>Nach jeder Runde: „Teams bleiben – Los“ (großer Knopf) oder „Teams ändern“ (zurück zur Seitenwahl).</p>
+<p class="heute">Heute: Teams einteilen mit 3 Möglichkeiten plus „Wie lange bleiben die Teams?“ – fällt beides weg.</p></div>
+
+<div class="sz"><h3><span class="nr">4</span>Mitten im Spiel neu starten oder aufhören</h3>
+<div class="reihe">
+ <div><div class="phone"><div class="scr"><div class="t">‹ Mühle</div><div class="feld">Spielfeld</div>
+  <div class="sheet"><b>Menü</b><button class="btn">↻ Neu starten</button><button class="btn">Aufhören</button><button class="btn kl">Zurück zum Spiel</button></div></div></div><div class="cap">Menü (☰)</div></div>
+ <div class="pfeil">→</div>
+ <div><div class="phone"><div class="scr"><div class="t">‹ Mühle</div><div class="feld">Spielfeld</div>
+  <div class="sheet"><b>Nochmal von vorne?</b><p style="margin:0 0 4px;font-size:14px">Dieses Spiel ist dann weg.</p><button class="btn gr">Ja, neu starten</button><button class="btn kl">Nein, weiterspielen</button></div></div></div><div class="cap">eine Rückfrage</div></div>
+</div>
+<p><b>Neu starten</b> = gleiche Leute, gleiche Regeln, von vorne. <b>Aufhören</b> = zurück zur Startseite des Spiels; das angefangene Spiel bleibt gespeichert, bis man ein neues anfängt.</p>
+<p class="heute">Heute heißt das „Neu einstellen (Spielvorbereitung)“ und führt immer erst zu allen Einstellungen.</p></div>
+
+<div class="sz"><h3><span class="nr">5</span>App war zu, Spiel ist noch nicht fertig</h3>
+<p>Spiel antippen → es geht direkt an der Stelle weiter, wo man aufgehört hat. Wer lieber neu anfangen will: Menü → „Neu starten“. Keine Frage beim Öffnen. (So ist es schon fast heute.)</p></div>
+
+<div class="sz"><h3><span class="nr">6</span>Allein-Spiele (Brezn-Wurm usw.)</h3>
+<p>Bleibt wie heute: großer Knopf „Nochmal“ am Ende. Nur der Satz „Du startest leicht – mit jedem Level wird es schwerer.“ fliegt raus (aus B).</p></div>
+
+<div class="etappe">Etappe 2 – am Tisch mit mehreren Handys</div>
+
+<div class="sz"><h3><span class="nr">7</span>Am Tisch: Spiel zu Ende – wer drückt „Nochmal“?</h3>
+<div class="reihe">
+ <div><div class="phone"><div class="scr"><div class="t">‹ Kniffel</div><div class="feld">Block</div>
+  <div class="sheet"><b>🎉 Mama gewinnt!</b><div style="font-size:13px;margin-bottom:2px">Wollen nochmal: <span class="ok">Mama 👍 Steffi 👍</span></div><button class="btn gr">Nochmal</button><button class="btn">Mitspieler oder Regeln ändern</button><button class="btn kl">Anderes Spiel</button></div></div></div><div class="cap">Gastgeber (Josef)</div></div>
+ <div><div class="phone"><div class="scr"><div class="t">‹ Kniffel</div><div class="feld">Block</div>
+  <div class="sheet"><b>🎉 Mama gewinnt!</b><p style="margin:0;font-size:14px">Josef entscheidet, wie es weitergeht.</p><button class="btn gr">👍 Ich will nochmal</button><button class="btn kl">Ich hör auf (schau zu)</button></div></div></div><div class="cap">alle anderen</div></div>
+</div>
+<p>Nur der Gastgeber startet – niemand muss zustimmen. Die anderen können mit 👍 zeigen, dass sie nochmal wollen; der Gastgeber sieht das. Wer „Ich hör auf“ drückt, schaut beim nächsten Spiel zu.</p>
+<p class="heute">Heute: Die anderen sehen nur „Der Gastgeber entscheidet“. Danach kommt beim Gastgeber noch die Frage „Spieler-Reihenfolge ändern?“ – die fällt weg.</p></div>
+
+<div class="sz"><h3><span class="nr">8</span>Jemand verlässt mitten im Spiel den Tisch</h3>
+<div class="reihe">
+ <div><div class="phone"><div class="scr"><div class="t">‹ Watten</div><div class="feld">Kartentisch</div>
+  <div class="sheet"><b>Steffi ist weg</b><p style="margin:0;font-size:14px">Das Spiel wartet. Kommt sie zurück, geht's weiter.</p><button class="btn gr">Warten</button><button class="btn">🤖 Computer spielt für Steffi</button><button class="btn kl">Steffi rausnehmen</button></div></div></div><div class="cap">Gastgeber</div></div>
+</div>
+<p>Wie heute, nur aufgeräumt: „Warten“ ist der große Knopf. „Rausnehmen“ gibt's nur, wenn genug Spieler übrig bleiben. Die anderen sehen „Steffi ist weg – wir warten“ und können solange allein spielen (gibt's schon).</p></div>
+
+<div class="sz"><h3><span class="nr">9</span>Jemand verlässt nach Spielende den Tisch</h3>
+<p>„Nochmal“ geht weiter mit denen, die noch da sind. Sind es zu wenige, steht statt „Nochmal“: <b>„Nochmal mit Computer für Steffi“</b> (wo es einen Computer-Gegner gibt), sonst geht es zur Startseite.</p></div>
+
+<div class="sz"><h3><span class="nr">10</span>Jemand kommt dazu (Einladung, Code oder Anklopfen)</h3>
+<div class="reihe">
+ <div><div class="phone"><div class="scr"><div class="t">‹ Kniffel</div><div class="feld">Block</div>
+  <div class="sheet"><b>Spiel vorbei</b><div class="hinweis" style="background:#eef4ff">Tante Resi ist neu am Tisch</div><button class="btn gr">Nochmal mit Resi</button><button class="btn">Nochmal ohne Resi</button><button class="btn kl">Mitspieler oder Regeln ändern</button></div></div></div><div class="cap">Gastgeber</div></div>
+</div>
+<p>Wer während eines Spiels dazukommt, schaut erst zu. Am Ende fragt die App den Gastgeber mit einem Tipp, ob die neue Person mitspielt. Ist kein Platz mehr frei, gibt es nur „Nochmal ohne …“ und „ändern“.</p></div>
+
+<div class="sz"><h3><span class="nr">11</span>Der Gastgeber ist weg</h3>
+<p>Heute warten dann alle, bis er zurück ist. <b>Vorschlag:</b> Nach 2 Minuten bekommt der Nächste am Tisch den Knopf „Ich mach weiter als Gastgeber“. Kommt der alte Gastgeber zurück, spielt er normal mit.</p>
+<div class="frage">Dafür muss ich mir die Tisch-Technik genauer ansehen – das wäre der aufwendigste Punkt von Etappe 2.</div></div>
+
+<div class="sz"><h3><span class="nr">12</span>Ein Spiel am Tisch ist zu Ende – ganz anderes Spiel</h3>
+<p>Gastgeber tippt „Anderes Spiel“ → alle kommen zurück auf die Tisch-Seite, dort wählt er das nächste Spiel (oder lässt abstimmen). Wie heute.</p></div>
+
+<h2>Kurz zusammengefasst</h2>
+<div class="sz">
+<p><b>Etappe 1:</b> neues Ende-Fenster (Nochmal / ändern / Fertig), keine „Wer beginnt?“-Frage mehr, Teams per Rot/Blau-Schalter mit „Teams bleiben – Los“, Menü mit „Neu starten“ und „Aufhören“.</p>
+<p><b>Etappe 2:</b> Tisch: 👍 „Ich will nochmal“, „Ich hör auf“, neue Leute mitnehmen, Weggehen aufgeräumt, keine Reihenfolge-Frage mehr, Gastgeber-Übergabe.</p>
+</div>
+</main></body></html>
