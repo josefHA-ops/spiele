@@ -47,6 +47,10 @@ label input{display:block;width:100%;min-height:46px;font-size:17px;padding:0 10
 .mid{display:flex;justify-content:center;align-items:center;gap:22px;padding:10px 0;flex-wrap:wrap}
 .stock{width:58px;height:86px;border-radius:8px;border:2px solid #fff;background:repeating-linear-gradient(45deg,#1f4e7a 0 6px,#2a6aa3 6px 12px);color:#fff;font-weight:700;display:grid;place-items:center;box-shadow:0 2px 0 #0003}
 button.stock:disabled{opacity:.5;cursor:default}
+.stock.muss{animation:muss 1s ease-in-out infinite;border-color:#ffd54a}
+@keyframes muss{0%,100%{box-shadow:0 0 0 3px #ffd54a,0 0 10px 2px #ffd54a99}50%{box-shadow:0 0 0 6px #ffd54a,0 0 22px 8px #ffd54acc}}
+.stock.muss::after{content:'Ziehen';position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);font-size:13px;color:#ffd54a;white-space:nowrap}
+.mitte .stock{position:relative}
 .wish{display:flex;flex-direction:column;align-items:center;font-size:14px;gap:2px}
 .wish svg{width:34px;height:34px;background:#fff;border-radius:50%;padding:4px}
 .msg{text-align:center;font-size:19px;font-weight:600;min-height:30px;margin:4px 0}
@@ -101,10 +105,10 @@ details li{font-size:15px}
 <div class="wrap" style="padding-top:0"><details class="card"><summary>Regeln, wie die App spielt</summary>
 <ul>
 <li>32 bayerische Karten, 2–5 Spieler, jeder bekommt 5. Eine Karte wird aufgedeckt.</li>
-<li>Man legt eine Karte gleicher <b>Farbe</b> oder gleichen <b>Werts</b>. Wer nicht kann oder nicht will, zieht eine Karte – passt sie, darf er sie gleich legen.</li>
+<li>Man legt eine Karte gleicher <b>Farbe</b> oder gleichen <b>Werts</b>. Wer nicht kann oder nicht will, zieht eine Karte – danach darf er eine passende Karte legen (die gezogene oder eine andere) oder „Weiter“ tippen.</li>
 <li><b>Neuner:</b> passt auf alles. Wer sie legt, wünscht sich eine Farbe. Der Nächste muss die Farbe bringen oder selbst eine Neuner.</li>
 <li><b>Siebener:</b> der Nächste muss 2 Karten ziehen (falls eingeschaltet: oder mit einer Siebener kontern, dann zieht der Übernächste 4 usw.). Nach dem Ziehen darf er normal weiterspielen.</li>
-<li><b>Sau (Ass):</b> man muss gleich noch eine Karte drauflegen. Kann man nicht, muss man eine ziehen (passt sie, darf man sie legen). Das gilt auch, wenn die Sau die letzte Karte war – mit einer Sau wird man nicht fertig.</li>
+<li><b>Sau (Ass):</b> man muss gleich noch eine Karte drauflegen. Kann man nicht, muss man eine ziehen (danach darf man eine passende Karte legen). Das gilt auch, wenn die Sau die letzte Karte war – mit einer Sau wird man nicht fertig.</li>
 <li><b>Achter:</b> der Nächste muss aussetzen. Zu zweit ist man dann gleich nochmal dran.</li>
 <li>Wer zuerst keine Karte mehr hat, gewinnt die Runde.</li>
 </ul>
@@ -220,7 +224,7 @@ function doDraw(p){
   if(g.drew){g.msg=`${g.names[p]} passt`;nextTurn(false);return}
   const c=drawOne();if(c){g.hands[p].push(c);sortHand(g.hands[p])}
   g.drew=true;g.msg=`${g.names[p]} zieht eine Karte`;
-  if(!c||!canPlay(c)){g.msg+=c?' und passt':' – Stapel leer';nextTurn(false)}else g.drawn=c;
+  if(!g.hands[p].some(canPlay)){g.msg+=c?' und passt':' – Stapel leer';nextTurn(false)}else g.drawn=c;   /* Josef 20.12.: danach darf jede passende Karte gelegt werden */
 }
 /* Nächste Runde: der Verlierer beginnt = wer die meisten Karten übrig hat; bei Gleichstand der Erste davon nach dem Gewinner */
 function nextRound(){
@@ -242,7 +246,6 @@ function botTurn(p){
     return doGive(p,{c:c?{s:c.s,r:c.r}:null,to:opp});
   }
   let L=h.filter(canPlay);
-  if(g.drew&&g.drawn)L=L.filter(c=>c.s===g.drawn.s&&c.r===g.drawn.r);
   if(!L.length)return doDraw(p);
   const next=g.hands[(p+1)%g.n].length,non9=L.filter(c=>c.r!==NINE);
   let pick;
@@ -266,7 +269,6 @@ function act(a,p,d){
   if(a==='vergessen'){if(!kannRufen(p))return;vergessen(p);gSave();render();step();return}
   if(g.vg!=null&&g.vg!==p&&g.turn===p&&(a==='card'||a==='draw'||a==='give'))g.vg=null;   // der Nächste spielt: zu spät
   if(a==='card'&&g.turn===p){const c=g.hands[p].find(x=>x.s===d.c.s&&x.r===d.c.r);if(!c||!canPlay(c))return;
-    if(g.drew&&g.drawn&&!(c.s===g.drawn.s&&c.r===g.drawn.r))return;
     if(c.r===NINE&&!(d.w>=0&&d.w<4))return;doPlay(p,c,c.r===NINE?d.w:null)}
   else if(a==='draw'&&g.turn===p){if(g.sub){if(g.sub.k!=='resp')return;doTake(p)}else doDraw(p)}
   else if(a==='give'&&g.sub&&g.sub.k==='give'&&g.sub.p===p){if(!doGive(p,d))return}
@@ -287,7 +289,8 @@ function render(){
   const oppH=opp.map((i,j)=>{const th=Math.PI*(1-(j+1)/(opp.length+1)),x=50-Math.cos(th)*40,y=(1-Math.sin(th))*44;
     const n=g.hands[i].length,m=Math.min(n,7),fan=Array.from({length:m},(_,q)=>`<i style="transform:rotate(${(q-(m-1)/2)*12}deg)"></i>`).join('');
     return`<div class="opp${dranIdx===i?' dran':''}" data-seat="${i}" style="left:${x}%;top:${y}px;--f:${Live.farbe(i)}"><div class="n" style="color:${dranIdx===i?'#fff':''}">${esc(g.names[i])}</div><div class="mfan">${fan}</div><div class="z"><b>${n}</b> ${n===1?'Karte':'Karten'}${g.wins[i]?` · ★${g.wins[i]}`:''}${g.klopf&&g.klopf[i]&&n<=2?' · 👊':''}</div>${g.sub&&g.sub.k==='resp'&&g.sub.p===i?`<span class="verd">+${g.sub.pack.length} verdeckt</span>`:''}</div>`}).join('');
-  let mitte=`<button class="stock" id="draw" ${myTurn&&pending9<0&&!(g.sub&&g.sub.k==='give')?'':'disabled'} aria-label="Karte ziehen (${g.stock.length} im Stapel)">${g.stock.length}</button>
+  const mussZiehen=myTurn&&pending9<0&&!g.sub&&!g.drew&&!my.some(canPlay);   /* 6.7: Stapel leuchtet, wenn man ziehen muss */
+  let mitte=`<button class="stock${mussZiehen?' muss':''}" id="draw" ${myTurn&&pending9<0&&!(g.sub&&g.sub.k==='give')?'':'disabled'} aria-label="Karte ziehen (${g.stock.length} im Stapel)">${g.stock.length}</button>
     <div id="pile">${K.card(top())}${g.wish!==null?`<div class="wunsch" aria-label="gewünscht: ${K.SN[g.wish]}">${K.svg(g.wish)}</div><div class="wtext">${K.SN[g.wish]} gewünscht</div>`:''}${g.pen>0?`<div class="strafe">+${g.pen}</div>`:''}</div>`;
   let zeile='';
   if(g.phase==='play'){
@@ -299,7 +302,8 @@ function render(){
       else if(g.pen>0)zeile=my.some(canPlay)?`${g.penK?'Mit Herz-Siebener weitergeben':'Mit Siebener kontern'} – oder ${g.pen} ziehen (Stapel)`:`Du musst ${g.pen} Karten ziehen – Stapel antippen`;
       else if(!my.length)zeile='Keine Karte mehr – Stapel antippen';
       else if(g.last&&g.last.p===me&&g.last.c.r===ACE&&!g.drew)zeile='Auf die Sau muss noch eine Karte – legen oder ziehen';
-      else if(g.drew)zeile='Gezogene Karte legen oder weiter';
+      else if(g.drew)zeile='Passende Karte legen oder „Weiter“';
+      else if(!my.some(canPlay))zeile='Keine passende Karte – Stapel antippen zum Ziehen';
       else zeile='Karte legen oder Stapel antippen';
     }else zeile=`${g.names[dranIdx]} ist dran …`;
   }
@@ -316,7 +320,7 @@ function render(){
     if(kannRufen(me))b+=`<button class="btn vergessen" id="vergessen">Vergessen! (${esc(g.names[g.vg])})</button>`;
     acts=`<div class="acts">${b}</div>`;
   }
-  const L=giving?my.slice():myTurn&&pending9<0?my.filter(c=>canPlay(c)&&(!g.drew||!g.drawn||(c.s===g.drawn.s&&c.r===g.drawn.r))):[];
+  const L=giving?my.slice():myTurn&&pending9<0?my.filter(canPlay):[];
   /* Fächer (Plan D1, geändert 17.12.): bis 7 Karten ein Fächer, ab der 8. Karte zwei Reihen übereinander */
   const cs=getComputedStyle(el),W=Math.min((el.clientWidth||360)-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0),620)-16-44,cw=64,n=my.length;
   const reihen=n>=8?[my.slice(0,Math.ceil(n/2)),my.slice(Math.ceil(n/2))]:[my];let ab=0;

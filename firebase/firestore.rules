@@ -104,6 +104,14 @@ service cloud.firestore {
       allow create: if active() && ticketOk(request.resource.data, id);
       allow update, delete: if isAdmin();
     }
+    // Plan N: beim Melden festgehaltener Spielstand – anlegen nur vom Ticket-Ersteller, lesen nur Josef
+    match /ticket_stand/{id} {
+      allow read, update, delete: if isAdmin();
+      allow create: if active() && request.resource.data.keys().hasOnly(['uid', 'stand', 't'])
+        && request.resource.data.uid == request.auth.uid && request.resource.data.stand is string
+        && request.resource.data.stand.size() <= 60000 && request.resource.data.t == request.time
+        && get(/databases/$(db)/documents/tickets/$(id)).data.uid == request.auth.uid;
+    }
     match /zaehler/tickets {
       allow get: if active();
       allow create: if active() && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1

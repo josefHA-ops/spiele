@@ -24,7 +24,13 @@ const CSS = `
 #ticket .t{background:#ffffff14;border-radius:14px;padding:10px 12px;margin:0 0 8px}
 #ticket .t small{display:block;opacity:.75}
 #ticket .t .a{margin-top:6px;background:#1e88e5;border-radius:10px;padding:6px 10px}
-#ticket .st{float:right;font-size:14px;background:#ffffff26;border-radius:10px;padding:1px 8px}`;
+#ticket .st{float:right;font-size:14px;background:#ffffff26;border-radius:10px;padding:1px 8px}
+#ticket .t.offen{box-shadow:inset 4px 0 0 #ffd54a}
+#ticket .t .k{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#ticket .t .k button,#ticket .seg2 button{min-height:44px;border-radius:12px;border:0;background:#ffffff26;color:#fff;font:600 15px Fredoka,system-ui,sans-serif;padding:0 12px;cursor:pointer}
+#ticket .t .k button.an,#ticket .seg2 button.an{background:#fff;color:#0c2340}
+#ticket .seg2{display:flex;gap:6px;margin:0 0 10px}
+#ticket pre{white-space:pre-wrap;word-break:break-all;font-size:12px;background:#0006;border-radius:10px;padding:8px;max-height:40vh;overflow:auto;margin:8px 0 0}`;
 
 let fb = null;
 async function laden() { if (!fb) fb = await import('./fb.js'); await fb.auth.authStateReady(); return fb }
@@ -39,9 +45,32 @@ function fenster(html, onClick) {
 }
 const seite = () => (location.pathname.split('/').pop() || 'index.html');
 const spielHier = () => { const s = SPIELE.find(x => x.datei === seite()); return s ? s.id : 'allgemein' };
-let art = 'fehler';
+let art = 'fehler', stand = null;
+
+/* Plan N: Spielstand beim Öffnen einfrieren (auch verdeckte Karten). Nur Josef kann ihn später ansehen (ticket_stand/<Nr>). */
+function schnappschuss() {
+  try {
+    const A = window.Ablauf, d = { seite: seite(), zeit: new Date().toISOString(), version: (window.Net && Net.VER) || null };
+    if (A) Object.assign(d, { phase: A.phase, tisch: A.tisch, host: A.host, ich: A.ich, setup: A.setup });
+    d.speicher = {};
+    for (const k of Object.keys(localStorage)) if (/-(game|spiel)$|^kniffel-akt$|^ablauf:|^live-log:/.test(k)) d.speicher[k] = localStorage.getItem(k);
+    let s = JSON.stringify(d);
+    if (s.length > 60000) { for (const k of Object.keys(d.speicher)) if (!k.includes(spielHier().slice(0, 2))) delete d.speicher[k]; s = JSON.stringify(d) }
+    return s.length > 60000 ? s.slice(0, 60000) : s;
+  } catch (e) { return null }
+}
+const OUT = 'ticket-outbox';
+const outbox = () => { try { return JSON.parse(localStorage.getItem(OUT)) || [] } catch (e) { return [] } };
+/* Offline geschrieben? Beim nächsten Start nachsenden (aufgerufen von konto.js) */
+export async function nachsenden() {
+  const L = outbox(); if (!L.length || !navigator.onLine) return;
+  const rest = [];
+  for (const d of L) { try { await senden(d) } catch (e) { rest.push(d) } }
+  rest.length ? localStorage.setItem(OUT, JSON.stringify(rest)) : localStorage.removeItem(OUT);
+}
 
 export function oeffnen() {
+  if (!document.getElementById('ticket')) stand = schnappschuss();
   const k = window.Auth && Auth.konto;
   if (!k) return fenster(`<h3>Fehler melden / Idee</h3><p>Das geht nur mit Account.</p><button class="knopf alt" data-k="zu">Schließen</button>`, () => fenster(null));
   const hier = spielHier();
@@ -53,15 +82,19 @@ export function oeffnen() {
     <p class="err"></p>
     <button class="knopf" data-k="senden">Absenden</button>
     <button class="knopf alt" data-k="meine">Meine Tickets ansehen</button>
+    ${k.admin ? '<button class="knopf alt" data-k="alle">Alle Tickets (Admin)</button>' : ''}
     <button class="knopf alt" data-k="zu">Schließen</button>`, async (a, b, o) => {
     if (a === 'zu') return fenster(null);
+    if (a === 'alle') return alle('offen');
     if (a === 'meine') return meine();
     if (a === 'fehler' || a === 'idee') { art = a; o.querySelectorAll('.seg button').forEach(x => x.classList.toggle('an', x.dataset.k === a)); return }
     if (a === 'senden') {
       const text = o.querySelector('[data-text]').value.trim(), er = o.querySelector('.err');
       if (text.length < 3) { er.textContent = 'Bitte kurz beschreiben, worum es geht.'; return }
       b.disabled = true; er.textContent = 'Wird gesendet …';
-      try { const nr = await senden({ art, spiel: o.querySelector('[data-spiel]').value, text }); fertig(nr) }
+      const d = { art, spiel: o.querySelector('[data-spiel]').value, text, stand };
+      if (!navigator.onLine) { localStorage.setItem(OUT, JSON.stringify([...outbox(), d])); return fenster(`<h3>Gemerkt!</h3><p>Gerade ist kein Internet da. Dein Ticket wird automatisch gesendet, sobald du die App wieder mit Internet öffnest.</p><button class="knopf" data-k="zu">OK</button>`, () => fenster(null)) }
+      try { const nr = await senden(d); fertig(nr) }
       catch (x) { console.warn(x); er.textContent = 'Senden hat nicht geklappt. Internet da? Bitte nochmal versuchen.'; b.disabled = false }
     }
   });
@@ -72,7 +105,7 @@ async function senden(d) {
   const k = Auth.konto || {};
   let ver = String((window.Net && Net.VER) || '');   // Startseite: Version aus dem Offline-Speicher (spiele-vNN)
   if (!ver) try { const c = (await caches.keys()).map(x => +(/^spiele-v(\d+)$/.exec(x) || [])[1] || 0); ver = String(Math.max(0, ...c) || '') } catch (e) { }
-  return F.runTransaction(db, async tr => {
+  const nr = await F.runTransaction(db, async tr => {
     const z = F.doc(db, 'zaehler', 'tickets'), s = await tr.get(z);
     const nr = (s.exists() ? s.data().n || 0 : 0) + 1;
     tr.set(z, { n: nr });
@@ -83,6 +116,54 @@ async function senden(d) {
     });
     return nr;
   });
+  if (d.stand) try { await F.setDoc(F.doc(db, 'ticket_stand', String(nr)), { uid: u.uid, stand: d.stand, t: F.serverTimestamp() }) } catch (e) { console.warn(e) }
+  return nr;
+}
+/* Admin (Josef): alle Tickets, Filter offen/alle, Status + Antwort setzen, festgehaltenen Spielstand erst auf Knopfdruck zeigen */
+export async function offeneAnzahl() {
+  try { const { F, db } = await laden(); const s = await F.getDocs(F.query(F.collection(db, 'tickets'), F.where('status', 'in', ['neu', 'arbeit']))); return s.size } catch (e) { return 0 }
+}
+async function alle(filter) {
+  const o = fenster(`<h3>Alle Tickets</h3><p>Lade …</p>`, () => { });
+  const { F, db } = await laden();
+  let L = [];
+  try { L = (await F.getDocs(F.collection(db, 'tickets'))).docs.map(d => d.data()).sort((a, b) => b.nr - a.nr) }
+  catch (x) { o.firstChild.innerHTML = '<h3>Alle Tickets</h3><p>Laden hat nicht geklappt.</p><button class="knopf alt" data-k="zu">Schließen</button>'; return }
+  const offen = t => t.status === 'neu' || t.status === 'arbeit', sp = id => (SPIELE.find(x => x.id === id) || { name: 'Allgemein' }).name;
+  const zeigen = () => {
+    const V = filter === 'offen' ? L.filter(offen) : L;
+    o.firstChild.innerHTML = `<h3>Alle Tickets</h3><div class="seg2"><button data-k="f-offen" class="${filter === 'offen' ? 'an' : ''}">Offen (${L.filter(offen).length})</button><button data-k="f-alle" class="${filter === 'alle' ? 'an' : ''}">Alle (${L.length})</button></div>`
+      + (V.length ? V.map(t => `<div class="t${offen(t) ? ' offen' : ''}" data-nr="${t.nr}"><span class="st">${esc(STATUS[t.status] || t.status)}</span><b>Nr. ${t.nr} · ${t.art === 'idee' ? '💡 Idee' : '🐞 Fehler'}</b><small>${esc(sp(t.spiel))} · ${esc(t.name)} · Version ${esc(t.version || '?')} · ${esc(t.seite || '')}</small>${esc(t.text)}
+        ${t.antwort ? `<div class="a"><small>Antwort</small>${esc(t.antwort)}</div>` : ''}
+        <div class="k"><button data-k="stand" data-nr="${t.nr}">Spielstand anzeigen</button><button data-k="bearb" data-nr="${t.nr}">Bearbeiten</button></div><div class="mehr"></div></div>`).join('') : '<p>Keine Tickets.</p>')
+      + '<button class="knopf alt" data-k="zurueck">Zurück</button>';
+  };
+  zeigen();
+  o.onclick = async e => {
+    if (e.target === o) return fenster(null);
+    const b = e.target.closest('[data-k]'); if (!b) return; const a = b.dataset.k, nr = b.dataset.nr, box = nr && o.querySelector(`.t[data-nr="${nr}"] .mehr`);
+    if (a === 'zurueck') return oeffnen();
+    if (a === 'f-offen' || a === 'f-alle') { filter = a.slice(2); return zeigen() }
+    if (a === 'stand') {
+      box.innerHTML = '<p>Lade …</p>';
+      try { const s = await F.getDoc(F.doc(db, 'ticket_stand', nr)); let x = s.exists() ? s.data().stand : null; try { x = JSON.stringify(JSON.parse(x), null, 1) } catch (e) { } box.innerHTML = x ? `<pre>${esc(x)}</pre>` : '<p>Kein Spielstand gespeichert.</p>' }
+      catch (x) { box.innerHTML = '<p>Laden hat nicht geklappt.</p>' }
+      return;
+    }
+    if (a === 'bearb') {
+      const t = L.find(x => String(x.nr) === nr);
+      box.innerHTML = `<div class="k">${Object.entries(STATUS).map(([s, n]) => `<button data-k="st" data-s="${s}" data-nr="${nr}" class="${t.status === s ? 'an' : ''}">${n}</button>`).join('')}</div>
+        <label style="margin-top:8px">Antwort an ${esc(t.name)}<textarea data-antw maxlength="1000">${esc(t.antwort || '')}</textarea></label><button class="knopf" data-k="speichern" data-nr="${nr}">Speichern</button>`;
+      return;
+    }
+    if (a === 'st') { box.querySelectorAll('[data-k=st]').forEach(x => x.classList.toggle('an', x === b)); return }
+    if (a === 'speichern') {
+      const s = (box.querySelector('[data-k=st].an') || {}).dataset?.s || 'neu', antwort = box.querySelector('[data-antw]').value.trim().slice(0, 1000);
+      b.disabled = true;
+      try { await F.updateDoc(F.doc(db, 'tickets', nr), { status: s, antwort }); const t = L.find(x => String(x.nr) === nr); t.status = s; t.antwort = antwort; zeigen() }
+      catch (x) { b.disabled = false; b.textContent = 'Hat nicht geklappt – nochmal' }
+    }
+  };
 }
 function fertig(nr) {
   fenster(`<h3>Danke!</h3><p>Dein Ticket hat die <b>Nummer ${nr}</b>. Josef schaut es sich an. Die Antwort siehst du später unter „Meine Tickets“.</p>

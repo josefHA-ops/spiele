@@ -68,6 +68,7 @@ label input{display:block;width:100%;min-height:46px;font-size:17px;padding:0 10
 .kt-fan button.kc:disabled{opacity:1;filter:brightness(.72)}
 details{margin-top:4px}summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
 details p,details li{font-size:15px}
+@media (max-height:700px){.kt .upbox .kc{width:54px;height:80px}.kt .upbox .kc .ks{width:32px;height:32px}.kt .upbox{font-size:12px}.kt .upbox b{font-size:14px}.kt-mitte{min-height:92px!important}.kt .acts{flex-wrap:nowrap}.kt .acts .btn{min-height:44px;font-size:16px;padding:0 10px;flex:1 1 0}.kt-zeile{font-size:15px!important;line-height:1.25}.kt-ich{font-size:13px!important;gap:6px!important}}   /* 20.12.: kleine Handys – eigene Karten ganz sichtbar */
 .banner{background:var(--gold);color:#1d1600;border-radius:14px;padding:12px 16px;font-size:21px;font-weight:700;margin:10px 0;text-align:center}
 @media (orientation:landscape) and (max-height:600px){header p,header h1,#netw{display:none}header{padding:6px 16px}.trick{min-height:96px}}
 </style>
@@ -83,7 +84,7 @@ details p,details li{font-size:15px}
 <li><b>Trumpf:</b> Die 4. Karte des Gebers wird aufgedeckt – ihre Farbe ist Trumpf. Der Geber behält die Karte.</li>
 <li><b>Rangfolge:</b> Ass › König › Ober › Unter › 10 › 9 › 8 › 7. Trumpf sticht jede andere Farbe.</li>
 <li><b>Bedienen:</b> Wer die angespielte Farbe hat, muss sie geben – und eine höhere, wenn er damit den Stich holt (Stichzwang). Wer die Farbe nicht hat, darf frei wählen (kein Trumpfzwang).</li>
-<li><b>Tauschen</b> (Regel in der Vorbereitung): reihum bis zu 3 Karten, der Geber bis zu 2.</li>
+<li><b>Tauschen</b> (Regel in der Vorbereitung): reihum, auch der Geber: zu zweit bis zu 5 Karten, zu dritt bis zu 4, zu viert bis zu 3 (der Geber höchstens so viele, wie noch im Stapel liegen).</li>
 <li><b>Aussteigen:</b> nach dem Ansehen von Karten und Trumpf, vor dem ersten Ausspielen. Der Geber darf nicht aussteigen. Nie 3× hintereinander. Ab 3 Spielern ohne Strafe, aber nicht bei Herz-Trumpf und nur, wenn noch zwei mitspielen. Zu zweit heißt es <b>Aussetzen</b>: dem Gegner werden 5 abgezogen (bei Herz 10), das Spiel ist sofort vorbei.</li>
 <li><b>Zählen:</b> Jeder startet bei 20. Jeder Stich −1, kein Stich +5. Ist Herz Trumpf, zählt alles doppelt (−2 je Stich, +10 ohne Stich).</li>
 <li><b>Ziel</b> (Regel, vor dem Spiel festgelegt): „Genau 0“ (Standard) – wer zu viele Stiche macht, bekommt je nach Regel den Überschuss wieder drauf (z. B. von 2 mit 3 Stichen auf 1) oder seine Punkte bleiben stehen. Oder „0 oder weniger“ – wer zuerst dort ist, gewinnt.</li>
@@ -129,7 +130,7 @@ function legal(h){
   return hi.length?hi:same;                                   // Stichzwang: höhere Karte, wenn sie den Stich holt
 }
 const nextActive=p=>{for(let k=1;k<=g.n;k++){const q=(p+k)%g.n;if(!g.folded[q])return q}return p};
-const tauschMax=p=>R().tausch?Math.min(p===g.dealer?2:3,g.stock.length):0;
+const tauschMax=p=>R().tausch?Math.min(g.n===2?5:g.n===3?4:3,g.stock.length):0;   // Josef 20.12.: 5 / 4 / 3 je Spielerzahl, begrenzt durch den Stapel
 /* Aussteigen: nie 3× hintereinander; zu zweit = aussetzen (Gegner −5, bei Herz −10); ab 3 nicht bei Herz und nur, wenn noch 2 spielen */
 function foldGrund(p){
   if(p===g.dealer)return'Der Geber darf nicht aussteigen.';
@@ -317,7 +318,7 @@ $('#app').addEventListener('click',e=>{
 A.spiel({id:'watten',net:'watten',name:'Watten',min:2,max:4,einHandy:1,
   cpu:{namen:BOTS,standard:0},
   optionen:[
-    {id:'tausch',name:'Karten tauschen',werte:[['ja','Ja (bis 3, Geber bis 2)'],['nein','Kein Tausch']],standard:'ja'},
+    {id:'tausch',name:'Karten tauschen',werte:[['ja','Ja (zu zweit bis 5, zu dritt bis 4, zu viert bis 3)'],['nein','Kein Tausch']],standard:'ja'},
     {id:'ziel',name:'Ziel',werte:[['genau','Genau 0'],['null','0 oder weniger']],standard:'genau'},
     {id:'drueber',name:'Bei genau 0: zu viele Stiche',werte:[['drauf','Überschuss wieder drauf (2 − 3 → 1)'],['bleibt','Punkte bleiben stehen']],standard:'drauf',nur:r=>r.ziel!=='null'}],
   naechste:'reihum',rundenText:'Der Geber wechselt jedes Spiel reihum.',

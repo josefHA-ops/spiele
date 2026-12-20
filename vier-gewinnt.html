@@ -47,6 +47,7 @@ main{display:block;padding:8px 16px}
 .hole{aspect-ratio:1;border-radius:50%;background:var(--bg);box-shadow:inset 0 4px 0 #0003;position:relative;overflow:visible}
 .hole i{position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 -5px 0 #0003}
 .hole i.drop{animation:drop .38s cubic-bezier(.4,0,1,1)}
+.hole i.zuletzt::after{content:'';position:absolute;inset:32%;border-radius:50%;border:3px solid #fff;opacity:.85}   /* Josef 20.12.: letzter Stein bleibt markiert */
 @keyframes drop{from{transform:translateY(var(--from))}}
 .hole i.win{outline:4px solid #fff;outline-offset:-4px;animation:pulse 1s ease-in-out infinite alternate;box-shadow:inset 0 -5px 0 #0003,0 0 14px 4px #fff}
 .hole i.drop.win{animation:drop .38s cubic-bezier(.4,0,1,1),pulse 1s ease-in-out .4s infinite alternate}
@@ -170,7 +171,7 @@ function render(){
     const full=rowFor(b,c)<0;
     return`<button class="col" data-c="${c}" ${full||win||busy||!laeuft||!ich?'disabled':''} aria-label="Spalte ${c+1}">${Array.from({length:R},(_,r)=>{
       const i=r*C+c,v=b[i];
-      return`<span class="hole">${v?`<i class="p${v}${i===last&&Live.viel?' drop':''}${line.includes(i)?' win':''}" style="--from:${-(r+1)*108}%"></i>`:''}</span>`}).join('')}</button>`}).join('');
+      return`<span class="hole">${v?`<i class="p${v}${i===last&&Live.viel?' drop':''}${i===last&&!win?' zuletzt':''}${line.includes(i)?' win':''}" style="--from:${-(r+1)*108}%"></i>`:''}</span>`}).join('')}</button>`}).join('');
   $('#score').innerHTML=`<div><span>${esc(nm(1))}</span><b style="color:var(--red)">${sc[0]}</b></div><div><span>${esc(nm(2))}</span><b style="color:#d9a900">${sc[1]}</b></div><div><span>Unentsch.</span><b>${sc[2]}</b></div>`;
   $('#undo').hidden=A.tisch;$('#undo').disabled=!hist.length||busy;
   last=-1;

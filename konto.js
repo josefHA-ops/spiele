@@ -413,6 +413,8 @@ function bar() {
   const u = auth.currentUser, canLink = u && u.uid === me.uid && !u.providerData.some(p => p.providerId === 'google.com');
   el.innerHTML = `<span>Hallo, <b>${esc(me.display || me.name)}</b></span>${canLink ? '<button data-link>Mit Google verbinden</button>' : ''}${me.admin ? '<button data-create>Account erstellen</button>' : ''}<button data-ticket>Fehler melden / Idee</button><button data-out>Abmelden</button>`;
   el.querySelector('[data-ticket]').onclick = () => import('./ticket.js').then(m => m.oeffnen());
+  if (localStorage.getItem('ticket-outbox')) import('./ticket.js').then(m => m.nachsenden()).catch(() => { });   // offline geschriebene Tickets nachsenden
+  if (me.admin) import('./ticket.js').then(m => m.offeneAnzahl()).then(n => { const b = el.querySelector('[data-ticket]'); if (b && n) b.textContent = `Fehler melden / Idee (${n} offen)` }).catch(() => { });
   const l = el.querySelector('[data-link]'); if (l) l.onclick = () => linkGoogle();
   el.querySelector('[data-out]').onclick = () => logout();
   const c = el.querySelector('[data-create]'); if (c) c.onclick = () => createScreen();

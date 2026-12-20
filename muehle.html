@@ -41,6 +41,12 @@ main{max-width:1000px;margin:auto;padding:16px;display:grid;gap:20px;grid-templa
 #board .sl{fill:none;stroke:var(--sel);stroke-width:8}
 #board .rm{fill:none;stroke:var(--rem);stroke-width:7;stroke-dasharray:14 8}
 #board .last{fill:none;stroke:#fff;stroke-width:4;opacity:.8}
+#board .weg{stroke:#fff;stroke-width:6;stroke-dasharray:4 12;stroke-linecap:round;opacity:.75;fill:none}
+#board .vonpt{fill:none;stroke:#fff;stroke-width:4;stroke-dasharray:6 6;opacity:.8}
+#board .zieh{animation:zieh .7s ease-out both}
+@keyframes zieh{from{transform:translate(var(--dx),var(--dy))}}
+#board .neu-set{transform-box:fill-box;transform-origin:center;animation:neuset .5s ease-out both}
+@keyframes neuset{from{transform:scale(1.6);opacity:0}}
 #board .mill{stroke:var(--sel);stroke-width:12;opacity:.45;stroke-linecap:round}
 #board .mill.neu{animation:millneu 1.2s ease-out}
 @keyframes millneu{0%{opacity:0;stroke-width:4}40%{opacity:.95;stroke-width:22}100%{opacity:.45;stroke-width:12}}
@@ -218,13 +224,15 @@ function render(){
   const neuK=last?JSON.stringify(last)+s.b.join(''):'';if(neuK&&neuK!==gezeigt){gezeigt=neuK;gezeigtT=Date.now()}
   const alter=Date.now()-gezeigtT,frisch=!!neuK&&alter<1400,del=`style="animation-delay:-${alter}ms"`;
   for(const m of MILLS)if(b[m[0]]&&m.every(j=>b[j]===b[m[0]])){const[a,c]=[XY(m[0]),XY(m[2])];const np=pend&&m.includes(pend.t),nu=np||(frisch&&last.r>=0&&m.includes(last.t));h+=`<line x1="${a[0]}" y1="${a[1]}" x2="${c[0]}" y2="${c[1]}" class="mill${nu&&Live.viel?' neu':''}" ${np?'':del}/>`}
+  /* Josef 20.12.: letzter Zug klar sichtbar – gestrichelter Weg von→nach, Stein gleitet hinüber */
+  if(last&&last.f>=0&&b[last.t]&&!pend){const[a,c]=[XY(last.f),XY(last.t)];h+=`<path d="M${a[0]} ${a[1]}L${c[0]} ${c[1]}" class="weg"/><circle cx="${a[0]}" cy="${a[1]}" r="24" class="vonpt"/>`}
   const tg=meinZug()&&!pend?(ph==='set'?b.map((v,i)=>v?-1:i).filter(i=>i>=0):sel>=0?dests(s,sel):[]):[];
   const rm=pend?removable(b,3-p):[];
   const kann=meinZug()&&!pend&&ph!=='set'&&sel<0?[...Array(24).keys()].filter(i=>b[i]===p&&dests(s,i).length):[];
   for(let i=0;i<24;i++){const[x,y]=XY(i);
     h+=`<circle cx="${x}" cy="${y}" r="11" class="pt"/>`;
     if(last&&last.r===i&&!b[i])h+=`<circle cx="${x}" cy="${y}" r="30" class="rm" style="opacity:.5"/>`;
-    if(b[i])h+=`<circle cx="${x}" cy="${y}" r="36" class="pc ${b[i]===1?'pw':'pb'}"/>`;
+    if(b[i]){const an=frisch&&Live.viel&&last.t===i?(last.f>=0?(([fx,fy])=>` zieh" style="--dx:${fx-x}px;--dy:${fy-y}px;animation-delay:-${alter}ms`)(XY(last.f)):` neu-set" ${del.slice(0,-1)}`):'';h+=`<circle cx="${x}" cy="${y}" r="36" class="pc ${b[i]===1?'pw':'pb'}${an}"/>`}
     if(last&&last.t===i&&b[i]&&!pend)h+=`<circle cx="${x}" cy="${y}" r="20" class="last" style="stroke:${b[i]===1?'#8a7a66':'#fff'}"/>`;
     if(tg.includes(i))h+=`<circle cx="${x}" cy="${y}" r="${ph==='set'?13:16}" class="tg${ph==='set'?' setz':''}"/>`;
     if(kann.includes(i))h+=`<circle cx="${x}" cy="${y}" r="44" class="kann"/>`;

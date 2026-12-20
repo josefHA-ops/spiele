@@ -12,6 +12,8 @@ let T = null;            // Schnittstelle aus tisch.js: {F, R, uid(), tisch(), d
 let tischCode = null, offTisch = null, tischMsgs = [], tischStart = 0;
 let offIdx = null, idx = {}, idxUid = null, idxAlt = {};
 let offPriv = null, privMsgs = [], privMit = null;
+let weg = {}, offWeg = null, delFrage = false;
+let offTippt = null, tippt = {}, tipptUhr = null, tippZuletzt = 0;   // Tippanzeige am Tisch (6.4): tippt/<code>/<uid> = {n, t}   // Löschen nur bei mir (Josef 20.12.): chatweg/<ich>/<anderer> = Zeitpunkt, ältere Nachrichten werden ausgeblendet
 let offen = null;        // null | 'tisch' | uid des Gegenübers | 'neu'
 const pair = (a, b) => [a, b].sort().join('_');
 
@@ -26,6 +28,11 @@ const CSS = `
 #chat-ov .ctabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;flex:none}
 #chat-ov .ctabs button{flex:none;border:0;border-radius:16px;min-height:36px;padding:0 12px;background:#ffffff1f;color:#fff;font:600 15px Fredoka,system-ui,sans-serif;cursor:pointer;position:relative}
 #chat-ov .ctabs button.an{background:#fff;color:#0c2340}
+#chat-ov h3 .hk{display:flex;gap:6px}
+#chat-ov .del{background:#e5383b33;border:0;color:#fff;border-radius:12px;min-height:44px;padding:0 10px;font:600 15px Fredoka,system-ui,sans-serif;cursor:pointer}
+#chat-ov .frage{background:#e5383b;color:#fff;border-radius:14px;padding:10px 12px;margin:0 0 8px}
+#chat-ov .frage div{display:flex;gap:8px;margin-top:8px}
+#chat-ov .frage button{flex:1;min-height:44px;border:0;border-radius:12px;font:600 16px Fredoka,system-ui,sans-serif;cursor:pointer}
 #chat-ov .ctabs button i{position:absolute;top:2px;right:2px;width:9px;height:9px;border-radius:5px;background:#e5383b}
 #chat-ov .ls{flex:1;overflow:auto;min-height:80px;margin:0 0 10px}
 #chat-ov .m{margin:0 0 6px;padding:6px 10px;border-radius:14px;background:#ffffff1f;max-width:85%;word-wrap:break-word}
@@ -39,6 +46,8 @@ const CSS = `
 #chat-ov form button{min-width:84px;min-height:48px;border:0;border-radius:24px;background:#fff;color:#0c2340;font:600 18px Fredoka,system-ui,sans-serif;cursor:pointer}
 .chat-toast{position:fixed;left:50%;top:96px;transform:translateX(-50%);z-index:95;max-width:88vw;background:#0c2340;color:#fff;border-radius:16px;padding:8px 14px;box-shadow:0 6px 24px #0007;font:500 17px/1.3 Fredoka,system-ui,sans-serif;cursor:pointer;animation:chatfade 4s linear forwards}
 .chat-toast b{display:block;font-size:13px;opacity:.75}
+#chat-ov .tippt{font-size:14px;opacity:.8;min-height:20px;margin:-2px 4px 4px}
+#chat-tippt{position:fixed;left:50%;top:96px;transform:translateX(-50%);z-index:94;background:#0c2340e6;color:#fff;border-radius:14px;padding:4px 12px;font:500 15px Fredoka,system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 12px #0005}
 @keyframes chatfade{0%{opacity:0}6%{opacity:1}85%{opacity:1}100%{opacity:0}}`;
 let css = false;
 function addCss() { if (css) return; css = true; const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st) }
@@ -80,9 +89,16 @@ function tischWatch() {
   const code = T.tisch() && T.uid() ? T.tisch().code : null;
   if (code === tischCode) return;
   if (offTisch) { offTisch(); offTisch = null }
+  if (offTippt) { offTippt(); offTippt = null } tippt = {}; tippZeigen();
   tischCode = code; tischMsgs = []; tischStart = Date.now();
   if (!code) { if (offen === 'tisch') zeige(); badge(); return }
   const { F, R } = T;
+  offTippt = F.onValue(R('tippt/' + code), s => {
+    const v = s.val() || {}, me = T.uid(), neu = {};
+    for (const [id, x] of Object.entries(v)) if (id !== me && x && x.n) neu[id] = { n: x.n, t: x.t, seen: tippt[id] && tippt[id].t === x.t ? tippt[id].seen : Date.now() };
+    tippt = neu; tippZeigen();
+  }, () => { });
+  F.onDisconnect(R('tippt/' + code + '/' + T.uid())).remove().catch(() => { });
   offTisch = F.onChildAdded(F.dbQuery(R('tische/' + code + '/chat'), F.limitToLast(60)), s => {
     const m = s.val(); if (!m || typeof m.x !== 'string') return;
     tischMsgs.push(m);
@@ -98,7 +114,9 @@ function idxWatch() {
   if (u === idxUid) return;
   if (offIdx) { offIdx(); offIdx = null }
   idxUid = u; idx = {}; idxAlt = null;
+  if (offWeg) { offWeg(); offWeg = null } weg = {};
   if (!u) { badge(); return }
+  offWeg = T.F.onValue(T.R('chatweg/' + u), s => { weg = s.val() || {}; if (privMit) { const o = privMit; privMit = null; privOeffnen(o) } }, () => { });
   offIdx = T.F.onValue(T.R('chats/' + u), s => {
     const neu = s.val() || {}, alt = idxAlt;
     idx = neu; idxAlt = JSON.parse(JSON.stringify(neu));
@@ -120,7 +138,7 @@ function privOeffnen(o) {
   if (!o) return;
   const { F, R } = T;
   offPriv = F.onChildAdded(F.dbQuery(R('privat/' + pair(T.uid(), o)), F.limitToLast(100)), s => {
-    const m = s.val(); if (!m || typeof m.x !== 'string') return;
+    const m = s.val(); if (!m || typeof m.x !== 'string' || (m.t || 0) <= (weg[o] || 0)) return;
     privMsgs.push(m); if (offen === o) zeige();
   }, () => { });
   gelesen(o);
@@ -161,19 +179,23 @@ function auf(ziel) {
   let o = document.getElementById('chat-ov');
   if (!o) {
     o = document.createElement('div'); o.id = 'chat-ov'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true');
-    o.innerHTML = `<div><h3><span>Chat</span><button data-c="zu" aria-label="Schließen">✕</button></h3><div class="ctabs"></div><div class="ls"></div>
-      <form><input maxlength="${MAX}" placeholder="Nachricht …" aria-label="Nachricht" enterkeyhint="send"><button>Senden</button></form></div>`;
+    o.innerHTML = `<div><h3><span>Chat</span><span class="hk"><button class="del" data-c="del" hidden>🗑 Löschen</button><button data-c="zu" aria-label="Schließen">✕</button></span></h3><div class="ctabs"></div><div class="ls"></div>
+      <div class="tippt"></div><form><input maxlength="${MAX}" placeholder="Nachricht …" aria-label="Nachricht" enterkeyhint="send"><button>Senden</button></form></div>`;
     o.onclick = e => {
       if (e.target === o) return zu();
       const b = e.target.closest('[data-c]'); if (!b) return;
       const c = b.dataset.c;
       if (c === 'zu') return zu();
+      if (c === 'del') { delFrage = true; return zeige() }
+      if (c === 'del-nein') { delFrage = false; return zeige() }
+      if (c === 'del-ja') return loeschen();
       if (c === 'tisch') return wechsel('tisch');
       if (c === 'neu') return wechsel('neu');
       if (c.startsWith('p:')) { namen[c.slice(2)] = b.dataset.n || namen[c.slice(2)]; return wechsel(c.slice(2)) }
     };
+    o.querySelector('input').oninput = e => ichTippe(offen === 'tisch' && !!e.target.value.trim());
     o.querySelector('form').onsubmit = e => {
-      e.preventDefault(); const i = o.querySelector('input'), x = i.value; i.value = '';
+      e.preventDefault(); ichTippe(false); const i = o.querySelector('input'), x = i.value; i.value = '';
       senden(x).catch(() => { const l = o.querySelector('.ls'); l.insertAdjacentHTML('beforeend', '<p class="leer">Senden hat nicht geklappt. Internet da?</p>') });
     };
     document.body.appendChild(o);
@@ -181,9 +203,40 @@ function auf(ziel) {
   wechsel(ziel || offen || (tischCode ? 'tisch' : (Object.entries(idx).sort((a, b) => (b[1].t || 0) - (a[1].t || 0))[0] || [])[0] || 'neu'));
   if (!matchMedia('(pointer:coarse)').matches) o.querySelector('input').focus();
 }
-function zu() { const o = document.getElementById('chat-ov'); if (o) o.remove(); offen = null; privOeffnen(null) }
+function zu() { const o = document.getElementById('chat-ov'); if (o) o.remove(); offen = null; privOeffnen(null); ichTippe(false); tippZeigen() }
+/* ---------- Tippanzeige ---------- */
+function tippNamen() { const jetzt = Date.now(); return Object.values(tippt).filter(x => jetzt - x.seen < 6000).map(x => x.n) }
+function tippZeigen() {
+  const n = tippNamen(), txt = n.length ? (n.length === 1 ? n[0] + ' schreibt …' : n.slice(0, -1).join(', ') + ' und ' + n[n.length - 1] + ' schreiben …') : '';
+  const ov = document.getElementById('chat-ov'), zeile = ov && ov.querySelector('.tippt');
+  if (zeile) zeile.textContent = offen === 'tisch' ? txt : '';
+  let p = document.getElementById('chat-tippt');
+  if (txt && !(ov && offen === 'tisch')) {
+    if (!p) { addCss(); p = document.createElement('div'); p.id = 'chat-tippt'; p.setAttribute('role', 'status'); p.onclick = () => auf('tisch'); document.body.appendChild(p) }
+    p.textContent = '✏️ ' + txt;
+  } else if (p) p.remove();
+  clearTimeout(tipptUhr); if (txt) tipptUhr = setTimeout(tippZeigen, 1000);
+}
+function ichTippe(an) {
+  if (!tischCode || !T.uid()) return;
+  const r = T.R('tippt/' + tischCode + '/' + T.uid());
+  if (!an) { if (tippZuletzt) { tippZuletzt = 0; T.F.remove(r).catch(() => { }) } return }
+  if (Date.now() - tippZuletzt < 2500) return;
+  tippZuletzt = Date.now(); T.F.set(r, { n: T.name().slice(0, 20), t: T.F.dbTime() }).catch(() => { });
+}
+/* Privaten Chat nur bei mir löschen: Zeitpunkt merken (ältere Nachrichten ausgeblendet) und aus meiner Übersicht nehmen. Der andere behält alles. */
+async function loeschen() {
+  const o = offen, me = T.uid(); delFrage = false;
+  if (!o || o === 'tisch' || o === 'neu' || !me) return;
+  try {
+    await T.F.set(T.R('chatweg/' + me + '/' + o), T.F.dbTime());
+    await T.F.remove(T.R('chats/' + me + '/' + o));
+  } catch (e) { }
+  privMit = null; wechsel(tischCode ? 'tisch' : 'neu');
+}
 function wechsel(z) {
   if (z === 'tisch' && !tischCode) z = 'neu';
+  delFrage = false; if (z !== 'tisch') ichTippe(false);
   offen = z;
   if (z === 'tisch') lss(gelesenKey(), Math.max(Date.now(), ...tischMsgs.map(m => m.t || 0)));
   privOeffnen(z !== 'tisch' && z !== 'neu' ? z : null);
@@ -203,7 +256,7 @@ async function zeige() {
   const l = o.querySelector('.ls'), f = o.querySelector('form'), me = T.uid();
   const titel = o.querySelector('h3 span');
   if (offen === 'neu') {
-    titel.textContent = 'Privat schreiben an …'; f.hidden = true;
+    titel.textContent = 'Privat schreiben an …'; f.hidden = true; o.querySelector('.del').hidden = true;
     l.innerHTML = '<p class="leer">Lade …</p>';
     const L = await leute(); if (offen !== 'neu') return;
     l.innerHTML = L.length ? L.map(([id, p]) => `<button class="wer" data-c="p:${esc(id)}" data-n="${esc(p.name)}">${esc(p.name)}<small>${esc(p.wo)}</small></button>`).join('')
@@ -212,11 +265,13 @@ async function zeige() {
   }
   f.hidden = false;
   const tisch = offen === 'tisch', L = tisch ? tischMsgs : privMsgs;
+  o.querySelector('.del').hidden = tisch;
+  const frage = delFrage && !tisch ? `<div class="frage">Chat mit ${esc(nameVon(offen))} bei dir löschen? ${esc(nameVon(offen))} behält den Verlauf.<div><button data-c="del-ja">Löschen</button><button data-c="del-nein" style="background:#fff;color:#0c2340">Abbrechen</button></div></div>` : '';
   titel.textContent = tisch ? 'Chat am Tisch (alle)' : '🔒 Privat mit ' + nameVon(offen);
-  l.innerHTML = (L.length ? L.map(m => `<div class="m${m.von === me ? ' ich' : ''}"><small>${m.von === me ? 'Du' : esc(m.n)}</small>${esc(m.x)}</div>`).join('')
+  l.innerHTML = frage + (L.length ? L.map(m => `<div class="m${m.von === me ? ' ich' : ''}"><small>${m.von === me ? 'Du' : esc(m.n)}</small>${esc(m.x)}</div>`).join('')
     : `<p class="leer">${tisch ? 'Noch keine Nachrichten. Schreib was an alle am Tisch!' : 'Noch keine Nachrichten. Nur ihr beide seht diesen Chat, er bleibt gespeichert.'}</p>`)
     + (tisch ? '<p class="leer" style="font-size:13px;margin-top:8px">Der Tisch-Chat verschwindet, wenn der Tisch aufgelöst wird.</p>' : '');
-  l.scrollTop = l.scrollHeight;
+  l.scrollTop = l.scrollHeight; tippZeigen();
 }
 
 /* ---------- Start (aus tisch.js) ---------- */

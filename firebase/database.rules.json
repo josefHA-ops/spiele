@@ -66,6 +66,24 @@
         }
       }
     },
+    "tippt": {
+      "$code": {
+        ".read": "auth != null",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid && (!newData.exists() || root.child('tische').child($code).child('leute').child(auth.uid).exists())",
+          ".validate": "!newData.exists() || (newData.child('n').isString() && newData.child('n').val().length <= 20 && newData.child('t').isNumber())"
+        }
+      }
+    },
+    "chatweg": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$other": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "!newData.exists() || newData.isNumber()"
+        }
+      }
+    },
     "chats": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",

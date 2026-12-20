@@ -74,7 +74,7 @@ function zug(i){
   z.innerHTML=ich&&!mehrere?'Du bist dran':`<b>${esc(x.name)}</b> ist dran`;
   rand.style.setProperty('--f',farbe(i));rand.classList.toggle('an',ich);
   const k=i+'|'+(A().setup.runde||1);
-  if(ich&&altZug!==k&&!A().pausiert)pop(mehrere?`${esc(x.name)} ist dran!`:'Du bist dran!',{farbe:farbe(i),klein:mehrere?'Handy weitergeben':'',dran:1});
+  /* Josef 20.12.: keine große „Du bist dran!“-Anzeige mehr (verdeckte das Spielfeld) – Schild oben + leuchtender Rand reichen */
   altZug=k;
 }
 let popBis=0;
