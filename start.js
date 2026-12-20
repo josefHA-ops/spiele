@@ -282,7 +282,8 @@ function tischSeite() {
     if (g) spiel = `<h2>Gespielt wird: ${esc(g.name)}</h2>
       ${sp.stimmen ? `<p class="klein">Per Abstimmung gewählt (${sp.stimmen} ${sp.stimmen === 1 ? 'Stimme' : 'Stimmen'}).</p>` : ''}
       ${spaet ? '<p>Das Spiel lief schon, als du dazugekommen bist. Du bist ab dem nächsten Spiel dabei.</p>' : ''}
-      <button class="big" data-act="zumspiel">${spaet ? 'Trotzdem mitspielen (wenn Platz frei ist)' : host ? 'Zurück ins Spiel' : 'Ins Spiel'}</button>`;
+      <button class="big" data-act="zumspiel">${spaet ? 'Trotzdem mitspielen (wenn Platz frei ist)' : '▶ Zurück ins Spiel'}</button>
+      ${host ? '' : (d.leute && d.leute[d.host] && d.leute[d.host].da) ? `<p class="klein">🟢 ${esc(d.hostName)} (Gastgeber) ist da.</p>` : `<p class="klein">⚪ ${esc(d.hostName)} (Gastgeber) ist gerade weg – das Spiel wartet, bis er zurück ist.</p>`}`;   /* U2 C */
     if (host) spiel += `<h2>${g ? 'Anderes Spiel wählen' : 'Spiel wählen'}</h2>
       <p class="klein">Alle Handys am Tisch springen dann automatisch ins Spiel.</p>
       <div class="wahl">${TISCHSPIELE.map(s => `<button class="sw ${s.farbe}" data-act="spiel" data-g="${s.id}">${s.svg}<b>${esc(s.name)}</b>${leute.length > s.max ? `<small>nur ${s.max} spielen mit</small>` : ''}</button>`).join('')}</div>

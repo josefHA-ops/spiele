@@ -223,6 +223,10 @@ async function choose(id, stimmen) {
   finally { hold = false }
   autoNav();
 }
+async function spielEnde() {   // U2 A: „Spiel beenden“ – Spiel vom Tisch nehmen, damit niemand in ein totes Spiel springt
+  if (!ichHost() || !data || !data.spiel) return;
+  await F.update(R('tische/' + tisch.code), { spiel: null, t: F.dbTime() }).catch(() => { });
+}
 async function startVote() { if (ichHost()) await F.update(R('tische/' + tisch.code), { abst: { t: F.dbTime() }, stimmen: null }) }
 async function vote(ids) { if (data && data.abst) await F.set(R('tische/' + tisch.code + '/stimmen/' + uid), ids.slice(0, 3)) }
 async function cancelVote() { if (ichHost()) await F.update(R('tische/' + tisch.code), { abst: null, stimmen: null }) }
@@ -261,7 +265,8 @@ function autoNav() {
 function go() {   // ins aktuelle Spiel des Tisches
   const sp = data && data.spiel, g = sp && byNet(sp.net); if (!g) return;
   ls.set('net-name', myName());
-  ls.set('net-' + sp.net, { role: ichHost() ? 'host' : 'guest', code: sp.code, tisch: true });
+  const alt = ls.get('net-' + sp.net), gleich = alt && alt.code === sp.code;   // U2: beim Zurückkommen gemerkte Plätze behalten
+  ls.set('net-' + sp.net, { role: ichHost() ? 'host' : 'guest', code: sp.code, tisch: true, ...(gleich && alt.seats ? { seats: alt.seats } : {}) });
   ls.set('tisch-gesehen', tisch.code + ':' + sp.id);
   if (page === g.datei) location.reload(); else location.href = g.datei;
 }
@@ -333,7 +338,7 @@ window.Tisch = {
   on(f) { H.add(f); return () => H.delete(f) },
   onOnline(f) { onlineH.add(f); boot().then(() => { watchOnline(); f(onlineList()) }); return () => { onlineH.delete(f); if (!onlineH.size) watchOnline() } },
   profil() { presence(); if (isMember() && conn) F.set(R('members/' + uid + '/av'), profil()).catch(() => { }); if (tisch && conn) F.set(R('tische/' + tisch.code + '/leute/' + uid + '/f'), pfarbe()).catch(() => { }) },
-  boot, open, join, joinGuest, leave, dissolve, choose, startVote, vote, endVote, cancelVote, invite, go, hinweis, wecken
+  boot, open, join, joinGuest, leave, dissolve, choose, spielEnde, startVote, vote, endVote, cancelVote, invite, go, hinweis, wecken
 };
 
 /* Start: Firebase nur laden, wenn es gebraucht wird (Account oder offener Tisch) – allein ohne Account startet alles sofort und offline */

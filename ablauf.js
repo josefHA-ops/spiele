@@ -131,11 +131,11 @@ const CSS=`
 #ab-ende b{flex:1 1 100%}
 #ab-ende button{flex:1 1 auto;min-height:48px;border-radius:24px;border:0;background:#fff;color:#0c2340;font:600 17px Fredoka,system-ui,sans-serif;cursor:pointer}
 #ab-ende button.alt{background:none;color:#fff;box-shadow:inset 0 0 0 2px #ffffffb0}
-#ab-pause{position:fixed;inset:0;z-index:75;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px;font:18px/1.4 Fredoka,system-ui,sans-serif}
-#ab-pause>div{background:#0c2340;color:#fff;border-radius:22px;padding:20px 16px;max-width:420px;width:100%}
-#ab-pause h3{margin:0 0 8px;font-size:24px}#ab-pause p{margin:0 0 12px}
-#ab-pause button{display:block;width:100%;min-height:52px;margin:0 0 8px;border-radius:26px;border:0;background:#fff;color:#0c2340;font:600 18px Fredoka,system-ui,sans-serif;cursor:pointer}
-#ab-pause button.alt{background:none;color:#fff;box-shadow:inset 0 0 0 2px #ffffffb0}
+#ab-pause,#ab-netz{position:fixed;inset:0;z-index:75;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px;font:18px/1.4 Fredoka,system-ui,sans-serif}
+#ab-pause>div,#ab-netz>div{background:#0c2340;color:#fff;border-radius:22px;padding:20px 16px;max-width:420px;width:100%}
+#ab-pause h3,#ab-netz h3{margin:0 0 8px;font-size:24px}#ab-pause p,#ab-netz p{margin:0 0 12px}
+#ab-pause button,#ab-netz button{display:block;width:100%;min-height:52px;margin:0 0 8px;border-radius:26px;border:0;background:#fff;color:#0c2340;font:600 18px Fredoka,system-ui,sans-serif;cursor:pointer}
+#ab-pause button.alt,#ab-netz button.alt{background:none;color:#fff;box-shadow:inset 0 0 0 2px #ffffffb0}
 .ab-weg{display:none!important}`;
 let ov=null;
 function ui(){
@@ -406,7 +406,16 @@ function zeigeEnde(){
     if(b.dataset.e==='tisch')zumTisch();};
 }
 
-function zumTisch(){ls.set(KEY(),null);if(tisch&&Net.role==='host'){Net.leave();setTimeout(()=>(window.Auth&&Auth.heim?Auth.heim():location.href='./'),400)}else (window.Auth&&Auth.heim?Auth.heim():location.href='./')}
+/* U2 A: „Zum Tisch“ beendet das Spiel nicht mehr (auch beim Gastgeber nur Pause, Spielstand bleibt). Ist das Spiel schon vorbei,
+   oder tippt der Gastgeber „Spiel beenden“, wird es für alle beendet und vom Tisch genommen. */
+const heim=()=>(window.Auth&&Auth.heim?Auth.heim():location.href='./');
+function zumTisch(){if(phase==='ende'&&tisch&&Net.role==='host')return beenden();heim()}
+function beenden(){
+  ls.set(KEY(),null);
+  if(!tisch||Net.role!=='host')return heim();
+  Net.leave();const t=window.Tisch&&Tisch.spielEnde?Tisch.spielEnde():null;
+  Promise.race([Promise.resolve(t),new Promise(r=>setTimeout(r,1500))]).then(()=>setTimeout(heim,300));
+}
 /* ---------- Pause / Wiederkehr ---------- */
 function pauseUi(){
   let d=document.getElementById('ab-pause');
@@ -436,6 +445,15 @@ function pauseUi(){
 function neuesSetup(){ls.set(KEY(),{setup,phase:phase==='ende'?'spiel':phase,tisch});if(tisch)Net.send({t:'_setup',setup})}
 function weiter(){if(tisch)Net.send({t:'_pause',pause});pauseUi();if(!pause.length&&S.weiter)S.weiter()}
 
+/* U2 D: Gast wartet auf den Gastgeber – nicht aufgeben, „Nochmal versuchen“ anbieten */
+function netzFehler(){
+  let d=document.getElementById('ab-netz');
+  if(!(tisch&&Net.role==='guest'&&Net.state==='error')){if(d)d.remove();return}
+  ui();
+  if(!d){d=document.createElement('div');d.id='ab-netz';d.setAttribute('role','dialog');document.body.appendChild(d)}
+  d.innerHTML=`<div><h3>Warte auf den Gastgeber</h3><p>${esc(Net.fehler)}</p><button data-n="nochmal">Nochmal versuchen</button><button class="alt" data-n="tisch">Zum Tisch</button></div>`;
+  d.onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;if(b.dataset.n==='nochmal')Net.nochmal();if(b.dataset.n==='tisch')heim()};
+}
 /* ---------- Online (nur am Tisch) ---------- */
 function netz(){
   Net.on('join',p=>{
@@ -471,6 +489,7 @@ function netz(){
   });
   Net.on('change',()=>{
     if(Net.role==='guest'){const w=Net.state==='lost'||Net.state==='connecting';if(w!==hostWeg){hostWeg=w;pauseUi()}}
+    netzFehler();
     if(!Net.role&&tisch){   // Online-Spiel vorbei (Gastgeber hat beendet oder Beitreten ging nicht)
       zuschauerWeg();
       ui();ov.hidden=false;ov.innerHTML=`<div class="in"><h2>${esc(S.name)}</h2><div class="box"><p>${esc(Net.fehler||'Die Verbindung zum Spiel ist weg.')}</p><button data-x="tisch" style="width:100%">Zum Tisch</button></div></div>`;
@@ -490,13 +509,15 @@ function menue(){
   const host=isHost();
   sheet(`<h3>${esc(S.name)}</h3>
     ${!tisch?`<button data-s="neu">Neu einstellen (Spielvorbereitung)</button>`:host?`<button data-s="neu">Spiel abbrechen – zurück zur Vorbereitung</button>`:''}
-    ${tisch?'<button data-s="tisch">Zum Tisch</button>':'<button data-s="alle">Alle Spiele</button>'}
+    ${tisch?'<button data-s="tisch">Zum Tisch (Spiel macht Pause)</button>':'<button data-s="alle">Alle Spiele</button>'}
+    ${tisch&&host&&phase!=='prep'?'<button class="alt" data-s="beenden">Spiel beenden (für alle)</button>':''}
     ${window.Auth&&Auth.konto?'<button class="alt" data-s="ticket">Fehler melden / Idee</button>':''}
     <button class="alt" data-s="anim">Animationen: ${ls.get('animationen')==='wenig'?'wenig':'viel'} (antippen = ${ls.get('animationen')==='wenig'?'viel':'wenig'})</button>
     <button class="alt" data-s="x">Schließen</button><p class="k" style="opacity:.6;font-size:14px;text-align:center">Version ${Net.VER||''}</p>`,s=>{
     if(s==='x')return sheet(null);
     if(s==='ticket'){sheet(null);return import('./ticket.js').then(m=>m.oeffnen())}
     if(s==='anim'){ls.set('animationen',ls.get('animationen')==='wenig'?'viel':'wenig');return menue()}
+    if(s==='beenden')return sheet(`<h3>Spiel für alle beenden?</h3><p>Der Spielstand geht verloren, alle kommen zurück an den Tisch.</p><button data-s="ja">Ja, beenden</button><button class="alt" data-s="x">Nein</button>`,t=>{sheet(null);if(t==='ja')beenden()});
     if(s==='alle')return (window.Auth&&Auth.heim?Auth.heim():location.href='./');if(s==='tisch')return zumTisch();
     if(s==='neu'){if(phase==='spiel')return sheet(`<h3>Wirklich abbrechen?</h3><p>Der Spielstand geht verloren.</p><button data-s="ja">Ja, abbrechen</button><button class="alt" data-s="x">Nein</button>`,t=>{sheet(null);if(t==='ja')zurPrep()});sheet(null);zurPrep()}
   });
