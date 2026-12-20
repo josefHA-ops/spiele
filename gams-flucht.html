@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Gams-Flucht</title>
+<meta name="claude:search" content="Gams-Flucht: Resi, die flinke Berg-Gams, rennt über den Bergpfad. Springen über Felsbrocken und Holzstapel, ducken unter Zapfenvögeln. Drei Stufen, Bestenliste für die Familie.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#3b5e8c">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef3fb,#08101d);--ink:light-dark(#0e1a2e,#e8eef8)}
+*{box-sizing:border-box;min-width:0}
+html,body{overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Fredoka,system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+header{background:#3b5e8c;color:#fff;padding:16px}
+header div{max-width:600px;margin:auto}
+h1{margin:0;font-size:30px;line-height:1.05}
+header p{margin:0;opacity:.85}
+#feld{display:block;margin:0 auto;touch-action:none}
+.daumen{max-width:520px;margin:0 auto;padding:6px 8px calc(6px + env(safe-area-inset-bottom));touch-action:none}
+.daumen button{border:0;border-radius:18px;background:#3b5e8c;color:#fff;font:700 26px Fredoka,system-ui,sans-serif;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+.daumen button:active,.daumen button.an{filter:brightness(1.35)}
+#punkte{display:flex;justify-content:space-between;max-width:520px;margin:0 auto;padding:4px 12px;font-weight:600}
+.zwei{display:flex;gap:10px}
+.zwei button{flex:1;height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:20px}
+.zwei button i{font-style:normal;font-size:34px;line-height:1}
+html.links .zwei{flex-direction:row-reverse}
+
+</style>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Gams-Flucht</h1></div></header>
+
+<div id="punkte"><span>Punkte: <b id="pk">0</b></span><span>Hindernisse: <b id="hz">0</b></span></div>
+<canvas id="feld" aria-label="Bergpfad mit der Gams Resi und Hindernissen"></canvas>
+<div class="daumen zwei" id="pad"><button data-k="duck" aria-label="Ducken"><i>▼</i>Ducken</button><button data-k="sprung" aria-label="Springen"><i>▲</i>Springen</button></div>
+
+<script src="auth.js"></script>
+<script src="solo.js"></script>
+<script>
+{
+
+/* Gams-Flucht: Resi die Gams rennt, springt (kurz = Hüpfer, halten = weiter Sprung) und duckt sich. Werte nach Gemini Aufgabe 1/2. */
+/* Gams-Flucht Logik (Werte nach Gemini A1/A2, Abstände mit Tempo mitwachsend, damit immer schaffbar) */
+const GF={BODEN:300,GX:64,GB:28,GH:44,GHD:22,G:1450,IMP:-520,MAXV:420,
+ ST:[{v:150,plus:10,ab:220,luft:false,doppel:0},{v:180,plus:15,ab:185,luft:true,doppel:0},{v:220,plus:20,ab:155,luft:true,doppel:.3}]};
+function gfNeu(st){const s=GF.ST[st];return{st,v:s.v,t:0,ta:10,y:GF.BODEN-GF.GH,vy:0,boden:true,duck:false,halt:false,war:false,weg:0,bonus:0,hs:[],naechst:120,anz:0,tot:false,ev:null}}
+function gfHind(z,rnd){const s=GF.ST[z.st],r=rnd();let typ='stein';
+  if(s.luft){if(r<.3)typ='vogel';else if(r<.6)typ='holz'}else if(r<.4)typ='holz';
+  if(typ==='stein'&&rnd()<s.doppel)typ='doppel';
+  const M={stein:[24,26,0],holz:[34,40,0],vogel:[30,22,50],doppel:[54,26,0]}[typ];
+  z.hs.push({typ,x:380,b:M[0],h:M[1],y:GF.BODEN-(M[2]||M[1]),ok:false});
+  z.naechst=s.ab+rnd()*90+z.v*.45}
+function gfSchritt(z,dt,ein,rnd){
+  if(z.tot)return;z.ev=null;
+  z.t+=dt;if(z.t>=z.ta){z.ta+=10;const alt=z.v;z.v=Math.min(GF.MAXV,z.v+GF.ST[z.st].plus);if(z.v>alt)z.ev='tempo'}
+  if(ein.sprung&&!z.war&&z.boden){z.duck=false;z.vy=GF.IMP;z.boden=false;z.halt=true}
+  if(!ein.sprung&&z.halt){if(z.vy<-150)z.vy*=.5;z.halt=false}
+  z.war=!!ein.sprung;
+  z.duck=!!ein.duck&&z.boden;
+  const hh=z.duck?GF.GHD:GF.GH;
+  if(!z.boden){z.vy+=(GF.G+(ein.duck?2200:0))*dt;z.y+=z.vy*dt;if(z.y>=GF.BODEN-hh){z.y=GF.BODEN-hh;z.vy=0;z.boden=true;z.halt=false}}
+  else z.y=GF.BODEN-hh;
+  const dx=z.v*dt;z.weg+=dx;z.naechst-=dx;if(z.naechst<=0)gfHind(z,rnd);
+  const a={x:GF.GX+3,y:z.y+3,b:GF.GB-6,h:hh-6};
+  for(const h of z.hs){h.x-=dx;
+    if(!h.ok&&h.x+h.b<GF.GX){h.ok=true;z.bonus+=15;z.anz++;z.ev=z.ev||(h.typ==='vogel'?'duck':'hind')}
+    if(a.x<h.x+h.b&&a.x+a.b>h.x&&a.y<h.y+h.h&&a.y+a.h>h.y){z.tot=true;z.wo=h.typ}}
+  z.hs=z.hs.filter(h=>h.x+h.b>-40)}
+const gfPunkte=z=>Math.floor(z.weg/20)+z.bonus;
+
+const WB=360,WH=330,cv=document.getElementById('feld'),cx=cv.getContext('2d');
+let z=null,raf=0,t0=0,acc=0,sk=1,ein={sprung:false,duck:false},berge=0;
+const druck={sprung:new Set(),duck:new Set()};
+function groesse(){
+  const top=cv.getBoundingClientRect().top+scrollY,pad=document.getElementById('pad').offsetHeight;
+  const frei=innerHeight-top-pad-10,breit=Math.min(innerWidth-12,520);
+  sk=Math.max(.5,Math.min(breit/WB,frei/WH));
+  const d=devicePixelRatio||1;cv.width=WB*sk*d;cv.height=WH*sk*d;cv.style.width=WB*sk+'px';cv.style.height=WH*sk+'px';
+  cx.setTransform(d*sk,0,0,d*sk,0,0);mal();
+}
+function start(stufe){z=gfNeu(stufe);acc=0;anzeigen();cancelAnimationFrame(raf);t0=performance.now();raf=requestAnimationFrame(tick)}
+const NAME={stein:'einem Felsbrocken',doppel:'zwei Felsbrocken',holz:'einem Holzstapel',vogel:'einem Zapfenvogel'};
+function tick(t){
+  if(!z||z.tot)return;
+  if(Solo.laeuft){acc+=Math.min(.25,(t-t0)/1000);
+    while(acc>=1/120&&!z.tot){acc-=1/120;gfSchritt(z,1/120,{sprung:ein.sprung,duck:ein.duck},Math.random);
+      if(z.ev==='tempo')Solo.ereignis('Tempo steigt – Resi wird schneller!');
+      else if(z.ev==='hind'&&z.anz%10===0)Solo.ereignis(`${z.anz} Hindernisse geschafft!`);
+      else if(z.ev==='duck')Solo.ereignis('Weggeduckt! +15 Punkte');
+      else if(z.ev==='hind'&&z.anz===1)Solo.ereignis('Das erste Hindernis geschafft!')}
+    anzeigen()}
+  t0=t;mal();
+  if(z.tot){const p=gfPunkte(z);Solo.ereignis(`An ${NAME[z.wo]||'einem Hindernis'} hängengeblieben – ${p} Punkte`);setTimeout(()=>Solo.ende(p),Solo.viel?600:100);return}
+  raf=requestAnimationFrame(tick)}
+function anzeigen(){document.getElementById('pk').textContent=gfPunkte(z);document.getElementById('hz').textContent=z.anz}
+/* Zeichnen (eigene Grafik: Alpenhimmel, Bergpfad, Gams Resi) */
+function berg(off,farbe,hoch,schnee,f){const w=WB+200;cx.fillStyle=farbe;cx.beginPath();cx.moveTo(0,GF.BODEN);
+  for(let x=-((off*f)%200);x<w;x+=200){cx.lineTo(x+20,GF.BODEN-hoch*.4);cx.lineTo(x+100,GF.BODEN-hoch);cx.lineTo(x+180,GF.BODEN-hoch*.5)}
+  cx.lineTo(WB,GF.BODEN);cx.fill();
+  if(schnee){cx.fillStyle='#fff';for(let x=-((off*f)%200);x<w;x+=200){cx.beginPath();cx.moveTo(x+100,GF.BODEN-hoch);cx.lineTo(x+86,GF.BODEN-hoch+22);cx.lineTo(x+100,GF.BODEN-hoch+16);cx.lineTo(x+114,GF.BODEN-hoch+22);cx.fill()}}}
+function stein(x,y,b,h){cx.fillStyle='#78909c';cx.beginPath();cx.ellipse(x+b/2,y+h*.55,b/2,h*.55,0,0,7);cx.fill();cx.fillStyle='#90a4ae';cx.beginPath();cx.ellipse(x+b*.4,y+h*.35,b*.22,h*.18,-.4,0,7);cx.fill()}
+function holz(h){const r=h.b/4;cx.fillStyle='#a1887f';for(let i=0;i<3;i++)for(let j=0;j<2;j++){const cxp=h.x+r+j*2*r+(i%2)*r*.6,cy=h.y+h.h-r-i*(h.h-r*2)/2;cx.beginPath();cx.arc(cxp,cy,r,0,7);cx.fill();cx.strokeStyle='#6d4c41';cx.lineWidth=1.2;cx.beginPath();cx.arc(cxp,cy,r*.55,0,7);cx.stroke()}}
+function vogel(h,t){const x=h.x,y=h.y,fl=Math.sin(t*18)*6;cx.fillStyle='#2e7d32';cx.beginPath();cx.ellipse(x+h.b/2,y+h.h/2,h.b/2,h.h/2.4,0,0,7);cx.fill();
+  cx.strokeStyle='#1b5e20';cx.lineWidth=1.2;for(let i=0;i<3;i++){cx.beginPath();cx.moveTo(x+8+i*6,y+5);cx.lineTo(x+12+i*6,y+h.h/2);cx.lineTo(x+8+i*6,y+h.h-5);cx.stroke()}
+  cx.fillStyle='#43a047';cx.beginPath();cx.moveTo(x+h.b*.5,y+h.h*.4);cx.lineTo(x+h.b*.8,y-6+fl);cx.lineTo(x+h.b*.9,y+h.h*.4);cx.fill();
+  cx.fillStyle='#ffb300';cx.beginPath();cx.moveTo(x,y+h.h/2-3);cx.lineTo(x-7,y+h.h/2);cx.lineTo(x,y+h.h/2+3);cx.fill();cx.fillStyle='#fff';cx.beginPath();cx.arc(x+6,y+h.h/2-3,2.6,0,7);cx.fill();cx.fillStyle='#000';cx.beginPath();cx.arc(x+5.5,y+h.h/2-3,1.3,0,7);cx.fill()}
+function gams(z,t){const x=GF.GX,b=GF.GB,y=z.y,d=z.duck,bein=z.boden?Math.sin(z.weg/7):0.6,h=d?GF.GHD:GF.GH,kx=x+b+2,ky=d?y+6:y+8;
+  cx.strokeStyle='#4e342e';cx.lineWidth=3;cx.lineCap='round';
+  if(!d){[[x+5,1],[x+9,-1],[x+b-6,-1],[x+b-2,1]].forEach(([lx,s])=>{cx.beginPath();cx.moveTo(lx,y+h*.62);cx.lineTo(lx+bein*5*s,GF.BODEN-1);cx.stroke()})}
+  cx.fillStyle='#795548';cx.beginPath();cx.ellipse(x+b/2,d?y+h*.6:y+h*.48,b/2+2,d?h*.42:h*.22,0,0,7);cx.fill();
+  cx.beginPath();cx.ellipse(x+b/2+6,y+h*(d?.45:.35),8,d?5:9,-.6,0,7);cx.fill();
+  cx.fillStyle='#795548';cx.beginPath();cx.ellipse(kx,ky,7,6,0,0,7);cx.fill();
+  cx.fillStyle='#ffe0b2';cx.beginPath();cx.ellipse(kx+3,ky+1.5,3.6,3.4,0,0,7);cx.fill();
+  cx.fillStyle='#000';cx.beginPath();cx.arc(kx+1.5,ky-1.8,1.3,0,7);cx.fill();
+  cx.strokeStyle='#263238';cx.lineWidth=2.2;[-3,1].forEach(o=>{cx.beginPath();cx.moveTo(kx+o,ky-5);cx.quadraticCurveTo(kx+o-1,ky-13,kx+o-6,ky-12);cx.stroke()});
+  cx.fillStyle='#5d4037';cx.beginPath();cx.moveTo(x-2,y+h*(d?.5:.38));cx.lineTo(x-7,y+h*(d?.4:.3));cx.lineTo(x-1,y+h*(d?.6:.48));cx.fill()}
+function mal(){
+  const g=cx.createLinearGradient(0,0,0,GF.BODEN);g.addColorStop(0,'#bbdefb');g.addColorStop(1,'#e3f2fd');cx.fillStyle=g;cx.fillRect(0,0,WB,WH);
+  const off=z?z.weg:0,t=z?z.t:0;
+  berg(off,'#b0c4de',170,true,.15);berg(off+90,'#90a4ae',110,false,.35);
+  cx.fillStyle='#5c8a47';cx.fillRect(0,GF.BODEN-4,WB,6);cx.fillStyle='#5d4037';cx.fillRect(0,GF.BODEN+2,WB,WH-GF.BODEN);
+  cx.fillStyle='#795548';for(let x=-(off%40);x<WB;x+=40){cx.fillRect(x,GF.BODEN+10,6,3);cx.fillRect(x+22,GF.BODEN+20,4,3)}
+  if(!z)return;
+  for(const h of z.hs){if(h.typ==='stein')stein(h.x,h.y,h.b,h.h);else if(h.typ==='doppel'){stein(h.x,h.y,h.b/2,h.h);stein(h.x+h.b/2,h.y,h.b/2,h.h)}else if(h.typ==='holz')holz(h);else vogel(h,t)}
+  gams(z,t);
+  if(z.tot){cx.fillStyle='#d32f2f';cx.font='700 22px Fredoka,system-ui,sans-serif';cx.fillText('Autsch!',GF.GX-10,z.y-24)}
+}
+/* Steuerung: zwei große Knöpfe (mehrere Finger), Feld antippen = springen, Tasten Leertaste/↑/↓ */
+function setz(){ein.sprung=druck.sprung.size>0;ein.duck=druck.duck.size>0;document.querySelectorAll('#pad [data-k]').forEach(b=>b.classList.toggle('an',druck[b.dataset.k].size>0))}
+const pad=document.getElementById('pad');
+pad.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-k]');if(!b)return;e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(x){}druck[b.dataset.k].add(e.pointerId);setz()});
+['pointerup','pointercancel','lostpointercapture'].forEach(n=>pad.addEventListener(n,e=>{druck.sprung.delete(e.pointerId);druck.duck.delete(e.pointerId);setz()}));
+pad.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(x){}druck.sprung.add(e.pointerId);setz()});
+['pointerup','pointercancel','lostpointercapture'].forEach(n=>cv.addEventListener(n,e=>{druck.sprung.delete(e.pointerId);setz()}));
+const TASTE={' ':'sprung',ArrowUp:'sprung',ArrowDown:'duck'};
+addEventListener('keydown',e=>{const k=TASTE[e.key];if(k){e.preventDefault();druck[k].add('t'+e.key);setz()}});
+addEventListener('keyup',e=>{const k=TASTE[e.key];if(k){druck[k].delete('t'+e.key);setz()}});
+addEventListener('resize',groesse);
+Solo.spiel({id:'gams-flucht',name:'Gams-Flucht',stufen:['Leicht','Mittel','Schwer'],einheit:'Punkte',
+  regeln:`<p>Resi, die flinke Gams, rennt von selbst den Bergpfad entlang. Du sorgst dafür, dass sie über die Hindernisse kommt.</p>
+  <p><b>Springen</b> kurz antippen = kleiner Hüpfer über einen Felsbrocken. <b>Springen</b> gedrückt halten = weiter Sprung über einen Holzstapel. Auf das Bild tippen springt auch.</p>
+  <p><b>Ducken</b> gedrückt halten = Resi macht sich klein und rennt unter einem tief fliegenden Zapfenvogel durch. In der Luft gedrückt: schneller landen.</p>
+  <p>Punkte: je gelaufenem Stück 1 Punkt, je geschafftem Hindernis 15 Punkte. Alle 10 Sekunden wird Resi schneller. Ein Zusammenstoß beendet den Lauf.</p>
+  <p><b>Leicht:</b> langsam, nur Hindernisse am Boden. <b>Mittel:</b> dazu Zapfenvögel. <b>Schwer:</b> schneller, enger und auch doppelte Felsbrocken.</p>`,
+  start,pause(){},weiter(){t0=performance.now()}});
+groesse();setTimeout(groesse,300);
+
+}
+</script>
+<script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */
+if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let done=false;
+navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!done){done=true;location.reload()}});
+navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{const u=()=>r.update().catch(()=>{});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")u()});setInterval(u,30*60*1000)}).catch(()=>{})}</script>
+</body>
+</html>
