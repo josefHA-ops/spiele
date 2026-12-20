@@ -5,8 +5,9 @@ description: Eine Seite der Spiele-App am kleinsten Handy (360×640, Hochformat)
 
 # UI-Check bei 360×640
 
-1. Lokal ausliefern: `cd /home/claude/projekte/spiele && python3 -m http.server 8765` (im Hintergrund).
-2. Playwright (vorinstalliert, `require('playwright')`, nicht neu installieren): Seite mit `viewport {width:360,height:640}`, `deviceScaleFactor:1`, `hasTouch:true`, `isMobile:true` öffnen. Zusätzlich einmal 412×915 (großes Handy).
+1. Testumgebung liegt fest unter /home/claude/tools/spiele-test (README.txt). Webserver Port 8000: `bash tests/startemu.sh` (startet auch die Emulatoren).
+   Schnell alle Spiele messen: `T=200 bash /home/claude/tools/spiele-test/run.sh tests/ui360.js [spiel …]` → Zahlen + Screenshots in node/shots.
+2. Für genauere Prüfung eigener Test in tests/ (Playwright über `require('../node/node_modules/playwright')`): Seite mit `viewport {width:360,height:640}`, `deviceScaleFactor:1`, `hasTouch:true`, `isMobile:true` öffnen. Zusätzlich einmal 412×915 (großes Handy).
 3. Bis in die betroffene Situation spielen (Vorbereitung → Start → eigener Zug → Gegnerzug → Spielende) und je Schritt einen Screenshot ins Scratchpad.
 4. Prüfen und mit Zahlen festhalten:
    - Eigener Zug ohne Scrollen: `document.scrollingElement.scrollHeight <= innerHeight` oder alle nötigen Bedienteile per `getBoundingClientRect()` innerhalb 0…640.

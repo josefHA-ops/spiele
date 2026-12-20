@@ -32,7 +32,7 @@ Gilt zusätzlich zu /home/claude/projekte/CLAUDE.md (Deutsch, duzen, Josef kann 
 1. Neue Dateien in sw.js `FILES` eintragen.
 2. `CACHE` in sw.js ('spiele-vNN') und `VER` in net.js um 1 erhöhen, beide gleich.
 3. `PATH=/home/claude/tools/node/bin:$PATH node admin/check.js` muss „CHECK OK“ melden.
-4. Betroffene Tests laufen lassen (liegen im Scratchpad der Session, nicht im Repo).
+4. Betroffene Tests laufen lassen: /home/claude/tools/spiele-test (siehe README.txt dort; nicht im Repo).
 5. Stand-Doc aktualisieren (Spieletabelle, Verlauf mit Commit, Zeitstempel).
 6. Josef in Alltagssprache sagen, was sich ändert und was er ausprobieren soll.
 
