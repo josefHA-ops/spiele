@@ -281,6 +281,24 @@ function pill() {
   p.title = 'Zurück zum Tisch (andere Spiele, Leute einladen)';
 }
 
+/* ---------- Push „Du bist dran“ (Schritt 13) ----------
+   App im Hintergrund → „gerade weg“ (da fällt weg, wie beim Schließen). Kommt so jemand dran, schickt EIN Handy am Tisch
+   (das erste anwesende mit Account, nach uid sortiert) einen Weck-Auftrag wecken/<ziel>/<ich>; der Push-Dienst auf dem NUC
+   macht daraus die Benachrichtigung und löscht den Auftrag. */
+document.addEventListener('visibilitychange', () => {
+  if (!tisch || !uid || !conn || !fb) return;
+  if (document.visibilityState === 'hidden') F.remove(R('tische/' + tisch.code + '/leute/' + uid + '/da')).catch(() => { });
+  else da();
+});
+function wecken(name, spiel) {
+  if (!fb || !isMember() || !conn || !data || !tisch) return false;
+  const L = Object.entries(data.leute || {}).filter(([, l]) => l && !l.gast);
+  const ziel = L.find(([, l]) => l.name === name); if (!ziel || ziel[0] === uid || ziel[1].da) return false;
+  const sender = L.filter(([, l]) => l.da).map(([id]) => id).sort()[0]; if (sender !== uid) return false;
+  F.set(R('wecken/' + ziel[0] + '/' + uid), { art: 'dran', tisch: tisch.code, spiel: String(spiel || '').slice(0, 30), von: myName().slice(0, 20), t: F.dbTime() }).catch(() => { });
+  return true;
+}
+
 /* ---------- Schnittstelle für die Startseite (start.js) und konto.js ---------- */
 window.Tisch = {
   get code() { return tisch && tisch.code }, get info() { return tisch }, get data() { return data }, get uid() { return uid },
@@ -288,7 +306,7 @@ window.Tisch = {
   on(f) { H.add(f); return () => H.delete(f) },
   onOnline(f) { onlineH.add(f); boot().then(() => { watchOnline(); f(onlineList()) }); return () => { onlineH.delete(f); if (!onlineH.size) watchOnline() } },
   profil() { presence(); if (isMember() && conn) F.set(R('members/' + uid + '/av'), profil()).catch(() => { }) },
-  boot, open, join, joinGuest, leave, dissolve, choose, startVote, vote, endVote, cancelVote, invite, go, hinweis
+  boot, open, join, joinGuest, leave, dissolve, choose, startVote, vote, endVote, cancelVote, invite, go, hinweis, wecken
 };
 
 /* Start: Firebase nur laden, wenn es gebraucht wird (Account oder offener Tisch) – allein ohne Account startet alles sofort und offline */

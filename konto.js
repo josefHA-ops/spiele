@@ -424,6 +424,7 @@ function linkGoogle() {
 }
 async function logout() {
   try { if (window.Tisch && Tisch.code) await Tisch.leave() } catch (e) { }
+  try { await (await import('./push.js')).abmelden() } catch (e) { }
   try { await F.signOut(auth) } catch (e) { } forget(); loginScreen()
 }
 

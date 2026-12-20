@@ -75,6 +75,14 @@
         }
       }
     },
+    "wecken": {
+      "$to": {
+        "$from": {
+          ".write": "auth != null && auth.uid === $from && $to !== $from && root.child('members').child(auth.uid).exists() && root.child('members').child($to).exists()",
+          ".validate": "!newData.exists() || (newData.hasChildren(['art','tisch','spiel','von','t']) && newData.child('art').val() === 'dran' && newData.child('tisch').isString() && newData.child('tisch').val().length <= 12 && root.child('tische').child(newData.child('tisch').val()).child('leute').child(auth.uid).exists() && newData.child('spiel').isString() && newData.child('spiel').val().length <= 30 && newData.child('von').isString() && newData.child('von').val().length <= 20 && newData.child('t').isNumber())"
+        }
+      }
+    },
     "chatweg": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",

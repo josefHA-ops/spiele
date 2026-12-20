@@ -82,6 +82,8 @@ function zug(i){
   z.innerHTML=ich&&!mehrere?'Du bist dran':`<b>${esc(x.name)}</b> ist dran`;
   rand.style.setProperty('--f',farbe(i));rand.classList.toggle('an',ich);
   const k=i+'|'+(A().setup.runde||1);
+  /* Push „Du bist dran“: ist der Spieler am Tisch gerade weg (App im Hintergrund), weckt ihn ein Handy über den Push-Dienst */
+  if(k!==altZug&&tisch()&&!ich&&x.art==='mensch'&&window.Tisch&&Tisch.wecken){try{Tisch.wecken(x.name,document.title)}catch(e){}}
   /* Josef 20.12.: keine große „Du bist dran!“-Anzeige mehr (verdeckte das Spielfeld) – Schild oben + leuchtender Rand reichen */
   altZug=k;
 }

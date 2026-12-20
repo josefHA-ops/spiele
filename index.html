@@ -110,7 +110,7 @@ h1{font-size:30px}
 #mein .emojis button{height:46px;border-radius:12px;border:2px solid transparent;background:light-dark(#fff,#111d31);font:600 24px/1 Fredoka,system-ui,sans-serif;color:var(--ink);cursor:pointer}
 #mein .emojis button[aria-pressed=true]{border-color:#ffb400;background:light-dark(#fff3cf,#3a2f10)}
 #mein .sch{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;margin:0 0 8px;padding:8px 12px;border:0;border-radius:14px;background:light-dark(#fff,#111d31);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
-#mein .sch span{flex:1;display:flex;flex-direction:column}#mein .sch small{color:var(--muted);font-size:14px;line-height:1.25}
+#mein .sch:disabled{opacity:.45}#mein .sch.laedt{opacity:.7}#mein .sch span{flex:1;display:flex;flex-direction:column}#mein .sch small{color:var(--muted);font-size:14px;line-height:1.25}
 #mein .sch i{flex:none;width:52px;height:30px;border-radius:15px;background:#9aa7ba;position:relative;transition:background .15s}
 #mein .sch i::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:12px;background:#fff;transition:left .15s}
 #mein .sch[aria-checked=true] i{background:#2fb35a}#mein .sch[aria-checked=true] i::after{left:25px}

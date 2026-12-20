@@ -49,6 +49,7 @@ function zeichne(msg) {
     <div class="emojis">${['', ...EMOJIS].map(e => `<button data-e="${e}" ${e === p.e ? 'aria-pressed="true"' : ''} aria-label="${e || 'Anfangsbuchstabe'}">${e || esc(String(name).charAt(0).toUpperCase())}</button>`).join('')}</div>
     <h3>Einstellungen</h3>
     ${SCHALTER.map(([key, t, info]) => `<button class="sch" data-k="${key}" role="switch" aria-checked="${an(key)}"><span><b>${t}</b><small>${info}</small></span><i></i></button>`).join('')}
+    ${gast ? '' : '<h3>Benachrichtigungen</h3><div id="m-push"><p class="hinweis">…</p></div>'}
     ${gast ? '' : `<h3>Spielebuch</h3><a class="knopf" href="spielebuch.html">🏆 Ranglisten &amp; Abzeichen</a>`}
     ${gast ? '' : `<h3>Fehler &amp; Ideen</h3><button class="knopf" data-m="ticket">Fehler melden / Idee${k.admin ? ' <span id="m-offen"></span>' : ''}</button>`}
     ${gast ? '' : `<h3>Account</h3>
@@ -59,6 +60,7 @@ function zeichne(msg) {
     <p class="ver" id="m-ver"></p>
   </div>`;
   if (window.caches) caches.keys().then(l => { const v = l.map(x => (x.match(/^spiele-v(\d+)$/) || [])[1]).filter(Boolean).sort((a, b) => b - a)[0]; const s = el.querySelector('#m-ver'); if (s && v) s.textContent = 'Version ' + v }).catch(() => { });
+  if (!gast) pushZeichne();
   if (k && k.admin) import('./ticket.js').then(m => m.offeneAnzahl()).then(n => { const s = el.querySelector('#m-offen'); if (s && n) s.textContent = `(${n} offen)` }).catch(() => { });
 }
 function klick(e) {
@@ -68,6 +70,7 @@ function klick(e) {
   if (b.dataset.f) { ls.set('profil', { ...p, f: b.dataset.f }); return geaendert() }
   if (b.dataset.e != null) { ls.set('profil', { ...p, e: b.dataset.e }); return geaendert() }
   if (b.dataset.k) { setze(b.dataset.k, !an(b.dataset.k)); b.setAttribute('aria-checked', an(b.dataset.k)); return }
+  if (b.dataset.p) return pushKlick(b);
   const m = b.dataset.m;
   if (m === 'zu') return schliessen();
   if (m === 'ticket') { schliessen(); return import('./ticket.js').then(x => x.oeffnen()) }
@@ -82,4 +85,30 @@ function geaendert() {
   zeichne();
   if (window.Tisch && Tisch.profil) Tisch.profil();
   document.dispatchEvent(new Event('einst'));
+}
+/* Benachrichtigungen (Schritt 13): Schalter „Benachrichtigungen“ und „Mit Ton“ (Standard aus). Logik in push.js */
+const PUSH_INFO = 'Kurze Meldung aufs Handy: Einladung an einen Tisch, „Du bist dran“ (wenn die App gerade nicht offen ist) und Antwort auf dein Ticket.';
+async function pushZeichne(msg) {
+  const box = el && el.querySelector('#m-push'); if (!box) return;
+  let P; try { P = await import('./push.js') } catch (e) { box.innerHTML = '<p class="hinweis">Gerade nicht verfügbar.</p>'; return }
+  const geht = await P.geht();
+  if (!geht) { box.innerHTML = `<p class="hinweis">Auf diesem Gerät nicht möglich. Auf dem iPhone geht es nur, wenn die Spiele als App auf dem Home-Bildschirm liegen.</p>`; return }
+  const sch = (key, t, info, on, aus) => `<button class="sch" data-p="${key}" role="switch" aria-checked="${on}" ${aus ? 'disabled' : ''}><span><b>${t}</b><small>${info}</small></span><i></i></button>`;
+  box.innerHTML = sch('push', 'Benachrichtigungen', PUSH_INFO, P.istAn()) +
+    sch('ton', 'Mit Ton', 'Aus = die Meldung kommt lautlos.', P.mitTon(), !P.istAn()) +
+    (P.blockiert() ? '<p class="hinweis">Benachrichtigungen sind für diese App im Handy gesperrt. Erlauben kannst du sie in den Handy-Einstellungen (Apps → Chrome bzw. Spiele → Benachrichtigungen).</p>' : '') +
+    (msg ? `<p class="hinweis">${esc(msg)}</p>` : '');
+}
+async function pushKlick(b) {
+  if (b.disabled || b.classList.contains('laedt')) return;
+  b.classList.add('laedt');
+  const P = await import('./push.js'); let msg = '';
+  try {
+    if (b.dataset.p === 'push') { if (P.istAn()) { await P.aus(); msg = 'Benachrichtigungen sind aus.' } else { await P.an(); msg = 'Fertig – dieses Handy bekommt jetzt Benachrichtigungen.' } }
+    else await P.ton(!P.mitTon());
+  } catch (e) {
+    console.warn('Push', e);
+    msg = /blockiert/.test(e.message) ? '' : /abgelehnt/.test(e.message) ? 'Du hast die Frage des Handys nicht erlaubt. Tipp nochmal, wenn du es dir anders überlegst.' : 'Hat nicht geklappt (Internet?). Bitte später nochmal probieren.';
+  }
+  pushZeichne(msg);
 }

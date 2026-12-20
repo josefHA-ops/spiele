@@ -448,7 +448,7 @@ let einstLauf = null;
 document.addEventListener('einst', () => { kopf(); syncEinst() });
 document.addEventListener('konto', () => {
   render(); tischLinkPruefen();
-  const u = who(); if (u && window.Konto && Konto.ready && einstLauf !== u.uid) { einstLauf = u.uid; syncEinst() }
+  const u = who(); if (u && window.Konto && Konto.ready && einstLauf !== u.uid) { einstLauf = u.uid; syncEinst(); import('./push.js').then(m => m.auffrischen()).catch(() => { }) }
 });
 T() && T().on(() => { if (!P && !document.getElementById('sheet')) render() });
 render();
