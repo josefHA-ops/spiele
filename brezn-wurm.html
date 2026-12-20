@@ -44,10 +44,14 @@ header p{margin:0;opacity:.85}
 <script>
 {
 
-/* Brezn-Wurm: Wurm Lenz frisst Brezn (+10), Radieschen (+30, nach jeder 5. Brezn für 30 Schritte). Stufen nach Gemini Aufgabe 1. */
+/* Brezn-Wurm: Wurm Lenz frisst Brezn (+10), Radieschen (+30, nach jeder 5. Brezn für 30 Schritte).
+   Ab Version 50 endlose Level (Punkt 4): alle 5 Brezn ein Level. L1 Rand offen, ab L2 fester Rand, ab L4 vier Felsen
+   (wie früher „Schwer“), ab L7 zwei Querriegel. Tempo je Level: 300 ms − 25 ms je Level, nie schneller als 110 ms
+   (L5 = 200 ms, L6 = 175 ms ≈ früher „Schwer“ 180 ms). Die Wiese bleibt immer offen genug zum Ausweichen. */
 const W=15,H=19,cv=document.getElementById('feld'),cx=cv.getContext('2d');
-const STUFE=[{ms:300,minus:5,wand:false,fels:false},{ms:250,minus:8,wand:true,fels:false},{ms:180,minus:10,wand:true,fels:true}];
-const FELS=[[3,4],[10,4],[3,13],[10,13]].flatMap(([x,y])=>[[x,y],[x+1,y],[x,y+1],[x+1,y+1]]);
+const FELS4=[[3,4],[10,4],[3,13],[10,13]].flatMap(([x,y])=>[[x,y],[x+1,y],[x,y+1],[x+1,y+1]]),RIEGEL=[[6,2],[7,2],[8,2],[6,16],[7,16],[8,16]];
+const lvParam=L=>({ms:Math.max(110,300-(L-1)*25),wand:L>=2,fels:L>=4,riegel:L>=7});
+let FELS=[];
 const DIR={o:[0,-1],u:[0,1],l:[-1,0],r:[1,0]};
 let z=null,raf=0,zelle=20;
 function groesse(){
@@ -57,12 +61,20 @@ function groesse(){
   const d=devicePixelRatio||1;cv.width=W*zelle*d;cv.height=H*zelle*d;cv.style.width=W*zelle+'px';cv.style.height=H*zelle+'px';cx.setTransform(d,0,0,d,0,0);
   if(z)mal();else malLeer();
 }
-const frei=(x,y)=>!z.wurm.some(s=>s[0]===x&&s[1]===y)&&!(z.st.fels&&FELS.some(f=>f[0]===x&&f[1]===y));
+const frei=(x,y)=>!z.wurm.some(s=>s[0]===x&&s[1]===y)&&!FELS.some(f=>f[0]===x&&f[1]===y);
 function platz(){const f=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(frei(x,y)&&!(z.brezn&&z.brezn[0]===x&&z.brezn[1]===y))f.push([x,y]);return f.length?f[Math.random()*f.length|0]:null}
-function start(stufe){
-  const st=STUFE[stufe];
-  z={st,ms:st.ms,wurm:[[7,9],[6,9],[5,9]],dir:'r',q:[],brezn:null,radi:null,radiBis:0,n:0,punkte:0,schritte:0,acc:0,t0:0,wachsen:0,aus:false};
-  z.brezn=platz();anzeigen();cancelAnimationFrame(raf);z.t0=performance.now();raf=requestAnimationFrame(tick);
+/* Felsen eines Levels: nur Felder, auf denen gerade kein Wurm/keine Brezn liegt (taucht nie unter Lenz auf) */
+function felsenSetzen(){
+  const p=z.st,soll=[...(p.fels?FELS4:[]),...(p.riegel?RIEGEL:[])];
+  const neu=soll.filter(([x,y])=>!(z.fels||[]).some(f=>f[0]===x&&f[1]===y)&&!z.wurm.some(s=>s[0]===x&&s[1]===y)&&!(z.brezn&&z.brezn[0]===x&&z.brezn[1]===y)&&!(z.radi&&z.radi[0]===x&&z.radi[1]===y));
+  z.fels=[...(z.fels||[]),...neu];FELS=z.fels;
+}
+function setzLevel(L){z.lv=L;z.st=lvParam(L);z.ms=z.st.ms;felsenSetzen();Solo.level(L)}
+function start(stand){
+  if(stand){z=stand;z.aus=false;z.acc=0;z.q=[];FELS=z.fels||[];z.st=lvParam(z.lv)}
+  else{z={lv:1,st:lvParam(1),ms:300,wurm:[[7,9],[6,9],[5,9]],dir:'r',q:[],brezn:null,radi:null,radiBis:0,n:0,punkte:0,schritte:0,acc:0,t0:0,wachsen:0,aus:false,fels:[]};FELS=[];
+    z.brezn=platz()}
+  anzeigen();cancelAnimationFrame(raf);z.t0=performance.now();raf=requestAnimationFrame(tick);
 }
 function richtung(d){if(!z||z.aus)return;const letzte=z.q.length?z.q[z.q.length-1]:z.dir,[a,b]=DIR[letzte],[c,e]=DIR[d];
   if(d===letzte||(a+c===0&&b+e===0))return;if(z.q.length<2)z.q.push(d)}
@@ -73,13 +85,13 @@ function schritt(){
   const ende=()=>{z.aus=true;mal();Solo.ende(z.punkte)};
   if(x<0||y<0||x>=W||y>=H){Solo.ereignis(`Autsch – an den Rand gestoßen! Endstand: ${z.punkte}`);return ende()}
   const schwanz=z.wachsen?null:z.wurm[z.wurm.length-1];
-  if(z.wurm.some(s=>s!==schwanz&&s[0]===x&&s[1]===y)||(z.st.fels&&FELS.some(f=>f[0]===x&&f[1]===y))){Solo.ereignis(`Autsch – angestoßen! Endstand: ${z.punkte}`);return ende()}
+  if(z.wurm.some(s=>s!==schwanz&&s[0]===x&&s[1]===y)||FELS.some(f=>f[0]===x&&f[1]===y)){Solo.ereignis(`Autsch – angestoßen! Endstand: ${z.punkte}`);return ende()}
   z.wurm.unshift([x,y]);if(z.wachsen)z.wachsen--;else z.wurm.pop();
   z.schritte++;
   if(z.brezn&&x===z.brezn[0]&&y===z.brezn[1]){
     z.n++;z.punkte+=10;z.wachsen++;
-    if(z.n%3===0)z.ms=Math.max(95,z.ms-z.st.minus);
     if(z.n%5===0){z.radi=platz();z.radiBis=z.schritte+30;Solo.ereignis(`Lecker! ${z.n} Brezn – schnell, ein Radieschen!`)}else if(z.n===1)Solo.ereignis('Die erste Brezn!');
+    if(z.n%5===0)setzLevel(Math.floor(z.n/5)+1);
     z.brezn=platz();if(!z.brezn){Solo.ereignis('Die ganze Wiese voll – geschafft!');return ende()}
   }
   if(z.radi&&x===z.radi[0]&&y===z.radi[1]){z.punkte+=30;z.radi=null;Solo.ereignis('Radieschen erwischt! +30 Punkte')}
@@ -91,7 +103,7 @@ function tick(t){
   if(Solo.laeuft){z.acc+=Math.min(250,t-z.t0);while(z.acc>=z.ms&&!z.aus){z.acc-=z.ms;schritt()}}
   z.t0=t;if(!z.aus){mal();raf=requestAnimationFrame(tick)}
 }
-function anzeigen(){document.getElementById('pk').textContent=z.punkte;document.getElementById('lg').textContent=z.wurm.length+z.wachsen}
+function anzeigen(){Solo.punkte(z.punkte);document.getElementById('pk').textContent=z.punkte;document.getElementById('lg').textContent=z.wurm.length+z.wachsen}
 /* Zeichnen */
 function wiese(){for(let y=0;y<H;y++)for(let x=0;x<W;x++){cx.fillStyle=(x+y)%2?'#1e4620':'#255227';cx.fillRect(x*zelle,y*zelle,zelle,zelle)}}
 function malLeer(){wiese()}
@@ -103,7 +115,7 @@ function radi(x,y){const c=zelle;cx.fillStyle='#3a9a3e';cx.beginPath();cx.ellips
   cx.fillStyle='#d32f2f';cx.beginPath();cx.arc(x*c+c/2,y*c+c*.62,c*.3,0,7);cx.fill();cx.fillStyle='#fff8';cx.beginPath();cx.arc(x*c+c*.4,y*c+c*.55,c*.07,0,7);cx.fill()}
 function mal(){
   wiese();const c=zelle;
-  if(z.st.fels){cx.fillStyle='#78909c';FELS.forEach(([x,y])=>{cx.fillRect(x*c+1,y*c+1,c-2,c-2)});cx.fillStyle='#607d8b';[[3,4],[10,4],[3,13],[10,13]].forEach(([x,y])=>{cx.beginPath();cx.arc(x*c+c,y*c+c,c*.5,0,7);cx.fill()})}
+  if(FELS.length){cx.fillStyle='#78909c';FELS.forEach(([x,y])=>{cx.fillRect(x*c+1,y*c+1,c-2,c-2)});cx.fillStyle='#607d8b';FELS.forEach(([x,y])=>{cx.beginPath();cx.arc(x*c+c/2,y*c+c/2,c*.25,0,7);cx.fill()})}
   if(z.brezn)brezn(...z.brezn);
   if(z.radi&&((z.radiBis-z.schritte)>8||z.schritte%2===0))radi(...z.radi);
   for(let i=z.wurm.length-1;i>=0;i--){const [x,y]=z.wurm[i];cx.fillStyle=i%2?'#8d4925':'#9c5630';cx.beginPath();cx.arc(x*c+c/2,y*c+c/2,c*(i?.46:.5),0,7);cx.fill();
@@ -120,13 +132,13 @@ cv.addEventListener('pointermove',e=>{if(wx==null)return;const dx=e.clientX-wx,d
 addEventListener('pointerup',()=>{wx=null});
 addEventListener('keydown',e=>{const d={ArrowUp:'o',ArrowDown:'u',ArrowLeft:'l',ArrowRight:'r'}[e.key];if(d){e.preventDefault();richtung(d)}});
 addEventListener('resize',groesse);
-Solo.spiel({id:'brezn-wurm',name:'Brezn-Wurm',stufen:['Leicht','Mittel','Schwer'],einheit:'Punkte',
+Solo.spiel({id:'brezn-wurm',name:'Brezn-Wurm',einheit:'Punkte',
   regeln:`<p>Du lenkst Lenz, den Holzwurm, über die Wiese und frisst Brezn (+10 Punkte). Mit jeder Brezn wird er ein Stück länger.</p>
   <p>Nach jeder 5. Brezn taucht kurz ein Radieschen auf: +30 Punkte, wenn du es rechtzeitig erwischst.</p>
-  <p>Nicht gegen den Rand oder in den eigenen Körper kriechen! Alle 3 Brezn wird Lenz schneller.</p>
+  <p>Nicht in den eigenen Körper oder gegen Felsen kriechen! Alle 5 Brezn kommt ein neues Level: Lenz wird schneller.</p>
   <p>Steuern: Pfeile unten antippen oder auf der Wiese wischen.</p>
-  <p><b>Leicht:</b> langsam, am Rand kommst du gegenüber wieder heraus. <b>Mittel:</b> fester Rand. <b>Schwer:</b> schneller, dazu vier Felsen.</p>`,
-  start,pause(){},weiter(){if(z)z.t0=performance.now()}});
+  <p><b>Level 1:</b> am Rand kommst du gegenüber wieder heraus. <b>Ab Level 2:</b> fester Rand. <b>Ab Level 4:</b> vier Felsen. <b>Ab Level 7:</b> zwei Querriegel. Mit jedem Level wird Lenz schneller.</p>`,
+  start,stand(){if(!z||z.aus)return null;const {st,...rest}=z;return rest},pause(){},weiter(){if(z)z.t0=performance.now()}});
 groesse();setTimeout(groesse,300);
 
 }

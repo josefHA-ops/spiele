@@ -88,13 +88,13 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
-    // Bestenliste der Einzelspieler-Spiele (20.12.): ein Eintrag je Spiel, Stufe und Account – nur der eigene, nur ein besserer Wert
+    // Bestenliste der Einzelspieler-Spiele (ab Version 50 ohne Stufen): ein Eintrag je Spiel und Account – nur der eigene, nur ein besserer Wert
     function bestOk(d, id) {
-      return d.keys().hasOnly(['spiel', 'stufe', 'uid', 'name', 'punkte', 't'])
+      return d.keys().hasOnly(['spiel', 'uid', 'name', 'punkte', 'level', 't'])
         && d.uid == request.auth.uid
         && d.spiel in ['brezn-wurm', 'gams-flucht', 'alm-segler', 'kistl-packer']
-        && d.stufe in [0, 1, 2]
-        && id == d.spiel + '_' + string(d.stufe) + '_' + d.uid
+        && d.level is int && d.level >= 1 && d.level <= 999
+        && id == d.spiel + '_' + d.uid
         && d.punkte is int && d.punkte >= 0 && d.punkte <= 10000000
         && d.name is string && d.name.size() > 0 && d.name.size() <= 20
         && d.t == request.time;

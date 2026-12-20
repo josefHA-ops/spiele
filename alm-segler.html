@@ -46,10 +46,14 @@ header p{margin:0;opacity:.85}
 /* Alm-Segler: Papierflieger Seppi segelt durch die Lücken der Maibaum-Tore. Tippen = Aufwind. Werte nach Gemini Aufgabe 1/2. */
 /* Alm-Segler Logik (Werte nach Gemini A1/A2): Flieger sinkt, Tippen = Aufwind, durch Lücken in den Maibaum-Toren */
 const AS={WB:360,FH:350,FX:85,FB:26,FHH:18,G:980,IMP:-310,AB:210,SB:48,MAXV:210,
- ST:[{luecke:135,v:105,plus:5,bewegt:1e9},{luecke:115,v:120,plus:8,bewegt:1e9},{luecke:98,v:140,plus:10,bewegt:10}]};
-function asTor(z,x,rnd){const s=AS.ST[z.st];z.nr++;const lo=35,hi=AS.FH-s.luecke-35;
-  const b=z.nr>=s.bewegt&&z.nr%2===0;z.tore.push({x,ly:Math.round(lo+rnd()*(hi-lo)),lh:s.luecke,ok:false,bewegt:b,ry:b?(rnd()<.5?1:-1):0})}
-function asNeu(st,rnd){const z={st,y:150,vy:0,v:AS.ST[st].v,tore:[],nr:0,score:0,tot:false,los:false,t:0,ev:null};
+ LVT:5};
+/* Endlose Level (Version 50): alle 5 Tore ein Level. Lücke 135 − 9 je Level, nie unter 90 (L5 = 99, L6 = 90 ≈ früher „Schwer“ 98).
+   Tempo 105 + 9 je Level, höchstens 210. Ab L5 wandert jede zweite Lücke langsam, ab L8 jede.
+   Schaffbar: ein Aufwind-Bogen ist 49 px hoch, in einer 90er-Lücke bleiben für den 18 px hohen Flieger 72 px Platz. */
+function asParam(L){return{luecke:Math.max(90,135-(L-1)*9),v:Math.min(AS.MAXV,105+(L-1)*9),bewegt:L>=8?1:L>=5?2:0}}
+function asTor(z,x,rnd){const s=asParam(z.lv);z.nr++;const lo=35,hi=AS.FH-s.luecke-35;
+  const b=s.bewegt>0&&z.nr%s.bewegt===0;z.tore.push({x,ly:Math.round(lo+rnd()*(hi-lo)),lh:s.luecke,ok:false,bewegt:b,ry:b?(rnd()<.5?1:-1):0})}
+function asNeu(rnd){const z={lv:1,y:150,vy:0,v:asParam(1).v,tore:[],nr:0,score:0,tot:false,los:false,t:0,ev:null};
   asTor(z,AS.WB+80,rnd);asTor(z,AS.WB+80+AS.AB,rnd);return z}
 function asSchritt(z,dt,tipp,rnd){
   if(z.tot)return;z.ev=null;z.t+=dt;
@@ -60,7 +64,7 @@ function asSchritt(z,dt,tipp,rnd){
   const dx=z.v*dt,mx=AS.FX+AS.FB/2;
   for(const t of z.tore){t.x-=dx;
     if(t.bewegt){t.ly+=t.ry*35*dt;if(t.ly<30){t.ly=30;t.ry=1}if(t.ly+t.lh>AS.FH-30){t.ly=AS.FH-30-t.lh;t.ry=-1}}
-    if(!t.ok&&t.x+AS.SB/2<mx){t.ok=true;z.score++;z.ev='tor';if(z.score%5===0){const a=z.v;z.v=Math.min(AS.MAXV,z.v+AS.ST[z.st].plus);if(z.v>a)z.ev='wind'}}
+    if(!t.ok&&t.x+AS.SB/2<mx){t.ok=true;z.score++;z.ev='tor';if(z.score%AS.LVT===0){z.lv++;z.v=asParam(z.lv).v;z.ev='level'}}
     const x1=AS.FX+2,x2=AS.FX+AS.FB-2,y1=z.y+2,y2=z.y+AS.FHH-2;
     if(x2>t.x&&x1<t.x+AS.SB&&(y1<t.ly||y2>t.ly+t.lh)){z.tot=true;z.wo='stamm'}}
   z.tore=z.tore.filter(t=>t.x+AS.SB>-30);
@@ -75,19 +79,19 @@ function groesse(){
   const d=devicePixelRatio||1;cv.width=WB*sk*d;cv.height=WH*sk*d;cv.style.width=WB*sk+'px';cv.style.height=WH*sk+'px';
   cx.setTransform(d*sk,0,0,d*sk,0,0);mal();
 }
-function start(stufe){z=asNeu(stufe,Math.random);acc=0;tipps=0;anzeigen();Solo.ereignis('Abflug! Tippe unten für Aufwind.');cancelAnimationFrame(raf);t0=performance.now();raf=requestAnimationFrame(tick)}
+function start(stand){z=stand||asNeu(Math.random);z.tot=false;z.vy=0;acc=0;tipps=0;anzeigen();if(!stand)Solo.ereignis('Abflug! Tippe unten für Aufwind.');cancelAnimationFrame(raf);t0=performance.now();raf=requestAnimationFrame(tick)}
 function tick(t){
   if(!z||z.tot)return;
   if(Solo.laeuft){acc+=Math.min(.25,(t-t0)/1000);
     while(acc>=1/120&&!z.tot){acc-=1/120;const tp=tipps>0;if(tp)tipps--;asSchritt(z,1/120,tp,Math.random);
-      if(z.ev==='wind')Solo.ereignis(`${z.score} Tore geschafft! Der Wind frischt auf.`);
+      if(z.ev==='level')Solo.level(z.lv);
       else if(z.ev==='tor'&&z.score===1)Solo.ereignis('Das erste Tor!')}
     anzeigen()}else tipps=0;
   t0=t;mal();
   if(z.tot){const w={stamm:'Am Maibaum gestreift',boden:'Bruchlandung in der Wiese',oben:'Zu hoch hinaus'}[z.wo]||'Abgestürzt';
     Solo.ereignis(`${w} – ${z.score} ${z.score===1?'Tor':'Tore'} geschafft`);setTimeout(()=>Solo.ende(z.score),Solo.viel?600:100);return}
   raf=requestAnimationFrame(tick)}
-function anzeigen(){document.getElementById('pk').textContent=z.score}
+function anzeigen(){Solo.punkte(z.score);document.getElementById('pk').textContent=z.score}
 /* Zeichnen: Abenddämmerung über dem Wald, Maibaum-Tore, roter Papierflieger */
 const WALD=[...Array(24)].map((_,i)=>({x:i*22,h:24+((i*37)%5)*7}));
 function stamm(x,y1,y2){if(y2<=y1)return;cx.fillStyle='#f5f5f5';cx.fillRect(x,y1,AS.SB,y2-y1);
@@ -116,13 +120,13 @@ document.getElementById('pad').addEventListener('pointerdown',tipp);
 cv.addEventListener('pointerdown',tipp);
 addEventListener('keydown',e=>{if((e.key===' '||e.key==='ArrowUp')&&!e.repeat)tipp(e)});
 addEventListener('resize',groesse);
-Solo.spiel({id:'alm-segler',name:'Alm-Segler',stufen:['Leicht','Mittel','Schwer'],einheit:'Tore',
+Solo.spiel({id:'alm-segler',name:'Alm-Segler',einheit:'Tore',
   regeln:`<p>Seppi, der rote Papierflieger, sinkt ständig nach unten. Jedes Tippen gibt ihm einen kleinen Aufwind-Stoß nach oben.</p>
   <p>Lenke ihn durch die Lücken zwischen den blau-weißen Maibaum-Stämmen. Jedes durchflogene Tor zählt 1 Punkt.</p>
-  <p>Berührt Seppi einen Stamm, den oberen Rand oder die Wiese, ist der Flug vorbei. Alle 5 Tore wird es etwas schneller.</p>
+  <p>Berührt Seppi einen Stamm, den oberen Rand oder die Wiese, ist der Flug vorbei. Alle 5 Tore kommt ein neues Level: etwas schneller, die Lücken etwas enger.</p>
   <p>Seppi wartet am Anfang, bis du das erste Mal tippst. Tippen geht auf dem großen Knopf unten oder auf dem Bild.</p>
-  <p><b>Leicht:</b> große Lücken, langsam. <b>Mittel:</b> mittlere Lücken. <b>Schwer:</b> enge Lücken, schneller, ab Tor 10 wandern manche Lücken auf und ab.</p>`,
-  start,pause(){},weiter(){t0=performance.now()}});
+  <p><b>Level 1:</b> große Lücken, langsam. <b>Ab Level 5:</b> manche Lücken wandern langsam auf und ab, <b>ab Level 8</b> alle. Die Lücken werden nie so eng, dass Seppi nicht mehr durchpasst.</p>`,
+  start,stand(){return z&&!z.tot?z:null},pause(){tipps=0},weiter(){t0=performance.now()}});
 groesse();setTimeout(groesse,300);
 
 }

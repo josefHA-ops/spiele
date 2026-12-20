@@ -47,13 +47,15 @@ header p{margin:0;opacity:.85}
 const KP={SP:10,RE:20,
  FORM:{I:[[0,1],[1,1],[2,1],[3,1]],J:[[0,0],[0,1],[1,1],[2,1]],L:[[2,0],[0,1],[1,1],[2,1]],O:[[1,0],[2,0],[1,1],[2,1]],S:[[1,0],[2,0],[0,1],[1,1]],T:[[1,0],[0,1],[1,1],[2,1]],Z:[[0,0],[1,0],[1,1],[2,1]]},
  FARBE:{I:'#fbc02d',J:'#1976d2',L:'#f57c00',O:'#fdd835',S:'#388e3c',T:'#7b1fa2',Z:'#d32f2f'},
- ST:[{start:1,proLevel:15,ms:50,schatten:true},{start:1,proLevel:10,ms:65,schatten:true},{start:4,proLevel:10,ms:65,schatten:false}],
+ /* Endlose Level (Version 50): alle 10 Reihen ein Level, Fallzeit 800 ms − 65 ms je Level (nie unter 120 ms).
+    L1–L4 mit Landeplatz-Vorschau, ab L5 ohne (früher „Schwer“ = ab Level 4 ohne Vorschau, gleiche Fallzeiten). */
+ PRO:10,MS:65,VORSCHAU_BIS:4,
  WERT:[0,100,300,500,800]};
 const kpFall=(lv,ms)=>Math.max(120,800-(lv-1)*ms);
 function kpTyp(z,rnd){if(!z.beutel.length){z.beutel=Object.keys(KP.FORM);for(let i=z.beutel.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[z.beutel[i],z.beutel[j]]=[z.beutel[j],z.beutel[i]]}}return z.beutel.pop()}
 function kpPasst(z,zel,x,y){for(const [a,b] of zel){const X=x+a,Y=y+b;if(X<0||X>=KP.SP||Y>=KP.RE)return false;if(Y>=0&&z.feld[Y][X])return false}return true}
-function kpNeu(st,rnd){const s=KP.ST[st];const z={st,feld:Array.from({length:KP.RE},()=>Array(KP.SP).fill(null)),beutel:[],level:s.start,reihen:0,score:0,acc:0,tot:false,ev:null,blitz:null};
-  z.fallMs=kpFall(z.level,s.ms);z.naechst=kpTyp(z,rnd);kpSpawn(z,rnd);return z}
+function kpNeu(rnd){const z={feld:Array.from({length:KP.RE},()=>Array(KP.SP).fill(null)),beutel:[],level:1,reihen:0,score:0,acc:0,tot:false,ev:null,blitz:null};
+  z.fallMs=kpFall(z.level,KP.MS);z.naechst=kpTyp(z,rnd);kpSpawn(z,rnd);return z}
 function kpSpawn(z,rnd){const t=z.naechst;z.naechst=kpTyp(z,rnd);z.akt={typ:t,zel:KP.FORM[t].map(p=>[...p]),x:3,y:0};if(!kpPasst(z,z.akt.zel,3,0))z.tot=true}
 function kpSchatten(z){let y=z.akt.y;while(kpPasst(z,z.akt.zel,z.akt.x,y+1))y++;return y}
 function kpLinks(z,d){if(z.tot||z.blitz)return false;if(kpPasst(z,z.akt.zel,z.akt.x+d,z.akt.y)){z.akt.x+=d;return true}return false}
@@ -64,7 +66,7 @@ function kpFest(z,rnd){for(const [a,b] of z.akt.zel){const Y=z.akt.y+b;if(Y<0){z
   const voll=[];z.feld.forEach((r,i)=>{if(r.every(Boolean))voll.push(i)});
   if(voll.length){z.blitz={reihen:voll,t:0};z.akt=null}else kpSpawn(z,rnd);z.acc=0}
 function kpRaeumen(z,rnd){const v=z.blitz.reihen,n=v.length;z.feld=z.feld.filter((r,i)=>!v.includes(i));while(z.feld.length<KP.RE)z.feld.unshift(Array(KP.SP).fill(null));
-  z.score+=KP.WERT[n]*z.level;z.reihen+=n;const s=KP.ST[z.st],alt=z.level;z.level=s.start+Math.floor(z.reihen/s.proLevel);z.fallMs=kpFall(z.level,s.ms);
+  z.score+=KP.WERT[n]*z.level;z.reihen+=n;const alt=z.level;z.level=1+Math.floor(z.reihen/KP.PRO);z.fallMs=kpFall(z.level,KP.MS);
   z.ev={n,plus:KP.WERT[n]*alt,level:z.level>alt?z.level:0};z.blitz=null;kpSpawn(z,rnd)}
 /* dt in ms; schnell = ▼ gehalten; blitzMs = Dauer der Abräum-Anzeige */
 function kpSchritt(z,dt,schnell,rnd,blitzMs){if(z.tot)return;z.ev=z.ev&&z.ev.n?z.ev:null;
@@ -81,12 +83,12 @@ function groesse(){
   c=Math.max(10,Math.floor(Math.min(breit/(KP.SP+PW),frei/KP.RE)));
   const w=(KP.SP+PW)*c,h=KP.RE*c,d=devicePixelRatio||1;cv.width=w*d;cv.height=h*d;cv.style.width=w+'px';cv.style.height=h+'px';cx.setTransform(d,0,0,d,0,0);mal();
 }
-function start(stufe){z=kpNeu(stufe,Math.random);cancelAnimationFrame(raf);Solo.ereignis(`Kistl-Packer gestartet – Level ${z.level}.`);t0=performance.now();raf=requestAnimationFrame(tick)}
+function start(stand){z=stand||kpNeu(Math.random);z.gemeldet=false;schnell=false;cancelAnimationFrame(raf);if(!stand)Solo.ereignis('Kistl-Packer gestartet.');Solo.punkte(z.score);t0=performance.now();raf=requestAnimationFrame(tick)}
 const TXT=['','Reihe abgeräumt!','Doppelreihe abgeräumt!','Dreifachreihe abgeräumt!','4 Reihen auf einmal – Kistl-Wunder!'];
 function tick(t){
   if(!z||z.gemeldet)return;
   if(Solo.laeuft&&!z.tot){kpSchritt(z,Math.min(250,t-t0),schnell,Math.random,Solo.viel?220:60);
-    if(z.ev&&z.ev.n){Solo.ereignis(`${TXT[z.ev.n]} +${z.ev.plus}${z.ev.level?` – Level ${z.ev.level}, jetzt schneller!`:''}`);z.ev=null}}
+    Solo.punkte(z.score);if(z.ev&&z.ev.n){if(z.ev.level)Solo.level(z.ev.level);else Solo.ereignis(`${TXT[z.ev.n]} +${z.ev.plus}`);z.ev=null}}
   t0=t;mal();
   if(z.tot){z.gemeldet=true;Solo.ereignis(`Kammer voll bis oben – Endstand: ${z.score.toLocaleString('de-DE')} Punkte`);setTimeout(()=>Solo.ende(z.score),Solo.viel?700:100);return}
   raf=requestAnimationFrame(tick)}
@@ -101,7 +103,7 @@ function mal(){
   if(!z)return;
   z.feld.forEach((r,y)=>r.forEach((t,x)=>{if(t)kistl(x,y,t)}));
   if(z.blitz){cx.fillStyle='#fff';cx.globalAlpha=.75;z.blitz.reihen.forEach(y=>cx.fillRect(0,y*c,W,c));cx.globalAlpha=1}
-  if(z.akt){if(KP.ST[z.st].schatten){const sy=kpSchatten(z);cx.strokeStyle='#ffffff80';cx.lineWidth=2;for(const [a,b] of z.akt.zel)if(sy+b>=0)cx.strokeRect((z.akt.x+a)*c+3,(sy+b)*c+3,c-6,c-6)}
+  if(z.akt){if(z.level<=KP.VORSCHAU_BIS){const sy=kpSchatten(z);cx.strokeStyle='#ffffff80';cx.lineWidth=2;for(const [a,b] of z.akt.zel)if(sy+b>=0)cx.strokeRect((z.akt.x+a)*c+3,(sy+b)*c+3,c-6,c-6)}
     for(const [a,b] of z.akt.zel)if(z.akt.y+b>=0)kistl(z.akt.x+a,z.akt.y+b,z.akt.typ)}
   const px=W+c*.4,tx=W+PW*c/2;cx.fillStyle='#cfd8dc';cx.textAlign='center';cx.font=`600 ${Math.max(11,c*.7)}px Fredoka,system-ui,sans-serif`;
   cx.fillText('Nächstes',tx,c*1.1);const n=KP.FORM[z.naechst],k=c*.8,mx=Math.max(...n.map(p=>p[0]))+1;
@@ -127,14 +129,14 @@ cv.addEventListener('pointerup',()=>{if(wx!=null&&!bew)tu('d');wx=null});
 addEventListener('keydown',e=>{const k={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'d',' ':'ab'}[e.key];if(k){e.preventDefault();tu(k)}if(e.key==='ArrowDown'){e.preventDefault();schnell=true}});
 addEventListener('keyup',e=>{if(e.key==='ArrowDown')schnell=false});
 addEventListener('resize',groesse);
-Solo.spiel({id:'kistl-packer',name:'Kistl-Packer',stufen:['Leicht','Mittel','Schwer'],einheit:'Punkte',
+Solo.spiel({id:'kistl-packer',name:'Kistl-Packer',einheit:'Punkte',
   regeln:`<p>Von oben sinken nacheinander bunte Vorrats-Kistl in die Kammer. Es gibt 7 verschiedene Formen aus je 4 Kistl.</p>
   <p>Schiebe ein Kistl mit ◀ ▶ nach links oder rechts, drehe es mit ↻, lass es mit ▼ (gedrückt halten) schneller fallen oder mit „Sofort absetzen“ gleich ganz nach unten.</p>
   <p>Auf dem Bild geht es auch: wischen nach links/rechts schiebt, kurz tippen dreht, schnell nach unten wischen setzt ab.</p>
   <p>Ist eine Reihe ganz voll, wird sie abgeräumt. Punkte: 1 Reihe 100, 2 Reihen 300, 3 Reihen 500, 4 Reihen 800 – jeweils mal Level. Schneller fallen: +1 je Feld, sofort absetzen: +2 je Feld.</p>
-  <p>Alle paar Reihen steigt das Level, dann fallen die Kistl schneller. Hat ein neues Kistl oben keinen Platz mehr, ist das Spiel vorbei.</p>
-  <p><b>Leicht:</b> Level steigt erst alle 15 Reihen, mit Landeplatz-Vorschau. <b>Mittel:</b> alle 10 Reihen, mit Vorschau. <b>Schwer:</b> beginnt bei Level 4, ohne Vorschau.</p>`,
-  start,pause(){schnell=false;stopWieder()},weiter(){t0=performance.now()}});
+  <p>Alle 10 Reihen steigt das Level, dann fallen die Kistl schneller. Hat ein neues Kistl oben keinen Platz mehr, ist das Spiel vorbei.</p>
+  <p><b>Level 1–4:</b> mit Landeplatz-Vorschau (helle Umrisse zeigen, wo das Kistl landet). <b>Ab Level 5:</b> ohne Vorschau.</p>`,
+  start,stand(){return z&&!z.tot&&!z.gemeldet?z:null},pause(){schnell=false;stopWieder()},weiter(){t0=performance.now()}});
 groesse();setTimeout(groesse,300);
 
 }
