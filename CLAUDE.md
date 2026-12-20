@@ -1,0 +1,41 @@
+# Spiele-App – Regeln für Claude Code
+
+Gilt zusätzlich zu /home/claude/projekte/CLAUDE.md (Deutsch, duzen, Josef kann nicht programmieren, Stand-Doc pflegen).
+
+## Wo
+- Live: https://josefha-ops.github.io/spiele/ (GitHub Pages, Branch main). Pushen auf main ist für dieses Repo erlaubt.
+- Stand-Doc „Spiele-App – Stand.md“ im Drive (ID 1q4eei5o1TRNjxN_vNrU6QBofOd_2oJG-Cx_Il-pS4uU): vor größeren Änderungen lesen, nach JEDER Änderung aktualisieren.
+
+## Harte Grenzen
+- Reines HTML/CSS/JavaScript, kein Framework. Nur firebase.js ist gebündelt (`bash firebase/build.sh`).
+- Firebase nur kostenloser Spark-Tarif: keine Cloud Functions, nichts Kostenpflichtiges.
+- Kein Ton in der App.
+- Firebase-Dienstkonto-Schlüssel liegt nur unter /home/claude/.config/spiele-firebase/key.json, nie im Repo. Gmail-Adressen nie ausgeben.
+- Bestehende Spielregeln und Josefs Regel-Entscheidungen nicht eigenmächtig ändern.
+- Neue Spiele: eigene Namen, Figuren und Grafik, kein Nachbau bekannter Spiele.
+
+## Tickets (Firestore `tickets/<Nr>`)
+- Nur lesen, zusammenfassen, Lösung vorschlagen (`admin/spiele-admin tickets`, `ticket <Nr>`).
+- Umsetzen, Status setzen oder antworten erst nach Josefs OK je Ticket. Keine automatischen Läufe.
+
+## UI/UX-Regeln (gelten für jede Seite)
+- Handy im Hochformat. Kleinster Zielbildschirm 360×640 px: alles für den eigenen Zug ohne Scrollen sichtbar.
+- Tippflächen mindestens 44 px hoch. Wichtige Knöpfe unten in Daumen-Reichweite.
+- Texte: Deutsch, Du-Form, kurz. Keine Fachwörter.
+- Wer dran ist, immer über `Live.zug(i)`; was passiert ist, über `Live.ereignis(text)`. Große Ansagen (`Live.gross`) sparsam, nie das Spielfeld lange verdecken.
+- Gegnerzüge sichtbar machen (kurz hervorheben), nicht nur still ändern.
+- Einstellung „Animationen wenig“ respektieren (`Live.viel`).
+- Gemeinsame Anpassungen gehören in ui.css, nicht in jede Seite einzeln.
+- Vor dem Push Screenshot bei 360×640 prüfen (Skill `ui-check`).
+
+## Pflicht vor jedem Push
+1. Neue Dateien in sw.js `FILES` eintragen.
+2. `CACHE` in sw.js ('spiele-vNN') und `VER` in net.js um 1 erhöhen, beide gleich.
+3. `PATH=/home/claude/tools/node/bin:$PATH node admin/check.js` muss „CHECK OK“ melden.
+4. Betroffene Tests laufen lassen (liegen im Scratchpad der Session, nicht im Repo).
+5. Stand-Doc aktualisieren (Spieletabelle, Verlauf mit Commit, Zeitstempel).
+6. Josef in Alltagssprache sagen, was sich ändert und was er ausprobieren soll.
+
+## Skills
+- `neues-spiel`: Leitfaden für ein neues Spiel.
+- `ui-check`: Seite bei 360×640 prüfen.

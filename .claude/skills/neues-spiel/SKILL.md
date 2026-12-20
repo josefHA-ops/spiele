@@ -1,0 +1,22 @@
+---
+name: neues-spiel
+description: Leitfaden, um der Spiele-App (josefHA-ops/spiele) ein neues Spiel hinzuzufügen – Steckbrief, Live-Anzeige, Spieleliste, Offline-Speicher, Prüfung, Stand-Doc.
+---
+
+# Neues Spiel hinzufügen
+
+Vorher: Josef hat das Spiel freigegeben (Name, Regeln, Spielerzahl). Eigenes Spiel, kein Nachbau eines bekannten (Name, Figuren, Grafik eigen).
+
+1. **Vorbild suchen**: das ähnlichste vorhandene Spiel lesen (Kartenspiel → neunerln.html/kritisch.html, Brett → muehle.html/vier-gewinnt.html, Würfel → kniffel.html). Aufbau übernehmen, nicht neu erfinden.
+2. **Seite `<id>.html`** (bei viel Logik zusätzlich `<id>.js`). ui.css, net.js, ablauf.js, live.js wie im Vorbild einbinden.
+3. **Steckbrief** `Ablauf.spiel({...})` – die gültige Feldliste steht als Kommentar ganz oben in ablauf.js. Nur diese Felder benutzen.
+   - Spieler-Abfragen: `Ablauf.darf(i)`, `Ablauf.cpu(i)`, `Ablauf.ich`, `Ablauf.host`, `Ablauf.tisch`, `Ablauf.pausiert` (nur lesen, nicht setzen). `Ablauf.istGast` gibt es nicht.
+   - Spielende: `Ablauf.ende({sieger:[i], verlierer:[i], punkte:[…]})`. Das Spielebuch trägt nur Spiele mit mind. 2 Menschen und ohne Computer ein.
+   - Gemerkte Regeln landen in `regeln-<id>`. Damit sie mit dem Konto wandern: `regeln-<id>` in `EINST` (start.js) ergänzen.
+4. **Live-Anzeige**: `Live.zug(i)` bei jedem Zugwechsel, `Live.ereignis(text)` für Gegnerzüge, `Live.gross(text)` nur für Rundenende/Sieg.
+5. **Online**: `net`-Name eindeutig. Zustand vom Gastgeber an Gäste senden wie im Vorbild; Gäste setzen nur über Nachrichten.
+6. **Spieleliste** `spiele.js`: eine Zeile `{ id, datei, net, max, name, info, farbe, svg }`. id nie mehr ändern. Kachelfarbe `farbe` als Klasse in index.html (Zeile mit `.k,.card .sw.k`) ergänzen.
+7. **Offline**: Datei(en) in sw.js `FILES`, `CACHE` und net.js `VER` +1.
+8. **Prüfen**: `PATH=/home/claude/tools/node/bin:$PATH node admin/check.js` → CHECK OK. Dann Skill `ui-check` (360×640). Ein Playwright-Test im Scratchpad: allein gegen Computer bis Spielende; bei Online-Spiel zwei Browser am Tisch.
+9. **Regeltext** „Regeln, wie die App spielt“ auf der Seite, kurz, Du-Form.
+10. **Abschluss**: commit + push, Stand-Doc (Spieletabelle, Verlauf, Zeitstempel), Josef kurz erklären, was er testen soll.
