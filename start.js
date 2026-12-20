@@ -279,10 +279,13 @@ function tischSeite() {
       ${host ? `<button class="alt" data-act="auszaehlen">Abstimmung jetzt beenden</button><button class="alt" data-act="abbrechen">Abstimmung abbrechen</button>` : ''}`;
   } else {
     const g = sp && SPIEL[sp.spiel], spaet = sp && ich.ab && sp.t && ich.ab > sp.t;
+    const weg = g ? leute.filter(([id, p]) => id !== t.uid && p && !p.da && !p.solo) : [];   // U3: wer gerade weg ist
     if (g) spiel = `<h2>Gespielt wird: ${esc(g.name)}</h2>
       ${sp.stimmen ? `<p class="klein">Per Abstimmung gewählt (${sp.stimmen} ${sp.stimmen === 1 ? 'Stimme' : 'Stimmen'}).</p>` : ''}
       ${spaet ? '<p>Das Spiel lief schon, als du dazugekommen bist. Du bist ab dem nächsten Spiel dabei.</p>' : ''}
       <button class="big" data-act="zumspiel">${spaet ? 'Trotzdem mitspielen (wenn Platz frei ist)' : '▶ Zurück ins Spiel'}</button>
+      ${weg.length && !spaet && t.alleinSpielen ? `<p class="klein">${weg.map(([, p]) => esc(p.name)).join(', ')} ${weg.length > 1 ? 'sind' : 'ist'} gerade weg. Solange allein spielen? Kommt ${weg.length > 1 ? 'jemand' : esc(weg[0][1].name)} zurück, geht es automatisch ins Spiel.</p>
+      <div class="wahl">${t.SOLO.map(s => `<button class="sw ${s.farbe}" data-act="allein" data-g="${s.id}">${s.svg}<b>${esc(s.name)}</b></button>`).join('')}</div>` : ''}
       ${host ? '' : (d.leute && d.leute[d.host] && d.leute[d.host].da) ? `<p class="klein">🟢 ${esc(d.hostName)} (Gastgeber) ist da.</p>` : `<p class="klein">⚪ ${esc(d.hostName)} (Gastgeber) ist gerade weg – das Spiel wartet, bis er zurück ist.</p>`}`;   /* U2 C */
     if (host) spiel += `<h2>${g ? 'Anderes Spiel wählen' : 'Spiel wählen'}</h2>
       <p class="klein">Alle Handys am Tisch springen dann automatisch ins Spiel.</p>
@@ -302,7 +305,7 @@ function tischSeite() {
     <button class="alt" data-act="teilen">Einladungs-Link teilen</button>
   </section>
   <section class="card"><h2>Am Tisch (${leute.length})</h2><ul class="leute">${leute.map(([id, p]) =>
-    `<li><i class="dot ${p.da ? 'on' : ''}"></i><span><b>${esc(p.name)}${id === t.uid ? ' (du)' : ''}</b><small>${id === d.host ? 'Gastgeber' : p.gast ? 'Gast' : 'mit Account'}${p.da ? '' : ' · gerade weg'}</small></span></li>`).join('')}</ul></section>
+    `<li><i class="dot ${p.da ? 'on' : ''}"></i><span><b>${esc(p.name)}${id === t.uid ? ' (du)' : ''}</b><small>${id === d.host ? 'Gastgeber' : p.gast ? 'Gast' : 'mit Account'}${p.solo ? ' · spielt ' + esc(p.solo) : p.da ? '' : ' · gerade weg'}</small></span></li>`).join('')}</ul></section>
   <section class="card">${spiel}</section>
   ${u ? `<section class="card"><h2>${host ? 'Online – jetzt einladen' : 'Wer ist online?'}</h2><ul class="leute" id="onl">${onlineHtml()}</ul></section>` : ''}
   <section class="card">${ende}${u ? '<button class="alt" data-act="startseite">Zur Startseite (Tisch bleibt offen)</button>' : ''}</section>`;
@@ -413,6 +416,7 @@ app.addEventListener('click', async e => {
   if (a === 'auszaehlen') return t.endVote();
   if (a === 'abbrechen') return t.cancelVote();
   if (a === 'zumspiel') return t.go();
+  if (a === 'allein') { const d = t.data || {}; return t.alleinSpielen(b.dataset.g, Object.entries(d.leute || {}).filter(([id, p]) => id !== t.uid && p && !p.da && !p.solo).map(([, p]) => p.name), '@spiel') }
   if (a === 'verlassen' || a === 'aufloesen') { weg = 1; return render() }
   if (a === 'nein') { weg = 0; return render() }
   if (a === 'verlassen-ja' || a === 'aufloesen-ja') {

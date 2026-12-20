@@ -110,7 +110,7 @@ function leave(){tw=false;
 
 /* ---------- Start ---------- */
 function myName(){const n=ls.get('net-name');return (n&&String(n).trim())||(opt&&opt.name&&opt.name())||'Gast'}
-const VER=57;
+const VER=58;
 function ui(){}   // Anzeige macht ablauf.js (Spielvorbereitung, Pause, Menü)
 let neuT=0;
 function neu(){if(!Net.role||!code)return;Net.role==='host'?host(true):join(code,true)}

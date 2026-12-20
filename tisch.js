@@ -148,7 +148,7 @@ function watch() {
     data = s.val();
     if (!data) { setTisch(null); hinweis('Der Tisch wurde aufgelöst.'); return }
     if (!data.leute || !data.leute[uid]) { setTisch(null); hinweis('Du bist nicht mehr am Tisch.'); return }
-    cleanNet(); autoNav(); gastgeberAufgaben(); pill(); emit();
+    cleanNet(); autoNav(); gastgeberAufgaben(); pill(); warteSolo(); emit();
   }, x => { console.warn('Tisch', x); if (/permission/i.test(x.message || x.code || '')) { setTisch(null) } });
   da();
 }
@@ -254,6 +254,46 @@ async function invite(to) {
   });
 }
 
+/* ---------- U3: Allein spielen beim Warten ----------
+   Wer im gemeinsamen Spiel auf jemanden wartet, kann solange ein Allein-Spiel spielen (warte-solo im Handy).
+   Am Tisch steht dann leute/<uid>/solo = Spielname („Steffi spielt Brezn-Wurm“). Kommt der Abwesende zurück (da wird wieder true),
+   hält das Allein-Spiel an (Lauf gespeichert), kurz „<Name> ist zurück“, dann automatisch zurück ins gemeinsame Spiel. */
+const SOLO = SPIELE.filter(s => s.solo);
+const daVon = (n) => { const l = Object.values((data && data.leute) || {}).find(x => x && x.name === n); return !!(l && l.da) };
+function alleinSpielen(id, wer, zurueck) {
+  const g = SOLO.find(s => s.id === id); if (!g || !tisch) return;
+  wer = (wer || []).map(String).slice(0, 6);
+  ls.set('warte-solo', { tisch: tisch.code, wer, da: wer.map(daVon), zurueck: zurueck || '@spiel', t: Date.now() });
+  location.href = g.datei;
+}
+const warte = () => { const w = ls.get('warte-solo'); return w && tisch && w.tisch === tisch.code && Date.now() - (w.t || 0) < 3 * 3600e3 ? w : null };
+let zurueckLaeuft = false;
+const soloRef = () => R('tische/' + tisch.code + '/leute/' + uid + '/solo');
+function warteSolo() {   // bei jeder Änderung am Tisch
+  if (!fb || !uid || !tisch || !data) return;
+  const w = warte(), meins = data.leute && data.leute[uid];
+  if (!(hier && hier.solo && w)) { if (meins && meins.solo && conn) F.remove(soloRef()).catch(() => { }); return }
+  if (!data.spiel) { ls.set('warte-solo', null); warteKnopf(null); if (meins && meins.solo) F.remove(soloRef()).catch(() => { }); hinweis('Das gemeinsame Spiel wurde beendet.'); return }
+  if (meins && meins.solo !== hier.name && conn) F.onDisconnect(soloRef()).remove().then(() => F.set(soloRef(), hier.name)).catch(() => { });
+  warteKnopf(w);
+  const st = w.wer.map(daVon), vorher = w.da || [];
+  if (!zurueckLaeuft && st.length && st.every(x => x) && st.some((x, i) => !vorher[i])) zurueckZumSpiel(w, true);
+  else if (st.some((x, i) => !x && vorher[i])) { w.da = st; ls.set('warte-solo', w) }   // war beim Start noch „da“, ist jetzt weg → später als Rückkehr erkennen
+}
+function zurueckZumSpiel(w, auto) {
+  zurueckLaeuft = true; ls.set('warte-solo', null);
+  if (window.Solo && Solo.pause) Solo.pause();   // Lauf wird gespeichert
+  if (auto) hinweis(`${w.wer.join(', ')} ${w.wer.length > 1 ? 'sind' : 'ist'} zurück – weiter geht's!`);
+  setTimeout(() => { if (w.zurueck === '@spiel' && data && data.spiel) go(); else location.href = w.zurueck === '@spiel' ? './' : w.zurueck }, auto ? 1800 : 100);
+}
+function warteKnopf(w) {
+  let b = document.getElementById('tisch-warte');
+  if (!w) { if (b) b.remove(); return }
+  addCss();
+  if (!b) { b = document.createElement('button'); b.id = 'tisch-warte'; const bar = document.getElementById('solo-ev'); if (!bar) return; bar.insertBefore(b, bar.querySelector('.ps')); b.onclick = () => { const x = warte(); if (x) zurueckZumSpiel(x, false) } }
+  b.textContent = '↩ Spiel'; b.setAttribute('aria-label', 'Zurück ins gemeinsame Spiel (wir warten auf ' + w.wer.join(', ') + ')');
+}
+
 /* ---------- automatisch ins gewählte Spiel ---------- */
 function autoNav() {
   if (hold || !data || !data.spiel || !tisch) return;
@@ -284,6 +324,8 @@ const CSS = `
 #tisch-streifen{position:fixed;left:0;right:0;top:0;z-index:75;display:block;width:100%;min-height:44px;border:0;padding:6px 12px calc(6px);background:#ffd54ae6;color:#2a1d00;font:500 16px/1.3 Fredoka,system-ui,sans-serif;text-align:center;cursor:pointer;box-shadow:0 2px 10px #0004;pointer-events:auto}
 #tisch-glocke{flex:none;min-height:40px;min-width:44px;border-radius:20px;border:0;background:#ffd54a;color:#2a1d00;font-size:20px;cursor:pointer;animation:glocke 1.2s ease 2}
 @keyframes glocke{0%,100%{transform:none}20%{transform:rotate(-14deg)}40%{transform:rotate(12deg)}60%{transform:rotate(-8deg)}}
+#tisch-warte{flex:none;min-height:40px;padding:0 10px;border-radius:20px;border:0;background:#2fb35a;color:#fff;font:600 15px Fredoka,system-ui,sans-serif;cursor:pointer}
+#solo-ev:has(#tisch-warte) #tisch-pill{display:none}
 #solo-ev #tisch-pill{position:static;flex:none;min-height:34px;padding:0 10px;font-size:14px;box-shadow:none;background:#ffffff26}
 #tisch-hinweis{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:90;background:#10233a;color:#fff;padding:12px 18px;border-radius:14px;font:600 17px Fredoka,system-ui,sans-serif;box-shadow:0 4px 18px #0006;max-width:90vw}`;
 let css = false;
@@ -338,7 +380,7 @@ window.Tisch = {
   on(f) { H.add(f); return () => H.delete(f) },
   onOnline(f) { onlineH.add(f); boot().then(() => { watchOnline(); f(onlineList()) }); return () => { onlineH.delete(f); if (!onlineH.size) watchOnline() } },
   profil() { presence(); if (isMember() && conn) F.set(R('members/' + uid + '/av'), profil()).catch(() => { }); if (tisch && conn) F.set(R('tische/' + tisch.code + '/leute/' + uid + '/f'), pfarbe()).catch(() => { }) },
-  boot, open, join, joinGuest, leave, dissolve, choose, spielEnde, startVote, vote, endVote, cancelVote, invite, go, hinweis, wecken
+  boot, open, join, joinGuest, leave, dissolve, choose, spielEnde, alleinSpielen, SOLO, startVote, vote, endVote, cancelVote, invite, go, hinweis, wecken
 };
 
 /* Start: Firebase nur laden, wenn es gebraucht wird (Account oder offener Tisch) – allein ohne Account startet alles sofort und offline */

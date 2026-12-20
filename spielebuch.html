@@ -118,7 +118,7 @@ function zeichne() {
     const R = B.rangliste(gefiltert(), D.namen, st.spiel);
     h += filterHTML() + `<div class="card"><h3>Rangliste${st.spiel ? ' – ' + esc((spielOptionen().find(x => x[0] === st.spiel) || [, ''])[1]) : ''}</h3>
     ${R.length ? `<table><tr><th>#</th><th>Name</th><th class="z">Partien</th><th class="z">Siege</th><th class="z">Quote</th></tr>
-    ${R.map((r, i) => `<tr class="${r.key === D.ich ? 'ich' : ''}"><td>${i + 1}</td><td>${esc(N[r.key] || '?')}</td><td class="z">${r.partien}</td><td class="z">${r.siege}</td><td class="z"><span class="rate">${Math.round(r.rate * 100)} %</span><div class="balken"><i style="width:${Math.round(r.rate * 100)}%"></i></div></td></tr>`).join('')}</table>`
+    ${R.map(r => `<tr class="${r.key === D.ich ? 'ich' : ''}"><td>${1 + R.filter(x => x.rate > r.rate || (x.rate === r.rate && (x.siege > r.siege || (x.siege === r.siege && x.partien > r.partien)))).length}</td><td>${esc(N[r.key] || '?')}</td><td class="z">${r.partien}</td><td class="z">${r.siege}</td><td class="z"><span class="rate">${Math.round(r.rate * 100)} %</span><div class="balken"><i style="width:${Math.round(r.rate * 100)}%"></i></div></td></tr>`).join('')}</table>`
         : '<p class="note">In diesem Zeitraum keine Partien.</p>'}
     <p class="note">Quote = gewonnene Partien geteilt durch gespielte Partien.</p></div>`;
   }

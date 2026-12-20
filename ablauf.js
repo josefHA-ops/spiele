@@ -435,8 +435,14 @@ function pauseUi(){
       h+=`<button class="alt" data-p="ende">Spiel beenden</button>`;
     }else h+=`<p class="k" style="opacity:.8">Der Gastgeber kann auch den Computer übernehmen lassen.</p>`;
   }
+  /* U3: solange allein spielen + wer gerade allein spielt */
+  const TT=window.Tisch,wer=Net.role==='guest'&&hostWeg?[(TT&&TT.data&&TT.data.hostName)||'']:pause.map(i=>setup.spieler[i].name);
+  const soloL=Object.values((TT&&TT.data&&TT.data.leute)||{}).filter(l=>l&&l.solo).map(l=>`${esc(l.name)} spielt ${esc(l.solo)}`);
+  if(soloL.length)h+=`<p class="k" style="opacity:.85">🎮 ${soloL.join(' · ')}</p>`;
+  if(tisch&&TT&&TT.alleinSpielen&&TT.code)h+=`<button class="alt" data-p="allein">🎮 Solange allein spielen</button>`;
   d.innerHTML=`<div>${h}</div>`;
   d.onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;const i=pause[0];
+    if(b.dataset.p==='allein')return sheet(`<h3>Solange allein spielen</h3><p>Sobald ${esc(wer.join(', '))} zurück ist, geht es automatisch hierher zurück. Dein Lauf wird gespeichert.</p>${TT.SOLO.map(s=>`<button data-s="${esc(s.id)}">${esc(s.name)}</button>`).join('')}<button class="alt" data-s="x">Doch nicht</button>`,s=>{sheet(null);if(s!=='x')TT.alleinSpielen(s,wer,location.pathname.split('/').pop()||'./')});
     if(b.dataset.p==='tisch')(window.Auth&&Auth.heim?Auth.heim():location.href='./');
     if(b.dataset.p==='cpu'){setup.spieler[i]=Object.assign({},setup.spieler[i],{art:'cpu',cid:null,stufe:(G(setup.regeln).cpu.standard)||0,name:setup.spieler[i].name});pause=pause.filter(x=>x!==i);neuesSetup();S.cpuUebernimmt(i);weiter()}
     if(b.dataset.p==='weg'){const idx=i;setup.spieler.splice(idx,1);pause=pause.filter(x=>x!==idx).map(x=>x>idx?x-1:x);if(setup.start>=setup.spieler.length)setup.start=0;neuesSetup();S.entfernen(idx);weiter()}
@@ -455,7 +461,9 @@ function netzFehler(){
   d.onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;if(b.dataset.n==='nochmal')Net.nochmal();if(b.dataset.n==='tisch')heim()};
 }
 /* ---------- Online (nur am Tisch) ---------- */
+function tischHaken(){if(window.Tisch&&Tisch.on){Tisch.on(()=>{if(document.getElementById('ab-pause'))pauseUi()});return}setTimeout(tischHaken,500)}   // U3: Pause-Fenster zeigt, wer allein spielt
 function netz(){
+  tischHaken();
   Net.on('join',p=>{
     if(Net.role!=='host')return;
     if(phase==='prep'){leuteSync();Net.send({t:'_prep',prep,frage:frageReihe});zeigePrep();return}

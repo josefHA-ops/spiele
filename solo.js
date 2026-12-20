@@ -43,7 +43,7 @@ const CSS=`
 #solo-ev{display:flex;align-items:center;gap:8px;min-height:46px;padding:3px 6px 3px 8px;background:#0c2340;color:#fff;font:500 15px/20px Fredoka,system-ui,sans-serif}
 #solo-ev .lv{flex:none;background:#ffd54a;color:#2a1d00;border-radius:14px;padding:3px 10px;font-weight:700}
 #solo-ev .tx{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#solo-ev .ps{flex:none;min-height:40px;min-width:92px;border-radius:20px;border:2px solid #fff;background:#ffffff26;color:#fff;font:700 17px Fredoka,system-ui,sans-serif;cursor:pointer}
+#solo-ev .ps{flex:none;min-height:40px;min-width:48px;border-radius:20px;border:2px solid #fff;background:#ffffff26;color:#fff;font:700 17px Fredoka,system-ui,sans-serif;cursor:pointer}
 #solo-ev .ps[hidden]{display:none}
 #solo-pause{position:fixed;inset:0;z-index:62;background:#0c2340;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;font:18px/1.4 Fredoka,system-ui,sans-serif}
 #solo-pause h2{margin:0;font-size:34px}#solo-pause p{margin:0;opacity:.9}
@@ -70,7 +70,7 @@ function ui(){
   const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
   ov=document.createElement('div');ov.id='solo';document.body.appendChild(ov);
   const ev=document.createElement('div');ev.id='solo-ev';
-  ev.innerHTML='<span class="lv">Level 1</span><span class="tx">–</span><button class="ps" hidden aria-label="Pause">⏸ Pause</button><button class="mn" aria-label="Menü: Fehler melden / Idee">☰</button>';
+  ev.innerHTML='<span class="lv">Level 1</span><span class="tx">–</span><button class="ps" hidden aria-label="Pause">⏸</button><button class="mn" aria-label="Menü: Fehler melden / Idee">☰</button>';
   const h=document.querySelector('header');if(h)h.after(ev);else document.body.prepend(ev);
   ev.querySelector('.ps').onclick=()=>pause();
   ev.querySelector('.mn').onclick=()=>{if(laeuft)pause();ticket()};   /* Ticket 19: wie in den Online-Spielen, Antippen pausiert */
@@ -83,7 +83,8 @@ function listeHtml(){
   if(liste===null)return'<p class="k">Lade Bestenliste …</p>';
   if(liste==='fehler')return`<p>${eig?`Dein Rekord: <b>${eig}</b> ${esc(S.einheit)}`:''}</p><p class="k">Die Bestenliste braucht Internet.</p>`;
   if(!liste.length)return'<p class="k">Noch keine Einträge – sei der Erste!</p>';
-  return`<ol>${liste.slice(0,10).map((e,i)=>`<li class="${e.uid===k.uid?'ich':''}"><b>${i+1}.</b><span>${esc(e.name)}</span>${e.level?`<small>Level ${e.level}</small>`:''}<i>${e.punkte}</i></li>`).join('')}</ol>`;
+  const platz=e=>1+liste.filter(x=>x.punkte>e.punkte).length;   // Josef 20.12.: gleiche Punkte = gleicher Platz
+  return`<ol>${liste.slice(0,10).map(e=>`<li class="${e.uid===k.uid?'ich':''}"><b>${platz(e)}.</b><span>${esc(e.name)}</span>${e.level?`<small>Level ${e.level}</small>`:''}<i>${e.punkte}</i></li>`).join('')}</ol>`;
 }
 const listeBox=()=>`<div class="box"><h3>Bestenliste</h3><div id="solo-liste">${listeHtml()}</div></div>`;
 function varHtml(){
