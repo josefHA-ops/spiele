@@ -25,8 +25,8 @@ header p{margin:0;opacity:.85}
 .daumen button{border:0;border-radius:18px;background:#5a3a1a;color:#fff;font:700 26px Fredoka,system-ui,sans-serif;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
 .daumen button:active,.daumen button.an{filter:brightness(1.35)}
 #punkte{display:flex;justify-content:space-between;max-width:520px;margin:0 auto;padding:4px 12px;font-weight:600}
-.pad{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:54px 54px;gap:8px}
-.pad button{min-height:54px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:66px 66px;gap:14px}   /* Ticket 16: größer, mehr Abstand */
+.pad button{min-height:66px}
 .pad [data-d=o]{grid-column:2;grid-row:1}.pad [data-d=l]{grid-column:1;grid-row:2}.pad [data-d=u]{grid-column:2;grid-row:2}.pad [data-d=r]{grid-column:3;grid-row:2}
 
 </style>
@@ -41,16 +41,18 @@ header p{margin:0;opacity:.85}
 
 <script src="auth.js"></script>
 <script src="solo.js"></script>
+<script type="module" src="tisch.js"></script>
 <script>
 {
 
 /* Brezn-Wurm: Wurm Lenz frisst Brezn (+10), Radieschen (+30, nach jeder 5. Brezn für 30 Schritte).
-   Ab Version 50 endlose Level (Punkt 4): alle 5 Brezn ein Level. L1 Rand offen, ab L2 fester Rand, ab L4 vier Felsen
+   Ab Version 50 endlose Level (Punkt 4): alle 5 Brezn ein Level. Rand nach Einstellung (Ticket 20), ab L4 vier Felsen
    (wie früher „Schwer“), ab L7 zwei Querriegel. Tempo je Level: 300 ms − 25 ms je Level, nie schneller als 110 ms
    (L5 = 200 ms, L6 = 175 ms ≈ früher „Schwer“ 180 ms). Die Wiese bleibt immer offen genug zum Ausweichen. */
 const W=15,H=19,cv=document.getElementById('feld'),cx=cv.getContext('2d');
 const FELS4=[[3,4],[10,4],[3,13],[10,13]].flatMap(([x,y])=>[[x,y],[x+1,y],[x,y+1],[x+1,y+1]]),RIEGEL=[[6,2],[7,2],[8,2],[6,16],[7,16],[8,16]];
-const lvParam=L=>({ms:Math.max(110,300-(L-1)*25),wand:L>=2,fels:L>=4,riegel:L>=7});
+/* Ticket 20: Rand nach Einstellung vor dem Start (Wand = tot / Durch die Wand), gilt für alle Level – früher: L1 offen, ab L2 fest */
+const lvParam=(L,wand)=>({ms:Math.max(110,300-(L-1)*25),wand:!!wand,fels:L>=4,riegel:L>=7});
 let FELS=[];
 const DIR={o:[0,-1],u:[0,1],l:[-1,0],r:[1,0]};
 let z=null,raf=0,zelle=20;
@@ -69,10 +71,10 @@ function felsenSetzen(){
   const neu=soll.filter(([x,y])=>!(z.fels||[]).some(f=>f[0]===x&&f[1]===y)&&!z.wurm.some(s=>s[0]===x&&s[1]===y)&&!(z.brezn&&z.brezn[0]===x&&z.brezn[1]===y)&&!(z.radi&&z.radi[0]===x&&z.radi[1]===y));
   z.fels=[...(z.fels||[]),...neu];FELS=z.fels;
 }
-function setzLevel(L){z.lv=L;z.st=lvParam(L);z.ms=z.st.ms;felsenSetzen();Solo.level(L)}
+function setzLevel(L){z.lv=L;z.st=lvParam(L,z.wand);z.ms=z.st.ms;felsenSetzen();Solo.level(L)}
 function start(stand){
-  if(stand){z=stand;z.aus=false;z.acc=0;z.q=[];FELS=z.fels||[];z.st=lvParam(z.lv)}
-  else{z={lv:1,st:lvParam(1),ms:300,wurm:[[7,9],[6,9],[5,9]],dir:'r',q:[],brezn:null,radi:null,radiBis:0,n:0,punkte:0,schritte:0,acc:0,t0:0,wachsen:0,aus:false,fels:[]};FELS=[];
+  if(stand){z=stand;z.aus=false;z.acc=0;z.q=[];FELS=z.fels||[];if(z.wand===undefined)z.wand=Solo.variante!=='durch';z.st=lvParam(z.lv,z.wand)}
+  else{const wand=Solo.variante!=='durch';z={wand,lv:1,st:lvParam(1,wand),ms:300,wurm:[[7,9],[6,9],[5,9]],dir:'r',q:[],brezn:null,radi:null,radiBis:0,n:0,punkte:0,schritte:0,acc:0,t0:0,wachsen:0,aus:false,fels:[]};FELS=[];
     z.brezn=platz()}
   anzeigen();cancelAnimationFrame(raf);z.t0=performance.now();raf=requestAnimationFrame(tick);
 }
@@ -132,12 +134,13 @@ cv.addEventListener('pointermove',e=>{if(wx==null)return;const dx=e.clientX-wx,d
 addEventListener('pointerup',()=>{wx=null});
 addEventListener('keydown',e=>{const d={ArrowUp:'o',ArrowDown:'u',ArrowLeft:'l',ArrowRight:'r'}[e.key];if(d){e.preventDefault();richtung(d)}});
 addEventListener('resize',groesse);
-Solo.spiel({id:'brezn-wurm',name:'Brezn-Wurm',einheit:'Punkte',
+Solo.spiel({id:'brezn-wurm',name:'Brezn-Wurm',einheit:'Punkte',varianten:{titel:'Rand',liste:[['tot','Wand = tot'],['durch','Durch die Wand']]},
   regeln:`<p>Du lenkst Lenz, den Holzwurm, über die Wiese und frisst Brezn (+10 Punkte). Mit jeder Brezn wird er ein Stück länger.</p>
   <p>Nach jeder 5. Brezn taucht kurz ein Radieschen auf: +30 Punkte, wenn du es rechtzeitig erwischst.</p>
   <p>Nicht in den eigenen Körper oder gegen Felsen kriechen! Alle 5 Brezn kommt ein neues Level: Lenz wird schneller.</p>
   <p>Steuern: Pfeile unten antippen oder auf der Wiese wischen.</p>
-  <p><b>Level 1:</b> am Rand kommst du gegenüber wieder heraus. <b>Ab Level 2:</b> fester Rand. <b>Ab Level 4:</b> vier Felsen. <b>Ab Level 7:</b> zwei Querriegel. Mit jedem Level wird Lenz schneller.</p>`,
+  <p><b>Vor dem Start wählst du:</b> „Wand = tot“ (der Rand ist eine Wand) oder „Durch die Wand“ (am Rand kommst du gegenüber wieder heraus). Das gilt für alle Level, jede Spielart hat ihre eigene Bestenliste.</p>
+  <p><b>Ab Level 4:</b> vier Felsen. <b>Ab Level 7:</b> zwei Querriegel. Mit jedem Level wird Lenz schneller.</p>`,
   start,stand(){if(!z||z.aus)return null;const {st,...rest}=z;return rest},pause(){},weiter(){if(z)z.t0=performance.now()}});
 groesse();setTimeout(groesse,300);
 

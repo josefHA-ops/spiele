@@ -8,10 +8,14 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0)
 export const FARBEN = ['#17599f', '#0d6b4a', '#7a1f1f', '#6b3f17', '#4a2a6b', '#b35a00', '#0b5d6b', '#3d4d66'];
 export const EMOJIS = ['🦊', '🐻', '🐱', '🐶', '🦉', '🐸', '🐧', '🦁', '🐴', '🐮', '🐷', '🐔', '🌻', '⭐', '🍀', '🎩', '👑', '🚜', '⚽', '🎲'];
 /* Eigene Bilder für einzelne Accounts (Punkt 3, 20.12.): Steffi bekommt den Otter (otter.svg, eigene Zeichnung) */
-const EIGENE = { otter: ['pd5oKMqGNnQpeHPOi7ZwyIqn6Pi2'] };
+const EIGENE = { otter: ['pd5oKMqGNnQpeHPOi7ZwyIqn6Pi2'], phoenix: ['aqkSw7krSUYJ4jGTgV1aoQh2wiw1'] };
+const EIGEN_NAME = { otter: 'Otter', phoenix: 'Phönix' };
+/* Ticket 17: Josef bekommt den Phönix (gold) und die Farbe Schwarz – beides für alle anderen gesperrt */
+const EIGENE_FARBEN = { '#111111': ['aqkSw7krSUYJ4jGTgV1aoQh2wiw1'] };
 const meineUid = () => ((window.Konto && Konto.user) || ls.get('konto') || {}).uid;
 const eigene = () => Object.keys(EIGENE).filter(e => EIGENE[e].includes(meineUid()));
-export const profil = () => { const p = ls.get('profil') || {}; return { f: FARBEN.includes(p.f) ? p.f : FARBEN[0], e: EMOJIS.includes(p.e) || eigene().includes(p.e) ? p.e : '' } };
+const farbenFuerMich = () => [...Object.keys(EIGENE_FARBEN).filter(f => EIGENE_FARBEN[f].includes(meineUid())), ...FARBEN];
+export const profil = () => { const p = ls.get('profil') || {}; return { f: farbenFuerMich().includes(p.f) ? p.f : FARBEN[0], e: EMOJIS.includes(p.e) || eigene().includes(p.e) ? p.e : '' } };
 export function bild(p, name, gross) {   // runder Kreis mit Emoji (oder Anfangsbuchstabe)
   p = p || {}; const e = p.e || String(name || '?').trim().charAt(0).toUpperCase() || '?';
   if (EIGENE[p.e]) return `<i class="av bildav${gross ? ' gr' : ''}" style="background:${esc(p.f || '#3d4d66')}" aria-hidden="true"><img src="${p.e}.svg" alt=""></i>`;
@@ -50,8 +54,8 @@ function zeichne(msg) {
     <div class="mk"><button class="zu" data-m="zu" aria-label="Schließen">‹</button><h2>Mein Bereich</h2></div>
     <div class="wer">${bild(p, name, true)}<div><b>${esc(name)}</b><small>${gast ? 'Gast – Einstellungen gelten nur auf diesem Handy' : k.admin ? 'Account · Verwalter' : 'Account'}</small></div></div>
     <h3>Mein Bild</h3>
-    <div class="farben">${FARBEN.map(f => `<button data-f="${f}" style="background:${f}" aria-label="Farbe" ${f === p.f ? 'aria-pressed="true"' : ''}></button>`).join('')}</div>
-    <div class="emojis">${[...eigene(), '', ...EMOJIS].map(e => `<button data-e="${e}" ${e === p.e ? 'aria-pressed="true"' : ''} aria-label="${EIGENE[e] ? 'Otter' : e || 'Anfangsbuchstabe'}">${EIGENE[e] ? `<img src="${e}.svg" alt="">` : e || esc(String(name).charAt(0).toUpperCase())}</button>`).join('')}</div>
+    <div class="farben">${farbenFuerMich().map(f => `<button data-f="${f}" style="background:${f}" aria-label="Farbe" ${f === p.f ? 'aria-pressed="true"' : ''}></button>`).join('')}</div>
+    <div class="emojis">${[...eigene(), '', ...EMOJIS].map(e => `<button data-e="${e}" ${e === p.e ? 'aria-pressed="true"' : ''} aria-label="${EIGENE[e] ? EIGEN_NAME[e] : e || 'Anfangsbuchstabe'}">${EIGENE[e] ? `<img src="${e}.svg" alt="">` : e || esc(String(name).charAt(0).toUpperCase())}</button>`).join('')}</div>
     <h3>Einstellungen</h3>
     ${SCHALTER.map(([key, t, info]) => `<button class="sch" data-k="${key}" role="switch" aria-checked="${an(key)}"><span><b>${t}</b><small>${info}</small></span><i></i></button>`).join('')}
     ${gast ? '' : '<h3>Benachrichtigungen</h3><div id="m-push"><p class="hinweis">…</p></div>'}
@@ -74,7 +78,7 @@ function klick(e) {
   const b = e.target.closest('button'); if (!b) return;
   const p = profil();
   if (b.dataset.f) { ls.set('profil', { ...p, f: b.dataset.f }); return geaendert() }
-  if (b.dataset.e != null) { ls.set('profil', { ...p, e: b.dataset.e }); return geaendert() }
+  if (b.dataset.e != null) { ls.set('profil', { ...p, e: b.dataset.e, ...(b.dataset.e === 'phoenix' ? { f: '#111111' } : {}) }); return geaendert() }   // Phönix: gold auf Schwarz
   if (b.dataset.k) { setze(b.dataset.k, !an(b.dataset.k)); b.setAttribute('aria-checked', an(b.dataset.k)); return }
   if (b.dataset.p) return pushKlick(b);
   const m = b.dataset.m;

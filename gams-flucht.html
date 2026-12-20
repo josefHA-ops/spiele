@@ -25,7 +25,7 @@ header p{margin:0;opacity:.85}
 .daumen button{border:0;border-radius:18px;background:#3b5e8c;color:#fff;font:700 26px Fredoka,system-ui,sans-serif;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
 .daumen button:active,.daumen button.an{filter:brightness(1.35)}
 #punkte{display:flex;justify-content:space-between;max-width:520px;margin:0 auto;padding:4px 12px;font-weight:600}
-.zwei{display:flex;gap:10px}
+.zwei{display:flex;gap:22px}   /* Ticket 16 */
 .zwei button{flex:1;height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:20px}
 .zwei button i{font-style:normal;font-size:34px;line-height:1}
 html.links .zwei{flex-direction:row-reverse}
@@ -42,6 +42,7 @@ html.links .zwei{flex-direction:row-reverse}
 
 <script src="auth.js"></script>
 <script src="solo.js"></script>
+<script type="module" src="tisch.js"></script>
 <script>
 {
 
@@ -50,16 +51,23 @@ html.links .zwei{flex-direction:row-reverse}
 const GF={BODEN:300,GX:64,GB:28,GH:44,GHD:22,G:1450,IMP:-520,MAXV:420,
  LVS:20};
 /* Endlose Level (Version 50): alle 20 s ein Level. Tempo 150 + 15 je Level (L5 = 210, L6 = 225 ≈ früher „Schwer“ 220), höchstens 420.
-   Grundabstand 220 − 14 je Level, nie unter 155 (= kleinster früher geprüfter Wert, Abstand wächst zusätzlich mit dem Tempo).
+   Abstände und Breiten seit Ticket 21: siehe gfHind (Zeitfenster bleibt bei jedem Tempo gleich).
    Ab L2 Zapfenvögel, ab L4 Doppel-Felsen (L6 = 30 % wie früher „Schwer“, höchstens 50 %). Alles im früher geprüften Bereich → immer schaffbar. */
 function gfParam(L){return{v:Math.min(GF.MAXV,150+(L-1)*15),ab:Math.max(155,220-(L-1)*14),luft:L>=2,doppel:L>=4?Math.min(.5,.1*(L-3)):0}}
 function gfNeu(){return{lv:1,v:gfParam(1).v,t:0,ta:GF.LVS,y:GF.BODEN-GF.GH,vy:0,boden:true,duck:false,halt:false,war:false,weg:0,bonus:0,hs:[],naechst:120,anz:0,tot:false,ev:null}}
+/* Ticket 21 (20.12.): gleiche Präzision bei jedem Tempo. Die Breite eines Hindernisses wächst mit dem Tempo, sodass das
+   Zeitfenster für den richtigen Absprung immer gleich bleibt (Holz ≈ 0,26 s, Fels ≈ 0,30 s, Geröll ≈ 0,22 s; vorher Holz am
+   Anfang 0,19 s und bei hohem Tempo über 0,4 s). FLUG = Zeit, in der Resi beim vollen Sprung höher ist als das Hindernis.
+   Zapfenvögel fliegen als Schwarm vom Kopf bis hoch hinauf: Drüberspringen geht nicht mehr, nur Ducken. */
+const GFT={stein:{h:26,flug:.625,fenster:.30},holz:{h:40,flug:.565,fenster:.26},doppel:{h:26,flug:.625,fenster:.22}};
 function gfHind(z,rnd){const s=gfParam(z.lv),r=rnd();let typ='stein';
   if(s.luft){if(r<.3)typ='vogel';else if(r<.6)typ='holz'}else if(r<.4)typ='holz';
   if(typ==='stein'&&rnd()<s.doppel)typ='doppel';
-  const M={stein:[24,26,0],holz:[34,40,0],vogel:[30,22,50],doppel:[54,26,0]}[typ];
-  z.hs.push({typ,x:380,b:M[0],h:M[1],y:GF.BODEN-(M[2]||M[1]),ok:false});
-  z.naechst=s.ab+rnd()*90+z.v*.45}
+  let b,h,y;
+  if(typ==='vogel'){b=30;y=GF.BODEN-150;h=128}   // Schwarm: unten auf Kopfhöhe (wie bisher), oben höher als jeder Sprung
+  else{const T=GFT[typ];h=T.h;y=GF.BODEN-h;b=Math.max(typ==='doppel'?40:20,Math.round(z.v*(T.flug-T.fenster-rnd()*.04)-(GF.GB-6)))}
+  z.hs.push({typ,x:380,b,h,y,ok:false});
+  z.naechst=b+z.v*(1+rnd()*.5)+60}
 function gfSchritt(z,dt,ein,rnd){
   if(z.tot)return;z.ev=null;
   z.t+=dt;if(z.t>=z.ta){z.ta+=GF.LVS;z.lv++;z.v=gfParam(z.lv).v;z.ev='level'}
@@ -109,7 +117,11 @@ function berg(off,farbe,hoch,schnee,f){const w=WB+200;cx.fillStyle=farbe;cx.begi
   cx.lineTo(WB,GF.BODEN);cx.fill();
   if(schnee){cx.fillStyle='#fff';for(let x=-((off*f)%200);x<w;x+=200){cx.beginPath();cx.moveTo(x+100,GF.BODEN-hoch);cx.lineTo(x+86,GF.BODEN-hoch+22);cx.lineTo(x+100,GF.BODEN-hoch+16);cx.lineTo(x+114,GF.BODEN-hoch+22);cx.fill()}}}
 function stein(x,y,b,h){cx.fillStyle='#78909c';cx.beginPath();cx.ellipse(x+b/2,y+h*.55,b/2,h*.55,0,0,7);cx.fill();cx.fillStyle='#90a4ae';cx.beginPath();cx.ellipse(x+b*.4,y+h*.35,b*.22,h*.18,-.4,0,7);cx.fill()}
-function holz(h){const r=h.b/4;cx.fillStyle='#a1887f';for(let i=0;i<3;i++)for(let j=0;j<2;j++){const cxp=h.x+r+j*2*r+(i%2)*r*.6,cy=h.y+h.h-r-i*(h.h-r*2)/2;cx.beginPath();cx.arc(cxp,cy,r,0,7);cx.fill();cx.strokeStyle='#6d4c41';cx.lineWidth=1.2;cx.beginPath();cx.arc(cxp,cy,r*.55,0,7);cx.stroke()}}
+function holz(h){const n=Math.max(2,Math.round(h.b/15)),r=h.b/(2*n);cx.fillStyle='#a1887f';cx.strokeStyle='#6d4c41';cx.lineWidth=1.2;   // Ticket 21: Stapel so breit wie das Hindernis
+  for(let i=0;i<3;i++)for(let j=0;j<n-(i%2);j++){const cxp=h.x+r+j*2*r+(i%2)*r,cy=h.y+h.h-Math.min(r,h.h/6)-i*(h.h-2*Math.min(r,h.h/6))/2,rr=Math.min(r,h.h/6+1);cx.beginPath();cx.arc(cxp,cy,rr,0,7);cx.fill();cx.beginPath();cx.arc(cxp,cy,rr*.55,0,7);cx.stroke()}}
+function geroell(h){const s=Math.min(28,h.b*.4);stein(h.x,h.y,s,h.h);stein(h.x+h.b-s,h.y,s,h.h);cx.fillStyle='#90a4ae';
+  for(let x=h.x+s;x<h.x+h.b-s;x+=9){cx.beginPath();cx.ellipse(x+4,GF.BODEN-5-((x*7)%5),5,4+((x*3)%4),0,0,7);cx.fill()}cx.fillStyle='#78909c';cx.fillRect(h.x+s-2,GF.BODEN-6,h.b-2*s+4,6)}
+function schwarm(h,t){for(let k=0;k<4;k++){const yy=h.y+h.h-22-k*35+Math.sin(t*3+k)*3;vogel({x:h.x+(k%2)*4,y:yy,b:h.b,h:22},t+k*.3)}}
 function vogel(h,t){const x=h.x,y=h.y,fl=Math.sin(t*18)*6;cx.fillStyle='#2e7d32';cx.beginPath();cx.ellipse(x+h.b/2,y+h.h/2,h.b/2,h.h/2.4,0,0,7);cx.fill();
   cx.strokeStyle='#1b5e20';cx.lineWidth=1.2;for(let i=0;i<3;i++){cx.beginPath();cx.moveTo(x+8+i*6,y+5);cx.lineTo(x+12+i*6,y+h.h/2);cx.lineTo(x+8+i*6,y+h.h-5);cx.stroke()}
   cx.fillStyle='#43a047';cx.beginPath();cx.moveTo(x+h.b*.5,y+h.h*.4);cx.lineTo(x+h.b*.8,y-6+fl);cx.lineTo(x+h.b*.9,y+h.h*.4);cx.fill();
@@ -131,7 +143,7 @@ function mal(){
   cx.fillStyle='#5c8a47';cx.fillRect(0,GF.BODEN-4,WB,6);cx.fillStyle='#5d4037';cx.fillRect(0,GF.BODEN+2,WB,WH-GF.BODEN);
   cx.fillStyle='#795548';for(let x=-(off%40);x<WB;x+=40){cx.fillRect(x,GF.BODEN+10,6,3);cx.fillRect(x+22,GF.BODEN+20,4,3)}
   if(!z)return;
-  for(const h of z.hs){if(h.typ==='stein')stein(h.x,h.y,h.b,h.h);else if(h.typ==='doppel'){stein(h.x,h.y,h.b/2,h.h);stein(h.x+h.b/2,h.y,h.b/2,h.h)}else if(h.typ==='holz')holz(h);else vogel(h,t)}
+  for(const h of z.hs){if(h.typ==='stein')stein(h.x,h.y,h.b,h.h);else if(h.typ==='doppel')geroell(h);else if(h.typ==='holz')holz(h);else if(h.h>40)schwarm(h,t);else vogel(h,t)}
   gams(z,t);
   if(z.tot){cx.fillStyle='#d32f2f';cx.font='700 22px Fredoka,system-ui,sans-serif';cx.fillText('Autsch!',GF.GX-10,z.y-24)}
 }
@@ -149,10 +161,11 @@ addEventListener('keyup',e=>{const k=TASTE[e.key];if(k){druck[k].delete('t'+e.ke
 addEventListener('resize',groesse);
 Solo.spiel({id:'gams-flucht',name:'Gams-Flucht',einheit:'Punkte',
   regeln:`<p>Resi, die flinke Gams, rennt von selbst den Bergpfad entlang. Du sorgst dafür, dass sie über die Hindernisse kommt.</p>
-  <p><b>Springen</b> kurz antippen = kleiner Hüpfer über einen Felsbrocken. <b>Springen</b> gedrückt halten = weiter Sprung über einen Holzstapel. Auf das Bild tippen springt auch.</p>
-  <p><b>Ducken</b> gedrückt halten = Resi macht sich klein und rennt unter einem tief fliegenden Zapfenvogel durch. In der Luft gedrückt: schneller landen.</p>
+  <p><b>Springen</b> kurz antippen = kleiner Hüpfer. <b>Springen</b> gedrückt halten = hoher, weiter Sprung. Auf das Bild tippen springt auch.</p>
+  <p>Je schneller Resi rennt, desto breiter werden Felsen, Holzstapel und Geröll – der richtige Moment zum Absprung bleibt aber immer gleich knapp.</p>
+  <p><b>Ducken</b> gedrückt halten = Resi macht sich klein und rennt unter einem Schwarm Zapfenvögel durch. Drüberspringen geht nicht, die fliegen zu hoch. In der Luft gedrückt: schneller landen.</p>
   <p>Punkte: je gelaufenem Stück 1 Punkt, je geschafftem Hindernis 15 Punkte. Alle 20 Sekunden kommt ein neues Level: Resi wird schneller, die Hindernisse kommen dichter. Ein Zusammenstoß beendet den Lauf.</p>
-  <p><b>Level 1:</b> langsam, nur Hindernisse am Boden. <b>Ab Level 2:</b> dazu Zapfenvögel. <b>Ab Level 4:</b> auch doppelte Felsbrocken. Jedes Hindernis ist immer schaffbar.</p>`,
+  <p><b>Level 1:</b> langsam, nur Hindernisse am Boden. <b>Ab Level 2:</b> dazu Zapfenvögel. <b>Ab Level 4:</b> auch breite Geröllfelder. Jedes Hindernis ist immer schaffbar.</p>`,
   start,stand(){return z&&!z.tot?z:null},pause(){druck.sprung.clear();druck.duck.clear();setz()},weiter(){t0=performance.now()}});
 groesse();setTimeout(groesse,300);
 

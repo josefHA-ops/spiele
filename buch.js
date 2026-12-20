@@ -168,7 +168,10 @@ export const ABZEICHEN = [
 ];
 export function abzeichen(eintraege, namen, best = []) {
   const z = new Map(), Z = k => { let r = z.get(k); if (!r) { r = { partien: 0, siege: 0, spieleGew: new Set(), kniffel: 0, k300: 0, vergessen: 0, zweiter: 0, letzter: 0, schiffe: 0, echt: 0, dr: 0, drSieg: 0, drRemis: 0, solo: {} }; z.set(k, r) } return r };
-  for (const b of best) if (b && b.uid && b.spiel) Z(b.uid).solo[b.spiel] = { punkte: +b.punkte || 0, level: +b.level || 0 };
+  for (const b of best) if (b && b.uid && b.spiel) {   // Ticket 20: beide Brezn-Wurm-Listen zählen für dieselben Abzeichen (bester Wert)
+    const id = String(b.spiel).replace(/-durch$/, ''), alt = Z(b.uid).solo[id] || { punkte: 0, level: 0 };
+    Z(b.uid).solo[id] = { punkte: Math.max(alt.punkte, +b.punkte || 0), level: Math.max(alt.level, +b.level || 0) };
+  }
   for (const e of eintraege) {
     const n = e.sp.length, x = e.x || {};
     e.sp.forEach((s, i) => {

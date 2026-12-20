@@ -56,6 +56,12 @@ label input{display:block;width:100%;min-height:46px;font-size:17px;padding:0 10
 .bd .c.prev{background:var(--acc)!important;opacity:.8}
 .bd .c.bad{background:var(--hit)!important;opacity:.6}
 .bd.sm{width:min(100%,300px)}
+.bd.platz{width:100%;max-width:520px;grid-template-columns:16px repeat(10,minmax(0,1fr));gap:2px;margin:0 auto}   /* Ticket 14: Platzierfeld volle Breite, größere Kästchen */
+.bd.platz .lb{font-size:11px;aspect-ratio:auto}
+body.setzen #app{padding-left:6px;padding-right:6px}
+body.setzen .setup .fleet{flex-wrap:nowrap;gap:4px}body.setzen .setup .fleet button{font-size:0;gap:0;padding:2px 5px;min-height:40px;flex:1 1 auto;justify-content:center}body.setzen #app{padding-top:6px}
+@media(max-height:760px){body.setzen .setup .fleet button{min-height:36px}}
+body.setzen .setup .row{flex-wrap:nowrap;gap:6px}body.setzen .setup .row .btn{white-space:nowrap;min-width:0;padding:0 10px}   /* Ticket 14: Schiffe nur als Kästchen, damit das große Feld + „Fertig“ ohne Scrollen passt */
 .bd.sm .lb{font-size:11px}
 .boards{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:820px){.boards{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bd.sm{width:min(100%,480px)}}
@@ -174,7 +180,7 @@ function boardHTML(pl,o){
   return h+'</div>';
 }
 function fleetHTML(pl,sel,setup){
-  return`<div class="fleet">${pl.ships.map((s,si)=>`<button data-ship="${si}" ${setup?'':'disabled'} aria-pressed="${si===sel}" class="${!setup&&sunk(pl,si)?'sunkx':''}${setup&&s.cells.length?' done':''}"><i>${'<b></b>'.repeat(s.len)}</i>${s.n}</button>`).join('')}</div>`;
+  return`<div class="fleet">${pl.ships.map((s,si)=>`<button data-ship="${si}" aria-label="${s.n}" ${setup?'':'disabled'} aria-pressed="${si===sel}" class="${!setup&&sunk(pl,si)?'sunkx':''}${setup&&s.cells.length?' done':''}"><i>${'<b></b>'.repeat(s.len)}</i>${s.n}</button>`).join('')}</div>`;
 }
 
 /* Ablauf */
@@ -265,7 +271,7 @@ function render(){
     a.innerHTML=`<div class="setup"><p class="msg">${esc(nm(G.who))}: Flotte verteilen</p><p class="sub">Schiff wählen, dann Feld antippen (Anfang links bzw. oben). Gesetztes Schiff antippen = aufnehmen.</p>
     ${fleetHTML(pl,G.sel,true)}
     <div class="row"><button class="btn" id="rot">${G.hor?'Waagrecht ↔':'Senkrecht ↕'}</button><button class="btn" id="rnd">Zufällig</button><button class="btn" id="undo" ${pl.ships.some(s=>s.cells.length)?'':'disabled'}>↶ Zurück</button></div>
-    ${boardHTML(pl,{id:'setup',reveal:true,click:true,label:'Eigenes Meer'})}
+    ${boardHTML(pl,{id:'setup',cls:'platz',reveal:true,click:true,label:'Eigenes Meer'})}
     <div class="row"><button class="btn${G.clrFrage?' frage':''}" id="clr" ${pl.ships.some(s=>s.cells.length)?'':'disabled'}>${G.clrFrage?'Wirklich alle? Nochmal tippen':'Alle entfernen'}</button><button class="btn main" id="ready" ${all?'':'disabled'} style="flex:1">Fertig</button></div></div>`;
     fitBoard();return;
   }
@@ -278,11 +284,12 @@ function render(){
   let big=over?opp:1-G.cur;
   if(!over&&G.lsh!=null&&G.lsh!==G.cur&&Date.now()-snZeit<1100){big=1-G.lsh;clearTimeout(render.t);render.t=setTimeout(render,1150-(Date.now()-snZeit))}
   const shooter=1-big,f=Live.farbe(G.map?G.map[shooter]:shooter),mini=1-big;
-  const bigTitel=over?`Meer von ${esc(nm(big))}`:big===me&&G.mode!=='2p'?`<b>${esc(nm(shooter))}</b> schießt auf dein Meer`:`${G.mode==='2p'||shooter===me?'Du schießt':`<b>${esc(nm(shooter))}</b> schießt`} auf das Meer von ${esc(nm(big))}`;
+  const zu=ZU();   /* Ticket 15: Zuschauer sieht immer die Sicht des Schützen, aber ohne Boote */
+  const bigTitel=over?`Meer von ${esc(nm(big))}`:zu?`<b>${esc(nm(shooter))}</b> schießt auf <b>${esc(nm(big))}</b>`:big===me&&G.mode!=='2p'?`<b>${esc(nm(shooter))}</b> schießt auf dein Meer`:`${G.mode==='2p'||shooter===me?'Du schießt':`<b>${esc(nm(shooter))}</b> schießt`} auf das Meer von ${esc(nm(big))}`;
   a.innerHTML=`<div class="spielfeld" style="--f:${f}"><p class="ftitel">${over?`<b>${esc(nm(G.win))} gewinnt!</b>`:bigTitel}</p>
    ${boardHTML(P[big],{id:big===opp?'enemy':'own',cls:'gross',click:canShoot&&big===opp,reveal:over||(big===me&&!ZU()),last:G.last,label:big===opp?'Gegnerisches Meer':'Eigenes Meer'})}
    <div class="unten"><div class="mini"><h4>${mini===me&&!ZU()?'Dein Meer':'Meer von '+esc(nm(mini))}</h4>${boardHTML(P[mini],{id:'mini',reveal:over||(mini===me&&!ZU()),label:'Mini-Karte'})}</div>
-    <div class="info"><h4>Flotte von ${esc(nm(opp))}</h4>${fleetHTML(P[opp])}
+    <div class="info"><h4>Flotte von ${esc(nm(zu?big:opp))}</h4>${fleetHTML(P[zu?big:opp])}
     ${G.waiting?`<button class="btn main" id="pass" style="width:100%">Weiter – Handy an ${esc(nm(1-G.cur))}</button>`:''}
     <p class="score">Stand: ${esc(nm(0))} <b>${sc[0]}</b> : <b>${sc[1]}</b> ${esc(nm(1))}</p></div></div></div>`;
   fitBoard();
@@ -291,7 +298,8 @@ function render(){
 let gesehenSn=null,snAlt=null,snZeit=0;
 /* A7: großes Feld so groß wie möglich, ohne dass gescrollt werden muss */
 function fitBoard(){
-  const b=document.querySelector('.bd.gross')||document.querySelector('[data-b="setup"]')?.parentNode;if(!b)return;
+  document.body.classList.toggle('setzen',!!document.querySelector('.bd.platz'));
+  const b=document.querySelector('.bd.gross');if(!b)return;   /* Ticket 14: Platzierfeld wird nicht mehr verkleinert */
   b.style.width='';
   for(let k=0;k<3;k++){const over=document.documentElement.scrollHeight-innerHeight;if(over<=1)break;b.style.width=Math.max(150,b.offsetWidth-over-2)+'px'}
 }

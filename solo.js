@@ -38,6 +38,8 @@ const CSS=`
 #solo .erg{text-align:center;font-size:20px}#solo .erg b{display:block;font-size:56px;line-height:1.1}
 #solo .rekord{color:#ffd54a;font-weight:700;font-size:22px;text-align:center;margin:0 0 6px}
 #solo details p{margin:6px 0}
+#solo .seg{display:flex;gap:8px}#solo .seg button{flex:1;min-height:52px;border-radius:14px;border:2px solid #ffffff60;background:none;color:#fff;font:600 17px Fredoka,system-ui,sans-serif;cursor:pointer}
+#solo .seg button.an{background:#ffd54a;border-color:#ffd54a;color:#2a1d00}
 #solo-ev{display:flex;align-items:center;gap:8px;min-height:46px;padding:3px 6px 3px 8px;background:#0c2340;color:#fff;font:500 15px/20px Fredoka,system-ui,sans-serif}
 #solo-ev .lv{flex:none;background:#ffd54a;color:#2a1d00;border-radius:14px;padding:3px 10px;font-weight:700}
 #solo-ev .tx{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -48,11 +50,19 @@ const CSS=`
 #solo-pause button{min-height:60px;min-width:220px;padding:0 30px;border-radius:30px;border:0;background:#2fb35a;color:#fff;font:700 24px Fredoka,system-ui,sans-serif;cursor:pointer}
 #solo-pause button.alt{min-height:48px;background:none;border:2px solid #ffffff80;font-size:18px}
 #solo-pause .cd{font-size:120px;font-weight:700;line-height:1}
-#solo-lvl{position:fixed;left:50%;top:38%;z-index:57;transform:translate(-50%,-50%);background:#0c2340e6;color:#ffd54a;border:3px solid #ffd54a;border-radius:20px;padding:10px 26px;font:700 32px Fredoka,system-ui,sans-serif;pointer-events:none;white-space:nowrap}
+#solo-ev .lv{font-size:13px;padding:2px 8px}
+#solo-ev .mn{flex:none;min-height:40px;min-width:44px;border-radius:20px;border:2px solid #ffffffb0;background:none;color:#fff;font:600 20px Fredoka,system-ui,sans-serif;cursor:pointer}
+#solo-lvl{position:fixed;inset:0;z-index:57;pointer-events:none;box-shadow:inset 0 0 0 6px #ffd54a,inset 0 0 28px 10px #ffb300b0;opacity:0}
+#solo-pause .tk{min-height:44px;font-size:16px;border:0;background:none;text-decoration:underline;min-width:0}
 `;
 let S=null,ov=null,laeuft=false,pausiert=false,liste=null,ladeT=0,lvl=1,pkt=0,lauf=null,speicherT=0,cdT=0;
 const konto=()=>(window.Auth&&Auth.konto)||null;
-const bestKey=()=>'best:'+S.id,laufKey=()=>'solo-lauf:'+S.id;
+/* Ticket 20: Varianten (z. B. Brezn-Wurm „Wand = tot“ / „Durch die Wand“) mit getrennter Bestenliste und eigenem gespeicherten Lauf.
+   Steckbrief: varianten:{titel, liste:[[id,'Text'],…]} – die erste Variante behält die bisherige Liste (Kennung = Spiel-Id). */
+const varIds=()=>S&&S.varianten?S.varianten.liste.map(x=>x[0]):[];
+const variante=()=>{if(!S||!S.varianten)return null;const v=ls.get('solo-var:'+S.id);return varIds().includes(v)?v:varIds()[0]};
+const listId=()=>{const v=variante();return !v||v===varIds()[0]?S.id:S.id+'-'+v};
+const bestKey=()=>'best:'+listId(),laufKey=()=>'solo-lauf:'+listId();
 const viel=()=>ls.get('animationen')!=='wenig';
 const neueId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function ui(){
@@ -60,9 +70,10 @@ function ui(){
   const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
   ov=document.createElement('div');ov.id='solo';document.body.appendChild(ov);
   const ev=document.createElement('div');ev.id='solo-ev';
-  ev.innerHTML='<span class="lv">Level 1</span><span class="tx">–</span><button class="ps" hidden aria-label="Pause">⏸ Pause</button>';
+  ev.innerHTML='<span class="lv">Level 1</span><span class="tx">–</span><button class="ps" hidden aria-label="Pause">⏸ Pause</button><button class="mn" aria-label="Menü: Fehler melden / Idee">☰</button>';
   const h=document.querySelector('header');if(h)h.after(ev);else document.body.prepend(ev);
   ev.querySelector('.ps').onclick=()=>pause();
+  ev.querySelector('.mn').onclick=()=>{if(laeuft)pause();ticket()};   /* Ticket 19: wie in den Online-Spielen, Antippen pausiert */
   ov.addEventListener('click',klick);
 }
 function psKnopf(){const b=document.querySelector('#solo-ev .ps');if(b)b.hidden=!laeuft}
@@ -75,9 +86,14 @@ function listeHtml(){
   return`<ol>${liste.slice(0,10).map((e,i)=>`<li class="${e.uid===k.uid?'ich':''}"><b>${i+1}.</b><span>${esc(e.name)}</span>${e.level?`<small>Level ${e.level}</small>`:''}<i>${e.punkte}</i></li>`).join('')}</ol>`;
 }
 const listeBox=()=>`<div class="box"><h3>Bestenliste</h3><div id="solo-liste">${listeHtml()}</div></div>`;
+function varHtml(){
+  if(!S.varianten)return'';const v=variante();
+  return`<div class="box var"><h3>${esc(S.varianten.titel||'Spielart')}</h3><div class="seg">${S.varianten.liste.map(([id,t])=>`<button data-v="${esc(id)}" class="${id===v?'an':''}" aria-pressed="${id===v}">${esc(t)}</button>`).join('')}</div><p class="k">Jede Spielart hat ihre eigene Bestenliste.</p></div>`;
+}
 function startHtml(){
   const g=ls.get(laufKey());
   return`<div class="in"><div class="kopf"><a href="./" aria-label="Alle Spiele">‹</a><h2>${esc(S.name)}</h2></div>
+  ${varHtml()}
   ${g&&g.stand?`<button class="los" data-x="weiter">Weiterspielen<small>Level ${g.level||1} · ${g.punkte||0} ${esc(S.einheit)}</small></button><button class="alt" data-x="neu">Neues Spiel</button>`
     :`<button class="los" data-x="los">Los!</button>`}
   <p class="k" style="margin:-4px 0 12px">Du startest leicht – mit jedem Level wird es schwerer.</p>
@@ -92,7 +108,7 @@ async function ladeListe(){
     await nachsenden();
     const {F,db,auth,R}=await import('./fb.js');await auth.authStateReady();
     if(!auth.currentUser||auth.currentUser.isAnonymous)throw new Error('ohne Anmeldung');
-    const r=await F.getDocs(F.query(F.collection(db,'bestenliste'),F.where('spiel','==',S.id)));if(t!==ladeT)return;
+    const r=await F.getDocs(F.query(F.collection(db,'bestenliste'),F.where('spiel','==',listId())));if(t!==ladeT)return;
     let mem={};try{mem=(await F.get(R('members'))).val()||{}}catch(x){}   // Ticket 9: Accounts ohne Google-Anmeldung nicht zeigen
     liste=r.docs.map(d=>d.data()).filter(e=>!mem[e.uid]||mem[e.uid].g||e.uid===auth.currentUser.uid).sort((a,b)=>b.punkte-a.punkte);
   }catch(e){console.warn('Bestenliste',e);if(t===ladeT)liste='fehler'}
@@ -120,7 +136,7 @@ function werten(id,punkte,level){
   if(id){gez.push(id);ls.set('solo-gezaehlt',gez.slice(-30))}
   const rekord=punkte>alt;
   if(rekord)ls.set(bestKey(),punkte);
-  if(rekord&&konto()){const aus=ls.get('best-aus2')||[];aus.push({spiel:S.id,punkte,level});ls.set('best-aus2',aus)}
+  if(rekord&&konto()){const aus=ls.get('best-aus2')||[];aus.push({spiel:listId(),punkte,level});ls.set('best-aus2',aus)}
   return{rekord,alt};
 }
 function ende(punkte){
@@ -151,6 +167,7 @@ function beginne(stand,id,level,punkte){
 }
 function klick(e){
   const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.v){ls.set('solo-var:'+S.id,b.dataset.v);return zeigeStart()}
   const x=b.dataset.x;
   if(x==='los')return beginne(null,neueId(),1,0);
   if(x==='weiter'){const g=ls.get(laufKey());if(!g||!g.stand)return zeigeStart();return beginne(g.stand,g.id,g.level,g.punkte)}
@@ -164,20 +181,21 @@ function ereignis(t){const el=document.querySelector('#solo-ev .tx');if(el)el.te
 function zeigLevel(){const el=document.querySelector('#solo-ev .lv');if(el)el.textContent='Level '+lvl}
 function level(n){
   n=Math.max(1,n|0);if(n===lvl)return;lvl=n;zeigLevel();ereignis(`Level ${n} – jetzt wird’s schwerer!`);speichern();
-  if(!viel())return;
+  /* Ticket 19: kein Schild mehr mitten im Bild – der Bildschirmrand leuchtet kurz gold (bei „wenig“ ohne Pulsieren) */
   document.getElementById('solo-lvl')?.remove();
-  const d=document.createElement('div');d.id='solo-lvl';d.textContent='Level '+n;document.body.appendChild(d);
-  d.animate([{transform:'translate(-50%,-50%) scale(.5)',opacity:0},{transform:'translate(-50%,-50%) scale(1.1)',opacity:1,offset:.25},{transform:'translate(-50%,-50%) scale(1)',opacity:1,offset:.75},{transform:'translate(-50%,-50%) scale(1)',opacity:0}],{duration:1300,fill:'forwards'}).onfinish=()=>d.remove();
-  setTimeout(()=>d.remove(),1600);
+  const d=document.createElement('div');d.id='solo-lvl';d.setAttribute('aria-hidden','true');document.body.appendChild(d);
+  d.animate(viel()?[{opacity:0},{opacity:1,offset:.15},{opacity:.45,offset:.4},{opacity:1,offset:.6},{opacity:0}]:[{opacity:.9},{opacity:0}],{duration:viel()?1400:900,fill:'forwards'}).onfinish=()=>d.remove();
+  setTimeout(()=>d.remove(),1700);
 }
+function ticket(){if(!konto()){ereignis('Fehler melden geht mit Account (Startseite → Mein Bereich).');return}import('./ticket.js').then(m=>m.oeffnen()).catch(()=>ereignis('Gerade nicht möglich – bitte später nochmal.'))}
 /* Pause: Spielfeld ganz verdeckt; „Weiter“ → 3-2-1 */
 function fenster(){let d=document.getElementById('solo-pause');if(!d){d=document.createElement('div');d.id='solo-pause';document.body.appendChild(d)}return d}
 function pause(){
   if(!laeuft)return;speichern();clearTimeout(cdT);
   if(!pausiert){pausiert=true;S.pause&&S.pause()}
   const d=fenster();
-  d.innerHTML=`<h2>Pause</h2><p>Level ${lvl} · ${pkt} ${esc(S.einheit)}</p><p class="k">Dein Lauf ist gespeichert.</p><button data-p="weiter">▶ Weiter</button><button class="alt" data-p="aufhoeren">Aufhören (zählt)</button>`;
-  d.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p==='weiter')countdown();if(b.dataset.p==='aufhoeren')ende(pkt)};
+  d.innerHTML=`<h2>Pause</h2><p>Level ${lvl} · ${pkt} ${esc(S.einheit)}</p><p class="k">Dein Lauf ist gespeichert.</p><button data-p="weiter">▶ Weiter</button><button class="alt" data-p="aufhoeren">Aufhören (zählt)</button>${konto()?'<button class="alt tk" data-p="ticket">Fehler melden / Idee</button>':''}`;
+  d.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p==='weiter')countdown();if(b.dataset.p==='aufhoeren')ende(pkt);if(b.dataset.p==='ticket')ticket()};
 }
 function countdown(){
   const d=fenster();d.onclick=null;let n=3;clearTimeout(cdT);
@@ -196,6 +214,6 @@ function aufraeumen(id){
   localStorage.removeItem('solo-stufe:'+id);localStorage.removeItem('best-aus');ls.set('solo-v2:'+id,1);
 }
 function spiel(s){S=s;aufraeumen(s.id);zeigeStart();if(konto())nachsenden().catch(()=>{})}
-window.Solo={spiel,ende,ereignis,pause,level,punkte(n){pkt=Math.max(0,Math.round(+n||0))},
+window.Solo={spiel,ende,ereignis,pause,level,get variante(){return variante()},punkte(n){pkt=Math.max(0,Math.round(+n||0))},
   get laeuft(){return laeuft&&!pausiert},get viel(){return viel()},get lv(){return lvl}};   // Level abfragen: Solo.lv (Solo.level(n) setzt es)
 })();

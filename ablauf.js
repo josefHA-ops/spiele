@@ -309,9 +309,23 @@ function los(){
   if(tisch&&Net.role==='host')ls.set('ablauf-reihe:'+tisch,sp.map(x=>x.id));
   starte(Object.assign({spieler:sp,regeln:p.regeln,start,tisch:!!tisch,runde:1},team?{teams:sp.map(x=>teamsVon(p).zu[x.id]),teamBleiben:teamsVon(p).bleiben}:{}));
 }
+/* Ticket 12: Spielerfarben – Profilfarbe hat Vorrang; gleiche Profilfarbe: wer zuerst am Tisch war, behält sie; sonst freie Farbe */
+const SPF=['#e5383b','#1e88e5','#2e9d4a','#e0a100','#8e44ad','#ef6c00'];
+function farbenFuer(sp){
+  const leute=(tisch&&window.Tisch&&Tisch.data&&Tisch.data.leute)||{},pf=(ls.get('profil')||{}).f,ok=f=>/^#[0-9a-f]{6}$/i.test(f||'');
+  const wer=sp.map((x,i)=>{let f=null,ab=Infinity;
+    if(x.art==='mensch'){if(!tisch){if(x.id==='L0'){f=pf;ab=0}}
+      else{const e=Object.values(leute).find(l=>l&&l.name===x.name);if(e){f=e.f;ab=typeof e.ab==='number'?e.ab:Infinity}}}
+    return{i,f:ok(f)?f.toLowerCase():null,ab}});
+  const out=sp.map(()=>null),weg=new Set();
+  [...wer].sort((a,b)=>a.ab-b.ab||a.i-b.i).forEach(w=>{if(w.f&&!weg.has(w.f)){out[w.i]=w.f;weg.add(w.f)}});
+  out.forEach((f,i)=>{if(!f){const frei=SPF.find(c=>!weg.has(c))||SPF[i%6];out[i]=frei;weg.add(frei)}});
+  return out;
+}
+const farbenAn=su=>{if(window.Live)Live.farben=su&&Array.isArray(su.farben)&&su.farben.length?su.farben:null};
 function starte(su){
-  su=Object.assign({},su,{lauf:Date.now().toString(36)+Math.random().toString(36).slice(2,8)});   // Kennung dieses Spiels (Spielebuch)
-  setup=su;phase='spiel';endeInfo=null;pause=[];
+  su=Object.assign({},su,{farben:farbenFuer(su.spieler),lauf:Date.now().toString(36)+Math.random().toString(36).slice(2,8)});   // Kennung dieses Spiels (Spielebuch)
+  setup=su;phase='spiel';endeInfo=null;pause=[];farbenAn(setup);
   ls.set(KEY(),{setup,phase,tisch});
   if(window.Live&&(su.runde||1)===1)Live.neu();
   sheet(null);zeigeEnde();if(ov)ov.hidden=true;document.body.classList.remove('ab-prep');
@@ -450,8 +464,8 @@ function netz(){
       return;
     }
     if(d.t==='_prep'){prep=d.prep;frageReihe=d.frage;if(phase!=='prep'){phase='prep';setup=null;pause=[];zeigeEnde();pauseUi()}zeigePrep()}
-    if(d.t==='_start'){const neu=!setup||!d.still;setup=d.setup;if(neu||phase==='prep'){phase='spiel';endeInfo=null;stimmeEntwurf=null;if(ov)ov.hidden=true;document.body.classList.remove('ab-prep');zeigeEnde();if(S.gast)S.gast(setup)}pauseUi();zuschauer()}
-    if(d.t==='_setup'){setup=d.setup;zuschauer()}
+    if(d.t==='_start'){const neu=!setup||!d.still;setup=d.setup;farbenAn(setup);if(neu||phase==='prep'){phase='spiel';endeInfo=null;stimmeEntwurf=null;if(ov)ov.hidden=true;document.body.classList.remove('ab-prep');zeigeEnde();if(S.gast)S.gast(setup)}pauseUi();zuschauer()}
+    if(d.t==='_setup'){setup=d.setup;farbenAn(setup);zuschauer()}
     if(d.t==='_ende'){endeInfo=d.info;phase='ende';zeigeEnde()}
     if(d.t==='_pause'){pause=d.pause||[];pauseUi()}
   });
@@ -501,7 +515,7 @@ function spiel(steck){
   const sv=ls.get(KEY());
   if(isHost()){
     if(sv&&sv.phase==='spiel'&&sv.setup&&(sv.tisch||null)===(tisch||null)&&S.fortsetzen){   // Spielstand übersteht Neuladen
-      setup=sv.setup;phase='spiel';
+      setup=sv.setup;phase='spiel';farbenAn(setup);
       if(S.fortsetzen(setup))return;
       setup=null;phase='prep';
     }

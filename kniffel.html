@@ -115,7 +115,8 @@ thead th{background:none}thead th span{display:block;overflow:hidden;text-overfl
 thead th.turn{background:var(--f)!important;color:#fff!important}
 td button.pick{background:var(--acc)!important;color:#000}
 td button.tip{box-shadow:inset 0 0 0 3px var(--acc)}
-td button.neu{background:light-dark(#fff4cc,#3a3000);animation:neu 1.2s ease}
+td button.neu{background:light-dark(#fff4cc,#3a3000)}td button.neu.blitz{animation:neu 1.2s ease}   /* Ticket 13: nur beim Eintragen kurz aufleuchten */
+tr.luecke td,tr.luecke th{height:6px;padding:0;border:0;background:none}   /* Ticket 11 */
 @keyframes neu{0%{background:var(--acc)}}
 .zur{border:0;background:none;color:var(--blue);font:600 15px "Barlow Condensed",sans-serif;padding:0}
 </style>
@@ -299,11 +300,12 @@ function render(){
   const live=cur===akt,t=p.digital?turnOf(p):-1,w=p.w||leerW(),mein=meineSpalte(p);
   L.zug(live&&t>=0?sIdx(p,t):-1);
   const R=p.s.map(calc),maxEnd=Math.max(...R.map(r=>r.end)),lead=R.some(r=>r.end>0)?maxEnd:-1;
+  const lk=w.last?cur+'|'+w.last.c+'|'+w.last.k:'',blitz=!!lk&&render.lk!==undefined&&render.lk!==lk;render.lk=lk;   /* Ticket 13: nur wenn neu eingetragen */
   const tk=live&&p.digital&&p.tipps&&w.rolls&&!w.pick&&(mein===-2||mein===t)?tipp(p,t):null;
   const head=`<thead><tr><th class="lab">${live?'':'<button id="back" class="zur">‹ laufende Partie</button>'}</th>${p.names.map((n,i)=>`<th class="${R[i].end===lead&&p.names.length>1?'lead':''}${i===t?' turn':''}" style="--f:${L.farbe(sIdx(p,i))}"><span>${esc(n)}</span></th>`).join('')}</tr></thead>`;
   const cell=(k,i)=>{const sc=p.s[i],v=sc[k],last=w.last&&w.last.c===i&&w.last.k===k;
     const vor=live&&p.digital&&i===t&&w.rolls&&v===undefined;
-    const cls=[v==='x'?'x':'',last?'neu':'',vor&&w.pick===k?'pick':'',tk===k&&i===t?'tip':''].join(' ');
+    const cls=[v==='x'?'x':'',last?'neu':'',last&&blitz?'blitz':'',vor&&w.pick===k?'pick':'',tk===k&&i===t?'tip':''].join(' ');
     return`<td><button data-c="${i}" data-k="${k}" class="${cls}" aria-label="${FN[k]} ${esc(p.names[i])}">${vor?`<span class="g">${scoreFor(k,w.dice)}</span>`:v===undefined?'':v==='x'?'—':v}</button></td>`};
   const row=([k,l,,sub],icon)=>`<tr><th class="lab">${icon?`<span class="dice">${die(icon)}<span>${l}</span></span>`:`${l}<small>${sub}</small>`}</th>${p.s.map((_,i)=>cell(k,i)).join('')}</tr>`;
   const sum=(l,f)=>`<tr class="sum"><th class="lab">${l}</th>${R.map(f).join('')}</tr>`;
@@ -311,6 +313,7 @@ function render(){
   ${UP.map((r,i)=>row([r[0],r[1],0,''],i+1)).join('')}
   ${sum('Bonus ab 63<small>plus 35</small>',r=>`<td>${r.bonus?35:r.upDone?'—':`<small>noch ${63-r.up}</small>`}</td>`)}
   ${sum('gesamt oben',r=>`<td>${r.upT}</td>`)}
+  <tr class="luecke" aria-hidden="true"><th></th>${R.map(()=>'<td></td>').join('')}</tr>
   ${LOW.map(r=>row(r)).join('')}
   ${sum('gesamt unten',r=>`<td>${r.low}</td>`)}
   <tr class="end"><th class="lab" style="color:#fff">Endsumme</th>${R.map(r=>`<td>${r.end}</td>`).join('')}</tr>
@@ -323,7 +326,7 @@ function fitTable(){
   const w=innerWidth;if(fitTable.w!==w){fitTable.w=w;fitTable.h=0}
   fitTable.h=Math.max(fitTable.h||0,innerHeight,window.visualViewport?visualViewport.height:0);
   const top=tb.getBoundingClientRect().top+scrollY,extra=$('#un')?56:0,H=fitTable.h-top-extra-8;
-  let rh=Math.min(48,(H-4)/19);
+  let rh=Math.min(48,(H-10)/19);
   for(let i=0;i<5;i++){R.setProperty('--rh',Math.max(24,rh).toFixed(1)+'px');const h=tb.getBoundingClientRect().height;   /* 20.12.: mind. 24 px, sonst zu klein zum Antippen – dann scrollt der Block */
     if(h<=H||rh<=24)break;rh=rh*H/h-.3}
 }

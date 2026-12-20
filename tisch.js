@@ -41,6 +41,7 @@ const myName = () => (tisch && tisch.name) || (konto() && (konto().display || ko
 /* ---------- Online-Status (nur Accounts) ---------- */
 const cid = rand(6);
 function wo() { return hier ? hier.name : tisch ? 'am Tisch' : 'Startseite' }
+const pfarbe = () => { const p = ls.get('profil'); return p && /^#[0-9a-f]{6}$/i.test(p.f || '') ? p.f : null };   // Ticket 12: Profilfarbe für die Farbvergabe am Tisch
 const profil = () => { const p = ls.get('profil'); return p && p.e ? { e: String(p.e).slice(0, 8), f: String(p.f || '').slice(0, 9) } : null };   // Bild aus „Mein Bereich“ (Farbe + Emoji)
 function presence() {
   if (!isMember() || !conn) return;
@@ -80,9 +81,12 @@ function zeigeEinladung() {
     if (!e || alt || schon) { F.remove(R('einladungen/' + uid + '/' + from)).catch(() => { }); return false }
     return true;
   });
-  if (!list.length) { if (einlOffen) { modal(null); einlOffen = null } return }
+  if (!list.length) { if (einlOffen) { modal(null); einlOffen = null } streifen(null); return }
   const [from, e] = list[0];
   if (einlOffen === from) return;
+  /* Ticket 18: im Allein-Spiel kein großes Fenster – erst ein Streifen oben (Spiel läuft weiter), danach nur die Glocke 🔔.
+     Antippen = Pause (Lauf wird gespeichert) und dann das Einladungsfenster. */
+  if (hier && hier.solo && window.Solo && streifenFuer !== 'offen:' + from) { streifen(from, e); return }
   einlOffen = from;
   modal(`<h2>Einladung</h2><p><b>${esc(e.von)}</b> lädt dich an den Tisch ein.</p>
     ${tisch ? `<p><small>Du sitzt gerade an einem anderen Tisch (${esc(tisch.code)}). Beim Beitreten verlässt du ihn.</small></p>` : ''}
@@ -98,6 +102,25 @@ function zeigeEinladung() {
     modal(null);
     if (!isIndex) location.href = './';
   });
+}
+
+let streifenFuer = null;
+function streifen(from, e) {
+  addCss();
+  if (from && streifenFuer === from && (document.getElementById('tisch-streifen') || document.getElementById('tisch-glocke'))) return;   // schon da
+  document.getElementById('tisch-streifen')?.remove(); document.getElementById('tisch-glocke')?.remove();
+  clearTimeout(streifen.t); if (!from) { streifenFuer = null; return }
+  const auf = () => { if (window.Solo && Solo.pause) Solo.pause(); streifenFuer = 'offen:' + from; document.getElementById('tisch-streifen')?.remove(); document.getElementById('tisch-glocke')?.remove(); zeigeEinladung() };
+  const neu = streifenFuer !== from; streifenFuer = from;
+  const glocke = () => {
+    document.getElementById('tisch-streifen')?.remove();
+    const g = document.createElement('button'); g.id = 'tisch-glocke'; g.textContent = '🔔'; g.setAttribute('aria-label', 'Einladung von ' + e.von + ' ansehen'); g.onclick = auf;
+    const bar = document.getElementById('solo-ev'); if (bar) bar.insertBefore(g, bar.querySelector('.ps')); else document.body.appendChild(g);
+  };
+  if (!neu) return glocke();
+  const d = document.createElement('button'); d.id = 'tisch-streifen'; d.setAttribute('role', 'status');
+  d.innerHTML = `🔔 <b>${esc(e.von)}</b> lädt dich an den Tisch ein – <u>antippen</u>`; d.onclick = auf;
+  document.body.appendChild(d); streifen.t = setTimeout(glocke, 9000);
 }
 
 /* ---------- Tisch ---------- */
@@ -142,7 +165,7 @@ async function open() {   // Tisch eröffnen (nur mit Account)
   for (let i = 0; i < 5; i++) {
     const code = rand(4), name = myName();
     try {
-      await F.set(R('tische/' + code), { host: uid, hostName: name, t: F.dbTime(), leute: { [uid]: { name, gast: false, ab: F.dbTime(), da: true } } });
+      await F.set(R('tische/' + code), { host: uid, hostName: name, t: F.dbTime(), leute: { [uid]: { name, gast: false, ab: F.dbTime(), da: true, f: pfarbe() } } });
       meinTisch = code; setTisch({ code, name });
       return code;
     } catch (x) { if (!/permission/i.test(x.message || x.code || '')) throw x }   // Code schon vergeben → anderen nehmen
@@ -158,7 +181,7 @@ async function join(code, name, gast) {   // gibt Fehlertext zurück oder ''
   if (!d) return 'Kein Tisch mit diesem Code gefunden.';
   name = String(name || (konto() && (konto().display || konto().name.split(' ')[0])) || ls.get('net-name') || 'Gast').trim().slice(0, 14) || 'Gast';
   const alt = d.leute && d.leute[uid];
-  try { await F.update(R('tische/' + code + '/leute/' + uid), alt ? { name, da: true } : { name, gast: !!gast, ab: F.dbTime(), da: true }) }
+  try { await F.update(R('tische/' + code + '/leute/' + uid), alt ? { name, da: true, f: pfarbe() } : { name, gast: !!gast, ab: F.dbTime(), da: true, f: pfarbe() }) }
   catch (x) { return 'Beitreten hat nicht geklappt. Bitte nochmal versuchen.' }
   if (tisch && tisch.code !== code) await leave(true).catch(() => { });
   // läuft schon ein Spiel: nicht automatisch hineinspringen (Neue schauen zu bis zum nächsten Spiel; am Tisch gibt es "Trotzdem mitspielen")
@@ -253,6 +276,10 @@ const CSS = `
 #tisch-modal .t-err{color:#ffd54a;font-weight:600;min-height:0}
 #tisch-pill{position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:70;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:22px;background:#17599f;color:#fff;font:600 16px Fredoka,system-ui,sans-serif;text-decoration:none;box-shadow:0 3px 12px #0005}
 #live-bar #tisch-pill{position:static;flex:none;min-height:34px;padding:0 10px;font-size:14px;box-shadow:none;background:#ffffff26}
+#tisch-streifen{position:fixed;left:0;right:0;top:0;z-index:75;display:block;width:100%;min-height:44px;border:0;padding:6px 12px calc(6px);background:#ffd54ae6;color:#2a1d00;font:500 16px/1.3 Fredoka,system-ui,sans-serif;text-align:center;cursor:pointer;box-shadow:0 2px 10px #0004;pointer-events:auto}
+#tisch-glocke{flex:none;min-height:40px;min-width:44px;border-radius:20px;border:0;background:#ffd54a;color:#2a1d00;font-size:20px;cursor:pointer;animation:glocke 1.2s ease 2}
+@keyframes glocke{0%,100%{transform:none}20%{transform:rotate(-14deg)}40%{transform:rotate(12deg)}60%{transform:rotate(-8deg)}}
+#solo-ev #tisch-pill{position:static;flex:none;min-height:34px;padding:0 10px;font-size:14px;box-shadow:none;background:#ffffff26}
 #tisch-hinweis{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:90;background:#10233a;color:#fff;padding:12px 18px;border-radius:14px;font:600 17px Fredoka,system-ui,sans-serif;box-shadow:0 4px 18px #0006;max-width:90vw}`;
 let css = false;
 function addCss() { if (css) return; css = true; const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st) }
@@ -275,7 +302,7 @@ function pill() {
   let p = document.getElementById('tisch-pill');
   if (!tisch) { if (p) p.remove(); return }
   if (!p) { p = document.createElement('a'); p.id = 'tisch-pill'; p.href = './'; document.body.appendChild(p) }
-  const bar = document.getElementById('live-bar');   // in Spielen: klein in der Ereignis-Leiste, damit nichts verdeckt wird
+  const bar = document.getElementById('live-bar') || document.getElementById('solo-ev');   // in Spielen: klein in der Ereignis-Leiste, damit nichts verdeckt wird
   if (bar && p.parentNode !== bar) bar.appendChild(p);
   p.innerHTML = bar ? `Tisch <span style="opacity:.8;font-weight:500">${esc(tisch.code)}</span>` : `‹ Tisch <span style="opacity:.8;font-weight:500">${esc(tisch.code)}</span>`;
   p.title = 'Zurück zum Tisch (andere Spiele, Leute einladen)';
@@ -305,7 +332,7 @@ window.Tisch = {
   get host() { return ichHost() }, get member() { return fb ? isMember() : !!konto() }, get online() { return conn },
   on(f) { H.add(f); return () => H.delete(f) },
   onOnline(f) { onlineH.add(f); boot().then(() => { watchOnline(); f(onlineList()) }); return () => { onlineH.delete(f); if (!onlineH.size) watchOnline() } },
-  profil() { presence(); if (isMember() && conn) F.set(R('members/' + uid + '/av'), profil()).catch(() => { }) },
+  profil() { presence(); if (isMember() && conn) F.set(R('members/' + uid + '/av'), profil()).catch(() => { }); if (tisch && conn) F.set(R('tische/' + tisch.code + '/leute/' + uid + '/f'), pfarbe()).catch(() => { }) },
   boot, open, join, joinGuest, leave, dissolve, choose, startVote, vote, endVote, cancelVote, invite, go, hinweis, wecken
 };
 

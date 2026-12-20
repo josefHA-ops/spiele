@@ -66,7 +66,7 @@ function ui(){
   rand=document.createElement('div');rand.id='live-rand';document.body.appendChild(rand);
   zeigEv();
 }
-const farbe=i=>(Live.farben||FARBEN)[((i%6)+6)%6];
+const farbe=i=>{const k=((i%6)+6)%6,a=Live.farben;return (a&&a[k])||FARBEN[k]};   // Ticket 12: Live.farben je Platz (ablauf.js)
 const viel=()=>ls.get('animationen')!=='wenig';
 const ichBin=x=>tisch()?x.cid===Net.cid:x.art==='mensch';
 function menschenHier(){const su=A()&&A().setup;return su?su.spieler.filter(ichBin).length:0}
