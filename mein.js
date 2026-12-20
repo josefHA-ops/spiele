@@ -7,9 +7,14 @@ const ls = { get: k => { try { return JSON.parse(localStorage.getItem(k)) } catc
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 export const FARBEN = ['#17599f', '#0d6b4a', '#7a1f1f', '#6b3f17', '#4a2a6b', '#b35a00', '#0b5d6b', '#3d4d66'];
 export const EMOJIS = ['🦊', '🐻', '🐱', '🐶', '🦉', '🐸', '🐧', '🦁', '🐴', '🐮', '🐷', '🐔', '🌻', '⭐', '🍀', '🎩', '👑', '🚜', '⚽', '🎲'];
-export const profil = () => { const p = ls.get('profil') || {}; return { f: FARBEN.includes(p.f) ? p.f : FARBEN[0], e: EMOJIS.includes(p.e) ? p.e : '' } };
+/* Eigene Bilder für einzelne Accounts (Punkt 3, 20.12.): Steffi bekommt den Otter (otter.svg, eigene Zeichnung) */
+const EIGENE = { otter: ['pd5oKMqGNnQpeHPOi7ZwyIqn6Pi2'] };
+const meineUid = () => ((window.Konto && Konto.user) || ls.get('konto') || {}).uid;
+const eigene = () => Object.keys(EIGENE).filter(e => EIGENE[e].includes(meineUid()));
+export const profil = () => { const p = ls.get('profil') || {}; return { f: FARBEN.includes(p.f) ? p.f : FARBEN[0], e: EMOJIS.includes(p.e) || eigene().includes(p.e) ? p.e : '' } };
 export function bild(p, name, gross) {   // runder Kreis mit Emoji (oder Anfangsbuchstabe)
   p = p || {}; const e = p.e || String(name || '?').trim().charAt(0).toUpperCase() || '?';
+  if (EIGENE[p.e]) return `<i class="av bildav${gross ? ' gr' : ''}" style="background:${esc(p.f || '#3d4d66')}" aria-hidden="true"><img src="${p.e}.svg" alt=""></i>`;
   return `<i class="av${gross ? ' gr' : ''}" style="background:${esc(p.f || '#3d4d66')}" aria-hidden="true">${esc(e)}</i>`;
 }
 const SCHALTER = [
@@ -46,7 +51,7 @@ function zeichne(msg) {
     <div class="wer">${bild(p, name, true)}<div><b>${esc(name)}</b><small>${gast ? 'Gast – Einstellungen gelten nur auf diesem Handy' : k.admin ? 'Account · Verwalter' : 'Account'}</small></div></div>
     <h3>Mein Bild</h3>
     <div class="farben">${FARBEN.map(f => `<button data-f="${f}" style="background:${f}" aria-label="Farbe" ${f === p.f ? 'aria-pressed="true"' : ''}></button>`).join('')}</div>
-    <div class="emojis">${['', ...EMOJIS].map(e => `<button data-e="${e}" ${e === p.e ? 'aria-pressed="true"' : ''} aria-label="${e || 'Anfangsbuchstabe'}">${e || esc(String(name).charAt(0).toUpperCase())}</button>`).join('')}</div>
+    <div class="emojis">${[...eigene(), '', ...EMOJIS].map(e => `<button data-e="${e}" ${e === p.e ? 'aria-pressed="true"' : ''} aria-label="${EIGENE[e] ? 'Otter' : e || 'Anfangsbuchstabe'}">${EIGENE[e] ? `<img src="${e}.svg" alt="">` : e || esc(String(name).charAt(0).toUpperCase())}</button>`).join('')}</div>
     <h3>Einstellungen</h3>
     ${SCHALTER.map(([key, t, info]) => `<button class="sch" data-k="${key}" role="switch" aria-checked="${an(key)}"><span><b>${t}</b><small>${info}</small></span><i></i></button>`).join('')}
     ${gast ? '' : '<h3>Benachrichtigungen</h3><div id="m-push"><p class="hinweis">…</p></div>'}
