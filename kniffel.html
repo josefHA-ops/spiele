@@ -139,300 +139,32 @@ tr.luecke td,tr.luecke th{height:6px;padding:0;border:0;background:none}   /* Ti
 <script src="ablauf.js"></script>
 <script src="live.js"></script>
 <script type="module" src="tisch.js"></script>
+<script src="kniffel/regeln.js"></script>
+<script src="kniffel/spielzug.js"></script>
+<script src="kniffel/tipp.js"></script>
+<script src="kniffel/anzeige.js"></script>
+<script src="kniffel/eingabe.js"></script>
+<script src="kniffel/online.js"></script>
 <script>
 {
 /* Kniffel – Block + digitale Würfel. Ein gemeinsamer Spielstand (Partie p) beim Gastgeber bzw. allein auf diesem Handy.
    p = {id,nr,created,names,s:[{feld:wert}],ord,cids,digital,tipps,w:{dice,held,rolls,wurf,pick,last,antrag}} */
-const UP=[['e1','Einser',1],['e2','Zweier',2],['e3','Dreier',3],['e4','Vierer',4],['e5','Fünfer',5],['e6','Sechser',6]];
-const LOW=[['p3','Dreierpasch','sum','alle Augen'],['p4','Viererpasch','sum','alle Augen'],['fh','Full House',25,'25 Punkte'],['ks','Kleine Straße',30,'30 Punkte'],['gs','Große Straße',40,'40 Punkte'],['kn','Kniffel',50,'50 Punkte'],['ch','Chance','sum','alle Augen']];
-const ALL=[...UP,...LOW],FN=Object.fromEntries(ALL.map(r=>[r[0],r[1]]));
-const A=Ablauf,L=Live,GAST=()=>A.tisch&&!A.host;
-let parts={},cur=null,akt=null,gemeldet=null,undo=[],wurfGesehen=-1,ctx=null;
-const $=s=>document.querySelector(s);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const num=v=>typeof v==='number'?v:0;
-const copy=o=>JSON.parse(JSON.stringify(o));
-const PIPS={1:[[2,2]],2:[[1,1],[3,3]],3:[[1,1],[2,2],[3,3]],4:[[1,1],[3,1],[1,3],[3,3]],5:[[1,1],[3,1],[2,2],[1,3],[3,3]],6:[[1,1],[3,1],[1,2],[3,2],[1,3],[3,3]]};
-const die=n=>`<svg class="die" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="4" fill="none" stroke="currentColor" stroke-width="2"/>${PIPS[n].map(([x,y])=>`<circle cx="${x*6}" cy="${y*6}" r="2" fill="currentColor"/>`).join('')}</svg>`;
-const dieSvg=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${PIPS[n].map(([x,y])=>`<circle cx="${x*6}" cy="${y*6}" r="2.3" fill="currentColor"/>`).join('')}</svg>`;
-function calc(sc){
-  const up=UP.reduce((a,[k])=>a+num(sc[k]),0),bonus=up>=63?35:0,low=LOW.reduce((a,[k])=>a+num(sc[k]),0);
-  const upDone=UP.every(([k])=>sc[k]!==undefined),filled=ALL.filter(([k])=>sc[k]!==undefined).length;
-  return{up,bonus,upDone,upT:up+bonus,low,end:up+bonus+low,filled};
-}
-const voll=p=>p.s.every(sc=>calc(sc).filled>=13);
-function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2500)}
-function sorted(){return Object.values(parts).sort((a,b)=>b.created-a.created)}
-function loadLocal(){try{parts=JSON.parse(localStorage.getItem('kniffel-partien')||'{}')||{}}catch(e){parts={}}}
-function saveLocal(){try{localStorage.setItem('kniffel-partien',JSON.stringify(parts))}catch(e){}}
-try{akt=localStorage.getItem('kniffel-akt')}catch(e){}
-const P=()=>parts[akt];
-/* Spalte ↔ Spieler der Spielvorbereitung */
-const sIdx=(p,c)=>(p.ord||[])[c]??c;
-const meineSpalte=p=>{if(!p)return -1;if(A.tisch)return p.cids?p.cids.indexOf(Net.cid):-1;return -2};   // -2: allein, alle Spalten an diesem Handy
-function turnOf(p){const f=p.s.map(sc=>calc(sc).filled),m=Math.min(...f);return m>=13?-1:f.indexOf(m)}
-function scoreFor(k,dice){
-  const cnt=[0,0,0,0,0,0,0];dice.forEach(d=>cnt[d]++);const sum=dice.reduce((a,b)=>a+b,0),mx=Math.max(...cnt);
-  const has=s=>s.every(n=>cnt[n]);
-  const up=UP.find(r=>r[0]===k);if(up)return cnt[up[2]]*up[2];
-  return{p3:mx>=3?sum:0,p4:mx>=4?sum:0,fh:cnt.includes(3)&&cnt.includes(2)?25:0,
-    ks:has([1,2,3,4])||has([2,3,4,5])||has([3,4,5,6])?30:0,gs:has([1,2,3,4,5])||has([2,3,4,5,6])?40:0,kn:mx===5?50:0,ch:sum}[k];
-}
-/* Tipp: Feld mit dem größten Vorteil gegenüber einem „normalen“ Ergebnis */
-const SCHNITT={e1:2,e2:5,e3:8,e4:11,e5:14,e6:17,p3:16,p4:9,fh:17,ks:21,gs:15,kn:8,ch:22};
-function tipp(p,c){
-  const sc=p.s[c],w=p.w;let best=null,bv=-1e9;
-  for(const [k] of ALL){if(sc[k]!==undefined)continue;const v=scoreFor(k,w.dice),g=v-SCHNITT[k]+(k==='kn'&&v?100:0);if(g>bv){bv=g;best=k}}
-  return best;
-}
-const leerW=()=>({dice:[1,1,1,1,1],held:[0,0,0,0,0],rolls:0,wurf:0,pick:null,last:null,antrag:null});
-
-/* ---------- Partie anlegen (Spielvorbereitung) ---------- */
-function newPart(su){
-  const n=su.spieler.length,ord=su.spieler.map((_,i)=>(su.start+i)%n);
-  const last=sorted()[0];
-  const p={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),nr:(last?.nr||0)+1,created:Date.now(),
-    names:ord.map(i=>su.spieler[i].name),s:ord.map(()=>({})),ord,digital:su.regeln.modus!=='echt',tipps:su.regeln.tipps!==false,w:leerW()};
-  if(A.tisch)p.cids=ord.map(i=>su.spieler[i].cid||null);
-  akt=p.id;cur=p.id;gemeldet=null;undo=[];try{localStorage.setItem('kniffel-akt',p.id)}catch(e){}
-  wurfGesehen=0;store(p);L.ereignis(`Neue Partie: ${p.names.join(', ')} – ${p.names[0]} beginnt`);
-}
-function store(p){
-  parts[p.id]=p;saveLocal();render();
-  if(A.tisch&&A.host)Net.send({t:'part',p});
-  if(p.id===akt&&voll(p)&&gemeldet!==p.id&&!GAST()){gemeldet=p.id;fertig(p)}
-}
-function fertig(p){
-  const e=p.s.map(calc).map(x=>x.end),o=p.ord||p.names.map((_,i)=>i),mx=Math.max(...e),mn=Math.min(...e);
-  L.ereignis(`Partie vorbei: ${p.names.filter((_,i)=>e[i]===mx).join(' & ')} gewinnt mit ${mx}`);
-  const pt=[],kn=[];o.forEach((si,i)=>{pt[si]=e[i];kn[si]=p.s[i].kn===50?1:0});
-  A.ende({sieger:o.filter((_,i)=>e[i]===mx),verlierer:o.filter((_,i)=>e[i]===mn),punkte:pt,extra:{kniffel:kn}});
-}
-
-/* ---------- Spielzüge: nur Gastgeber bzw. allein. c = Spalte des Handelnden ---------- */
-function act(a,c,d){
-  const p=P();if(!p||voll(p)||A.pausiert)return;
-  const q=copy(p),w=q.w,nm=q.names[c];
-  if(q.digital){
-    const t=turnOf(q);
-    if(a==='stimme'){if(!w.antrag||c===w.antrag.c||w.antrag.wer.includes(d.wer))return;w.antrag.wer.push(d.wer);w.antrag[d.ja?'ja':'nein']++;return entscheide(q)}
-    if(c!==t||w.antrag)return;
-    if(a==='roll'){if(w.rolls>=3)return;const r=new Uint32Array(5);crypto.getRandomValues(r);
-      w.dice=w.dice.map((x,i)=>w.held[i]&&w.rolls?x:r[i]%6+1);if(!w.rolls)w.held=[0,0,0,0,0];w.rolls++;w.wurf++;w.pick=null;
-      L.ereignis(`${nm} würfelt (${w.rolls}. Wurf): ${w.dice.join(' ')}`);return store(q)}
-    if(a==='hold'){const i=d.i;if(!(w.rolls>0&&w.rolls<3&&i>=0&&i<5))return;w.held[i]=w.held[i]?0:1;
-      L.ereignis(`${nm} ${w.held[i]?'hält':'lässt los'}: ${w.dice[i]}`);return store(q)}
-    if(a==='pick'){if(!w.rolls||!FN[d.k]||q.s[c][d.k]!==undefined)return;w.pick=w.pick===d.k?null:d.k;
-      if(w.pick)L.ereignis(`${nm} wählt ${FN[d.k]} (${scoreFor(d.k,w.dice)})`);return store(q)}
-    if(a==='enter'||a==='strike'){const k=w.pick;if(!k||!w.rolls||q.s[c][k]!==undefined)return;
-      const v=a==='strike'?0:scoreFor(k,w.dice);return eintragen(q,c,k,v)}
-    if(a==='antrag'){if(!A.tisch||!w.pick||!w.rolls)return;const v=+d.v;if(!(v>=0&&v<=50))return;
-      if(!andere(q,c).length)return;
-      w.antrag={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),c,k:w.pick,v,ja:0,nein:0,wer:[]};L.ereignis(`${nm} beantragt eine Abweichung: ${FN[w.pick]} ${v} (Wurf ergibt ${scoreFor(w.pick,w.dice)})`);return store(q)}
-    return;
-  }
-  /* echte Würfel: jeder trägt in seine Spalte (allein: in jede) */
-  if(a==='set'){const k=d.k;if(!FN[k])return;undo.push(copy(p));if(undo.length>30)undo.shift();
-    if(d.v==='clear')delete q.s[c][k];else q.s[c][k]=d.v;
-    q.w.last={c,k};L.ereignis(d.v==='clear'?`${nm} leert ${FN[k]}`:d.v==='x'?`${nm} streicht ${FN[k]}`:`${nm} trägt ${FN[k]} ein: ${d.v}`);
-    if(k==='kn'&&d.v===50)L.gross(`KNIFFEL! ${nm}`,{emoji:'🎲',konfetti:true});
-    store(q)}
-}
-function andere(q,c){return(q.cids||[]).filter((x,i)=>x&&i!==c)}   // Mitspieler (Handys), die abstimmen
-function entscheide(q){
-  const w=q.w,a=w.antrag,n=andere(q,a.c).length,nm=q.names[a.c];
-  if(a.ja*2>n){w.antrag=null;L.ereignis(`Abweichung genehmigt (${a.ja} von ${n})`);return eintragen(q,a.c,a.k,a.v)}
-  if(a.nein*2>=n){w.antrag=null;L.ereignis(`Abweichung abgelehnt – ${nm} trägt nur ein, was gewürfelt ist`);return store(q)}
-  store(q);
-}
-function eintragen(q,c,k,v){
-  const w=q.w,nm=q.names[c];
-  q.s[c][k]=v>0?v:'x';
-  L.ereignis(v>0?`${nm} trägt ${FN[k]} ein: ${v}`:`${nm} streicht ${FN[k]}`);
-  if(k==='kn'&&v===50)L.gross(`KNIFFEL! ${nm}`,{emoji:'🎲',konfetti:true});
-  q.w=Object.assign(leerW(),{wurf:w.wurf,last:{c,k}});
-  store(q);
-}
-function tu(a,d={}){   // eigener Klick → beim Gastgeber ausführen
-  const p=P();if(!p)return;
-  let c=meineSpalte(p);
-  if(c===-2)c=d.c??(p.digital?turnOf(p):0);   // allein: Spalte des Spielers am Zug bzw. angetippte Spalte
-  if(c<0&&a!=='stimme')return;
-  if(GAST())Net.send({t:'act',a,...d});else act(a,c,d);
-}
-
-/* ---------- Anzeige ---------- */
-function fmtDate(ms){return new Date(ms).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'})}
-function winner(p){
-  const r=p.s.map(calc);if(r.some(x=>x.filled<13)||p.names.length<2)return null;
-  const max=Math.max(...r.map(x=>x.end));const w=r.map((x,i)=>x.end===max?i:-1).filter(i=>i>=0);
-  return w.length===1?p.names[w[0]]:'unentschieden';
-}
-function renderDice(){
-  const box=$('#dicebox'),p=parts[cur];
-  if(!p||!p.digital||cur!==akt){box.innerHTML='';box.hidden=true;return}
-  box.hidden=false;
-  const t=turnOf(p),w=p.w;
-  if(t<0){box.innerHTML=`<div class="wer">Partie fertig</div>`;return}
-  const mein=meineSpalte(p),darf=(mein===-2||mein===t)&&!w.antrag&&!A.pausiert;
-  const anim=w.wurf!==wurfGesehen&&L.viel;wurfGesehen=w.wurf;
-  const f=L.farbe(sIdx(p,t));
-  const v=w.pick?scoreFor(w.pick,w.dice):0;
-  let knopf='';
-  if(darf){
-    if(w.pick)knopf=`<button class="btn main" id="enter" ${v?'':'hidden'}>Eintragen (${v})</button><button class="btn" id="strike">Streichen</button>${A.tisch&&andere(p,t).length?'<button class="btn klein" id="antrag">Abweichung beantragen</button>':''}`;
-    else knopf=`<button class="btn main" id="roll" ${w.rolls>=3?'disabled':''}>${w.rolls?w.rolls>=3?'Feld im Block antippen':'Nochmal würfeln':'Würfeln'}</button>`;
-  }
-  const tk=p.tipps&&w.rolls&&darf&&!w.pick?tipp(p,t):null;
-  let info;
-  if(w.antrag){const a=w.antrag,n=andere(p,a.c).length,ich=A.tisch&&Net.cid!==p.cids[a.c]&&p.cids.includes(Net.cid);
-    info=`<div class="antrag"><b>${esc(p.names[a.c])}</b> möchte bei <b>${FN[a.k]}</b> ${a.v} eintragen (Wurf ergibt ${scoreFor(a.k,w.dice)}).<br>Abstimmung (geheim): ${a.ja+a.nein} von ${n} haben abgestimmt.
-      ${ich&&!w.antrag.wer.includes(Net.cid)&&!stimmeAb[a.id]?'<div class="row"><button class="btn main" data-vote="1">Genehmigen</button><button class="btn" data-vote="0">Ablehnen</button></div>':''}</div>`}
-  else info=`<p class="note">${!w.rolls?(darf?'Würfeln!':'wartet aufs Würfeln …'):w.pick?`${esc(FN[w.pick])}: ${v?v+' Punkte':'0 Punkte – nur Streichen'}`:darf?`Würfel antippen = halten. Dann ein Feld in deiner Spalte antippen.${tk?` <b class="tipp">Tipp: ${FN[tk]} (${scoreFor(tk,w.dice)})</b>`:''}`:`Würfel ${w.held.some(x=>x)?'gehalten: '+w.dice.filter((_,i)=>w.held[i]).join(' '):'– noch nichts gehalten'}`}</p>`;
-  box.innerHTML=`<div class="wer" style="--f:${f}"><b>${esc(p.names[t])}</b> ${w.rolls?`· ${w.rolls}. Wurf von 3`:''}</div>
-  <div class="dz">${w.dice.map((d,i)=>`<button data-die="${i}" class="${w.held[i]?'h':''}${anim&&!w.held[i]?' r':''}" ${darf&&w.rolls&&w.rolls<3&&!w.pick?'':'disabled'} aria-pressed="${!!w.held[i]}" aria-label="Würfel ${i+1}: ${w.rolls?d:'noch nicht geworfen'}">${w.rolls?dieSvg(d):''}</button>`).join('')}</div>
-  ${info}<div class="dact">${knopf}</div>`;
-}
-const stimmeAb={};
-function render(){
-  const g=$('#game'),p=parts[cur];
-  renderDice();
-  if(!p){g.innerHTML=`<div class="empty"><p>${GAST()?'Warte auf den Start …':'Neue Partie: Menü ☰ oben rechts.'}</p></div>`;renderSide();L.zug(-1);return}
-  const live=cur===akt,t=p.digital?turnOf(p):-1,w=p.w||leerW(),mein=meineSpalte(p);
-  L.zug(live&&t>=0?sIdx(p,t):-1);
-  const R=p.s.map(calc),maxEnd=Math.max(...R.map(r=>r.end)),lead=R.some(r=>r.end>0)?maxEnd:-1;
-  const lk=w.last?cur+'|'+w.last.c+'|'+w.last.k:'',blitz=!!lk&&render.lk!==undefined&&render.lk!==lk;render.lk=lk;   /* Ticket 13: nur wenn neu eingetragen */
-  const tk=live&&p.digital&&p.tipps&&w.rolls&&!w.pick&&(mein===-2||mein===t)?tipp(p,t):null;
-  const head=`<thead><tr><th class="lab">${live?'':'<button id="back" class="zur">‹ laufende Partie</button>'}</th>${p.names.map((n,i)=>`<th class="${R[i].end===lead&&p.names.length>1?'lead':''}${i===t?' turn':''}" style="--f:${L.farbe(sIdx(p,i))}"><span>${esc(n)}</span></th>`).join('')}</tr></thead>`;
-  const cell=(k,i)=>{const sc=p.s[i],v=sc[k],last=w.last&&w.last.c===i&&w.last.k===k;
-    const vor=live&&p.digital&&i===t&&w.rolls&&v===undefined;
-    const cls=[v==='x'?'x':'',last?'neu':'',last&&blitz?'blitz':'',vor&&w.pick===k?'pick':'',tk===k&&i===t?'tip':''].join(' ');
-    return`<td><button data-c="${i}" data-k="${k}" class="${cls}" aria-label="${FN[k]} ${esc(p.names[i])}">${vor?`<span class="g">${scoreFor(k,w.dice)}</span>`:v===undefined?'':v==='x'?'—':v}</button></td>`};
-  const row=([k,l,,sub],icon)=>`<tr><th class="lab">${icon?`<span class="dice">${die(icon)}<span>${l}</span></span>`:`${l}<small>${sub}</small>`}</th>${p.s.map((_,i)=>cell(k,i)).join('')}</tr>`;
-  const sum=(l,f)=>`<tr class="sum"><th class="lab">${l}</th>${R.map(f).join('')}</tr>`;
-  g.innerHTML=`<table>${head}<tbody>
-  ${UP.map((r,i)=>row([r[0],r[1],0,''],i+1)).join('')}
-  ${sum('Bonus ab 63<small>plus 35</small>',r=>`<td>${r.bonus?35:r.upDone?'—':`<small>noch ${63-r.up}</small>`}</td>`)}
-  ${sum('gesamt oben',r=>`<td>${r.upT}</td>`)}
-  <tr class="luecke" aria-hidden="true"><th></th>${R.map(()=>'<td></td>').join('')}</tr>
-  ${LOW.map(r=>row(r)).join('')}
-  ${sum('gesamt unten',r=>`<td>${r.low}</td>`)}
-  <tr class="end"><th class="lab" style="color:#fff">Endsumme</th>${R.map(r=>`<td>${r.end}</td>`).join('')}</tr>
-  </tbody></table>${!p.digital&&!A.tisch&&live?`<div class="row" style="padding:6px"><button class="btn" id="un" ${undo.length?'':'disabled'}>Rückgängig</button></div>`:''}`;
-  fitTable();renderSide();
-}
-/* Würfel + Block auf einen Bildschirm (Plan A7): Zeilenhöhe an den Platz unter dem Würfelkasten anpassen */
-function fitTable(){
-  const tb=document.querySelector('#game table'),R=document.documentElement.style;if(!tb)return;
-  const w=innerWidth;if(fitTable.w!==w){fitTable.w=w;fitTable.h=0}
-  fitTable.h=Math.max(fitTable.h||0,innerHeight,window.visualViewport?visualViewport.height:0);
-  const top=tb.getBoundingClientRect().top+scrollY,extra=$('#un')?56:0,H=fitTable.h-top-extra-8;
-  let rh=Math.min(48,(H-10)/19);
-  for(let i=0;i<5;i++){R.setProperty('--rh',Math.max(24,rh).toFixed(1)+'px');const h=tb.getBoundingClientRect().height;   /* 20.12.: mind. 24 px, sonst zu klein zum Antippen – dann scrollt der Block */
-    if(h<=H||rh<=24)break;rh=rh*H/h-.3}
-}
-addEventListener('resize',()=>{if($('#sheet').classList.contains('open'))return;clearTimeout(fitTable.t);fitTable.t=setTimeout(fitTable,150)});
-function renderSide(){
-  const list=sorted(),w={};
-  list.forEach(p=>{const x=winner(p);if(x&&x!=='unentschieden')w[x]=(w[x]||0)+1});
-  const names=[...new Set(list.flatMap(p=>p.names))];
-  $('#side').innerHTML=`<h2>Siege ${I.knopf('Gewertet wird eine Partie, wenn alle 13 Felder jedes Spielers ausgefüllt oder gestrichen sind.')}</h2>
-  <div class="wins">${names.length?names.map(n=>`<div>${esc(n)}<b>${w[n]||0}</b></div>`).join(''):'<p class="note" style="margin:0">Noch keine fertige Partie.</p>'}</div>
-  <h2>Partien</h2>
-  <div class="list">${list.map(p=>{const R=p.s.map(calc),x=winner(p);return`<button data-open="${esc(p.id)}" class="${p.id===cur?'on':''}">Partie ${p.nr} · ${fmtDate(p.created)}<br><span>${p.names.map((n,i)=>`${esc(n)} ${R[i].end}`).join(' · ')}${x?` · ${x==='unentschieden'?'Unentschieden':esc(x)+' gewinnt'}`:' · läuft'}</span></button>`}).join('')}</div>
-  ${cur&&cur!==akt&&!A.tisch?`<p class="note"><button class="btn" id="del" style="border-color:#d0342c;color:#d0342c">Diese Partie löschen</button></p>`:''}`;
-}
-
-/* ---------- Eingabe-Fenster (echte Würfel, Abweichung) ---------- */
-let sheetY=null;
-function openSheet(html){if(sheetY===null)sheetY=scrollY;$('#sbox').innerHTML=html;$('#sheet').classList.add('open');const f=$('#sbox .btn');f&&f.focus({preventScroll:true})}
-function close(){$('#sheet').classList.remove('open');if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
-  const y=sheetY;sheetY=null;if(y!==null)setTimeout(()=>scrollTo(0,y),50)}
-function werte(k,v){
-  const def=ALL.find(r=>r[0]===k),up=UP.find(r=>r[0]===k);
-  if(up){const f=up[2];return`<div class="grid">${[0,1,2,3,4,5].map(n=>`<button class="btn ${v===n*f?'main':''}" data-set="${n?n*f:'x'}">${n}× = ${n*f}</button>`).join('')}</div>`}
-  if(def[2]==='sum')return`<div class="ngrid">${Array.from({length:26},(_,n)=>n+5).map(n=>`<button class="btn ${v===n?'main':''}" data-set="${n}">${n}</button>`).join('')}</div>`;
-  return`<div class="row"><button class="btn main" data-set="${def[2]}" style="min-height:56px;font-size:22px">${def[2]} eintragen</button></div>`;
-}
-function cellSheet(c,k){
-  const p=P(),v=p.s[c][k];ctx={c,k,art:'set'};
-  openSheet(`<h3>${FN[k]} · ${esc(p.names[c])}</h3>${werte(k,v)}<div class="row"><button class="btn" data-set="x">Streichen</button>${v!==undefined?'<button class="btn" data-set="clear">Feld leeren</button>':''}<button class="btn" data-close>Abbrechen</button></div>`);
-}
-function antragSheet(){
-  const p=P(),k=p.w.pick;ctx={art:'antrag'};
-  openSheet(`<h3>Abweichung beantragen</h3><p>Was möchtest du bei <b>${FN[k]}</b> eintragen? Die anderen stimmen geheim ab – bei Mehrheit wird es eingetragen.</p>${werte(k,-1)}<div class="row"><button class="btn" data-close>Abbrechen</button></div>`);
-}
-
-document.addEventListener('click',e=>{
-  const t=e.target.closest('button');if(!t){if(e.target.id==='sheet')close();return}
-  if(t.closest('#ablauf,#ab-sheet,#ab-ende,#ab-pause,#live-bar,#live-emos,#live-log'))return;
-  const p=P();
-  if(t.id==='back'){cur=akt;return render()}
-  if(t.dataset.open){cur=t.dataset.open;render();$('#game').scrollIntoView({behavior:'smooth'});return}
-  if(t.id==='del'){if(confirm('Diese Partie löschen?')){delete parts[cur];saveLocal();cur=akt;render()}return}
-  if(t.dataset.close!==undefined)return close();
-  if(t.id==='un'){const u=undo.pop();if(u){parts[u.id]=u;saveLocal();render()}return}
-  if(!p||cur!==akt)return;
-  if(t.id==='roll')return tu('roll');
-  if(t.dataset.die!==undefined)return tu('hold',{i:+t.dataset.die});
-  if(t.id==='enter')return tu('enter');
-  if(t.id==='strike')return tu('strike');
-  if(t.id==='antrag')return antragSheet();
-  if(t.dataset.vote!==undefined){const a=p.w.antrag;stimmeAb[a.id]=1;tu('stimme',{ja:t.dataset.vote==='1',wer:Net.cid});renderDice();return}
-  if(t.dataset.c!==undefined){
-    const c=+t.dataset.c,k=t.dataset.k,mein=meineSpalte(p);
-    if(mein!==-2&&c!==mein)return toast('Du trägst nur in deiner eigenen Spalte ein.');
-    if(p.digital){const tt=turnOf(p);if(c!==tt)return toast(`${p.names[tt]} ist dran.`);if(!p.w.rolls)return toast('Erst würfeln.');if(p.s[c][k]!==undefined)return toast('Feld ist schon ausgefüllt.');return tu('pick',{k,c})}
-    return cellSheet(c,k);
-  }
-  if(t.dataset.set){
-    const s=t.dataset.set,v=s==='x'||s==='clear'?s:Number(s);
-    if(ctx&&ctx.art==='antrag'){close();return tu('antrag',{v:v==='x'?0:v})}
-    if(ctx&&ctx.art==='set'){const {c,k}=ctx;close();return tu('set',{c,k,v})}
-  }
-});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
-
-loadLocal();cur=akt&&parts[akt]?akt:null;
-/* Steckbrief */
-/* Lernhilfe ℹ️ (live.js): was halten, welches Feld – für Spieler i (Index in Ablauf.setup) */
-function lernTipp(i){
-  const p=parts[akt];if(!p||!p.digital)return null;const t=turnOf(p);if(t<0||sIdx(p,t)!==i)return null;
-  const w=p.w,sc=p.s[t],frei=k=>sc[k]===undefined;
-  if(!w.rolls)return{t:'Würfle zuerst!',w:'Du hast pro Runde bis zu drei Würfe. Danach trägst du ein Feld ein oder streichst eins.'};
-  const d=w.dice,cnt=[0,0,0,0,0,0,0];d.forEach(x=>cnt[x]++);const mx=Math.max(...cnt),n=cnt.lastIndexOf(mx);
-  const best=tipp(p,t),bv=best?scoreFor(best,d):0,feld=best?`„${FN[best]}“ (${bv?bv+' Punkte':'streichen'})`:'';
-  if(mx===5&&frei('kn'))return{t:'Kniffel! Trag die 50 Punkte ein!',w:'Fünf gleiche Würfel sind selten – sichere die 50 Punkte sofort.'};
-  if(scoreFor('gs',d)&&frei('gs'))return{t:'Große Straße – trag die 40 Punkte ein!',w:'Eine Große Straße ist schwer zu würfeln. Nimm die sicheren 40 Punkte.'};
-  if(w.rolls>=3)return{t:`Trag ${feld} ein.`,w:'Dieses Feld bringt dir mit diesem Wurf am meisten im Vergleich zu einem normalen Ergebnis.'};
-  const reihe=[[2,3,4,5],[3,4,5,6],[1,2,3,4]].find(r=>r.every(x=>cnt[x]));
-  if(reihe&&(frei('gs')||frei('ks'))){
-    if(scoreFor('ks',d)&&frei('ks')&&!frei('gs'))return{t:'Kleine Straße liegt – trag 30 Punkte ein!',w:'Die Große Straße ist schon voll; mehr als 30 Punkte gibt es hier nicht.'};
-    return{t:`Halte ${reihe.join('-')} und würfle den Rest für die Große Straße.`,w:'Vier in einer Reihe sind schon eine Kleine Straße (30). Mit einem passenden Würfel wird es die Große (40).'}}
-  if(mx>=2)return{t:`Halte alle ${n}er und würfle den Rest.`,w:mx>=3?'Mit drei oder mehr Gleichen hast du Chancen auf Viererpasch, Full House oder sogar Kniffel.':'Gleiche Würfel sind die Basis für Pasch, Full House und die oberen Felder.'};
-  return{t:'Halte die höchsten Würfel oder würfle alle neu.',w:'Ohne Paar lohnt sich meist ein neuer Versuch. Hohe Würfel helfen bei Chance und Pasch.'};
-}
+const A=Ablauf,GAST=()=>A.tisch&&!A.host;
+KN.parts={};KN.cur=null;KN.akt=null;KN.gemeldet=null;KN.undo=[];KN.wurfGesehen=-1;KN.ctx=null;
+try{KN.akt=localStorage.getItem('kniffel-akt')}catch(e){}
+KN.loadLocal();KN.cur=KN.akt&&KN.parts[KN.akt]?KN.akt:null;
 A.spiel({so:["Wer dran ist, würfelt bis zu 3-mal. Würfel antippen = behalten, die anderen werden neu gewürfelt.", "Danach trägst du dein Ergebnis in ein freies Feld im Block ein – jedes Feld nur einmal.", "Oben zählen die gleichen Augen (Einser bis Sechser). Ab 63 Punkten oben gibt es 35 extra.", "Unten: Dreier- und Viererpasch, Full House, kleine und große Straße, Kniffel (5 gleiche) und Chance.", "Wenn alle Felder voll sind, gewinnt, wer die meisten Punkte hat.", "Mehrere können an einem Handy spielen – einfach weiterreichen. Mit echten Würfeln nutzt ihr nur den Block."],
-  id:'kniffel',tipp:lernTipp,net:'kniffel',name:'Kniffel',min:1,max:4,einHandy:4,cpu:null,
+  id:'kniffel',tipp:KN.lernTipp,net:'kniffel',name:'Kniffel',min:1,max:4,einHandy:4,cpu:null,
   optionen:[{id:'modus',name:'Würfel',werte:[['digital','Digitale Würfel'],['echt','Echte Würfel (nur Block)']],standard:'digital'},
     {id:'tipps',name:'Tipps',werte:'janein',standard:true,nur:r=>r.modus!=='echt'}],
   alteRegeln(){try{return {modus:localStorage.getItem('kniffel-dice')==='0'?'echt':'digital'}}catch(e){return {}}},
   naechste:null,rundenText:'Wer anfängt, steht im Block links.',
-  start:newPart,
-  gast(){if(GAST()){akt=null;cur=null}render()},
-  fortsetzen(){const p=akt&&parts[akt];if(!p||!p.w||(A.tisch&&!p.cids))return false;cur=akt;wurfGesehen=p.w.wurf;render();if(A.tisch)Net.send({t:'part',p});if(voll(p)){gemeldet=p.id;fertig(p)}return true},
-  weiter(){render()}});
-/* ---------- Online: Gastgeber hält die Partie, alle sehen dasselbe ---------- */
-if(A.tisch){
-  Net.on('join',()=>{if(A.host&&P())Net.send({t:'part',p:P()})});
-  Net.on('msg',(d,from)=>{
-    if(A.host&&d.t==='act'){const p=P();if(!p||!from)return;const c=p.cids?p.cids.indexOf(from.cid):-1;
-      if(d.a==='stimme'){if(p.cids&&p.cids.includes(from.cid))act('stimme',c,{ja:d.ja,wer:from.cid});return}
-      if(c>=0)act(d.a,c,d);return}
-    if(!A.host&&d.t==='part'){parts[d.p.id]=d.p;saveLocal();if(akt!==d.p.id){akt=d.p.id;cur=d.p.id}render()}
-  });
-}
-render();
+  start:KN.newPart,
+  gast(){if(GAST()){KN.akt=null;KN.cur=null}KN.render()},
+  fortsetzen(){return KN.fortsetzen()},
+  weiter(){KN.render()}});
+KN.onlineAn();
+KN.render();
 }
 </script>
 <script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */
