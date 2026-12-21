@@ -143,6 +143,7 @@ tr.luecke td,tr.luecke th{height:6px;padding:0;border:0;background:none}   /* Ti
 <script src="kniffel/regeln.js"></script>
 <script src="kniffel/spielzug.js"></script>
 <script src="kniffel/tipp.js"></script>
+<script src="kniffel/computer.js"></script>
 <script src="kniffel/anzeige.js"></script>
 <script src="kniffel/eingabe.js"></script>
 <script src="kniffel/online.js"></script>
@@ -154,8 +155,9 @@ const A=Ablauf,GAST=()=>A.tisch&&!A.host;
 KN.parts={};KN.cur=null;KN.akt=null;KN.gemeldet=null;KN.undo=[];KN.wurfGesehen=-1;KN.ctx=null;
 try{KN.akt=localStorage.getItem('kniffel-akt')}catch(e){}
 KN.loadLocal();KN.cur=KN.akt&&KN.parts[KN.akt]?KN.akt:null;
-A.spiel({so:["Wer dran ist, würfelt bis zu 3-mal. Würfel antippen = behalten, die anderen werden neu gewürfelt.", "Danach trägst du dein Ergebnis in ein freies Feld im Block ein – jedes Feld nur einmal.", "Oben zählen die gleichen Augen (Einser bis Sechser). Ab 63 Punkten oben gibt es 35 extra.", "Unten: Dreier- und Viererpasch, Full House, kleine und große Straße, Kniffel (5 gleiche) und Chance.", "Wenn alle Felder voll sind, gewinnt, wer die meisten Punkte hat.", "Mehrere können an einem Handy spielen – einfach weiterreichen. Mit echten Würfeln nutzt ihr nur den Block."],
-  id:'kniffel',tipp:KN.lernTipp,net:'kniffel',name:'Kniffel',min:1,max:4,einHandy:4,cpu:null,
+A.spiel({so:["Wer dran ist, würfelt bis zu 3-mal. Würfel antippen = behalten, die anderen werden neu gewürfelt.", "Danach trägst du dein Ergebnis in ein freies Feld im Block ein – jedes Feld nur einmal.", "Oben zählen die gleichen Augen (Einser bis Sechser). Ab 63 Punkten oben gibt es 35 extra.", "Unten: Dreier- und Viererpasch, Full House, kleine und große Straße, Kniffel (5 gleiche) und Chance.", "Wenn alle Felder voll sind, gewinnt, wer die meisten Punkte hat.", "Mehrere können an einem Handy spielen – einfach weiterreichen. Oder du spielst gegen den Computer. Mit echten Würfeln nutzt ihr nur den Block."],
+  id:'kniffel',tipp:KN.lernTipp,net:'kniffel',name:'Kniffel',min:1,max:4,einHandy:4,
+  cpu:r=>r.modus==='echt'?null:{stufen:['Leicht','Mittel','Schwer'],standard:1,namen:['Hans','Resi','Wastl','Vroni']},
   optionen:[{id:'modus',name:'Würfel',werte:[['digital','Digitale Würfel'],['echt','Echte Würfel (nur Block)']],standard:'digital'},
     {id:'tipps',name:'Tipps',werte:'janein',standard:true,nur:r=>r.modus!=='echt'}],
   alteRegeln(){try{return {modus:localStorage.getItem('kniffel-dice')==='0'?'echt':'digital'}}catch(e){return {}}},
@@ -163,7 +165,8 @@ A.spiel({so:["Wer dran ist, würfelt bis zu 3-mal. Würfel antippen = behalten, 
   start:KN.newPart,
   gast(){if(GAST()){KN.akt=null;KN.cur=null}KN.render()},
   fortsetzen(){return KN.fortsetzen()},
-  weiter(){KN.render()}});
+  cpuUebernimmt(){KN.render();KN.cpuMaybe()},
+  weiter(){KN.render();KN.cpuMaybe()}});
 KN.onlineAn();
 KN.render();
 }

@@ -16,7 +16,7 @@ function renderDice(){
   box.hidden=false;
   const t=turnOf(p),w=p.w;
   if(t<0){box.innerHTML=`<div class="wer">Partie fertig</div>`;return}
-  const mein=meineSpalte(p),darf=(mein===-2||mein===t)&&!w.antrag&&!A.pausiert;
+  const mein=meineSpalte(p),darf=(mein===-2||mein===t)&&!w.antrag&&!A.pausiert&&KN.cpuDran(p)<0;
   const anim=w.wurf!==KN.wurfGesehen&&L.viel;KN.wurfGesehen=w.wurf;
   const f=L.farbe(sIdx(p,t));
   const v=w.pick?scoreFor(w.pick,w.dice):0;
@@ -44,7 +44,7 @@ function render(){
   L.zug(live&&t>=0?sIdx(p,t):-1);
   const R=p.s.map(calc),maxEnd=Math.max(...R.map(r=>r.end)),lead=R.some(r=>r.end>0)?maxEnd:-1;
   const lk=w.last?KN.cur+'|'+w.last.c+'|'+w.last.k:'',blitz=!!lk&&render.lk!==undefined&&render.lk!==lk;render.lk=lk;   /* Ticket 13: nur wenn neu eingetragen */
-  const tk=live&&p.digital&&p.tipps&&w.rolls&&!w.pick&&(mein===-2||mein===t)?tipp(p,t):null;
+  const tk=live&&p.digital&&p.tipps&&w.rolls&&!w.pick&&(mein===-2||mein===t)&&KN.cpuDran(p)<0?tipp(p,t):null;
   const head=`<thead><tr><th class="lab">${live?'':'<button id="back" class="zur">‹ laufende Partie</button>'}</th>${p.names.map((n,i)=>`<th class="${R[i].end===lead&&p.names.length>1?'lead':''}${i===t?' turn':''}" style="--f:${L.farbe(sIdx(p,i))}"><span>${esc(n)}</span></th>`).join('')}</tr></thead>`;
   const cell=(k,i)=>{const sc=p.s[i],v=sc[k],last=w.last&&w.last.c===i&&w.last.k===k;
     const vor=live&&p.digital&&i===t&&w.rolls&&v===undefined;

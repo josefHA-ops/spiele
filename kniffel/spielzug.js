@@ -21,6 +21,7 @@ function store(p){
   KN.parts[p.id]=p;saveLocal();KN.render();
   if(A.tisch&&A.host)Net.send({t:'part',p});
   if(p.id===KN.akt&&voll(p)&&KN.gemeldet!==p.id&&!GAST()){KN.gemeldet=p.id;fertig(p)}
+  if(p.id===KN.akt&&KN.cpuMaybe)KN.cpuMaybe();
 }
 function fertig(p){
   const e=p.s.map(calc).map(x=>x.end),o=p.ord||p.names.map((_,i)=>i),mx=Math.max(...e),mn=Math.min(...e);
@@ -78,12 +79,13 @@ function tu(a,d={}){   // eigener Klick → beim Gastgeber ausführen
   let c=meineSpalte(p);
   if(c===-2)c=d.c??(p.digital?turnOf(p):0);   // allein: Spalte des Spielers am Zug bzw. angetippte Spalte
   if(c<0&&a!=='stimme')return;
+  if(p.digital&&!A.tisch&&KN.cpuDran(p)>=0)return;   // der Computer ist dran
   if(GAST())Net.send({t:'act',a,...d});else act(a,c,d);
 }
 function fortsetzen(){
   const p=KN.akt&&KN.parts[KN.akt];if(!p||!p.w||(A.tisch&&!p.cids))return false;
   KN.cur=KN.akt;KN.wurfGesehen=p.w.wurf;KN.render();if(A.tisch)Net.send({t:'part',p});
-  if(voll(p)){KN.gemeldet=p.id;fertig(p)}return true;
+  if(voll(p)){KN.gemeldet=p.id;fertig(p)}else KN.cpuMaybe();return true;
 }
   Object.assign(KN, { fortsetzen, sorted, loadLocal, saveLocal, P, meineSpalte, andere, newPart, store, fertig, act, entscheide, eintragen, tu });
 })(window.KN = window.KN || {});

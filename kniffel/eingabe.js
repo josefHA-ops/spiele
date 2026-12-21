@@ -41,7 +41,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.c!==undefined){
     const c=+t.dataset.c,k=t.dataset.k,mein=meineSpalte(p);
     if(mein!==-2&&c!==mein)return toast('Du trägst nur in deiner eigenen Spalte ein.');
-    if(p.digital){const tt=turnOf(p);if(c!==tt)return toast(`${p.names[tt]} ist dran.`);if(!p.w.rolls)return toast('Erst würfeln.');if(p.s[c][k]!==undefined)return toast('Feld ist schon ausgefüllt.');return tu('pick',{k,c})}
+    if(p.digital){const tt=turnOf(p);if(c!==tt||KN.cpuDran(p)>=0)return toast(`${p.names[tt]} ist dran.`);if(!p.w.rolls)return toast('Erst würfeln.');if(p.s[c][k]!==undefined)return toast('Feld ist schon ausgefüllt.');return tu('pick',{k,c})}
     return cellSheet(c,k);
   }
   if(t.dataset.set){
