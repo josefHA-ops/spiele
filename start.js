@@ -5,7 +5,7 @@
    - Tisch-Bildschirm mit Code + QR, Spielwahl, Abstimmung, Online-Liste mit "+"
    - Zurückwischen: schließt Fenster/Ordner, oben auf der Startseite erst Rückfrage „App verlassen?“
    - gemerkte Spiel-Einstellungen werden im Account gespeichert (gleich auf jedem Handy) */
-import { SPIELE, SPIEL, TISCHSPIELE } from './spiele.js';
+import { SPIELE, SPIEL, TISCHSPIELE, GRUPPEN } from './spiele.js';
 import './buch.js';   // Spielebuch: gemerkte Ergebnisse verschicken
 import QR from './qr.js';
 import * as M from './mein.js';
@@ -93,8 +93,63 @@ function kachel(it, i) {
   const s = SPIEL[it.g];
   return `<a class="tile ${s.farbe}" href="${s.datei}" data-i="${i}" draggable="false">${s.svg}<b>${esc(s.name)}</b><span>${esc(s.info)}</span>${it.neu ? '<em class="neu">Neu</em>' : ''}</a>`;
 }
+/* ================= Spielegruppen (Plan X8, Josef 21.12.2026) =================
+   „Automatisch“ (Standard): 3 große Felder Karten / Brett & Würfel / Rekordjagd (Gruppe steht je Spiel in spiele.js), darunter Spielebuch.
+   Antippen = Feld wird groß (Fenster #gruppe), schließen mit Zurückwischen, Tippen daneben oder ✕.
+   „Selbst sortieren“ = eigene Startseite wie bisher. Wer schon eigene Ordner/Reihenfolge hat, bleibt dort (nichts geht verloren).
+   Gespeichert im Startseiten-Layout des Accounts (lay.modus); ohne Eintrag wird aus dem Layout abgeleitet. */
+function eigeneSortierung(l) {
+  if (l.root.some(x => x.f)) return true;
+  const ist = l.root.filter(x => x.g && SPIEL[x.g]).map(x => x.g), soll = SPIELE.map(x => x.id).filter(id => ist.includes(id));
+  return ist.join() !== soll.join();
+}
+function modus() { const l = ladeLayout(); if (!l) return 'auto'; return l.modus || (eigeneSortierung(l) ? 'selbst' : 'auto') }
+function setzeModus(m) {
+  const l = ladeLayout(); if (!l || (m !== 'auto' && m !== 'selbst')) return;
+  if (m === 'selbst' && !eigeneSortierung(l))   // noch nichts Eigenes: mit den 3 Gruppen als eigenen Ordnern starten
+    l.root = [...GRUPPEN.map(g => ({ f: rid(), name: g.name, items: SPIELE.filter(x => x.gruppe === g.id).map(x => ({ g: x.id })) })), ...SPIELE.filter(x => !x.gruppe).map(x => ({ g: x.id }))];
+  l.modus = m;
+  while (pfad.length) { pfad.pop(); raus('ordner') } ss.set('pfad', null);
+  speichere(); render();
+}
+window.Startseite = { modus, setzeModus };
+const gruppeNeu = id => !lay.known.includes(id);
+function autoSeite() {
+  const felder = GRUPPEN.map(g => {
+    const l = SPIELE.filter(x => x.gruppe === g.id);
+    return `<button class="gfeld gr-${g.id}" data-gr="${g.id}" aria-label="${esc(g.name)}"><span class="mini gmini">${l.map(x => `<i class="${x.farbe}">${x.svg}</i>`).join('')}</span><b>${esc(g.name)}</b>${l.some(x => gruppeNeu(x.id)) ? '<em class="neu">Neu</em>' : ''}</button>`;
+  }).join('');
+  const buch = SPIELE.filter(x => x.buch).map(x => `<a class="tile gfeld ${x.farbe}" href="${x.datei}">${x.svg}<b>${esc(x.name)}</b></a>`).join('');
+  return `<div class="gruppen" id="gruppen">${felder}${buch}</div>`;
+}
+let grOffen = null;
+function gruppeAuf(id, von) {
+  const g = GRUPPEN.find(x => x.id === id); if (!g) return;
+  let o = document.getElementById('gruppe');
+  if (!o) { o = document.createElement('div'); o.id = 'gruppe'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); document.body.appendChild(o); o.addEventListener('click', gruppeKlick) }
+  o.setAttribute('aria-label', g.name);
+  o.innerHTML = `<div class="gin"><div class="gkopf"><h2>${esc(g.name)}</h2><button class="gzu" data-gz aria-label="Schließen">✕</button></div>
+    <div class="ggrid">${SPIELE.filter(x => x.gruppe === id).map(x => `<a class="tile ${x.farbe}" href="${x.datei}" data-gs="${x.id}">${x.svg}<b>${esc(x.name)}</b>${gruppeNeu(x.id) ? '<em class="neu">Neu</em>' : ''}</a>`).join('')}</div></div>`;
+  if (von && ls.get('animationen') !== 'wenig' && o.firstChild.animate) {   // Feld „wächst“ an seiner Stelle auf
+    const r = von.getBoundingClientRect(), p = o.firstChild.getBoundingClientRect();
+    o.firstChild.animate([{ transform: `translate(${r.left + r.width / 2 - p.left - p.width / 2}px,${r.top + r.height / 2 - p.top - p.height / 2}px) scale(${Math.max(.2, r.width / p.width)})`, opacity: .3 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'ease-out' });
+  }
+  if (!grOffen) rein('gruppe');
+  grOffen = id;
+}
+function gruppeZu(ausVerlauf) { const o = document.getElementById('gruppe'); if (o) o.remove(); const war = grOffen; grOffen = null; if (war && !ausVerlauf) raus('gruppe') }
+function gruppeKlick(e) {
+  if (e.target === e.currentTarget || e.target.closest('[data-gz]')) return gruppeZu();
+  const a = e.target.closest('[data-gs]');
+  if (a && gruppeNeu(a.dataset.gs)) {   // geöffnet = nicht mehr „Neu“ (gleich sichern, die Seite wechselt sofort)
+    lay.known.push(a.dataset.gs); lay.t = Date.now(); ls.set('startseite:' + layUid, lay);
+    if (window.Konto) Konto.store.set('startseite', lay).catch(() => { });
+  }
+}
+
 function startseite() {
   if (!ladeLayout()) return '';
+  if (modus() === 'auto') return autoSeite();
   const { namen } = aktListe(), items = zeigeListe();
   return `${namen.length ? `<div class="pfad"><button class="hoch" data-act="hoch" aria-label="Zurück">${ZURUECK}</button><b>${esc(namen[namen.length - 1])}</b></div>` : ''}
   <div class="grid" id="grid" data-izeile>${items.map(kachel).join('')}<button class="tile neuord" data-act="neuordner"><b>+ Ordner ${I.knopf('Spiel lange drücken und ziehen = verschieben, auf einen Ordner ziehen = hineinlegen. Lange drücken ohne Ziehen zeigt mehr.')}</b><span>${pfad.length ? 'Unterordner anlegen' : 'Spiele sortieren'}</span></button></div>`;
@@ -336,7 +391,7 @@ function render() {
   let h;
   if (amTisch && ss.get('tisch-ansicht') !== 'start') { online(!!u); h = tischSeite() }
   else if (!u) h = '';
-  else { online(!pfad.length); h = (pfad.length ? '' : tischZeile() + leuteKarte()) + startseite() }
+  else { if (pfad.length && modus() === 'auto') { pfad = []; ss.set('pfad', null) } online(!pfad.length); h = (pfad.length ? '' : tischZeile() + leuteKarte()) + startseite() }
   const fokus = document.activeElement && document.activeElement.matches('[data-code]') ? document.activeElement.value : null;
   app.innerHTML = h;
   if (fokus != null) { const c = app.querySelector('[data-code]'); if (c) { c.value = fokus; c.focus() } }
@@ -359,6 +414,7 @@ addEventListener('popstate', e => {
   if (art === 'sheet') sheet(null);
   else if (art === 'mein') M.schliessen();
   else if (art === 'glocke') GL.schliessen();
+  else if (art === 'gruppe') gruppeZu(true);
   else if (art === 'ordner') { pfad.pop(); ss.set('pfad', pfad); render() }
   else {
     const t = T();
@@ -380,6 +436,7 @@ function verlassenFrage() {
 }
 
 app.addEventListener('click', async e => {
+  const gr = e.target.closest('[data-gr]'); if (gr) return gruppeAuf(gr.dataset.gr, gr);
   const f = e.target.closest('#grid [data-f]');
   if (f) { pfad.push(f.dataset.f); ss.set('pfad', pfad); rein('ordner'); scrollTo(0, 0); return render() }
   const b = e.target.closest('[data-act]'); if (!b || b.tagName === 'FORM') return;

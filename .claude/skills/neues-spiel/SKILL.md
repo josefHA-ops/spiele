@@ -15,7 +15,7 @@ Vorher: Josef hat das Spiel freigegeben (Name, Regeln, Spielerzahl). Eigenes Spi
    - Gemerkte Regeln landen in `regeln-<id>`. Damit sie mit dem Konto wandern: `regeln-<id>` in `EINST` (start.js) ergänzen.
 4. **Live-Anzeige**: `Live.zug(i)` bei jedem Zugwechsel, `Live.ereignis(text)` für Gegnerzüge, `Live.gross(text)` nur für Rundenende/Sieg.
 5. **Online**: `net`-Name eindeutig. Zustand vom Gastgeber an Gäste senden wie im Vorbild; Gäste setzen nur über Nachrichten.
-6. **Spieleliste** `spiele.js`: eine Zeile `{ id, datei, net, max, name, info, farbe, svg }`. id nie mehr ändern. Kachelfarbe `farbe` als Klasse in index.html (Zeile mit `.k,.card .sw.k`) ergänzen.
+6. **Spieleliste** `spiele.js`: eine Zeile `{ id, datei, gruppe, net, max, name, info, farbe, svg }`. id nie mehr ändern. `gruppe` = Feld auf der Startseite: `karten`, `brett` oder `rekord` (Allein-Spiele). Kachelfarbe `farbe` als Klasse in index.html (Zeile mit `.k,.card .sw.k`) ergänzen.
 7. **Offline**: Datei(en) in sw.js `FILES`, `CACHE` und net.js `VER` +1.
 8. **Prüfen**: `PATH=/home/claude/tools/node/bin:$PATH node admin/check.js` → CHECK OK. Dann Skill `ui-check` (360×640). Ein Playwright-Test im Scratchpad: allein gegen Computer bis Spielende; bei Online-Spiel zwei Browser am Tisch.
 9. **Regeltext** „Regeln, wie die App spielt“ auf der Seite, kurz, Du-Form.

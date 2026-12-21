@@ -19,6 +19,7 @@ const ART = {
   anklopfen: { s: '🚪' },
   abgelehnt: { s: '🙅', viele: n => `${n} Absagen` },
   neu: { s: '✨', viele: n => `${n} neue Spiele` },
+  info: { s: '📣', viele: n => `${n} Neuigkeiten` },
   ticket: { s: '📝', viele: n => `${n} Antworten auf deine Tickets` }
 };
 
@@ -26,12 +27,20 @@ let fb = null, uid = null, off = null, db = {}, onChange = () => { }, offen = fa
 const lokalGelesen = () => new Set(ls.get('glocke-gelesen') || []);
 function lokalLesen(ids) { const s = lokalGelesen(); ids.forEach(i => s.add(i)); ls.set('glocke-gelesen', [...s].slice(-300)) }
 
+/* ---------- Neuigkeiten in der App (Plan X9: Josef entscheidet je Neuerung, ob sie hier steht) ----------
+   Nur für bestehende Accounts: wer die Glocke zum ersten Mal sieht (neuer Account/neues Handy ohne Abgleich), bekommt sie nicht. */
+const INFOS = [
+  { id: 'gruppen', k: 'Neu: Spielegruppen auf der Startseite', l: 'Deine Spiele liegen jetzt in 3 Feldern: Karten, Brett & Würfel, Rekordjagd. Feld antippen = Spiele zeigen.\n\nLieber selbst sortieren? ☰ Mein Bereich → Startseite.' },
+];
 /* ---------- neue Spiele: beim ersten Mal alles als bekannt merken (keine Meldung), danach nur Neues ---------- */
 function neueSpiele() {
   const ids = SPIELE.filter(s => !s.buch).map(s => s.id), st = ls.get('glocke-spiele');
-  if (!st || !Array.isArray(st.bekannt)) { ls.set('glocke-spiele', { bekannt: ids, neu: {} }); return }
+  if (!st || !Array.isArray(st.bekannt)) { ls.set('glocke-spiele', { bekannt: ids, neu: {}, infoBekannt: INFOS.map(x => x.id), info: {} }); return }
   const n = ids.filter(i => !st.bekannt.includes(i));
   let geaendert = false;
+  if (!Array.isArray(st.infoBekannt)) { st.infoBekannt = []; st.info = {} }
+  INFOS.filter(x => !st.infoBekannt.includes(x.id)).forEach(x => { st.infoBekannt.push(x.id); st.info[x.id] = Date.now(); geaendert = true });
+  for (const [i, t] of Object.entries(st.info || {})) if (Date.now() - t > 30 * TAG) { delete st.info[i]; geaendert = true }
   if (n.length) { n.forEach(i => st.neu[i] = Date.now()); st.bekannt = [...st.bekannt, ...n]; geaendert = true }
   for (const [i, t] of Object.entries(st.neu || {})) if (Date.now() - t > 30 * TAG) { delete st.neu[i]; geaendert = true }
   if (geaendert) ls.set('glocke-spiele', st);
@@ -48,6 +57,7 @@ function eintraege() {
   }
   const st = ls.get('glocke-spiele');
   if (st && st.neu) for (const [gid, tt] of Object.entries(st.neu)) { const s = SPIELE.find(x => x.id === gid); if (s) L.push({ id: 'neu_' + gid, quelle: 'neu', art: 'neu', kurz: `Neu: ${s.name}`, ziel: 'spiel:' + s.datei, t: tt, gelesen: gel.has('neu_' + gid), g: 'neu' }) }
+  if (st && st.info) for (const [iid, tt] of Object.entries(st.info)) { const x = INFOS.find(y => y.id === iid); if (x) L.push({ id: 'info_' + iid, quelle: 'info', art: 'info', kurz: x.k, lang: x.l, t: tt, gelesen: gel.has('info_' + iid) }) }
   return L.sort((a, b) => b.t - a.t);
 }
 const lokalId = x => x.quelle === 'einl' ? 'einl_' + x.from + x.t : x.quelle === 'klopf' ? 'klopf_' + x.von + x.t : x.id;

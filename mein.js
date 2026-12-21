@@ -58,6 +58,7 @@ function zeichne(msg) {
     <div class="emojis">${[...eigene(), '', ...EMOJIS].map(e => `<button data-e="${e}" ${e === p.e ? 'aria-pressed="true"' : ''} aria-label="${EIGENE[e] ? EIGEN_NAME[e] : e || 'Anfangsbuchstabe'}">${EIGENE[e] ? `<img src="${e}.svg" alt="">` : e || esc(String(name).charAt(0).toUpperCase())}</button>`).join('')}</div>
     <h3>Einstellungen</h3>
     ${SCHALTER.map(([key, t, info]) => `<button class="sch" data-k="${key}" role="switch" aria-checked="${an(key)}"><span><b>${t}${info ? ' ' + I.knopf(info) : ''}</b></span><i></i></button>`).join('')}
+    ${gast || !window.Startseite ? '' : `<h3>Startseite ${I.knopf('Automatisch: Spiele liegen in 3 Gruppen. Selbst sortieren: eigene Ordner und Reihenfolge.')}</h3><div class="seg2">${[['auto', 'Automatisch'], ['selbst', 'Selbst sortieren']].map(([m, t]) => `<button data-sm="${m}" aria-pressed="${Startseite.modus() === m}">${t}</button>`).join('')}</div>`}
     ${gast ? '' : '<h3>Benachrichtigungen</h3><div id="m-push"><p class="hinweis">…</p></div>'}
     ${gast ? '' : `<h3>Spielebuch</h3><a class="knopf" href="spielebuch.html">🏆 Ranglisten &amp; Abzeichen</a>`}
     <h3>Hilfe</h3><a class="knopf alt" href="hilfe.html">❓ Anleitung &amp; häufige Fragen</a>
@@ -81,6 +82,7 @@ function klick(e) {
   if (b.dataset.e != null) { ls.set('profil', { ...p, e: b.dataset.e, ...(b.dataset.e === 'phoenix' ? { f: '#111111' } : {}) }); return geaendert() }   // Phönix: gold auf Schwarz
   if (b.dataset.k) { setze(b.dataset.k, !an(b.dataset.k)); b.setAttribute('aria-checked', an(b.dataset.k)); return }
   if (b.dataset.p) return pushKlick(b);
+  if (b.dataset.sm) { if (Startseite.modus() !== b.dataset.sm) Startseite.setzeModus(b.dataset.sm); el.querySelectorAll('[data-sm]').forEach(x => x.setAttribute('aria-pressed', x.dataset.sm === Startseite.modus())); return }
   const m = b.dataset.m;
   if (m === 'zu') return schliessen();
   if (m === 'tickets') { schliessen(); return import('./ticket.js').then(x => x.alleOeffnen()) }

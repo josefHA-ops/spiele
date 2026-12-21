@@ -260,7 +260,7 @@ async function zeige() {
     l.innerHTML = '<p class="leer">Lade …</p>';
     const L = await leute(); if (offen !== 'neu') return;
     l.innerHTML = L.length ? L.map(([id, p]) => `<button class="wer" data-c="p:${esc(id)}" data-n="${esc(p.name)}">${esc(p.name)}<small>${esc(p.wo)}</small></button>`).join('')
-      : '<p class="leer">Noch niemand da. Private Chats gehen mit Leuten am Tisch und mit allen, die einen Account haben.</p>';
+      : `<p class="leer">Noch niemand da. ${I.knopf('Private Chats gehen mit Leuten am Tisch und mit allen, die einen Account haben.')}</p>`;
     return;
   }
   f.hidden = false;
@@ -269,8 +269,7 @@ async function zeige() {
   const frage = delFrage && !tisch ? `<div class="frage">Chat mit ${esc(nameVon(offen))} bei dir löschen? ${esc(nameVon(offen))} behält den Verlauf.<div><button data-c="del-ja">Löschen</button><button data-c="del-nein" style="background:#fff;color:#0c2340">Abbrechen</button></div></div>` : '';
   titel.textContent = tisch ? 'Chat am Tisch (alle)' : '🔒 Privat mit ' + nameVon(offen);
   l.innerHTML = frage + (L.length ? L.map(m => `<div class="m${m.von === me ? ' ich' : ''}"><small>${m.von === me ? 'Du' : esc(m.n)}</small>${esc(m.x)}</div>`).join('')
-    : `<p class="leer">Noch keine Nachrichten. ${I.knopf(tisch ? 'Alle am Tisch lesen mit. Wird der Tisch aufgelöst, ist der Chat weg.' : 'Nur ihr beide seht diesen Chat. Er bleibt gespeichert.')}</p>`)
-    + (tisch ? '<p class="leer" style="font-size:13px;margin-top:8px">Der Tisch-Chat verschwindet, wenn der Tisch aufgelöst wird.</p>' : '');
+    : `<p class="leer">Noch keine Nachrichten. ${I.knopf(tisch ? 'Alle am Tisch lesen mit. Wird der Tisch aufgelöst, ist der Chat weg.' : 'Nur ihr beide seht diesen Chat. Er bleibt gespeichert.')}</p>`);
   l.scrollTop = l.scrollHeight; tippZeigen();
 }
 
