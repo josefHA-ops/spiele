@@ -113,8 +113,7 @@ async function einladungAntwort(from, ja) {   // '' = erledigt, sonst Fehlertext
 const einladungen = () => Object.entries(einl).filter(([, e]) => e && e.tisch && !(e.t && Date.now() - e.t > EINL_MAX) && !(tisch && e.tisch === tisch.code));
 
 /* ---------- Anklopfen (Glocke, Josef 21.12.): jeder darf bei einem offenen Tisch anklopfen, der Gastgeber lässt rein oder lehnt
-   mit Grund ab. Je Person und Tisch höchstens ein offenes Anklopfen (anklopfen/<Tisch>/<uid>). Tisch zu → Anfragen verfallen. ---------- */
-const GRUENDE = ['Privatrunde', 'Spiel läuft schon – nächste Runde gern', 'Heute nicht'];
+   ab (Grund als freier Text, darf leer sein). Je Person und Tisch höchstens ein offenes Anklopfen (anklopfen/<Tisch>/<uid>). Tisch zu → Anfragen verfallen. ---------- */
 let klopf = {}, klopfCode = null, offKlopf = null, offMeinKlopf = null;
 const klopfGesehen = new Set();
 function klopfSync() {   // Gastgeber hört auf Anklopfen an seinem Tisch
@@ -130,29 +129,22 @@ function zeigeKlopfen() {
   klopfGesehen.add(neu[0] + (neu[1].t || ''));
   klopfDialog(neu[0]);
 }
-function klopfDialog(von) {
+function klopfDialog(von) {   // Josef 21.12.: keine vorgefertigten Gründe – nur Reinlassen oder Ablehnen mit eigenem Text
   const k = klopf[von]; if (!k) return;
-  modal(`<h2>Anklopfen</h2><p><b>${esc(k.name)}</b> möchte an deinen Tisch.</p><button data-t="ja">Reinlassen</button><button data-t="nein" class="alt">Ablehnen</button><button data-t="x" class="alt">Später</button>`, b => {
+  modal(`<h2>Anklopfen</h2><p><b>${esc(k.name)}</b> möchte an deinen Tisch.</p><button data-t="ja">Reinlassen</button>
+    <label class="t-eigen">Warum nicht? (wenn du ablehnst)<input maxlength="120" placeholder="z. B. Wir spielen gerade zu zweit"></label>
+    <button data-t="nein" class="alt">Ablehnen</button><button data-t="x" class="alt">Später</button>`, b => {
     if (b === 'x') return modal(null);
     if (b === 'ja') { klopfAntwort(von, true); modal(null); hinweis(k.name + ' kommt an den Tisch.'); return }
-    grundDialog(von, k.name);
-  });
-}
-function grundDialog(von, name) {
-  modal(`<h2>Warum nicht?</h2><p>${esc(name)} bekommt den Grund als Meldung.</p>${GRUENDE.map((g, i) => `<button data-t="g${i}">${esc(g)}</button>`).join('')}
-    <label class="t-eigen">Eigener Grund<input maxlength="120" placeholder="z. B. Morgen wieder"></label><button data-t="eigen" class="alt">Senden</button>`, b => {
-    let g = '';
-    if (b[0] === 'g') g = GRUENDE[+b.slice(1)];
-    if (b === 'eigen') { g = (document.querySelector('#tisch-modal input') || {}).value || ''; g = g.trim(); if (!g) return }
-    if (!g) return;
-    klopfAntwort(von, false, g); modal(null); hinweis('Abgelehnt – ' + name + ' bekommt Bescheid.');
+    const g = ((document.querySelector('#tisch-modal input') || {}).value || '').trim();
+    klopfAntwort(von, false, g); modal(null); hinweis('Abgelehnt – ' + k.name + ' bekommt Bescheid.');
   });
 }
 async function klopfAntwort(von, ja, grund) {
   if (!klopfCode) return;
   const r = R('anklopfen/' + klopfCode + '/' + von);
   if (ja) return F.update(r, { ok: true }).catch(() => { });
-  await F.set(R('glocke/' + von + '/ab' + Date.now().toString(36)), { a: 'abgelehnt', von: uid, g: 'abgelehnt', k: (myName() + ' hat abgelehnt: ' + grund).slice(0, 200), t: F.dbTime() }).catch(e => console.warn('Absage', e));
+  await F.set(R('glocke/' + von + '/ab' + Date.now().toString(36)), { a: 'abgelehnt', von: uid, g: 'abgelehnt', k: (myName() + ' hat abgelehnt' + (grund ? ': ' + grund : '')).slice(0, 200), t: F.dbTime() }).catch(e => console.warn('Absage', e));
   await F.remove(r).catch(() => { });
 }
 async function anklopfen(code) {   // '' = angeklopft, sonst Fehlertext
