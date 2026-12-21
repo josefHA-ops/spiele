@@ -30,6 +30,7 @@ function lokalLesen(ids) { const s = lokalGelesen(); ids.forEach(i => s.add(i));
 /* ---------- Neuigkeiten in der App (Plan X9: Josef entscheidet je Neuerung, ob sie hier steht) ----------
    Nur für bestehende Accounts: wer die Glocke zum ersten Mal sieht (neuer Account/neues Handy ohne Abgleich), bekommt sie nicht. */
 const INFOS = [
+  { id: 'kniffel-cpu', k: 'Neu: Kniffel gegen den Computer', l: 'Bei Kniffel kannst du jetzt gegen den Computer spielen: „+ Mitspieler“ → Computer. Es gibt Leicht, Mittel und Schwer.' },
   { id: 'gruppen', k: 'Neu: Spielegruppen auf der Startseite', l: 'Deine Spiele liegen jetzt in 3 Feldern: Karten, Brett & Würfel, Rekordjagd. Feld antippen = Spiele zeigen.\n\nLieber selbst sortieren? ☰ Mein Bereich → Startseite.' },
 ];
 /* ---------- neue Spiele: beim ersten Mal alles als bekannt merken (keine Meldung), danach nur Neues ---------- */
