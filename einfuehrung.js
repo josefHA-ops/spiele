@@ -1,9 +1,11 @@
-/* Einführung für neue Accounts (Plan X1–X7, Josef 21.12.2026)
+/* Einführung für neue Accounts (Plan X1–X7, Josef 21.12.2026; v73: Seite 1 „nennen“, selbst suchen statt hinspringen, Themenkarten)
    Teil 1 Einrichtung: Name, Google, App auf den Startbildschirm, Bild und Farbe, Benachrichtigungen, Karten/Linkshänder/Animationen (mit Vorschau).
      Nicht überspringbar; „Später“ nur bei Google, Startbildschirm und Benachrichtigungen.
    Teil 2 Rundgang: Spielegruppen, Tisch eröffnen + einladen, Leute ohne App (QR/Link), eingeladen werden + anklopfen,
      Bedienung am Tisch (Spiel wählen, Los!, zurück zum Tisch, Tisch verlassen), Glocke, Hilfe und Fehler melden.
-     Interaktiv: alles abgedunkelt, nur der richtige Knopf leuchtet, eine Hand zeigt hin; falscher Tipp = Hand zeigt nochmal.
+     Selbst finden: nichts abgedunkelt, kein Hinspringen/Aufmachen durch die Einführung, man scrollt und tippt selbst.
+     Hilfe in Stufen: nach 8 s oder falschem Tipp leuchtet das Ziel (bzw. Pfeil „weiter unten“), 💡 bzw. 2. falscher Tipp = Hand.
+     Themenwechsel mit kurzer Karte (Stichpunkte), nach jedem Schritt kurz „was ist passiert“ (NACH).
      Übungstisch mit erfundenen Leuten (Oma Resi, Onkel Wastl): alles nur gespielt, nichts geht in die Datenbank.
    Fortschritt im Account (Konto.store 'einfuehrung') + auf dem Handy: Abbrechen/Neu laden = weiter an derselben Stelle.
    Wer und wann (X7): FREI = false → nur Josef über „Einführung testen“ in Mein Bereich (Test ändert seine echten Einstellungen NICHT,
@@ -40,29 +42,44 @@ function schritte() {
   if (!zweit) L.push('bild');
   L.push('push');
   if (!zweit) L.push('mag');
-  L.push('rundgang', 'gruppe-auf', 'gruppe-zu', 'tisch-auf', 'einladen', 'teilen', 'einladung', 'anklopfen', 'spiel', 'los', 'zurueck', 'verlassen', 'verlassen-ja', 'glocke', 'mein', 'hilfe', 'fertig');
+  L.push('rundgang', 'k-start', 'gruppe-auf', 'gruppe-zu', 'k-tisch', 'tisch-auf', 'einladen', 'teilen', 'k-spiel', 'spiel', 'los', 'zurueck', 'verlassen', 'verlassen-ja',
+    'k-gast', 'einladung', 'anklopfen', 'k-rest', 'glocke', 'mein', 'hilfe', 'fertig');
   return L;
 }
 const sid = () => schritte()[Z.i] || 'fertig';
+const istKap = id => id === 'rundgang' || id.startsWith('k-');
 const teil = id => PUNKTE_T1.includes(id) || id === 'willkommen' ? 1 : 2;
 
 /* ---------- Oberfläche ---------- */
 const CSS = `
-#einf{position:fixed;inset:0;z-index:300;font:17px/1.35 Fredoka,system-ui,sans-serif;touch-action:manipulation}
-#einf .eb{position:absolute;inset:0;background:var(--bg,#eef3fb);color:var(--ink,#0e1a2e);overflow:hidden;padding:44px 14px 14px}
+#einf{position:fixed;inset:0;z-index:300;font:17px/1.35 Fredoka,system-ui,sans-serif;touch-action:manipulation;pointer-events:none}
+#einf .eb,#einf .x{pointer-events:auto}
+#einf .eb{position:absolute;inset:0;background:var(--bg,#eef3fb);color:var(--ink,#0e1a2e);overflow:auto;padding:44px 14px 14px}
+#einf .eb>*{animation:einfRein .35s ease-out both}#einf.ruhig .eb>*,#einf.ruhig .blase,#einf.ruhig .kap{animation:none}
+@keyframes einfRein{from{opacity:0;transform:translateY(14px)}}
+#einf .eb.kapb{background:#0e1a2ed0;display:flex;align-items:center;justify-content:center}#einf .eb.kapb>*{animation:none}
+#einf .kap{width:100%;max-width:400px;background:var(--bg,#eef3fb);border-radius:24px;padding:20px 18px 14px;box-shadow:0 8px 30px #0008;animation:einfKap .4s ease-out both}
+@keyframes einfKap{from{opacity:0;transform:scale(.9) translateY(20px)}}
+#einf .kap .gr{font-size:52px;line-height:1;text-align:center}#einf .kap h2{text-align:center;margin:8px 0 12px}
+#einf .kap ul{margin:0 0 16px}#einf .kap li{min-height:40px;border:0;font-size:19px;font-weight:600}#einf .kap li::before{content:"•";color:#e0a100;font-size:26px;margin-right:2px}
+#einf .kap small{display:block;text-align:center;opacity:.7;margin:-6px 0 12px}
+#einf .tipp{pointer-events:auto;margin:8px auto 0;display:block;min-height:40px;padding:0 16px;border:0;border-radius:20px;background:#ffd54a;color:#0e1a2e;font:600 16px Fredoka,system-ui,sans-serif;cursor:pointer}
+#einf .blase .kt{display:block;font-size:13px;font-weight:600;opacity:.6;margin:0 0 2px}
+#einf .blase.nach{background:#2fb35a;color:#fff}
+#einf .pfeil{position:absolute;left:50%;transform:translateX(-50%);padding:8px 16px;border-radius:20px;background:#ffd54a;color:#0e1a2e;font:700 17px Fredoka,system-ui,sans-serif;box-shadow:0 3px 12px #0006;pointer-events:none;animation:einfPfeil 1s ease-in-out infinite}
+#einf.ruhig .pfeil{animation:none}@keyframes einfPfeil{50%{transform:translateX(-50%) translateY(6px)}}
 #einf .eb.leer{background:none;pointer-events:none}
 #einf .fang{position:absolute;inset:0}
-#einf .loch{position:absolute;border-radius:18px;box-shadow:0 0 0 200vmax #000000a8;pointer-events:none;transition:all .25s}
+#einf .loch{position:absolute;border-radius:18px;pointer-events:none;transition:all .25s}
 #einf .loch::after{content:"";position:absolute;inset:-5px;border-radius:22px;border:4px solid #ffd54a;animation:einfPuls 1.1s ease-in-out infinite}
 #einf.ruhig .loch::after{animation:none}
-#einf .loch.frei{box-shadow:none}
 @keyframes einfPuls{50%{transform:scale(1.06);opacity:.55}}
 #einf .loch.wackel{animation:einfWackel .35s}
 @keyframes einfWackel{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 #einf .hand{position:absolute;font-size:46px;line-height:1;pointer-events:none;filter:drop-shadow(0 2px 3px #0008);animation:einfHand 1.4s ease-in-out infinite;transform-origin:20% 10%}
 #einf.ruhig .hand{animation:none}
 @keyframes einfHand{0%,100%{transform:translate(18px,22px)}45%{transform:translate(0,0) scale(.92)}55%{transform:translate(0,0) scale(.92)}}
-#einf .blase{position:absolute;left:12px;right:12px;padding:10px 14px;border-radius:16px;background:#fff;color:#0e1a2e;font-weight:700;font-size:20px;text-align:center;box-shadow:0 4px 18px #0007;pointer-events:none}
+#einf .blase{position:absolute;left:12px;right:12px;padding:10px 14px;border-radius:16px;background:#fff;color:#0e1a2e;font-weight:700;font-size:20px;text-align:center;box-shadow:0 4px 18px #0007;pointer-events:none;transition:top .3s;animation:einfRein .35s ease-out both}
 #einf .dots{position:absolute;top:10px;left:0;right:0;display:flex;justify-content:center;gap:6px;pointer-events:none}
 #einf .dots i{width:9px;height:9px;border-radius:5px;background:#ffffff70;box-shadow:0 0 0 1px #0003}#einf .dots i.an{background:#ffd54a;width:22px}
 #einf .eb:not(.leer)~.dots i{background:#9aa7ba}#einf .eb:not(.leer)~.dots i.an{background:#e0a100}
@@ -113,72 +130,108 @@ const CSS = `
 #einf .ende{text-align:center;padding-top:60px}#einf .ende .gr{font-size:80px;line-height:1}`;
 function css() { if (document.getElementById('einf-css')) return; const s = document.createElement('style'); s.id = 'einf-css'; s.textContent = CSS; document.head.appendChild(s) }
 
-let el = null, ziel = null, zielFn = null, fehlTipps = 0, raf = 0, warte = false;
+let el = null, ziel = null, zielFn = null, durchlassen = false, stufe = 0, t0 = 0, raf = 0, warte = false;
+/* Hilfe-Stufen beim Rundgang: 0 = nur Aufgabe (selbst suchen, selbst scrollen), 1 = Ziel leuchtet bzw. Pfeil „weiter unten“
+   (nach 8 s oder 1. falschem Tipp), 2 = zusätzlich die Hand (2. falscher Tipp oder 💡). Kein Abdunkeln, kein automatisches Hinspringen. */
 const TEXT = {
-  name: 'Wie sollen dich die anderen sehen?', google: 'Mit Google meldest du dich leichter an.', home: 'Hol dir die Spiele aufs Handy.',
+  name: 'Wie sollen dich die anderen nennen?', google: 'Mit Google meldest du dich leichter an.', home: 'Hol dir die Spiele aufs Handy.',
   bild: 'Such dir ein Bild aus.', push: 'Bescheid bekommen, wenn jemand einlädt?', mag: 'So magst du es?',
-  'gruppe-auf': 'Tipp auf ein Feld', 'gruppe-zu': 'Mit ✕ wieder zumachen', 'tisch-auf': 'Mach einen Tisch auf',
-  einladen: 'Lade Oma Resi ein', teilen: 'Ohne App? QR zeigen oder Link schicken', einladung: 'Wastl lädt dich ein – tritt bei',
-  anklopfen: 'Bei Wastl am Tisch anklopfen', spiel: 'Such ein Spiel aus', los: 'Und los geht’s!', zurueck: 'Hier geht’s zurück zum Tisch',
-  verlassen: 'Tisch verlassen', 'verlassen-ja': 'Bestätigen', glocke: 'Hier landen alle Meldungen', mein: 'Dein Bereich: Einstellungen und Hilfe',
-  hilfe: 'Hilfe und Fehler melden findest du hier'
+  'gruppe-auf': 'Mach ein Feld auf', 'gruppe-zu': 'Mit ✕ wieder zumachen', 'tisch-auf': 'Mach einen Tisch auf',
+  einladen: 'Lade Oma Resi ein', teilen: 'Teil den Link für Leute ohne App', einladung: 'Wastl lädt dich ein – tritt bei',
+  anklopfen: 'Bei Wastl am Tisch anklopfen', spiel: 'Such ein Spiel aus', los: 'Starte das Spiel', zurueck: 'Geh zurück zum Tisch',
+  verlassen: 'Tisch verlassen', 'verlassen-ja': 'Bestätigen', glocke: 'Tipp auf die Glocke', mein: 'Öffne deinen Bereich',
+  hilfe: 'Such „Hilfe und Fehler melden“'
 };
+
+/* Themenwechsel: kurze Karte mit Stichpunkten (Josef 21.12.: „Übergänge weicher, kurz erklären was passiert“) */
+const KAP = {
+  'k-start': ['🏠', 'Die Startseite', ['Spiele liegen in Feldern', 'Feld antippen = aufklappen']],
+  'k-tisch': ['🪑', 'Zusammen spielen', ['Tisch aufmachen', 'Leute einladen', 'Ohne App: QR oder Link']],
+  'k-spiel': ['🎲', 'Am Tisch', ['Spiel aussuchen und los', 'Zurück zum Tisch', 'Tisch verlassen']],
+  'k-gast': ['🚪', 'Bei anderen mitspielen', ['Einladung annehmen', 'Selbst anklopfen']],
+  'k-rest': ['🔔', 'Zum Schluss', ['Glocke: alle Meldungen', 'Dein Bereich: Einstellungen und Hilfe']]
+};
+/* Was gerade passiert ist (kurz nach dem richtigen Tipp) */
+const NACH = {
+  'gruppe-auf': 'Feld offen – hier liegen die Spiele', 'gruppe-zu': 'Wieder zu', 'tisch-auf': 'Dein Tisch ist offen',
+  einladen: 'Oma Resi sitzt jetzt am Tisch', teilen: 'Link kopiert – z. B. per WhatsApp schicken', spiel: 'Kniffel ist ausgewählt',
+  los: 'Das Spiel läuft', zurueck: 'Am Tisch – das Spiel wartet', 'verlassen-ja': 'Du bist raus', einladung: 'Du sitzt bei Wastl am Tisch',
+  anklopfen: 'Wastl sieht das und lässt dich rein', glocke: 'Einladungen, Chat und Neues', mein: 'Bild, Name, Einstellungen', hilfe: 'Etwas kaputt? Hier melden'
+};
+function kapitel() { const L = schritte(); for (let i = Z.i; i >= 0; i--) if (KAP[L[i]]) return KAP[L[i]][1]; return '' }
 
 function rahmen() {
   css();
-  if (!el) { el = document.createElement('div'); el.id = 'einf'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Einführung'); document.body.appendChild(el); el.addEventListener('click', klick, true) }
+  if (!el) { el = document.createElement('div'); el.id = 'einf'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Einführung'); document.body.appendChild(el) }
+  if (!rahmen.an) { rahmen.an = true; document.addEventListener('click', klick, true) }
   el.classList.toggle('ruhig', !viel());
 }
 function dotsHtml() {
-  const L = schritte(), id = sid(), t = teil(id), mein = L.filter(x => teil(x) === t && x !== 'rundgang' && x !== 'fertig'), i = mein.indexOf(id);
+  const L = schritte(), id = sid(), t = teil(id), mein = L.filter(x => teil(x) === t && !istKap(x) && x !== 'fertig'), i = mein.indexOf(id);
   return `<div class="dots" aria-hidden="true">${mein.map((_, k) => `<i class="${k === i ? 'an' : ''}"></i>`).join('')}</div>`;
 }
-/* Bühne zeichnen: html = eigener Bildschirm (Einrichtung/Übungstisch) oder null = echte App bleibt sichtbar */
-function buehne(html, zielSel, fn, text) {
-  rahmen(); warte = false; fehlTipps = 0;
-  const frei = html != null && /data-e="/.test(html);   // eigene Seite mit Eingaben (Einrichtung): nichts abdunkeln, nur der Knopf leuchtet
-  el.innerHTML = `<div class="eb${html == null ? ' leer' : ''}">${html || ''}</div><div class="fang"${zielSel && !frei ? '' : ' hidden'}></div><div class="loch${frei ? ' frei' : ''}" hidden></div><div class="hand" hidden>👆</div><div class="blase" hidden></div>${dotsHtml()}${Z.modus === 'test' ? '<button class="x" data-ex="ende">✕ Test</button>' : ''}`;
+/* Bühne zeichnen: html = eigener Bildschirm (Einrichtung/Übungstisch) oder null = echte App bleibt sichtbar und bedienbar (scrollen).
+   o.durch = der richtige Tipp geht an die echte App durch (z. B. Feld aufmachen), sonst wird er nur gespielt. o.kap = Themenkarte. */
+function buehne(html, zielSel, fn, text, o = {}) {
+  rahmen(); warte = false; stufe = 0; t0 = Date.now(); durchlassen = !!o.durch;
+  el.innerHTML = `<div class="eb${html == null ? ' leer' : ''}${o.kap ? ' kapb' : ''}">${html || ''}</div><div class="loch" hidden></div><div class="hand" hidden>👆</div><div class="pfeil" hidden></div><div class="blase" hidden></div>${dotsHtml()}${Z.modus === 'test' ? '<button class="x" data-ex="ende">✕ Test</button>' : ''}`;
   ziel = zielSel; zielFn = fn;
-  if (text) { const b = el.querySelector('.blase'); b.textContent = text; b.hidden = false }
+  if (text) { const b = el.querySelector('.blase'), k = kapitel(); b.innerHTML = `${k ? `<span class="kt">${esc(k)}</span>` : ''}${esc(text)}<button class="tipp" data-ex="tipp">💡 Zeig’s mir</button>`; b.hidden = false }
   cancelAnimationFrame(raf); lage();
 }
 function zielEl() { if (!ziel) return null; const x = typeof ziel === 'function' ? ziel() : (el.querySelector('.eb ' + ziel) || document.querySelector(ziel)); return x && x.getClientRects().length ? x : null }
-function lage() {   // Loch, Hand und Blase der Zielposition nachführen
+function lage() {   // Leuchtrahmen, Hand, Pfeil und Blase der Zielposition nachführen
   if (!el || !el.isConnected) return;
-  const t = zielEl(), loch = el.querySelector('.loch'), hand = el.querySelector('.hand'), bl = el.querySelector('.blase'), fang = el.querySelector('.fang');
-  if (t && loch) {
-    const r = t.getBoundingClientRect(), p = 6;
+  const t = zielEl(), loch = el.querySelector('.loch'), hand = el.querySelector('.hand'), bl = el.querySelector('.blase'), pf = el.querySelector('.pfeil');
+  if (!loch) return;
+  if (t && !warte && stufe === 0 && Date.now() - t0 > 8000) stufe = 1;
+  let r = t && t.getBoundingClientRect();
+  const sicht = r && r.bottom > 30 && r.top < innerHeight - 30;
+  if (r && sicht && stufe >= 1) {
+    const p = 6;
     Object.assign(loch.style, { left: r.left - p + 'px', top: r.top - p + 'px', width: r.width + 2 * p + 'px', height: r.height + 2 * p + 'px' }); loch.hidden = false;
-    if (!loch.classList.contains('frei')) fang.hidden = false;
-    Object.assign(hand.style, { left: Math.min(innerWidth - 56, r.left + r.width / 2 - 6) + 'px', top: Math.min(innerHeight - 56, r.top + r.height / 2) + 'px' }); hand.hidden = false;
-    if (!bl.hidden) { const oben = r.top + r.height / 2 > innerHeight / 2; bl.style.top = oben ? Math.max(48, r.top - p - bl.offsetHeight - 14) + 'px' : Math.min(innerHeight - bl.offsetHeight - 8, r.bottom + p + 60) + 'px' }
-  } else if (loch) { loch.hidden = true; hand.hidden = true; if (bl && !bl.hidden && !ziel) bl.style.top = '60px' }
+    Object.assign(hand.style, { left: Math.min(innerWidth - 56, r.left + r.width / 2 - 6) + 'px', top: Math.min(innerHeight - 56, r.top + r.height / 2) + 'px' }); hand.hidden = stufe < 2;
+  } else { loch.hidden = true; hand.hidden = true }
+  if (r && !sicht && stufe >= 1) { const unten = r.top >= innerHeight - 30; pf.textContent = unten ? '⬇ weiter unten' : '⬆ weiter oben'; pf.style.top = unten ? '' : '50px'; pf.style.bottom = unten ? '14px' : ''; pf.hidden = false } else pf.hidden = true;
+  if (bl && !bl.hidden) {
+    if (r && sicht) { const oben = r.top + r.height / 2 > innerHeight / 2; bl.style.top = oben ? Math.max(48, r.top - 6 - bl.offsetHeight - 14) + 'px' : Math.min(innerHeight - bl.offsetHeight - 8, r.bottom + 66) + 'px' }
+    else if (!bl.style.top) bl.style.top = '60px';
+  }
   raf = requestAnimationFrame(lage);
 }
-function inZiel(e) { const t = zielEl(); if (!t) return false; const r = t.getBoundingClientRect(), p = 8; return e.clientX >= r.left - p && e.clientX <= r.right + p && e.clientY >= r.top - p && e.clientY <= r.bottom + p }
-function klick(e) {
-  if (!Z) return;
-  const x = e.target.closest && e.target.closest('[data-ex]');
-  if (x && x.dataset.ex === 'ende') { e.preventDefault(); e.stopPropagation(); return beenden(false) }
-  if (warte) { e.preventDefault(); e.stopPropagation(); return }
-  // eigene Bedienelemente auf der Bühne (Formular, Schalter, „Später“) gehen normal
-  if (e.target.closest('.eb') && e.target.closest('[data-e]')) { e.preventDefault(); e.stopPropagation(); return bedienen(e.target.closest('[data-e]')) }
-  if (!ziel) return;
-  e.preventDefault(); e.stopPropagation();
-  if (inZiel(e)) return zielFn && zielFn(zielEl());
-  // falscher Tipp: Hand zeigt nochmal hin; zweimal daneben → Ziel blinkt deutlicher
-  fehlTipps++; const l = el.querySelector('.loch'), h = el.querySelector('.hand');
-  if (l) { l.classList.remove('wackel'); void l.offsetWidth; l.classList.add('wackel') }
-  if (h) { h.style.animation = 'none'; void h.offsetWidth; h.style.animation = '' }
+function treffer(e) {
+  const t = zielEl(); if (!t) return false;
+  if (t.contains(e.target) || (typeof ziel === 'string' && e.target.closest && e.target.closest(ziel))) return true;
+  const r = t.getBoundingClientRect(), p = 8; return e.clientX >= r.left - p && e.clientX <= r.right + p && e.clientY >= r.top - p && e.clientY <= r.bottom + p;
 }
-function geschafft(weiter, wo) {   // Haken + kurzes Konfetti, dann nächster Schritt
+function klick(e) {
+  if (!Z || !el) return;
+  const x = e.target.closest && e.target.closest('[data-ex]');
+  if (x && el.contains(x)) { e.preventDefault(); e.stopPropagation(); if (x.dataset.ex === 'ende') return beenden(false); if (x.dataset.ex === 'tipp') { stufe = 2; x.remove() } return }
+  if (warte) { e.preventDefault(); e.stopPropagation(); return }
+  // eigene Bedienelemente auf der Bühne (Formular, Schalter, „Später“, Themenkarten) gehen normal
+  if (el.contains(e.target) && e.target.closest('.eb') && e.target.closest('[data-e]')) { e.preventDefault(); e.stopPropagation(); return bedienen(e.target.closest('[data-e]')) }
+  if (!ziel) return;
+  if (treffer(e)) {
+    const t = zielEl();
+    if (durchlassen && t.contains(e.target)) { setTimeout(() => zielFn && zielFn(t), 30); return }   // echter Knopf macht seine Arbeit
+    e.preventDefault(); e.stopPropagation(); if (durchlassen) t.click(); return zielFn && zielFn(t);
+  }
+  e.preventDefault(); e.stopPropagation();
+  // falscher Tipp: nichts passiert, Hilfe wird eine Stufe deutlicher
+  stufe = Math.min(2, stufe + 1); const l = el.querySelector('.loch');
+  if (l) { l.classList.remove('wackel'); void l.offsetWidth; l.classList.add('wackel') }
+}
+function geschafft(weiter, wo) {   // Haken + kurz sagen, was passiert ist, dann sanft weiter
   warte = true;
   const r = (wo || zielEl() || el).getBoundingClientRect(), hk = document.createElement('div');
   hk.className = 'haken'; hk.textContent = '✅'; hk.style.left = Math.max(4, Math.min(innerWidth - 70, r.left + r.width / 2 - 32)) + 'px'; hk.style.top = Math.max(40, Math.min(innerHeight - 70, r.top + r.height / 2 - 32)) + 'px';
   el.appendChild(hk);
-  el.querySelectorAll('.hand,.loch').forEach(x => x.hidden = true); ziel = null;
+  el.querySelectorAll('.hand,.loch,.pfeil').forEach(x => x.hidden = true); ziel = null;
+  const n = Z && NACH[sid()], bl = el.querySelector('.blase');
+  if (n && bl) { bl.className = 'blase nach'; bl.textContent = '✓ ' + n; bl.hidden = false; bl.style.animation = 'none'; void bl.offsetWidth; bl.style.animation = '' }
   if (viel()) konfetti(r.left + r.width / 2, r.top + r.height / 2, 14);
-  setTimeout(() => { warte = false; (weiter || naechster)() }, viel() ? 750 : 450);
+  setTimeout(() => { warte = false; (weiter || naechster)() }, n ? (viel() ? 1500 : 1200) : (viel() ? 750 : 450));
 }
 function konfetti(x, y, n) {
   const F = ['#ffd54a', '#2fb35a', '#e5383b', '#1e88e5', '#ff7f2a'];
@@ -192,19 +245,19 @@ function bildVorschau(p, name) { return M.bild(p, name, true) }
 function zeige() {
   if (!Z) return;
   const id = sid(), s = sb();
-  if (id === 'name') return buehne(`<h2>${TEXT.name}</h2><input class="nm" data-feld="name" maxlength="14" value="${esc(s.name)}" aria-label="Dein Name"><button class="gross" data-e="name-ok">Weiter</button>`, '.gross', () => bedienen(el.querySelector('[data-e=name-ok]')));
-  if (id === 'google') return buehne(`<h2>${TEXT.google}</h2><button class="gross" data-e="google" style="background:#fff;color:#17599f;box-shadow:inset 0 0 0 2px #17599f">G&nbsp; Mit Google verbinden</button><button class="spaeter" data-e="spaeter">Später</button>`, '[data-e=google]', () => bedienen(el.querySelector('[data-e=google]')));
+  if (id === 'name') return buehne(`<h2>${TEXT.name}</h2><input class="nm" data-feld="name" maxlength="14" value="${esc(s.name)}" aria-label="Dein Name" enterkeyhint="next"><button class="gross" data-e="name-ok">Weiter</button>`, null);
+  if (id === 'google') return buehne(`<h2>${TEXT.google}</h2><button class="gross" data-e="google" style="background:#fff;color:#17599f;box-shadow:inset 0 0 0 2px #17599f">G&nbsp; Mit Google verbinden</button><button class="spaeter" data-e="spaeter">Später</button>`, null);
   if (id === 'home') return zeigeHome();
   if (id === 'bild') return buehne(`<h2>${TEXT.bild}</h2><div class="vor">${bildVorschau(s.profil, s.name)}<span>${esc(s.name || 'Du')}</span></div>
     <div class="farben">${M.FARBEN.map(f => `<button data-e="farbe" data-v="${f}" style="background:${f}" aria-label="Farbe" aria-pressed="${f === s.profil.f}"></button>`).join('')}</div>
     <div class="emojis">${M.EMOJIS.slice(0, 14).map(e => `<button data-e="emoji" data-v="${e}" aria-pressed="${e === s.profil.e}">${e}</button>`).join('')}</div>
-    <button class="gross" data-e="bild-ok">Weiter</button>`, '[data-e=bild-ok]', () => bedienen(el.querySelector('[data-e=bild-ok]')));
+    <button class="gross" data-e="bild-ok">Weiter</button>`, null);
   if (id === 'push') return zeigePush();
   if (id === 'mag') return buehne(`<h2>${TEXT.mag}</h2>
     <div class="pv${s.karten ? ' gross' : ''}${s.links ? ' links' : ''}">${['A', 'K', '9'].map((k, i) => `<span class="kar" style="left:${80 + i * (s.karten ? 36 : 28)}px;transform:rotate(${(i - 1) * 8}deg)">${k}</span>`).join('')}<span class="rund">💬</span></div>
     ${[['karten', 'Karten extra groß'], ['links', 'Linkshänder'], ['anim', 'Viele Animationen']].map(([k, t]) => `<button class="sch" data-e="sch" data-v="${k}" role="switch" aria-checked="${!!s[k]}"><span>${t}</span><i></i></button>`).join('')}
-    <button class="gross" data-e="mag-ok">Weiter</button>`, '[data-e=mag-ok]', () => bedienen(el.querySelector('[data-e=mag-ok]')));
-  if (id === 'willkommen') return buehne(`<h2>Willkommen zurück!</h2><p>Deine Einstellungen sind schon da.</p><button class="gross" data-e="weiter">Weiter</button>`, '[data-e=weiter]', () => bedienen(el.querySelector('[data-e=weiter]')));
+    <button class="gross" data-e="mag-ok">Weiter</button>`, null);
+  if (id === 'willkommen') return buehne(`<h2>Willkommen zurück!</h2><p>Deine Einstellungen sind schon da.</p><button class="gross" data-e="weiter">Weiter</button>`, null);
   return zeigeRundgang(id);
 }
 function zeigeHome() {
@@ -214,13 +267,13 @@ function zeigeHome() {
   const dots = `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>`;
   const hilfe = a === 'iphone' ? `${share}<span>In Safari unten auf Teilen tippen</span>${plus}<span>„Zum Home-Bildschirm“ wählen</span>` : `${dots}<span>Oben rechts die drei Punkte</span>${plus}<span>„Zum Startbildschirm hinzufügen“</span>`;
   buehne(`<h2>${TEXT.home}</h2><div class="seg"><button data-e="home-art" data-v="iphone" aria-pressed="${a === 'iphone'}">iPhone</button><button data-e="home-art" data-v="android" aria-pressed="${a === 'android'}">Android</button></div>
-    <div class="hilfe">${hilfe}</div><button class="gross" data-e="home-ok">Erledigt</button><button class="spaeter" data-e="spaeter">Später</button>`, '[data-e=home-ok]', () => bedienen(el.querySelector('[data-e=home-ok]')));
+    <div class="hilfe">${hilfe}</div><button class="gross" data-e="home-ok">Erledigt</button><button class="spaeter" data-e="spaeter">Später</button>`, null);
 }
 async function zeigePush() {
   let geht = true; try { const P = await import('./push.js'); geht = await P.geht(); if (Z.modus === 'echt' && P.istAn()) return naechster() } catch (e) { geht = false }
   if (!geht && Z.modus === 'echt') return naechster();
   buehne(`<h2>${TEXT.push}</h2>${geht ? '' : '<p>Auf diesem Gerät nicht möglich. Auf dem iPhone geht es nur in der App vom Home-Bildschirm.</p>'}<button class="gross" data-e="push" ${geht ? '' : 'disabled style="opacity:.5"'}>🔔 Einschalten</button><button class="spaeter" data-e="spaeter">Später</button>`,
-    geht ? '[data-e=push]' : '[data-e=spaeter]', () => bedienen(el.querySelector(geht ? '[data-e=push]' : '[data-e=spaeter]')));
+    null);
 }
 async function bedienen(b) {
   if (!b || warte) return;
@@ -262,18 +315,27 @@ function tischHtml(o = {}) {
     ${o.wahl ? `<div class="card"><h3>Spiel wählen</h3><div class="wahl">${TISCHSPIELE.slice(0, 4).map(g => `<button class="${g.farbe}" data-g="${g.id}">${g.svg}${esc(g.name)}</button>`).join('')}</div></div>` : `<div class="card"><h3>Online</h3><ul><li>${M.bild(OMA.av, OMA.name)}<span><b>${OMA.name}</b><small>online</small></span>${o.oma === 'da' ? '<span class="ok">✓</span>' : o.oma === 'ein' ? '<small>eingeladen</small>' : '<button class="plus" data-u="oma">+</button>'}</li></ul></div>`}
     ${o.verlassen ? `<div class="card"><p><b>Wirklich verlassen?</b></p><button data-u="ja">Ja, Tisch verlassen</button><button class="alt">Abbrechen</button></div>` : o.wahl ? '<div class="card"><button class="alt" data-u="verlassen">Tisch verlassen</button></div>' : ''}`;
 }
+function zeigeKap(id) {
+  const [ico, titel, punkte] = KAP[id];
+  if (id === 'k-start' && !document.querySelector('#gruppen [data-gr]')) return naechster();   // „Selbst sortieren“: keine Felder
+  buehne(`<div class="kap"><div class="gr">${ico}</div><h2>${esc(titel)}</h2><ul>${punkte.map(x => `<li>${esc(x)}</li>`).join('')}</ul><button class="gross" data-e="weiter">Weiter</button></div>`, null, null, null, { kap: true });
+}
 function zeigeRundgang(id) {
   const T = TEXT[id];
-  if (id === 'rundgang') return buehne(`<div class="ende"><div class="gr">🧭</div><h2>Jetzt zeig ich dir die App.</h2><p>Alles nur zum Üben.</p><button class="gross" data-e="start">Los geht’s</button></div>`, '[data-e=start]', () => bedienen(el.querySelector('[data-e=start]')));
+  if (KAP[id]) return zeigeKap(id);
+  if (id === 'rundgang') {
+    const nur = Z.art === 'zweit';
+    return buehne(`<div class="kap"><div class="gr">🧭</div><h2>${nur ? 'So geht die App' : 'Eingerichtet ✓'}</h2><small>Jetzt zeig ich dir die App</small><ul><li>Du tippst selbst</li><li>Nicht gefunden? 💡 hilft</li><li>Alles nur zum Üben</li></ul><button class="gross" data-e="start">Los geht’s</button></div>`, null, null, null, { kap: true });
+  }
   if (id === 'gruppe-auf') {
     if (!document.querySelector('#gruppen [data-gr]')) { Z.i++; return naechster() }   // „Selbst sortieren“: Gruppen-Schritte entfallen
-    return buehne(null, '#gruppen [data-gr=karten]', t => { t.click(); geschafft() }, T);
+    return buehne(null, '#gruppen [data-gr]', () => geschafft(), T, { durch: true });
   }
   if (id === 'gruppe-zu') {
     if (!document.getElementById('gruppe')) return naechster();
-    return buehne(null, '#gruppe .gzu', () => { schliesseGruppe(); geschafft() }, T);
+    return buehne(null, '#gruppe .gzu', () => geschafft(), T, { durch: true });
   }
-  if (id === 'tisch-auf') { const t = document.querySelector('[data-act=eroeffnen]'); if (!t) return naechster(); scrollTo(0, 0); return buehne(null, '[data-act=eroeffnen]', () => geschafft(), T) }
+  if (id === 'tisch-auf') { if (!document.querySelector('[data-act=eroeffnen]')) return naechster(); return buehne(null, '[data-act=eroeffnen]', () => geschafft(), T) }
   if (id === 'einladen') return buehne(tischHtml({}), '[data-u=oma]', t => { tischOma(); }, T);
   if (id === 'teilen') return buehne(tischHtml({ oma: 'da' }), '[data-u=teilen]', t => { t.textContent = 'Link kopiert ✓'; geschafft() }, T);
   if (id === 'einladung') return buehne(`<div class="spielbild" style="background:var(--bg,#eef3fb)"></div><div class="modal"><h3>Einladung</h3><p><b>${WASTL.name}</b> lädt dich an den Tisch ein.</p><button data-u="bei">Beitreten</button><button class="alt">Nein, danke</button></div>`, '[data-u=bei]', () => geschafft(), T);
@@ -284,10 +346,9 @@ function zeigeRundgang(id) {
   if (id === 'verlassen') return buehne(tischHtml({ oma: 'da', wahl: true }), '[data-u=verlassen]', () => geschafft(), T);
   if (id === 'verlassen-ja') return buehne(tischHtml({ oma: 'da', verlassen: true }), '[data-u=ja]', () => geschafft(), T);
   if (id === 'glocke') { if (!document.getElementById('gl-btn')) return naechster(); return buehne(null, '#gl-btn', () => geschafft(), T) }
-  if (id === 'mein') { if (!document.getElementById('mein-btn')) return naechster(); return buehne(null, '#mein-btn', () => { M.oeffnen(); geschafft() }, T) }
+  if (id === 'mein') { if (!document.getElementById('mein-btn')) return naechster(); return buehne(null, '#mein-btn', () => geschafft(), T, { durch: true }) }
   if (id === 'hilfe') {
-    if (!document.querySelector('#mein:not([hidden])')) M.oeffnen();
-    const h = document.querySelector('#mein a[href="hilfe.html"]'); if (h) h.scrollIntoView({ block: 'center' });
+    if (!document.querySelector('#mein:not([hidden])')) { Z.i--; return zeige() }   // Mein Bereich zu (z. B. neu geladen): erst wieder aufmachen
     return buehne(null, '#mein a[href="hilfe.html"]', () => { geschafft(() => { M.schliessen(); naechster() }) }, T);
   }
   if (id === 'fertig') { const n = (konto() || {}).display; buehne(`<div class="ende"><div class="gr">🎉</div><h2>Fertig${n ? ', ' + esc(n) : ''}!</h2><p>Viel Spaß beim Spielen.</p><button class="gross" data-e="fertig">Los geht’s</button></div>`, '[data-e=fertig]', () => bedienen(el.querySelector('[data-e=fertig]'))); if (viel()) setTimeout(() => konfetti(innerWidth / 2, innerHeight / 3, 30), 200); return }
