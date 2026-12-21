@@ -9,7 +9,7 @@ Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (
 | `hilfe.html` | Hilfe-Seite |
 | `vier-gewinnt.html` | Vier gewinnt – Spielablauf (Seite bleibt hier, Teile in `vier-gewinnt/`) |
 | `kniffel.html`, `muehle.html`, `schiffe.html`, `drei-in-reih.html` | Brett- und Würfelspiele, je eine Seite |
-| `stiche.html`, `watten.html`, `kritisch.html`, `neunerln.html` | Kartenspiele, je eine Seite (Karten über `karten.js`, Tisch über `kartentisch.js`); Watten und Neunerln haben ihre Teile schon in `watten/` und `neunerln/` |
+| `stiche.html`, `watten.html`, `kritisch.html`, `neunerln.html` | Kartenspiele, je eine Seite (Karten über `karten.js`, Tisch über `kartentisch.js`); Stiche, Watten und Neunerln haben ihre Teile schon in `stiche/`, `watten/` und `neunerln/` |
 | `brezn-wurm.html`, `gams-flucht.html`, `alm-segler.html`, `kistl-packer.html` | Allein-Spiele (Rahmen `solo.js`) |
 | `spielebuch.html` | Spielebuch (Ergebnisse und Auswertung, `buch.js`) |
 
@@ -54,6 +54,7 @@ Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (
 | `vier-gewinnt/` | Teile von Vier gewinnt: `regeln.js` (Brett), `computer.js` (Computergegner), `tipp.js` (Lernhilfe), `anzeige.js` (Zeichnen), `vier-gewinnt.css` (Aussehen) |
 | `watten/` | Teile von Watten (Spielstand liegt in `WA.g`): `regeln.js` (was erlaubt ist, Punkte), `spielzug.js` (Geben, Tauschen, Aussteigen, Stich, Schrittsteuerung), `computer.js` (Computergegner), `tipp.js` (Lernhilfe), `anzeige.js` (Zeichnen, Animationen, Tippen), `online.js` (Tisch: verschlüsselte Hände) |
 | `neunerln/` | Teile von Neunerln (Spielstand liegt in `NN.g`): `regeln.js` (was gelegt werden darf, Klopfen/Rufen), `spielzug.js` (Legen, Ziehen, Klopfen/Vergessen, Zuschieben im Extrem-Modus, Runde, Schrittsteuerung), `computer.js` (Computergegner), `tipp.js` (Lernhilfe), `anzeige.js` (Zeichnen, Kartenflug, Tippen), `online.js` (Tisch) |
+| `stiche/` | Teile von Stiche (Spielstand `ST.g`, Block `ST.B`): `regeln.js` (Karten, was erlaubt ist, Stichgewinner, verbotene Ansage), `computer.js` (Trumpf, Ansage, Karte), `tipp.js` (Lernhilfe), `spielzug.js` (Geben, Ansagen, Stich, Runden, Schrittsteuerung, Aktionen), `anzeige.js` (Tisch zeichnen, Tippen), `block.js` (nur Punkte eintragen mit echten Karten), `online.js` (Tisch) |
 | `admin/` | Werkzeuge für Josef (nicht ausgeliefert): `check.js` (Prüfung vor Push), `spiele-admin`, Push-Dienst |
 | `firebase/` | Firebase-Regeln, Bau-Skript, Quelle für `firebase.js` (nicht ausgeliefert) |
 | `vorschau/` | Entwürfe (nicht ausgeliefert) |
