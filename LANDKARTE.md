@@ -12,6 +12,7 @@ Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (
 | `stiche.html`, `watten.html`, `kritisch.html`, `neunerln.html` | Kartenspiele, je eine Seite (Karten über `karten.js`, Tisch über `kartentisch.js`); Stiche, Watten und Neunerln haben ihre Teile schon in `stiche/`, `watten/` und `neunerln/` |
 | `brezn-wurm.html`, `gams-flucht.html`, `alm-segler.html`, `kistl-packer.html`, `alm-paare.html`, `merkfolge.html`, `brezn-fang.html`, `wortraten.html` | Allein-Spiele (Rahmen `solo.js`) |
 | `maexle.html`, `weidezaun.html` | Würfel-Bluffspiel (2–4) und Zäune-Ziehen (2), beide mit Ablauf-Rahmen, Tisch und Computer |
+| `paare-duell.html` | Alm-Paare zu zweit (Memory, abwechselnd), Ablauf-Rahmen, Tisch und Computer (merkt sich je Stufe mehr) |
 | `spielebuch.html` | Spielebuch (Ergebnisse und Auswertung, `buch.js`) |
 
 ## Gemeinsamer Code (wird von mehreren Seiten gebraucht)

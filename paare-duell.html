@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paare-Duell</title>
+<meta name="claude:search" content="Paare-Duell: zwei Spieler ziehen abwechselnd Zäune zwischen den Punkten. Wer eine Weide schließt, bekommt sie und darf nochmal. Wer mehr Weiden hat, gewinnt. Zu zweit am Handy, am Tisch oder gegen den Computer.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f5a78">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef3fb,#08101d);--ink:light-dark(#0e1a2e,#e8eef8);--hf:#1f5a78;--muted:light-dark(#4f6283,#93a6c6)}
+*{box-sizing:border-box;min-width:0}
+html,body{overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Fredoka,system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+header{background:var(--hf);color:#fff;padding:12px 16px}
+header div{max-width:600px;margin:auto}
+h1{margin:0;font-size:30px;line-height:1.05}
+#status{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:600;min-height:40px;max-width:520px;margin:4px auto;padding:0 12px}
+.chip{width:28px;height:28px;flex:none;display:inline-flex}.chip svg{width:100%;height:100%}
+#score{display:flex;justify-content:space-between;gap:8px;max-width:520px;margin:0 auto;padding:0 12px;font-weight:600}
+#score span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#brett{display:grid;gap:6px;margin:6px auto;padding:0 8px;max-width:520px;touch-action:manipulation}
+.kard{position:relative;border:0;padding:0;border-radius:12px;background:none;perspective:600px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.kard i{position:absolute;inset:0;border-radius:12px;display:flex;align-items:center;justify-content:center;backface-visibility:hidden;transition:transform .25s}
+.kard .v{background:#1f5a78;border:3px solid #ffffff55;background-image:repeating-linear-gradient(45deg,#ffffff14 0 8px,#0000 8px 16px),repeating-linear-gradient(-45deg,#ffffff14 0 8px,#0000 8px 16px)}
+.kard .h{background:#fffdf7;transform:rotateY(180deg);padding:10%}
+.kard .h svg{width:100%;height:100%}
+.kard.auf .v{transform:rotateY(180deg)}.kard.auf .h{transform:none}
+.kard.o1 .h{background:#fbe6a6;box-shadow:inset 0 0 0 4px #f4b41a}.kard.o2 .h{background:#c8f0c8;box-shadow:inset 0 0 0 4px #388e3c}
+.kard.o1,.kard.o2{opacity:.8}
+.wenig .kard i{transition:none}
+</style>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Paare-Duell</h1></div></header>
+<div id="status"></div>
+<div id="score"></div>
+<div id="brett" aria-label="Karten zum Aufdecken"></div>
+<script src="net.js"></script>
+<script src="info.js"></script>
+<script src="auth.js"></script>
+<script src="ablauf.js"></script>
+<script src="live.js"></script>
+<script type="module" src="tisch.js"></script>
+<script src="figuren.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),brett=$('#brett');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const KEY='pd-spiel',A=Ablauf,G=()=>A.tisch&&!A.host;
+/* Spieler 1 = Brezn (gold), Spieler 2 = Tannenzapfen (grün) – Bilder aus figuren.js */
+const STEIN=p=>Figuren.svg(p===1?'brezn':'zapfen'),SNAME=['','Brezn','Tannenzapfen'];
+const NAMEN=['brezn','zapfen','radieschen','wurm','gams','flieger','kisten','schiff','wuerfel','muehle','chips','zauberhut'];
+const mischen=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+/* k = Bilder, auf = gerade aufgedeckt, own[i] = 0 oder wem das Paar gehört, mem = was der Computer sich gemerkt hat */
+let k=[],auf=[],own=[],turn=1,start=1,sc=[0,0,0],win=0,laeuft=false,busy=false,mem={},gefeiert=-1,tm=0;
+const nm=p=>A.name(p-1)||SNAME[p];
+const darf=p=>A.darf(p-1);
+const punkte=p=>own.filter(x=>x===p).length/2;
+const save=()=>{if(!G())try{localStorage.setItem(KEY,JSON.stringify({k,auf,own,turn,start,sc,win,mem}))}catch(e){}};
+function sync(){if(A.tisch&&A.host)Net.send({t:'state',k,auf,own,turn,win,score:sc,busy})}
+function neuBrett(n){const p=mischen(NAMEN.slice()).slice(0,n||8);k=mischen([...p,...p]);auf=[];own=k.map(()=>0);win=0;mem={};busy=false}
+function newGame(su){clearTimeout(tm);if(su.runde===1)sc=[0,0,0];neuBrett(+(su.regeln&&su.regeln.paare)||8);start=su.start+1;turn=start;laeuft=true;save();render();sync();cpuMaybe()}
+function fertig(){A.ende(win===3?{}:{sieger:[win-1],verlierer:[2-win],punkte:[punkte(1),punkte(2)]})}
+/* Computer merkt sich aufgedeckte Karten je nach Stufe (Leicht 35 %, Mittel 70 %, Schwer immer) */
+const MERK=[.35,.7,1];
+function merken(i){const sp=(A.setup&&A.setup.spieler||[]).find(x=>x&&x.stufe!=null),s=sp?+sp.stufe||0:1;if(Math.random()<MERK[s])mem[i]=k[i]}
+function deck(i){
+  if(win||busy||!laeuft||auf.includes(i)||own[i]||auf.length>=2)return false;
+  auf.push(i);merken(i);
+  if(auf.length<2){save();render();sync();cpuMaybe();return true}
+  busy=true;const[a,b]=auf;
+  if(k[a]===k[b]){own[a]=own[b]=turn;Live.ereignis(`${nm(turn)} findet ein Paar`);delete mem[a];delete mem[b]}
+  else Live.ereignis(`${nm(turn)}: kein Paar`);
+  save();render();sync();
+  tm=setTimeout(()=>{
+    const treffer=own[a]&&own[a]===own[b];auf=[];busy=false;
+    if(own.every(x=>x)){const x=punkte(1),y=punkte(2);win=x>y?1:y>x?2:3;sc[win===3?2:win-1]++;Live.ereignis(win===3?'Unentschieden – alle Paare verteilt.':`${nm(win)} gewinnt mit ${Math.max(x,y)} Paaren!`)}
+    else if(!treffer)turn=3-turn;
+    save();render();sync();if(win)fertig();else cpuMaybe()},Live.viel?(treffer0(a,b)?600:1100):(treffer0(a,b)?300:700));
+  return true;
+}
+const treffer0=(a,b)=>k[a]===k[b];
+const zufall=a=>a[Math.random()*a.length|0];
+function cpuZug(){
+  const frei=k.map((_,i)=>i).filter(i=>!own[i]&&!auf.includes(i));
+  if(auf.length===0){   // bekanntes Paar? sonst irgendeine Karte
+    const bek=Object.keys(mem).map(Number).filter(i=>!own[i]);
+    for(const i of bek)for(const j of bek)if(i<j&&mem[i]===mem[j])return i;
+    const unbek=frei.filter(i=>mem[i]===undefined);return zufall(unbek.length?unbek:frei)}
+  const f=auf[0];const tw=Object.keys(mem).map(Number).find(j=>j!==f&&!own[j]&&mem[j]===k[f]);
+  if(tw!==undefined)return tw;
+  const unbek=frei.filter(i=>i!==f&&mem[i]===undefined);return zufall(unbek.length?unbek:frei.filter(i=>i!==f));
+}
+function cpuMaybe(){
+  if(G()||!laeuft||win||busy||!A.cpu(turn-1)||A.pausiert)return;
+  render();
+  setTimeout(()=>{if(win||busy||!A.cpu(turn-1)||A.pausiert)return;deck(cpuZug());},Live.viel?700:300);
+}
+function render(){
+  Live.zug(laeuft&&!win?turn-1:-1);
+  const s=$('#status'),ich=A.tisch?darf(turn):!A.cpu(turn-1);
+  if(!laeuft)s.innerHTML='Warte auf den Start …';
+  else if(win===3)s.innerHTML='Unentschieden – alle Paare verteilt.';
+  else if(win)s.innerHTML=`<span class="chip">${STEIN(win)}</span>${esc(nm(win))} gewinnt!`;
+  else s.innerHTML=`<span class="chip">${STEIN(turn)}</span>${A.tisch&&darf(turn)?'Du bist dran':esc(nm(turn))+' '+(A.cpu(turn-1)?'überlegt …':'ist dran')}`;
+  const n=k.length,sp=4;brett.style.gridTemplateColumns=`repeat(${sp},1fr)`;
+  const zeilen=Math.max(1,Math.ceil(n/sp)),frei=innerHeight-brett.getBoundingClientRect().top-16,b=Math.min(520,innerWidth)-16;
+  const h=Math.max(40,Math.min((b-(sp-1)*6)/sp*1.15,(frei-(zeilen-1)*6)/zeilen));brett.style.gridAutoRows=h+'px';
+  brett.classList.toggle('wenig',!Live.viel);
+  brett.innerHTML=k.map((f,i)=>`<button class="kard${auf.includes(i)||own[i]?' auf':''}${own[i]?' o'+own[i]:''}" data-i="${i}" aria-label="Karte ${i+1}"><i class="v"></i><i class="h">${Figuren.svg(f)}</i></button>`).join('');
+  $('#score').innerHTML=`<span>${esc(nm(1))}: <b>${punkte(1)}</b> (${sc[0]})</span><span>${esc(nm(2))}: <b>${punkte(2)}</b> (${sc[1]})</span>`;
+  void ich;
+  if(win&&win<3&&gefeiert!==win+'/'+sc.join()){gefeiert=win+'/'+sc.join();if(laeuft)setTimeout(()=>Live.konfetti(),350)}else if(!win)gefeiert=-1;
+}
+brett.addEventListener('click',e=>{const bt=e.target.closest('.kard');if(!bt||busy||win||!laeuft)return;const i=+bt.dataset.i;
+  if(A.tisch){if(!darf(turn))return;if(!A.host)Net.send({t:'act',a:'karte',i});else deck(i);return}
+  if(A.cpu(turn-1)||A.pausiert)return;
+  deck(i)});
+addEventListener('resize',()=>render());
+A.spiel({so:["Ihr deckt abwechselnd zwei Karten auf.","Gleiche Bilder sind ein Paar: Wer es findet, behält es und darf nochmal.","Sind alle Paare verteilt, gewinnt, wer mehr hat.","Zu zweit an einem Handy, am Tisch mit zwei Handys oder gegen den Computer."],
+  id:'paare-duell',net:'paare-duell',name:'Paare-Duell',min:2,max:2,einHandy:2,
+  cpu:{stufen:['Leicht','Mittel','Schwer'],standard:1,namen:['Handy']},
+  optionen:[{id:'paare',name:'Karten',werte:[[6,'12 Karten'],[8,'16 Karten'],[10,'20 Karten']],standard:8}],naechste:'reihum',rundenText:'Wer anfängt, wechselt jedes Spiel.',
+  start:newGame,
+  gast(){laeuft=false;neuBrett();render()},
+  fortsetzen(){try{const d=JSON.parse(localStorage.getItem(KEY));if(!d||!d.k)return false;({k,auf,own,turn,start,sc,win,mem}=d);auf=[];busy=false;laeuft=true;if(win)gefeiert=win+'/'+sc.join();render();sync();if(win)fertig();else cpuMaybe();return true}catch(e){return false}},
+  cpuUebernimmt(){render();cpuMaybe()},
+  weiter(){render();sync();cpuMaybe()}});
+if(A.tisch){
+  Net.on('join',()=>{if(A.host&&laeuft)sync()});
+  Net.on('msg',(d,from)=>{
+    if(A.host&&d.t==='act'&&d.a==='karte'&&laeuft&&!win&&!busy&&!A.pausiert&&from&&A.idx(from.cid)===turn-1)deck(d.i);
+    if(!A.host&&d.t==='state'){k=d.k;auf=d.auf;own=d.own;turn=d.turn;win=d.win;sc=d.score;busy=d.busy;laeuft=true;render()}
+  });
+  Net.on('change',()=>render());
+}
+neuBrett();render();
+}
+</script>
+<script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */
+if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let done=false;
+navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!done){done=true;location.reload()}});
+navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{const u=()=>r.update().catch(()=>{});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")u()});setInterval(u,30*60*1000)}).catch(()=>{})}</script>
+</body>
+</html>
