@@ -190,7 +190,7 @@ $('#block').addEventListener('click',e=>{
 /* ---------- Kartenspiel ---------- */
 /* 60 Karten: 4 Farben mit 1–13, dazu 4× J (Josef, niedrigste – wie Narr) und 4× S (Steffi, höchste – wie Zauberer) */
 const SU=['♣','♠','♥','♦'],SN=['Kreuz','Pik','Herz','Karo'],JS=4,SS=5;
-const BOTS=['Hans','Resi','Sepp','Vroni'];
+const BOTS=['Hans','Resi','Wastl','Vroni'];
 const isJ=c=>c.s===JS,isS=c=>c.s===SS,spec=c=>c.s>=JS;
 const rk=c=>isJ(c)?'J':isS(c)?'S':String(c.r);
 const cname=c=>isJ(c)?'J (Josef)':isS(c)?'S (Steffi)':`${SN[c.s]} ${c.r}`;

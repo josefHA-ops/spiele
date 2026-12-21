@@ -4,7 +4,7 @@
    Teil 2 Rundgang: Spielegruppen, Tisch eröffnen + einladen, Leute ohne App (QR/Link), eingeladen werden + anklopfen,
      Bedienung am Tisch (Spiel wählen, Los!, zurück zum Tisch, Tisch verlassen), Glocke, Hilfe und Fehler melden.
      Interaktiv: alles abgedunkelt, nur der richtige Knopf leuchtet, eine Hand zeigt hin; falscher Tipp = Hand zeigt nochmal.
-     Übungstisch mit erfundenen Leuten (Oma Resi, Onkel Sepp): alles nur gespielt, nichts geht in die Datenbank.
+     Übungstisch mit erfundenen Leuten (Oma Resi, Onkel Wastl): alles nur gespielt, nichts geht in die Datenbank.
    Fortschritt im Account (Konto.store 'einfuehrung') + auf dem Handy: Abbrechen/Neu laden = weiter an derselben Stelle.
    Wer und wann (X7): FREI = false → nur Josef über „Einführung testen“ in Mein Bereich (Test ändert seine echten Einstellungen NICHT,
      Fortschritt unter 'einfuehrung-test'). Nach Josefs „Einführung freigeben“: FREI = true → neue Accounts automatisch,
@@ -118,8 +118,8 @@ const TEXT = {
   name: 'Wie sollen dich die anderen sehen?', google: 'Mit Google meldest du dich leichter an.', home: 'Hol dir die Spiele aufs Handy.',
   bild: 'Such dir ein Bild aus.', push: 'Bescheid bekommen, wenn jemand einlädt?', mag: 'So magst du es?',
   'gruppe-auf': 'Tipp auf ein Feld', 'gruppe-zu': 'Mit ✕ wieder zumachen', 'tisch-auf': 'Mach einen Tisch auf',
-  einladen: 'Lade Oma Resi ein', teilen: 'Ohne App? QR zeigen oder Link schicken', einladung: 'Sepp lädt dich ein – tritt bei',
-  anklopfen: 'Bei Sepp am Tisch anklopfen', spiel: 'Such ein Spiel aus', los: 'Und los geht’s!', zurueck: 'Hier geht’s zurück zum Tisch',
+  einladen: 'Lade Oma Resi ein', teilen: 'Ohne App? QR zeigen oder Link schicken', einladung: 'Wastl lädt dich ein – tritt bei',
+  anklopfen: 'Bei Wastl am Tisch anklopfen', spiel: 'Such ein Spiel aus', los: 'Und los geht’s!', zurueck: 'Hier geht’s zurück zum Tisch',
   verlassen: 'Tisch verlassen', 'verlassen-ja': 'Bestätigen', glocke: 'Hier landen alle Meldungen', mein: 'Dein Bereich: Einstellungen und Hilfe',
   hilfe: 'Hilfe und Fehler melden findest du hier'
 };
@@ -252,7 +252,7 @@ async function bedienen(b) {
 }
 
 /* ---------- Teil 2: Rundgang (Übungstisch: alles nur gespielt) ---------- */
-const OMA = { name: 'Oma Resi', av: { f: '#7a1f1f', e: '🌻' } }, SEPP = { name: 'Onkel Sepp', av: { f: '#0b5d6b', e: '🚜' } };
+const OMA = { name: 'Oma Resi', av: { f: '#7a1f1f', e: '🌻' } }, WASTL = { name: 'Onkel Wastl', av: { f: '#0b5d6b', e: '🚜' } };
 function qr() { const q = QR(0, 'M'); q.addData(location.origin + '/?tisch=UEBEN'); q.make(); return q.createSvgTag({ cellSize: 3, margin: 1, scalable: true }) }
 function tischHtml(o = {}) {
   const ich = konto() || {}, meinB = M.bild(Z.modus === 'test' ? sb().profil : M.profil(), ich.display || 'Du');
@@ -276,8 +276,8 @@ function zeigeRundgang(id) {
   if (id === 'tisch-auf') { const t = document.querySelector('[data-act=eroeffnen]'); if (!t) return naechster(); scrollTo(0, 0); return buehne(null, '[data-act=eroeffnen]', () => geschafft(), T) }
   if (id === 'einladen') return buehne(tischHtml({}), '[data-u=oma]', t => { tischOma(); }, T);
   if (id === 'teilen') return buehne(tischHtml({ oma: 'da' }), '[data-u=teilen]', t => { t.textContent = 'Link kopiert ✓'; geschafft() }, T);
-  if (id === 'einladung') return buehne(`<div class="spielbild" style="background:var(--bg,#eef3fb)"></div><div class="modal"><h3>Einladung</h3><p><b>${SEPP.name}</b> lädt dich an den Tisch ein.</p><button data-u="bei">Beitreten</button><button class="alt">Nein, danke</button></div>`, '[data-u=bei]', () => geschafft(), T);
-  if (id === 'anklopfen') return buehne(`<div class="card"><h3>Online</h3><ul><li>${M.bild(SEPP.av, SEPP.name)}<span><b>${SEPP.name}</b><small>online · am Tisch</small></span><button data-u="klopf">Anklopfen</button></li><li>${M.bild(OMA.av, OMA.name)}<span><b>${OMA.name}</b><small>spielt Kniffel</small></span></li></ul></div>`, '[data-u=klopf]', t => { t.textContent = 'angeklopft ✓'; geschafft() }, T);
+  if (id === 'einladung') return buehne(`<div class="spielbild" style="background:var(--bg,#eef3fb)"></div><div class="modal"><h3>Einladung</h3><p><b>${WASTL.name}</b> lädt dich an den Tisch ein.</p><button data-u="bei">Beitreten</button><button class="alt">Nein, danke</button></div>`, '[data-u=bei]', () => geschafft(), T);
+  if (id === 'anklopfen') return buehne(`<div class="card"><h3>Online</h3><ul><li>${M.bild(WASTL.av, WASTL.name)}<span><b>${WASTL.name}</b><small>online · am Tisch</small></span><button data-u="klopf">Anklopfen</button></li><li>${M.bild(OMA.av, OMA.name)}<span><b>${OMA.name}</b><small>spielt Kniffel</small></span></li></ul></div>`, '[data-u=klopf]', t => { t.textContent = 'angeklopft ✓'; geschafft() }, T);
   if (id === 'spiel') return buehne(tischHtml({ oma: 'da', wahl: true }), '[data-g=kniffel]', () => geschafft(), T);
   if (id === 'los') return buehne(`<div class="spielbild"><h2>Kniffel</h2><div class="zeile">Wer spielt mit?</div><div class="zeile">${esc((konto() || {}).display || 'Du')} (du)</div><div class="zeile">${OMA.name}</div><button class="los" data-u="los">Los!</button></div>`, '[data-u=los]', () => geschafft(), T);
   if (id === 'zurueck') return buehne(`<div class="spielbild"><h2>Kniffel</h2><p>🎲 🎲 🎲 🎲 🎲</p><button class="pill" data-u="tisch">‹ Tisch</button></div>`, '[data-u=tisch]', () => geschafft(), T);

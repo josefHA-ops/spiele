@@ -45,13 +45,16 @@ function neuPrep(){
   const p={leute:[],dabei:[],cpus:[],reihe:[],regeln:gemerkt(),start:'zufall'};
   const alt=ls.get('ablauf-allein:'+S.id);
   if(!tisch){
-    if(alt&&alt.leute){Object.assign(p,{leute:alt.leute,cpus:alt.cpus||[],reihe:alt.reihe||[],start:alt.start||'zufall'});p.leute[0].name=meinName();p.leute.forEach((x,i)=>{if(i&&/^Spieler \d+$/.test(x.name||''))x.name=''})}
+    if(alt&&alt.leute){Object.assign(p,{leute:alt.leute,cpus:alt.cpus||[],reihe:alt.reihe||[],start:alt.start||'zufall'});p.leute[0].name=meinName();cpuNamenPruefen(p);p.leute.forEach((x,i)=>{if(i&&/^Spieler \d+$/.test(x.name||''))x.name=''})}
     else{p.leute=[{id:'L0',name:meinName()}];for(let i=0;i<cpuN;i++)p.cpus.push(cpuNeu(p,i))}
     p.dabei=p.leute.map(x=>x.id);
   }
   if(!tisch)auffuellen(p);
   return p;
 }
+/* Josef 21.12.2026: diese Namen nie als automatische Computernamen (auch nicht aus alten gespeicherten Aufstellungen) */
+const CPU_VERBOTEN=/^(josef|sepp|elisabeth|natalie|steffi|alex|melanie|ben|gabrielle|franz|lukas|tony|philipp|jonas|alois|sandra|anton|done)( \d+)?$/i;
+function cpuNamenPruefen(p){const nm=(G(p.regeln).cpu||{}).namen||[];(p.cpus||[]).forEach(c=>{if(!CPU_VERBOTEN.test(c.name||''))return;const frei=nm.find(n=>!CPU_VERBOTEN.test(n)&&!p.cpus.some(x=>x.name===n));c.name=frei||'Computer'})}
 function cpuNeu(p,i){const c=G(p.regeln).cpu||{};const nm=(c.namen||['Computer'])[i%(c.namen||['Computer']).length];return {name:(c.namen||[]).length>1?nm:(i?nm+' '+(i+1):nm),stufe:c.standard??0}}
 function spielerVon(p){
   const m=p.leute.filter(x=>p.dabei.includes(x.id)).map(x=>({id:x.id,name:x.name||'Spieler '+(p.leute.indexOf(x)+1),art:'mensch',cid:tisch?x.id:null}));
