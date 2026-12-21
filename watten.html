@@ -108,12 +108,10 @@ details p,details li{font-size:15px}
 <script src="geheim.js"></script>
 <script type="module" src="tisch.js"></script>
 <script src="karten.js"></script>
+<script src="kartenbasis.js"></script>
 <script>
 {
-const $=s=>document.querySelector(s);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
-const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const esc=KB.esc,$=KB.$,load=KB.load,store=KB.store;
 const K=Karten,BOTS=['Hans','Resi','Wastl'];
 const A=Ablauf,GAST=()=>A.tisch&&!A.host;
 let cfg=Object.assign({wins:{}},load('wa-cfg',{}));
@@ -151,9 +149,7 @@ const hum=p=>g.human[p];
    Start 20, je Stich −1, kein Stich +5, Herz-Trumpf doppelt. Ziel: 0 oder weniger bzw. genau 0 (Regel). */
 const mult=()=>g.ts===2?2:1;
 const R=()=>g.rules||{tausch:true,ziel:'genau',drueber:'drauf'};
-const KRIT=[{s:2,r:6,n:'Max'},{s:3,r:0,n:'Belli'},{s:0,r:0,n:'Soacher'}];
-const kritIdx=c=>c?KRIT.findIndex(k=>k.s===c.s&&k.r===c.r):-1;
-const istKrit=c=>kritIdx(c)>=0;
+const {KRIT,kritIdx,istKrit}=KB;
 const ledVon=c=>istKrit(c)?g.ts:c.s;   // ausgespielte Kritische = Trumpf ausgespielt
 function power(c,led){const k=kritIdx(c);if(k>=0)return 300-k;return(c.s===g.ts?100:c.s===led?50:0)+c.r}
 function winner(tr){const led=ledVon(tr[0].c);let w=tr[0];for(const x of tr.slice(1))if(power(x.c,led)>power(w.c,led))w=x;return w}
@@ -199,7 +195,7 @@ function deal(){
   g.trick=[];g.lastWin=-1;g.phase='decide';g.turn=(g.dealer+1)%n;g.msg='';g.aussetzer=-1;
   g.hands.forEach(sortHand);
 }
-function sortHand(h){h.sort((a,b)=>(istKrit(b)-istKrit(a))||a.s-b.s||a.r-b.r)}
+function sortHand(h){KB.sortHandKrit(h)}
 const istUp=c=>g.up&&c.s===g.up.s&&c.r===g.up.r;
 function doExchange(p,idx){
   idx=idx.slice(0,tauschMax(p));
@@ -292,7 +288,7 @@ function act(a,p,d){
 
 /* ---------- Anzeige ---------- */
 let klick=null;
-const kc=(c,tag='div',attrs='',cls='')=>K.card(c,tag,attrs,cls+(istKrit(c)?' krit':''));
+const kc=KB.kc;
 let tSeen=null,neuStart=0,animLog=null;
 function render(){
   Live.zug(g&&(g.phase==='decide'||g.phase==='play')?g.turn:-1);

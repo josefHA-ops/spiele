@@ -128,12 +128,10 @@ details li{font-size:15px}
 <script src="live.js"></script>
 <script type="module" src="tisch.js"></script>
 <script src="karten.js"></script>
+<script src="kartenbasis.js"></script>
 <script>
 {
-const $=s=>document.querySelector(s);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
-const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const esc=KB.esc,$=KB.$,load=KB.load,store=KB.store;
 const K=Karten,BOTS=['Hans','Resi','Wastl','Vroni'],SEVEN=0,EIGHT=1,NINE=2,TEN=3,KING=6,ACE=7,HERZ=2;
 const A=Ablauf,GAST=()=>A.tisch&&!A.host;
 let cfg=Object.assign({wins:{}},load('nn-cfg',{}));

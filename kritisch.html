@@ -109,12 +109,10 @@ details p,details li{font-size:15px}
 <script src="kartentisch.js"></script>
 <script type="module" src="tisch.js"></script>
 <script src="karten.js"></script>
+<script src="kartenbasis.js"></script>
 <script>
 {
-const $=s=>document.querySelector(s);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
-const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const esc=KB.esc,$=KB.$,load=KB.load,store=KB.store;
 const K=Karten,BOTS=['Hans','Resi','Wastl'];
 const A=Ablauf,GAST=()=>A.tisch&&!A.host;
 let cfg=Object.assign({wins:{}},load('kr-cfg',{}));
@@ -130,9 +128,7 @@ const hum=p=>g.human[p];
 /* ---------- Regeln (Plan Spiele-Optimierung J, Josef 17.12.2026) ----------
    Kritische: Max (Herz-König) > Belli (Schellen-7) > Soacher (Eichel-7). Dann Haube > Schläge > Trumpf > ausgespielte Farbe.
    Farbzwang nur bei Trumpf (Schläge zählen als Trumpf), Kritische immer frei. 3 Stiche gewinnen die Runde (2 Punkte). */
-const KRIT=[{s:2,r:6,n:'Max'},{s:3,r:0,n:'Belli'},{s:0,r:0,n:'Soacher'}];
-const kritIdx=c=>KRIT.findIndex(k=>k.s===c.s&&k.r===c.r);
-const istKrit=c=>kritIdx(c)>=0;
+const {KRIT,kritIdx,istKrit}=KB;
 const gleich=(a,b)=>a&&b&&a.s===b.s&&a.r===b.r;
 const TN=()=>g.n===2?g.names.map(x=>x):[0,1].map(t=>g.names.filter((_,p)=>g.team[p]===t).join(' + '));
 const tName=t=>TN()[t];
@@ -206,7 +202,7 @@ function austeilen(){
   if(m>=0){g.msg=`${g.names[m]} hat die Maschine – alle drei Kritischen!`;Live.gross('Maschine!');return rundeEnde(g.team[m],2,'Maschine')}
   g.phase='schlag';g.turn=(g.dealer+1)%n;
 }
-function sortHand(h){h.sort((a,b)=>(istKrit(b)-istKrit(a))||a.s-b.s||a.r-b.r)}
+function sortHand(h){KB.sortHandKrit(h)}
 function doSchlag(p,r){g.schlag=r;Live.gross(`Schlag: ${K.RN[r]}`);Live.ereignis(`${g.names[p]} sagt Schlag: ${K.RN[r]}`);g.phase='trumpf';g.turn=g.dealer}
 function doTrumpf(p,s){g.trumpf=s;Live.gross(`Trumpf: ${K.SN[s]}`);Live.ereignis(`${g.names[p]} sagt Trumpf: ${K.SN[s]}`);
   g.phase='play';g.turn=(g.dealer+1)%g.n;g.leader=g.turn}
@@ -312,7 +308,7 @@ function act(a,p,d){
 
 /* ---------- Anzeige ---------- */
 let klick=null;
-const kc=(c,tag='div',attrs='',cls='')=>K.card(c,tag,attrs,cls+(istKrit(c)?' krit':''));
+const kc=KB.kc;
 const TF=['#ff8a80','#82b1ff'];
 function render(){
   const ph=g?g.phase:'';
