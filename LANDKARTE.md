@@ -9,7 +9,7 @@ Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (
 | `hilfe.html` | Hilfe-Seite |
 | `vier-gewinnt.html` | Vier gewinnt – Spielablauf (Seite bleibt hier, Teile in `vier-gewinnt/`) |
 | `kniffel.html` (Teile in `kniffel/`), `muehle.html` (Teile in `muehle/`), `schiffe.html` (Teile in `schiffe/`), `drei-in-reih.html` (Teile in `drei-in-reih/`) | Brett- und Würfelspiele, je eine Seite |
-| `stiche.html`, `watten.html`, `kritisch.html`, `neunerln.html` | Kartenspiele, je eine Seite (Karten über `karten.js`, Tisch über `kartentisch.js`); Stiche, Watten und Neunerln haben ihre Teile schon in `stiche/`, `watten/` und `neunerln/` |
+| `stiche.html`, `watten.html`, `kritisch.html`, `neunerln.html` | Kartenspiele, je eine Seite (Karten über `karten.js`, Tisch über `kartentisch.js`); Teile in `stiche/`, `watten/`, `neunerln/` und `kritisch/` |
 | `brezn-wurm.html`, `gams-flucht.html`, `alm-segler.html`, `kistl-packer.html`, `alm-paare.html`, `merkfolge.html`, `brezn-fang.html`, `wortraten.html` | Allein-Spiele (Rahmen `solo.js`) |
 | `maexle.html`, `weidezaun.html` | Würfel-Bluffspiel (2–4) und Zäune-Ziehen (2), beide mit Ablauf-Rahmen, Tisch und Computer |
 | `paare-duell.html` | Kachel „Alm-Paare“ unter Brett & Würfel: Ablauf-Rahmen, Tisch, Computer; ohne Gegner weiter zu `alm-paare.html` (Levels, Bestenliste, in `spiele.js` `versteckt`) |
@@ -56,6 +56,7 @@ Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (
 | Ordner | Aufgabe |
 |---|---|
 | `drei-in-reih/` | Teile von Drei in Reih: `regeln.js` (Reihen), `computer.js` (Computergegner), `tipp.js` (Lernhilfe), `anzeige.js` (Steine, Brett, Stand); Spielstand und Ablauf bleiben in `drei-in-reih.html` |
+| `kritisch/` | Teile von Kritisch Watten (Spielstand in `KR.g`): `regeln.js`, `computer.js`, `tipp.js`, `spielzug.js` (Geben, Abheben, Ansagen, Stich, Ausschaffen), `anzeige.js`, `online.js` (Tisch) |
 | `vier-gewinnt/` | Teile von Vier gewinnt: `regeln.js` (Brett), `computer.js` (Computergegner), `tipp.js` (Lernhilfe), `anzeige.js` (Zeichnen), `vier-gewinnt.css` (Aussehen) |
 | `watten/` | Teile von Watten (Spielstand liegt in `WA.g`): `regeln.js` (was erlaubt ist, Punkte), `spielzug.js` (Geben, Tauschen, Aussteigen, Stich, Schrittsteuerung), `computer.js` (Computergegner), `tipp.js` (Lernhilfe), `anzeige.js` (Zeichnen, Animationen, Tippen), `online.js` (Tisch: verschlüsselte Hände) |
 | `neunerln/` | Teile von Neunerln (Spielstand liegt in `NN.g`): `regeln.js` (was gelegt werden darf, Klopfen/Rufen), `spielzug.js` (Legen, Ziehen, Klopfen/Vergessen, Zuschieben im Extrem-Modus, Runde, Schrittsteuerung), `computer.js` (Computergegner), `tipp.js` (Lernhilfe), `anzeige.js` (Zeichnen, Kartenflug, Tippen), `online.js` (Tisch) |
