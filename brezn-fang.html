@@ -31,7 +31,7 @@ h1{margin:0;font-size:30px;line-height:1.05}
 </head>
 <body>
 <header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Brezn-Fang</h1></div></header>
-<div id="punkte"><span>Punkte: <b id="pk">0</b></span><span>Leben: <b id="le">3</b></span></div>
+<div id="punkte"><span>Punkte: <b id="pk">0</b></span><span hidden><b id="le">3</b></span></div>
 <canvas id="feld" aria-label="Spielfeld: Brezn fangen"></canvas>
 <div class="daumen" id="pad"><button data-k="l" aria-label="Nach links">◀</button><button data-k="r" aria-label="Nach rechts">▶</button></div>
 <script src="themen.js"></script>
@@ -79,12 +79,16 @@ function tick(t){
   raf=requestAnimationFrame(tick)}
 function anzeigen(){Solo.punkte(z.pkt);document.getElementById('pk').textContent=z.pkt;document.getElementById('le').textContent=Math.max(0,z.lebenN)}
 function bild(n,x,y,g){const i=Figuren.bild(n);if(i.complete&&i.naturalWidth)cx.drawImage(i,x-g/2,y-g/2,g,g)}
+/* Ticket 32: Leben als große Herzen oben am Spielfeldrand (verlorene bleiben als leerer Umriss stehen) */
+function herz(x,y,voll){cx.save();cx.translate(x,y);cx.scale(1.5,1.5);x=y=0;cx.beginPath();cx.moveTo(x,y+9);cx.bezierCurveTo(x-19,y-4,x-9,y-18,x,y-7);cx.bezierCurveTo(x+9,y-18,x+19,y-4,x,y+9);cx.closePath();
+  cx.fillStyle=voll?'#e5383b':'#ffffffb0';cx.fill();cx.lineWidth=2;cx.strokeStyle=voll?'#ffffff':'#8a8a8a';cx.stroke();cx.restore()}
 function mal(){
   const g=cx.createLinearGradient(0,0,0,BOD);g.addColorStop(0,'#bbdefb');g.addColorStop(1,'#e8f5e9');cx.fillStyle=g;cx.fillRect(0,0,WB,WH);
   cx.fillStyle='#8fb28a';cx.beginPath();cx.moveTo(0,BOD);cx.lineTo(60,BOD-90);cx.lineTo(130,BOD-40);cx.lineTo(210,BOD-120);cx.lineTo(300,BOD-50);cx.lineTo(WB,BOD-80);cx.lineTo(WB,BOD);cx.fill();
   cx.fillStyle='#5c8a47';cx.fillRect(0,BOD,WB,WH-BOD);
   if(!z)return;
   for(const d of z.dinge)bild(d.typ,d.x,d.y,d.typ==='zapfen'?34:d.typ==='radieschen'?30:36);
+  for(let i=0;i<3;i++)herz(32+i*52,36,i<z.lebenN);
   // Resi mit Korb
   bild('gams',z.x,BOD-26,54);cx.fillStyle='#a1887f';cx.beginPath();cx.moveTo(z.x-30,BOD-14);cx.lineTo(z.x+30,BOD-14);cx.lineTo(z.x+24,BOD+2);cx.lineTo(z.x-24,BOD+2);cx.fill();
   cx.strokeStyle='#6d4c41';cx.lineWidth=1.5;for(let k=-18;k<=18;k+=9){cx.beginPath();cx.moveTo(z.x+k,BOD-13);cx.lineTo(z.x+k*.8,BOD+1);cx.stroke()}
