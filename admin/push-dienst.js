@@ -135,7 +135,7 @@ db.collection('tickets').onSnapshot(sicher(async q => {
 
 async function istAdmin(uid) { try { return (await rt.ref('admins/' + uid).get()).exists() } catch (e) { return false } }
 
-/* 4. Rekorde (Glocke, Josef 21.12.): bester Wert je Spiel; wird er von jemand anderem übertroffen → Glocke beim bisherigen Halter.
+/* 4. Rekorde (Glocke, Josef 21.12.): bester Wert je Spiel; wird ein Platz in den Top 3 verloren → Glocke bei dem, der abrutscht.
    Allein-Spiele: Bestenliste (punkte). Kniffel: höchste Punktzahl. Karten: längste Siegesserie.
    Brettspiele: längste Siegesserie UND schnellster Sieg (wenigste Züge, x.zuege). Nur Spielebuch-Einträge aus der App (nur Menschen). */
 const SPIELE = (() => { try { const t = fs.readFileSync(path.join(__dirname, '..', 'spiele.js'), 'utf8'); return [...t.matchAll(/id: "([^"]+)", datei: "([^"]+)"[^}]*?name: "([^"]+)"/g)].map(m => ({ id: m[1], datei: m[2], name: m[3] })) } catch (e) { return [] } })();
@@ -143,8 +143,12 @@ const spielVon = id => SPIELE.filter(s => id === s.id || id.startsWith(s.id + '-
 const KARTEN = ['watten', 'kritisch', 'neunerln', 'stiche'], BRETT = ['vier-gewinnt', 'muehle', 'drei-in-reih', 'schiffe'];
 let best = [], buch = [], rekTimer = null;
 function rekordeRechnen() {
-  const R = {};   // key → {uid, name, w, klein}
-  const nimm = (key, uid, name, w, klein) => { if (!uid || typeof w !== 'number') return; const r = R[key]; if (!r || (klein ? w < r.w : w > r.w)) R[key] = { uid, name, w, klein } };
+  const R = {};   // key → {klein, nutzer: Map uid → {uid, name, w}}
+  const nimm = (key, uid, name, w, klein) => {
+    if (!uid || typeof w !== 'number') return;
+    const k = R[key] ||= { klein: !!klein, nutzer: new Map() }, a = k.nutzer.get(uid);
+    if (!a || (klein ? w < a.w : w > a.w)) k.nutzer.set(uid, { uid, name, w });
+  };
   for (const b of best) if (b && b.uid && !('stufe' in b)) nimm('solo|' + b.spiel, b.uid, b.name, b.punkte);
   const L = buch.filter(e => e && Array.isArray(e.sp)).sort((a, b) => a.datum - b.datum);
   const serie = {};
@@ -160,23 +164,33 @@ function rekordeRechnen() {
       if (BRETT.includes(e.spiel) && sieg.has(p.u) && e.x && typeof e.x.zuege === 'number' && e.x.zuege > 0) nimm(e.spiel + '|zuege', p.u, p.n, e.x.zuege, true);
     }
   }
+  for (const k of Object.values(R)) k.top = [...k.nutzer.values()].filter(x => k.klein || x.w > 0).sort((x, y) => k.klein ? x.w - y.w : y.w - x.w).slice(0, 3);   // Gleichstand: wer zuerst war, bleibt vorn
   return R;
 }
 const WAS = { punkte: ['', 'Punkte'], serie: [' (Siegesserie)', 'Siege in Folge'], zuege: [' (schnellster Sieg)', 'Züge'] };
+/* Top 3 je Rekord (Josef 21.12.): wer durch einen neuen Wert einen Platz verliert, bekommt eine Glocken-Meldung. Alter Stand ohne Liste = nur Platz 1. */
 async function rekordePruefen() {
   const R = rekordeRechnen(), erst = !stand.rekorde; stand.rekorde ||= {};
-  for (const [key, r] of Object.entries(R)) {
-    if (r.w <= 0 && !r.klein) continue;
+  for (const [key, k] of Object.entries(R)) {
+    const top = k.top, r = top[0]; if (!r || (r.w <= 0 && !k.klein)) continue;
     const alt = stand.rekorde[key], [sp, art] = key.split('|');
-    stand.rekorde[key] = { uid: r.uid, w: r.w };
+    const alteListe = alt ? (alt.liste || [{ uid: alt.uid, w: alt.w }]) : [];
+    stand.rekorde[key] = { uid: r.uid, w: r.w, liste: top.map(x => ({ uid: x.uid, w: x.w })) };
     const rk = key.replace(/[.#$\[\]\/|]/g, '_');
     if (!alt || alt.uid !== r.uid || alt.w !== r.w) await rt.ref('rekorde/' + rk).set({ uid: r.uid, name: String(r.name || '').slice(0, 30), w: r.w, t: Date.now() }).catch(() => { });
-    if (erst || !alt || alt.uid === r.uid || alt.w === r.w) continue;
+    if (erst || !alt) continue;
     const s = spielVon(sp === 'solo' ? art : sp); if (!s) continue;
     const [zus, einh] = sp === 'solo' ? ['', 'Punkte'] : WAS[art];
-    const n = String(r.name || 'Jemand').slice(0, 20);
-    await glocke(alt.uid, `rekord_${rk}`, { a: 'rekord', k: `${n} hat deinen Rekord in ${s.name}${zus} geknackt: ${alt.w} → ${r.w}`, l: `Dein Rekord: ${alt.w} ${einh}. Jetzt: ${r.w} ${einh} von ${n}. Holst du ihn dir zurück?`, z: 'spiel:' + s.datei, g: 'rekord:' + r.uid, vn: n });
-    log('Rekord geknackt', key, alt.w, '→', r.w);
+    const wer = top.find(x => { const o = alteListe.find(y => y.uid === x.uid); return !o || o.w !== x.w });   // wessen Wert ist neu → der Überholer
+    if (!wer) continue;
+    for (let i = 0; i < alteListe.length; i++) {
+      const o = alteListe[i]; if (o.uid === wer.uid) continue;
+      const neuI = top.findIndex(x => x.uid === o.uid), pos = neuI < 0 ? 3 : neuI;
+      if (pos <= i) continue;   // Platz gehalten oder verbessert
+      const n = String(wer.name || 'Jemand').slice(0, 20), platz = pos > 2 ? 'Du bist nicht mehr in den Top 3.' : `Du bist jetzt auf Platz ${pos + 1}.`;
+      await glocke(o.uid, `rekord_${rk}`, { a: 'rekord', k: `${n} hat deinen Rekord in ${s.name}${zus} geknackt: ${o.w} → ${wer.w}`, l: `Dein Rekord: ${o.w} ${einh}. Jetzt: ${wer.w} ${einh} von ${n}. ${platz} Holst du ihn dir zurück?`, z: 'spiel:' + s.datei, g: 'rekord:' + wer.uid, vn: n });
+      log('Rekord geknackt', key, o.uid.slice(0, 6), o.w, '→', wer.w, 'Platz', pos + 1);
+    }
   }
   merke();
 }

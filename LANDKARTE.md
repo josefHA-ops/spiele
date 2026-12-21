@@ -29,6 +29,7 @@ Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (
 | `chat.js` | Chat auf Startseite und in Spielen |
 | `ticket.js` | „Fehler melden / Idee“ |
 | `glocke.js` | Benachrichtigungs-Glocke auf der Startseite |
+| `glocke-senden.js` | Verwalter: Mitteilung an ausgewählte Accounts in die Glocke schicken (Mein Bereich) |
 | `push.js` | Push-Benachrichtigungen |
 | `mein.js` | „Mein Bereich“ (☰ auf der Startseite) |
 | `angeben.js` | „Mit Rekorden angeben“ |
