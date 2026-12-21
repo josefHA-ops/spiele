@@ -14,7 +14,8 @@ function render(){
   const ph=KR.g?KR.g.phase:'';
   Live.zug(KR.g&&['abheben','geber','schlag','trumpf','play','antwort'].includes(ph)?KR.g.turn:-1);
   const el=$('#app'),online=A.tisch;
-  if(!KR.g){const W=Object.entries(KR.cfg.wins);el.innerHTML=`<div class="card"><p class="sub">Warte auf den Start …</p>${W.length?`<p class="sub">Gewonnene Spiele: ${W.map(([k,v])=>`${esc(k)} ${v}`).join(' · ')}</p>`:''}</div>`;return}
+  if(!KR.g){const W=Object.entries(KR.cfg.wins);
+    el.innerHTML=`<div class="card"><p class="sub">Warte auf den Start …</p>${W.length?`<p class="sub">Gewonnene Spiele: ${W.map(([k,v])=>`${esc(k)} ${v}`).join(' · ')}</p>`:''}</div>`;return}
   KT.vor(el);
   const me=KR.ME(),my=KR.g.hands[me]||[],dran=['abheben','geber','schlag','trumpf','play','antwort'].includes(ph)?KR.g.turn:-1;
   const rolle=i=>i===KR.g.dealer?'gibt':i===KR.g.cutter&&ph==='abheben'?'hebt ab':'';
@@ -60,7 +61,8 @@ function render(){
   h+=KT.faecher(el,my,(c,i,st)=>kc(c,'button',`data-card="${i}" style="${st}" ${can.includes(c)?'':'disabled'} aria-label="${K.name(c)}${istKrit(c)?' ('+KRIT[kritIdx(c)].n+')':''}"`,can.includes(c)?' can':''));
   h+=`</div>`;
   if(KR.g.log.length)h+=`<details class="card" style="margin-top:16px"><summary>Verlauf</summary><div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%;text-align:center"><tr><th>Runde</th><th>Ansage</th>${[0,1].map(t=>`<th>${esc(tName(t))}</th>`).join('')}</tr>${KR.g.log.map((L,k)=>`<tr><td>${k+1}</td><td>${L.schlag==null?L.wie:K.RL[L.schlag]+' · '+K.SN[L.trumpf]}</td>${L.score.map((s,t)=>`<td><b>${s}</b> <small>${L.res[t]?'+'+L.res[t]:''}</small></td>`).join('')}</tr>`).join('')}</table></div></details>`;
-  {const W=Object.entries(KR.cfg.wins);if(W.length&&!GAST())h+=`<p class="sub" style="text-align:center">Gewonnene Spiele: ${W.map(([k,v])=>`${esc(k)} ${v}`).join(' · ')}</p>`}
+  {const W=Object.entries(KR.cfg.wins);
+    if(W.length&&!GAST())h+=`<p class="sub" style="text-align:center">Gewonnene Spiele: ${W.map(([k,v])=>`${esc(k)} ${v}`).join(' · ')}</p>`}
   const od=[...el.querySelectorAll('details')].map(d=>d.open);
   el.innerHTML=h;el.querySelectorAll('details').forEach((d,i)=>{if(od[i])d.open=true});
   KT.fit(el.querySelector('.kt'));
@@ -70,7 +72,8 @@ function render(){
 $('#app').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t||!KR.g||A.pausiert)return;
   const me=KR.ME();if(me<0)return;let a=null,d={};
-  if(t.dataset.card!==undefined){const c=(KR.g.hands[me]||[])[+t.dataset.card];if(!c)return;a='card';d.c={s:c.s,r:c.r};klick=t.getBoundingClientRect()}
+  if(t.dataset.card!==undefined){const c=(KR.g.hands[me]||[])[+t.dataset.card];if(!c)return;a='card';d.c={s:c.s,r:c.r};
+    klick=t.getBoundingClientRect()}
   if(t.dataset.cut){a='cut';d.v=t.dataset.cut}
   if(t.dataset.schlag){a='schlag';d.v=+t.dataset.schlag}
   if(t.dataset.trumpf){a='trumpf';d.v=+t.dataset.trumpf}

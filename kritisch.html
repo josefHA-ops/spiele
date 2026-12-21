@@ -126,7 +126,8 @@ KR.cfg=Object.assign({wins:{}},load('kr-cfg',{}));
 KR.g=null;KR.timer=null;
 KR.saveCfg=()=>store('kr-cfg',KR.cfg);
 let altMsg='';
-KR.gSave=()=>{const g=KR.g;if(GAST())return;if(g&&g.msg&&g.msg!==altMsg){altMsg=g.msg;Live.ereignis(g.msg)}store('kr-game',g);if(A.tisch)Net.send({t:'game',g});
+KR.gSave=()=>{const g=KR.g;if(GAST())return;if(g&&g.msg&&g.msg!==altMsg){altMsg=g.msg;Live.ereignis(g.msg)}store('kr-game',g);
+  if(A.tisch)Net.send({t:'game',g});
   if(g&&g.phase==='over'&&!g.gemeldet){g.gemeldet=1;store('kr-game',g);const w=g.siegTeam;
     A.ende({sieger:g.names.map((_,p)=>p).filter(p=>g.team[p]===w),verlierer:g.names.map((_,p)=>p).filter(p=>g.team[p]!==w),punkte:g.names.map((_,p)=>g.score[g.team[p]])})}};
 KR.ME=()=>A.tisch?A.ich:(KR.g?KR.g.human.indexOf(true):0);
@@ -142,7 +143,8 @@ A.spiel({so:["Gespielt wird 2 gegen 2 (Partner sitzen sich gegenüber) oder 1 ge
   naechste:'reihum',rundenText:'Der Geber wechselt jede Runde reihum.',
   start(su){clearTimeout(KR.timer);newGame(su)},
   gast(){KR.g=null;render()},
-  fortsetzen(){const g=KR.g=load('kr-game',null);if(!g||!g.human||g.v!==1)return false;if(g.phase==='over')g.gemeldet=0;render();KR.gSave();step();return true},
+  fortsetzen(){const g=KR.g=load('kr-game',null);if(!g||!g.human||g.v!==1)return false;if(g.phase==='over')g.gemeldet=0;render();KR.gSave();
+    step();return true},
   cpuUebernimmt(i){if(KR.g){KR.g.human[i]=false;KR.gSave();render();step()}},
   weiter(){render();step()}});
 KR.onlineAn();

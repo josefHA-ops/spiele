@@ -65,14 +65,16 @@ function abspielen(k){
 function tipp(i){
   if(!z||z.phase!=='dran'||!Solo.laeuft)return;
   an(i,160);
-  if(z.folge[z.eingabe]!==i){z.phase='aus';$('#sag').textContent='Falsch!';Solo.ereignis(`Falsche Reihenfolge – ${z.n} Runden geschafft`);setTimeout(()=>Solo.ende(z.n),Solo.viel?700:150);return}
+  if(z.folge[z.eingabe]!==i){z.phase='aus';$('#sag').textContent='Falsch!';Solo.ereignis(`Falsche Reihenfolge – ${z.n} Runden geschafft`);
+    setTimeout(()=>Solo.ende(z.n),Solo.viel?700:150);return}
   z.eingabe++;
   if(z.eingabe===z.folge.length){z.n++;$('#pk').textContent=z.n;Solo.punkte(z.n);z.phase='warten';$('#sag').textContent='Richtig!';
     if(z.n%5===0){z.lv++;Solo.level(z.lv)}else Solo.ereignis(z.n===1?'Die erste Runde!':`Runde ${z.n} geschafft`);
     warte(Solo.viel?700:350,runde)}
 }
 function start(stand){clearTimeout(tm);z=stand?{...stand,phase:'zeigen'}:{lv:1,n:0,folge:[],eingabe:0,phase:'zeigen'};
-  if(stand){$('#pk').textContent=z.n;$('#sag').textContent='Gleich geht es weiter …';z.eingabe=0}else runde()}   // bei gespeichertem Lauf startet weiter() nach dem Countdown
+  if(stand){$('#pk').textContent=z.n;$('#sag').textContent='Gleich geht es weiter …';
+    z.eingabe=0}else runde()}   // bei gespeichertem Lauf startet weiter() nach dem Countdown
 box.addEventListener('pointerdown',e=>{const b=e.target.closest('.p');if(b){e.preventDefault();tipp(+b.dataset.i)}});
 $('#felder').classList.toggle('wenig',!Solo.viel);
 Solo.spiel({id:'merkfolge',name:'Merkfolge',einheit:'Runden',
@@ -80,7 +82,8 @@ Solo.spiel({id:'merkfolge',name:'Merkfolge',einheit:'Runden',
   <p>Hast du es richtig, kommt in der nächsten Runde ein Feld mehr dazu. Eine falsche Taste beendet den Lauf. Jede geschaffte Runde zählt 1 Punkt.</p>
   <p>Alle 5 Runden kommt ein neues Level: Die Felder leuchten schneller.</p>`,
   start,stand(){return z&&z.phase!=='aus'?{lv:z.lv,n:z.phase==='warten'?z.n-1:z.n,folge:z.folge.slice()}:null},
-  pause(){clearTimeout(tm)},weiter(){if(z&&z.phase==='zeigen'||z&&z.phase==='dran'){z.eingabe=0;z.phase='zeigen';$('#sag').textContent='Schau genau …';abspielen(0)}else if(z&&z.phase==='warten')warte(300,runde)}});
+  pause(){clearTimeout(tm)},weiter(){if(z&&z.phase==='zeigen'||z&&z.phase==='dran'){z.eingabe=0;z.phase='zeigen';
+    $('#sag').textContent='Schau genau …';abspielen(0)}else if(z&&z.phase==='warten')warte(300,runde)}});
 
 }
 </script>

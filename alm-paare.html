@@ -71,12 +71,14 @@ function tipp(i){
   if(z.auf.length<2)return;
   const [a,b]=z.auf;sperre=true;
   if(z.k[a]===z.k[b]){
-    z.serie++;const p=10+Math.min(5,z.serie-1)*5;z.pkt+=p;Solo.ereignis(z.serie>1?`Paar! +${p} Punkte (${z.serie} in Folge)`:`Paar! +${p} Punkte`);
+    z.serie++;const p=10+Math.min(5,z.serie-1)*5;z.pkt+=p;
+      Solo.ereignis(z.serie>1?`Paar! +${p} Punkte (${z.serie} in Folge)`:`Paar! +${p} Punkte`);
     tm=setTimeout(()=>{z.ok.push(a,b);z.auf=[];sperre=false;if(z.ok.length===z.k.length)levelFertig();else zeichnen()},Solo.viel?450:250);
   }else{
     z.serie=0;z.fe--;Solo.ereignis('Kein Paar – merk dir die Plätze');
     tm=setTimeout(()=>{z.auf=[];sperre=false;
-      if(z.fe<0){const p=z.pkt;z.fe=0;zeichnen();Solo.ereignis(`Keine Fehlversuche mehr – ${p} Punkte`);Solo.ende(p)}else zeichnen()},Solo.viel?900:600);
+      if(z.fe<0){const p=z.pkt;z.fe=0;zeichnen();Solo.ereignis(`Keine Fehlversuche mehr – ${p} Punkte`);
+        Solo.ende(p)}else zeichnen()},Solo.viel?900:600);
     zeichnen();
   }
 }

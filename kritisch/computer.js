@@ -30,7 +30,8 @@ function botCard(p){
   return win.length?win[0]:L.slice().sort(by)[0];
 }
 function botZug(p){
-  if(kannErhoehen(p)&&KR.g.wert<5){const t=KR.g.team[p];if(stark(p)>=2.5||(KR.g.tricks[t]===2&&KR.g.tricks[1-t]<2&&stark(p)>=1)){if(Math.random()<.6)return KR.doRaise(p)}}
+  if(kannErhoehen(p)&&KR.g.wert<5){const t=KR.g.team[p];
+    if(stark(p)>=2.5||(KR.g.tricks[t]===2&&KR.g.tricks[1-t]<2&&stark(p)>=1)){if(Math.random()<.6)return KR.doRaise(p)}}
   KR.doPlay(p,botCard(p));
 }
   Object.assign(KR, { botCut, botSchlag, botTrumpf, stark, botAntwort, botCard, botZug });

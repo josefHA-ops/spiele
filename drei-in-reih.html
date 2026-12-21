@@ -90,7 +90,8 @@ const nm=p=>A.name(p-1)||SNAME[p];
 const darf=p=>A.darf(p-1);
 const save=()=>{if(!G())try{localStorage.setItem(KEY,JSON.stringify({b,turn,hist,win,line,sc,start}))}catch(e){}};
 function sync(){if(A.tisch&&A.host)Net.send({t:'state',b,turn,hist,win,line,last,score:sc})}
-function newGame(su){if(su.runde===1)sc=[0,0,0];start=su.start+1;b=Array(9).fill(0);hist=[];win=0;line=[];last=-1;turn=start;busy=false;laeuft=true;save();render();sync();cpuMaybe()}
+function newGame(su){if(su.runde===1)sc=[0,0,0];start=su.start+1;b=Array(9).fill(0);hist=[];win=0;line=[];last=-1;turn=start;busy=false;
+  laeuft=true;save();render();sync();cpuMaybe()}
 function fertig(){A.ende(win===3?{}:{sieger:[win-1],verlierer:[2-win],extra:{zuege:Math.ceil(hist.length/2)}})}
 function play(i){
   if(b[i]||win)return false;
@@ -105,7 +106,8 @@ function play(i){
 function cpuMaybe(){
   if(G()||!laeuft||busy||win||!A.cpu(turn-1)||A.pausiert)return;
   busy=true;render();
-  setTimeout(()=>{busy=false;if(win||!A.cpu(turn-1)||A.pausiert)return render();play(DR.cpuMove(b,turn,A.setup.spieler[turn-1].stufe||0));cpuMaybe()},500);
+  setTimeout(()=>{busy=false;if(win||!A.cpu(turn-1)||A.pausiert)return render();play(DR.cpuMove(b,turn,A.setup.spieler[turn-1].stufe||0));
+    cpuMaybe()},500);
 }
 function render(){
   DR.zeichnen({b,turn,hist,win,line,last,sc,laeuft,busy,tippF,nm,darf});
@@ -133,7 +135,8 @@ A.spiel({so:["Ihr setzt abwechselnd einen Stein auf ein freies Feld: Brezn gegen
   optionen:[],naechste:'reihum',rundenText:'Wer anfängt, wechselt jedes Spiel.',
   start:newGame,
   gast(){laeuft=false;b=Array(9).fill(0);win=0;line=[];render()},
-  fortsetzen(){try{const d=JSON.parse(localStorage.getItem(KEY));if(!d||!d.b)return false;({b,turn,hist,win,line,sc,start}=d);laeuft=true;if(win)gefeiert=hist.length;render();sync();if(win)fertig();else cpuMaybe();return true}catch(e){return false}},
+  fortsetzen(){try{const d=JSON.parse(localStorage.getItem(KEY));if(!d||!d.b)return false;({b,turn,hist,win,line,sc,start}=d);laeuft=true;
+    if(win)gefeiert=hist.length;render();sync();if(win)fertig();else cpuMaybe();return true}catch(e){return false}},
   cpuUebernimmt(){render();cpuMaybe()},
   weiter(){render();sync();cpuMaybe()}});
 if(A.tisch){

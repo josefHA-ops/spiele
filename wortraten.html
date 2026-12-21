@@ -77,10 +77,12 @@ function tipp(c){
     const p=10+z.wort.length+z.leben*5;z.pkt+=p;z.n++;z.fertig=true;zeichnen();Solo.ereignis(`${z.wort}! +${p} Punkte`);
     if(z.n%5===0){z.lv++;Solo.level(z.lv)}
     tm=setTimeout(()=>{z.fertig=false;neuesWort();zeichnen()},Solo.viel?1100:600);return}
-  if(z.leben<=0){z.fertig=true;zeichnen();Solo.ereignis(`Das Wort war ${z.wort} – ${z.pkt} Punkte`);tm=setTimeout(()=>Solo.ende(z.pkt),Solo.viel?1500:600);return}
+  if(z.leben<=0){z.fertig=true;zeichnen();Solo.ereignis(`Das Wort war ${z.wort} – ${z.pkt} Punkte`);
+    tm=setTimeout(()=>Solo.ende(z.pkt),Solo.viel?1500:600);return}
   zeichnen();
 }
-function start(stand){clearTimeout(tm);if(stand){z=stand;z.fertig=false}else{z={lv:1,n:0,pkt:0,benutzt:[],fertig:false};neuesWort()}zeichnen()}
+function start(stand){clearTimeout(tm);if(stand){z=stand;z.fertig=false}else{z={lv:1,n:0,pkt:0,benutzt:[],fertig:false};
+  neuesWort()}zeichnen()}
 $('#tast').addEventListener('click',e=>{const b=e.target.closest('.t');if(b)tipp(b.dataset.c)});
 addEventListener('keydown',e=>{const c=e.key.toUpperCase();if(c.length===1&&ZEILEN.join('').includes(c))tipp(c)});
 Solo.spiel({id:'wortraten',name:'Wortraten',einheit:'Punkte',

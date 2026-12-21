@@ -33,7 +33,8 @@ function doCut(p,a){
     return;
   }
   const c=KR.g.gezeigt.c;
-  if(a==='behalten'&&istKrit(c)){KR.g.deck.shift();KR.g.hands[p].push(c);KR.g.behalten[wer]={p,c};Live.ereignis(`${KR.g.names[p]} behält eine Karte!`)}
+  if(a==='behalten'&&istKrit(c)){KR.g.deck.shift();KR.g.hands[p].push(c);KR.g.behalten[wer]={p,c};
+    Live.ereignis(`${KR.g.names[p]} behält eine Karte!`)}
   else if(a!=='zurueck'&&a!=='weiter')return;
   else KR.g.deck.push(KR.g.deck.shift());   // Karte bleibt im Stapel (kommt nach unten weg)
   KR.g.gezeigt=null;cutWeiter(wer,true);
@@ -48,11 +49,13 @@ function austeilen(){
   for(const p of order)while(KR.g.hands[p].length<5)KR.g.hands[p].push(KR.g.deck.pop());
   KR.g.hands.forEach(sortHand);
   const m=KR.g.hands.findIndex(h=>KRIT.every(k=>h.some(c=>gleich(c,k))));
-  if(m>=0){KR.g.msg=`${KR.g.names[m]} hat die Maschine – alle drei Kritischen!`;Live.gross('Maschine!');return rundeEnde(KR.g.team[m],2,'Maschine')}
+  if(m>=0){KR.g.msg=`${KR.g.names[m]} hat die Maschine – alle drei Kritischen!`;Live.gross('Maschine!');
+    return rundeEnde(KR.g.team[m],2,'Maschine')}
   KR.g.phase='schlag';KR.g.turn=(KR.g.dealer+1)%n;
 }
 function sortHand(h){KB.sortHandKrit(h)}
-function doSchlag(p,r){KR.g.schlag=r;Live.gross(`Schlag: ${K.RN[r]}`);Live.ereignis(`${KR.g.names[p]} sagt Schlag: ${K.RN[r]}`);KR.g.phase='trumpf';KR.g.turn=KR.g.dealer}
+function doSchlag(p,r){KR.g.schlag=r;Live.gross(`Schlag: ${K.RN[r]}`);Live.ereignis(`${KR.g.names[p]} sagt Schlag: ${K.RN[r]}`);
+  KR.g.phase='trumpf';KR.g.turn=KR.g.dealer}
 function doTrumpf(p,s){KR.g.trumpf=s;Live.gross(`Trumpf: ${K.SN[s]}`);Live.ereignis(`${KR.g.names[p]} sagt Trumpf: ${K.SN[s]}`);
   KR.g.phase='play';KR.g.turn=(KR.g.dealer+1)%KR.g.n;KR.g.leader=KR.g.turn}
 function doPlay(p,c){
@@ -118,7 +121,8 @@ function act(a,p,d){
   else if(a==='trumpf'&&ph==='trumpf'&&dran&&d.v>=0&&d.v<4)doTrumpf(p,+d.v);
   else if(a==='raise')doRaise(p);
   else if(a==='antwort')doAntwort(p,!!d.v);
-  else if(a==='card'&&ph==='play'&&dran){const c=KR.g.hands[p].find(x=>gleich(x,d.c));if(!c||!legal(KR.g.hands[p]).includes(c))return;doPlay(p,c)}
+  else if(a==='card'&&ph==='play'&&dran){const c=KR.g.hands[p].find(x=>gleich(x,d.c));if(!c||!legal(KR.g.hands[p]).includes(c))return;
+    doPlay(p,c)}
   else if(a==='next'&&ph==='handend')nextHand();
   else return;
   KR.gSave();KR.render();step();

@@ -52,8 +52,10 @@ const lv=L=>({v:Math.min(330,120+(L-1)*20),ab:Math.max(.42,1.1-(L-1)*.07),zapf:M
 function neu(){return{lv:1,x:WB/2,lebenN:3,pkt:0,t:0,ta:15,n:0,sp:0.6,dinge:[],tot:false}}
 function groesse(){const top=cv.getBoundingClientRect().top+scrollY,pad=document.getElementById('pad').offsetHeight;
   const frei=innerHeight-top-pad-10,breit=Math.min(innerWidth-12,520);sk=Math.max(.5,Math.min(breit/WB,frei/WH));
-  const d=devicePixelRatio||1;cv.width=WB*sk*d;cv.height=WH*sk*d;cv.style.width=WB*sk+'px';cv.style.height=WH*sk+'px';cx.setTransform(d*sk,0,0,d*sk,0,0);mal()}
-function start(stand){z=stand||neu();z.tot=false;ziel=null;acc=0;taste.l=taste.r=false;anzeigen();cancelAnimationFrame(raf);t0=performance.now();raf=requestAnimationFrame(tick)}
+  const d=devicePixelRatio||1;cv.width=WB*sk*d;cv.height=WH*sk*d;cv.style.width=WB*sk+'px';cv.style.height=WH*sk+'px';
+    cx.setTransform(d*sk,0,0,d*sk,0,0);mal()}
+function start(stand){z=stand||neu();z.tot=false;ziel=null;acc=0;taste.l=taste.r=false;anzeigen();cancelAnimationFrame(raf);
+  t0=performance.now();raf=requestAnimationFrame(tick)}
 function neuesDing(){const p=lv(z.lv),r=Math.random();
   const typ=r<p.zapf?'zapfen':r<p.zapf+.1?'radieschen':'brezn';
   z.dinge.push({typ,x:20+Math.random()*(WB-40),y:-24,v:(typ==='radieschen'?1.25:1)*(70+z.lv*10+Math.random()*30)})}
@@ -67,7 +69,8 @@ function schritt(dt){
   for(const d of z.dinge){d.y+=d.v*dt;
     if(!d.weg&&d.y>BOD-46&&d.y<BOD-8&&Math.abs(d.x-z.x)<34){d.weg=true;
       if(d.typ==='zapfen'){z.lebenN--;Solo.ereignis('Aua, ein Tannenzapfen!');if(z.lebenN<=0){z.tot=true}}
-      else{z.pkt+=d.typ==='brezn'?10:30;z.n++;if(d.typ==='radieschen')Solo.ereignis('Radieschen gefangen! +30');else if(z.n===1)Solo.ereignis('Die erste Brezn!');else if(z.n%10===0)Solo.ereignis(`${z.n} gefangen!`)}}
+      else{z.pkt+=d.typ==='brezn'?10:30;z.n++;
+        if(d.typ==='radieschen')Solo.ereignis('Radieschen gefangen! +30');else if(z.n===1)Solo.ereignis('Die erste Brezn!');else if(z.n%10===0)Solo.ereignis(`${z.n} gefangen!`)}}
     else if(!d.weg&&d.y>WH+20){d.weg=true;if(d.typ==='brezn'){z.verpasst=(z.verpasst||0)+1}}}
   z.dinge=z.dinge.filter(d=>!d.weg&&d.y<WH+30);
 }
@@ -77,25 +80,32 @@ function tick(t){
   t0=t;mal();
   if(z.tot){Solo.ereignis(`Drei Tannenzapfen – ${z.pkt} Punkte`);setTimeout(()=>Solo.ende(z.pkt),Solo.viel?500:100);return}
   raf=requestAnimationFrame(tick)}
-function anzeigen(){Solo.punkte(z.pkt);document.getElementById('pk').textContent=z.pkt;document.getElementById('le').textContent=Math.max(0,z.lebenN)}
+function anzeigen(){Solo.punkte(z.pkt);document.getElementById('pk').textContent=z.pkt;
+  document.getElementById('le').textContent=Math.max(0,z.lebenN)}
 function bild(n,x,y,g){const i=Figuren.bild(n);if(i.complete&&i.naturalWidth)cx.drawImage(i,x-g/2,y-g/2,g,g)}
 /* Ticket 32: Leben als große Herzen oben am Spielfeldrand (verlorene bleiben als leerer Umriss stehen) */
-function herz(x,y,voll){cx.save();cx.translate(x,y);cx.scale(1.5,1.5);x=y=0;cx.beginPath();cx.moveTo(x,y+9);cx.bezierCurveTo(x-19,y-4,x-9,y-18,x,y-7);cx.bezierCurveTo(x+9,y-18,x+19,y-4,x,y+9);cx.closePath();
+function herz(x,y,voll){cx.save();cx.translate(x,y);cx.scale(1.5,1.5);x=y=0;cx.beginPath();cx.moveTo(x,y+9);
+  cx.bezierCurveTo(x-19,y-4,x-9,y-18,x,y-7);cx.bezierCurveTo(x+9,y-18,x+19,y-4,x,y+9);cx.closePath();
   cx.fillStyle=voll?'#e5383b':'#ffffffb0';cx.fill();cx.lineWidth=2;cx.strokeStyle=voll?'#ffffff':'#8a8a8a';cx.stroke();cx.restore()}
 function mal(){
   const g=cx.createLinearGradient(0,0,0,BOD);g.addColorStop(0,'#bbdefb');g.addColorStop(1,'#e8f5e9');cx.fillStyle=g;cx.fillRect(0,0,WB,WH);
-  cx.fillStyle='#8fb28a';cx.beginPath();cx.moveTo(0,BOD);cx.lineTo(60,BOD-90);cx.lineTo(130,BOD-40);cx.lineTo(210,BOD-120);cx.lineTo(300,BOD-50);cx.lineTo(WB,BOD-80);cx.lineTo(WB,BOD);cx.fill();
+  cx.fillStyle='#8fb28a';cx.beginPath();cx.moveTo(0,BOD);cx.lineTo(60,BOD-90);cx.lineTo(130,BOD-40);cx.lineTo(210,BOD-120);
+    cx.lineTo(300,BOD-50);cx.lineTo(WB,BOD-80);cx.lineTo(WB,BOD);cx.fill();
   cx.fillStyle='#5c8a47';cx.fillRect(0,BOD,WB,WH-BOD);
   if(!z)return;
   for(const d of z.dinge)bild(d.typ,d.x,d.y,d.typ==='zapfen'?34:d.typ==='radieschen'?30:36);
   for(let i=0;i<3;i++)herz(32+i*52,36,i<z.lebenN);
   // Resi mit Korb
-  bild('gams',z.x,BOD-26,54);cx.fillStyle='#a1887f';cx.beginPath();cx.moveTo(z.x-30,BOD-14);cx.lineTo(z.x+30,BOD-14);cx.lineTo(z.x+24,BOD+2);cx.lineTo(z.x-24,BOD+2);cx.fill();
-  cx.strokeStyle='#6d4c41';cx.lineWidth=1.5;for(let k=-18;k<=18;k+=9){cx.beginPath();cx.moveTo(z.x+k,BOD-13);cx.lineTo(z.x+k*.8,BOD+1);cx.stroke()}
+  bild('gams',z.x,BOD-26,54);cx.fillStyle='#a1887f';cx.beginPath();cx.moveTo(z.x-30,BOD-14);cx.lineTo(z.x+30,BOD-14);
+    cx.lineTo(z.x+24,BOD+2);cx.lineTo(z.x-24,BOD+2);cx.fill();
+  cx.strokeStyle='#6d4c41';cx.lineWidth=1.5;for(let k=-18;k<=18;k+=9){cx.beginPath();cx.moveTo(z.x+k,BOD-13);cx.lineTo(z.x+k*.8,BOD+1);
+    cx.stroke()}
 }
 const pad=document.getElementById('pad');
-pad.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-k]');if(!b)return;e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(x){}taste[b.dataset.k]=true;ziel=null;b.classList.add('an')});
-['pointerup','pointercancel','lostpointercapture'].forEach(n=>pad.addEventListener(n,e=>{const b=e.target.closest('[data-k]');if(b){taste[b.dataset.k]=false;b.classList.remove('an')}}));
+pad.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-k]');if(!b)return;e.preventDefault();
+  try{b.setPointerCapture(e.pointerId)}catch(x){}taste[b.dataset.k]=true;ziel=null;b.classList.add('an')});
+['pointerup','pointercancel','lostpointercapture'].forEach(n=>pad.addEventListener(n,e=>{const b=e.target.closest('[data-k]');
+  if(b){taste[b.dataset.k]=false;b.classList.remove('an')}}));
 pad.addEventListener('contextmenu',e=>e.preventDefault());
 const ort=e=>{const r=cv.getBoundingClientRect();ziel=(e.clientX-r.left)/sk};
 cv.addEventListener('pointerdown',e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(x){}ort(e)});

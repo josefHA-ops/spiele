@@ -64,11 +64,13 @@ function groesse(){
   const top=cv.getBoundingClientRect().top+scrollY,pad=document.getElementById('pad').offsetHeight;
   const frei=innerHeight-top-pad-10,breit=Math.min(innerWidth-12,520);
   zelle=Math.max(12,Math.floor(Math.min(breit/W,frei/H)));
-  const d=devicePixelRatio||1;cv.width=W*zelle*d;cv.height=H*zelle*d;cv.style.width=W*zelle+'px';cv.style.height=H*zelle+'px';cx.setTransform(d,0,0,d,0,0);
+  const d=devicePixelRatio||1;cv.width=W*zelle*d;cv.height=H*zelle*d;cv.style.width=W*zelle+'px';cv.style.height=H*zelle+'px';
+    cx.setTransform(d,0,0,d,0,0);
   if(z)mal();else malLeer();
 }
 const frei=(x,y)=>!z.wurm.some(s=>s[0]===x&&s[1]===y)&&!FELS.some(f=>f[0]===x&&f[1]===y);
-function platz(){const f=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(frei(x,y)&&!(z.brezn&&z.brezn[0]===x&&z.brezn[1]===y))f.push([x,y]);return f.length?f[Math.random()*f.length|0]:null}
+function platz(){const f=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(frei(x,y)&&!(z.brezn&&z.brezn[0]===x&&z.brezn[1]===y))f.push([x,y]);
+  return f.length?f[Math.random()*f.length|0]:null}
 /* Felsen (Ticket 30): eine Brezn vor dem Levelwechsel sieht man die neuen Felsen schon als blinkende Umrisse (z.vor). Beim Levelwechsel
    werden sie fest – aber erst, wenn kein Wurmstück darauf liegt und der Kopf mindestens 4 Felder weg ist (z.offen wartet sonst). */
 const sollZellen=p=>[...(p.fels?FELS4:[]),...(p.riegel?RIEGEL:[])];
@@ -83,8 +85,10 @@ function platzieren(){
 }
 function setzLevel(L){z.lv=L;z.st=lvParam(L,z.wand);z.ms=z.st.ms;felsenSetzen();Solo.level(L)}
 function start(stand){
-  if(stand){z=stand;z.aus=false;z.acc=0;z.q=[];FELS=z.fels||[];if(z.wand===undefined)z.wand=Solo.variante!=='durch';z.lv=Math.floor(z.n/BREZN_LEVEL)+1;z.st=lvParam(z.lv,z.wand);z.ms=z.st.ms;z.gnade=false;felsenSetzen()}
-  else{const wand=Solo.variante!=='durch';z={wand,lv:1,st:lvParam(1,wand),ms:300,wurm:[[7,9],[6,9],[5,9]],dir:'r',q:[],brezn:null,radi:null,radiBis:0,n:0,punkte:0,schritte:0,acc:0,t0:0,wachsen:0,aus:false,fels:[]};FELS=[];
+  if(stand){z=stand;z.aus=false;z.acc=0;z.q=[];FELS=z.fels||[];if(z.wand===undefined)z.wand=Solo.variante!=='durch';
+    z.lv=Math.floor(z.n/BREZN_LEVEL)+1;z.st=lvParam(z.lv,z.wand);z.ms=z.st.ms;z.gnade=false;felsenSetzen()}
+  else{const wand=Solo.variante!=='durch';
+    z={wand,lv:1,st:lvParam(1,wand),ms:300,wurm:[[7,9],[6,9],[5,9]],dir:'r',q:[],brezn:null,radi:null,radiBis:0,n:0,punkte:0,schritte:0,acc:0,t0:0,wachsen:0,aus:false,fels:[]};FELS=[];
     z.brezn=platz()}
   anzeigen();cancelAnimationFrame(raf);z.t0=performance.now();raf=requestAnimationFrame(tick);
 }
@@ -107,7 +111,8 @@ function schritt(){
   z.schritte++;
   if(z.brezn&&x===z.brezn[0]&&y===z.brezn[1]){
     z.n++;z.punkte+=10;z.wachsen++;
-    if(z.n%5===0){z.radi=platz();z.radiBis=z.schritte+30;Solo.ereignis(`Lecker! ${z.n} Brezn – schnell, ein Radieschen!`)}else if(z.n===1)Solo.ereignis('Die erste Brezn!');
+    if(z.n%5===0){z.radi=platz();z.radiBis=z.schritte+30;
+      Solo.ereignis(`Lecker! ${z.n} Brezn – schnell, ein Radieschen!`)}else if(z.n===1)Solo.ereignis('Die erste Brezn!');
     if(z.n%BREZN_LEVEL===0)setzLevel(z.n/BREZN_LEVEL+1);else if(z.n%BREZN_LEVEL===BREZN_LEVEL-1)vorschauSetzen();
     z.brezn=platz();if(!z.brezn){Solo.ereignis('Die ganze Wiese voll – geschafft!');return ende()}
   }
@@ -120,36 +125,51 @@ function tick(t){
   if(Solo.laeuft){z.acc+=Math.min(250,t-z.t0);while(z.acc>=z.ms&&!z.aus){z.acc-=z.ms;schritt()}}
   z.t0=t;if(!z.aus){mal();raf=requestAnimationFrame(tick)}
 }
-function anzeigen(){Solo.punkte(z.punkte);document.getElementById('pk').textContent=z.punkte;document.getElementById('lg').textContent=z.wurm.length+z.wachsen}
+function anzeigen(){Solo.punkte(z.punkte);document.getElementById('pk').textContent=z.punkte;
+  document.getElementById('lg').textContent=z.wurm.length+z.wachsen}
 /* Zeichnen */
-function wiese(){for(let y=0;y<H;y++)for(let x=0;x<W;x++){cx.fillStyle=(x+y)%2?'#1e4620':'#255227';cx.fillRect(x*zelle,y*zelle,zelle,zelle)}}
+function wiese(){for(let y=0;y<H;y++)for(let x=0;x<W;x++){cx.fillStyle=(x+y)%2?'#1e4620':'#255227';
+  cx.fillRect(x*zelle,y*zelle,zelle,zelle)}}
 function malLeer(){wiese()}
-function brezn(x,y){const c=zelle,m=[x*c+c/2,y*c+c/2];if(window.Themen&&Themen.an){Themen.male(cx,'brezn',m[0],m[1],c*.95);return}cx.save();cx.translate(m[0],m[1]);cx.strokeStyle='#d9822b';cx.lineWidth=c*.16;cx.lineCap='round';
-  cx.beginPath();cx.arc(-c*.15,-c*.02,c*.2,Math.PI*.2,Math.PI*1.9);cx.stroke();cx.beginPath();cx.arc(c*.15,-c*.02,c*.2,Math.PI*1.1,Math.PI*.8);cx.stroke();
+function brezn(x,y){const c=zelle,m=[x*c+c/2,y*c+c/2];if(window.Themen&&Themen.an){Themen.male(cx,'brezn',m[0],m[1],c*.95);return}cx.save();
+  cx.translate(m[0],m[1]);cx.strokeStyle='#d9822b';cx.lineWidth=c*.16;cx.lineCap='round';
+  cx.beginPath();cx.arc(-c*.15,-c*.02,c*.2,Math.PI*.2,Math.PI*1.9);cx.stroke();cx.beginPath();
+    cx.arc(c*.15,-c*.02,c*.2,Math.PI*1.1,Math.PI*.8);cx.stroke();
   cx.beginPath();cx.moveTo(-c*.25,c*.28);cx.lineTo(c*.1,-c*.05);cx.moveTo(c*.25,c*.28);cx.lineTo(-c*.1,-c*.05);cx.stroke();
   cx.fillStyle='#fff';[[-.2,-.15],[.18,-.12],[0,.2]].forEach(([a,b])=>{cx.fillRect(a*c,b*c,c*.06,c*.06)});cx.restore()}
-function radi(x,y){const c=zelle;if(window.Themen&&Themen.an){Themen.male(cx,'radieschen',x*c+c/2,y*c+c/2,c*.95);return}cx.fillStyle='#3a9a3e';cx.beginPath();cx.ellipse(x*c+c*.38,y*c+c*.22,c*.09,c*.2,-.5,0,7);cx.ellipse(x*c+c*.62,y*c+c*.22,c*.09,c*.2,.5,0,7);cx.fill();
-  cx.fillStyle='#d32f2f';cx.beginPath();cx.arc(x*c+c/2,y*c+c*.62,c*.3,0,7);cx.fill();cx.fillStyle='#fff8';cx.beginPath();cx.arc(x*c+c*.4,y*c+c*.55,c*.07,0,7);cx.fill()}
+function radi(x,y){const c=zelle;if(window.Themen&&Themen.an){Themen.male(cx,'radieschen',x*c+c/2,y*c+c/2,c*.95);
+  return}cx.fillStyle='#3a9a3e';cx.beginPath();cx.ellipse(x*c+c*.38,y*c+c*.22,c*.09,c*.2,-.5,0,7);cx.ellipse(x*c+c*.62,y*c+c*.22,c*.09,c*.2,.5,0,7);cx.fill();
+  cx.fillStyle='#d32f2f';cx.beginPath();cx.arc(x*c+c/2,y*c+c*.62,c*.3,0,7);cx.fill();cx.fillStyle='#fff8';cx.beginPath();
+    cx.arc(x*c+c*.4,y*c+c*.55,c*.07,0,7);cx.fill()}
 function mal(){
   wiese();const c=zelle;
-  if(FELS.length){cx.fillStyle='#78909c';FELS.forEach(([x,y])=>{cx.fillRect(x*c+1,y*c+1,c-2,c-2)});cx.fillStyle='#607d8b';FELS.forEach(([x,y])=>{cx.beginPath();cx.arc(x*c+c/2,y*c+c/2,c*.25,0,7);cx.fill()})}
-  {const v=[...(z.vor||[]),...(z.offen||[])];if(v.length){const a=.45+.35*Math.sin(performance.now()/160);cx.fillStyle=`rgba(144,164,174,${a*.35})`;cx.strokeStyle=`rgba(255,255,255,${a})`;cx.lineWidth=2;   // Vorschau neuer Felsen (Ticket 30)
+  if(FELS.length){cx.fillStyle='#78909c';FELS.forEach(([x,y])=>{cx.fillRect(x*c+1,y*c+1,c-2,c-2)});cx.fillStyle='#607d8b';
+    FELS.forEach(([x,y])=>{cx.beginPath();cx.arc(x*c+c/2,y*c+c/2,c*.25,0,7);cx.fill()})}
+  {const v=[...(z.vor||[]),...(z.offen||[])];if(v.length){const a=.45+.35*Math.sin(performance.now()/160);
+    cx.fillStyle=`rgba(144,164,174,${a*.35})`;cx.strokeStyle=`rgba(255,255,255,${a})`;cx.lineWidth=2;   // Vorschau neuer Felsen (Ticket 30)
     v.forEach(([x,y])=>{cx.fillRect(x*c+1,y*c+1,c-2,c-2);cx.strokeRect(x*c+2,y*c+2,c-4,c-4)})}}
   if(z.brezn)brezn(...z.brezn);
   if(z.radi&&((z.radiBis-z.schritte)>8||z.schritte%2===0))radi(...z.radi);
-  for(let i=z.wurm.length-1;i>=0;i--){const [x,y]=z.wurm[i];cx.fillStyle=i%2?'#8d4925':'#9c5630';cx.beginPath();cx.arc(x*c+c/2,y*c+c/2,c*(i?.46:.5),0,7);cx.fill();
+  for(let i=z.wurm.length-1;i>=0;i--){const [x,y]=z.wurm[i];cx.fillStyle=i%2?'#8d4925':'#9c5630';cx.beginPath();
+    cx.arc(x*c+c/2,y*c+c/2,c*(i?.46:.5),0,7);cx.fill();
     if(i){cx.fillStyle='#f3d5b5';cx.beginPath();cx.arc(x*c+c/2,y*c+c/2,c*.16,0,7);cx.fill()}}
   const [hx,hy]=z.wurm[0],[dx,dy]=DIR[z.dir],mx=hx*c+c/2,my=hy*c+c/2,qx=-dy,qy=dx;
-  cx.strokeStyle='#4caf50';cx.lineWidth=2;cx.beginPath();cx.moveTo(mx+qx*c*.2,my+qy*c*.2);cx.lineTo(mx+(qx*.35+dx*.55)*c,my+(qy*.35+dy*.55)*c);cx.moveTo(mx-qx*c*.2,my-qy*c*.2);cx.lineTo(mx+(-qx*.35+dx*.55)*c,my+(-qy*.35+dy*.55)*c);cx.stroke();
-  [1,-1].forEach(s=>{const ax=mx+(qx*s*.18+dx*.12)*c,ay=my+(qy*s*.18+dy*.12)*c;cx.fillStyle='#fff';cx.beginPath();cx.arc(ax,ay,c*.12,0,7);cx.fill();cx.fillStyle='#222';cx.beginPath();cx.arc(ax+dx*c*.04,ay+dy*c*.04,c*.06,0,7);cx.fill()});
+  cx.strokeStyle='#4caf50';cx.lineWidth=2;cx.beginPath();cx.moveTo(mx+qx*c*.2,my+qy*c*.2);
+    cx.lineTo(mx+(qx*.35+dx*.55)*c,my+(qy*.35+dy*.55)*c);cx.moveTo(mx-qx*c*.2,my-qy*c*.2);
+    cx.lineTo(mx+(-qx*.35+dx*.55)*c,my+(-qy*.35+dy*.55)*c);cx.stroke();
+  [1,-1].forEach(s=>{const ax=mx+(qx*s*.18+dx*.12)*c,ay=my+(qy*s*.18+dy*.12)*c;cx.fillStyle='#fff';cx.beginPath();cx.arc(ax,ay,c*.12,0,7);
+    cx.fill();cx.fillStyle='#222';cx.beginPath();cx.arc(ax+dx*c*.04,ay+dy*c*.04,c*.06,0,7);cx.fill()});
 }
 /* Steuerung: Knöpfe, Wischen auf dem Feld, Pfeiltasten */
-document.getElementById('pad').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-d]');if(b){e.preventDefault();richtung(b.dataset.d)}});
+document.getElementById('pad').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-d]');if(b){e.preventDefault();
+  richtung(b.dataset.d)}});
 let wx=null,wy=null;
 cv.addEventListener('pointerdown',e=>{wx=e.clientX;wy=e.clientY});
-cv.addEventListener('pointermove',e=>{if(wx==null)return;const dx=e.clientX-wx,dy=e.clientY-wy;if(Math.hypot(dx,dy)<24)return;richtung(Math.abs(dx)>Math.abs(dy)?(dx>0?'r':'l'):(dy>0?'u':'o'));wx=e.clientX;wy=e.clientY});
+cv.addEventListener('pointermove',e=>{if(wx==null)return;const dx=e.clientX-wx,dy=e.clientY-wy;if(Math.hypot(dx,dy)<24)return;
+  richtung(Math.abs(dx)>Math.abs(dy)?(dx>0?'r':'l'):(dy>0?'u':'o'));wx=e.clientX;wy=e.clientY});
 addEventListener('pointerup',()=>{wx=null});
-addEventListener('keydown',e=>{const d={ArrowUp:'o',ArrowDown:'u',ArrowLeft:'l',ArrowRight:'r'}[e.key];if(d){e.preventDefault();richtung(d)}});
+addEventListener('keydown',e=>{const d={ArrowUp:'o',ArrowDown:'u',ArrowLeft:'l',ArrowRight:'r'}[e.key];if(d){e.preventDefault();
+  richtung(d)}});
 addEventListener('resize',groesse);
 Solo.spiel({id:'brezn-wurm',name:'Brezn-Wurm',einheit:'Punkte',varianten:{titel:'Rand',liste:[['tot','Wand = tot'],['durch','Durch die Wand']]},
   regeln:`<p>Du lenkst Lenz, den Holzwurm, über die Wiese und frisst Brezn (+10 Punkte). Mit jeder Brezn wird er ein Stück länger.</p>

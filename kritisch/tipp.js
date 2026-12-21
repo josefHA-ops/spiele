@@ -10,9 +10,11 @@ function tipp(i){
   if(ph==='abheben'||ph==='geber'){
     if(!KR.g.gezeigt)return{t:'Schau dir die unterste Karte an.',w:'Ist es eine Kritische, darfst du sie behalten – das sind die stärksten Karten im Spiel.'};
     return istKrit(KR.g.gezeigt.c)?{t:'Behalte die Kritische!',w:`${KRIT[kritIdx(KR.g.gezeigt.c)].n} ist eine der drei stärksten Karten. Denk dran, sie später auch auszuspielen.`}:{t:'Weiter – die Karte ist keine Kritische.',w:'Behalten lohnt sich nur bei Max, Belli oder Soacher.'}}
-  if(ph==='schlag'){const n=h.filter(c=>!istKrit(c)),z=Array(8).fill(0);n.forEach(c=>z[c.r]+=2+c.r/8);let b=0;z.forEach((v,r)=>{if(v>z[b])b=r});if(!n.length)b=7;
+  if(ph==='schlag'){const n=h.filter(c=>!istKrit(c)),z=Array(8).fill(0);n.forEach(c=>z[c.r]+=2+c.r/8);let b=0;
+    z.forEach((v,r)=>{if(v>z[b])b=r});if(!n.length)b=7;
     return{t:`Sag Schlag: ${K.RN[b]}.`,w:'Von diesem Wert hast du die meisten bzw. höchsten Karten – Schläge stechen alle normalen Karten.'}}
-  if(ph==='trumpf'){const n=h.filter(c=>!istKrit(c)),z=Array(4).fill(0);n.forEach(c=>z[c.s]+=1+(c.r===KR.g.schlag?2:0)+c.r/10);let b=0;z.forEach((v,x)=>{if(v>z[b])b=x});
+  if(ph==='trumpf'){const n=h.filter(c=>!istKrit(c)),z=Array(4).fill(0);n.forEach(c=>z[c.s]+=1+(c.r===KR.g.schlag?2:0)+c.r/10);let b=0;
+    z.forEach((v,x)=>{if(v>z[b])b=x});
     return{t:`Sag Trumpf: ${K.SN[b]}.`,w:'In dieser Farbe bist du am stärksten. Hast du dazu den Schlag in Trumpf, ist das die Haube.'}}
   if(ph==='antwort'){const tm=KR.g.team[i],o=1-tm,st=stark(i),mit=KR.g.tricks[tm]>KR.g.tricks[o]||st>=1.5||KR.g.score[o]+KR.g.frage.alt>=ziel();
     return mit?{t:'Spiel mit!',w:KR.g.tricks[tm]>KR.g.tricks[o]?'Ihr liegt bei den Stichen vorne.':'Dein Blatt ist stark genug (Kritische, Schläge oder hohe Trümpfe).'}:{t:'Geh lieber.',w:'Mit schwachem Blatt kostet ein verlorenes ausgeschafftes Spiel mehr Punkte als Gehen.'}}
