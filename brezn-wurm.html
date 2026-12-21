@@ -49,7 +49,7 @@ header p{margin:0;opacity:.85}
 /* Brezn-Wurm: Wurm Lenz frisst Brezn (+10), Radieschen (+30, nach jeder 5. Brezn für 30 Schritte).
    Ab Version 50 endlose Level (Punkt 4): alle 8 Brezn ein Level (Josef 21.12.). Rand nach Einstellung (Ticket 20), ab L3 vier Felsen,
    ab L5 zwei Querriegel. Tempo je Level: 300 ms − 12 ms je Level, nie schneller als 150 ms (ab Level 14).
-   Vor einem Zusammenstoß 120 ms Gnadenfrist (ein Wisch zählt noch). Radieschen weiter alle 5 Brezn. Die Wiese bleibt immer offen genug zum Ausweichen. */
+   Vor einem Zusammenstoß 120 ms Gnadenfrist (ein Wisch zählt noch). Neue Felsen blinken eine Brezn vorher als Umriss und werden erst fest, wenn der Wurm nicht darauf liegt und der Kopf 4+ Felder entfernt ist (Ticket 30). Radieschen weiter alle 5 Brezn. Die Wiese bleibt immer offen genug zum Ausweichen. */
 const W=15,H=19,cv=document.getElementById('feld'),cx=cv.getContext('2d');
 const FELS4=[[3,4],[10,4],[3,13],[10,13]].flatMap(([x,y])=>[[x,y],[x+1,y],[x,y+1],[x+1,y+1]]),RIEGEL=[[6,2],[7,2],[8,2],[6,16],[7,16],[8,16]];
 /* Ticket 20: Rand nach Einstellung vor dem Start (Wand = tot / Durch die Wand), gilt für alle Level – früher: L1 offen, ab L2 fest */
@@ -67,11 +67,17 @@ function groesse(){
 }
 const frei=(x,y)=>!z.wurm.some(s=>s[0]===x&&s[1]===y)&&!FELS.some(f=>f[0]===x&&f[1]===y);
 function platz(){const f=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(frei(x,y)&&!(z.brezn&&z.brezn[0]===x&&z.brezn[1]===y))f.push([x,y]);return f.length?f[Math.random()*f.length|0]:null}
-/* Felsen eines Levels: nur Felder, auf denen gerade kein Wurm/keine Brezn liegt (taucht nie unter Lenz auf) */
-function felsenSetzen(){
-  const p=z.st,soll=[...(p.fels?FELS4:[]),...(p.riegel?RIEGEL:[])];
-  const neu=soll.filter(([x,y])=>!(z.fels||[]).some(f=>f[0]===x&&f[1]===y)&&!z.wurm.some(s=>s[0]===x&&s[1]===y)&&!(z.brezn&&z.brezn[0]===x&&z.brezn[1]===y)&&!(z.radi&&z.radi[0]===x&&z.radi[1]===y));
-  z.fels=[...(z.fels||[]),...neu];FELS=z.fels;
+/* Felsen (Ticket 30): eine Brezn vor dem Levelwechsel sieht man die neuen Felsen schon als blinkende Umrisse (z.vor). Beim Levelwechsel
+   werden sie fest – aber erst, wenn kein Wurmstück darauf liegt und der Kopf mindestens 4 Felder weg ist (z.offen wartet sonst). */
+const sollZellen=p=>[...(p.fels?FELS4:[]),...(p.riegel?RIEGEL:[])];
+const istFels=([x,y])=>(z.fels||[]).some(f=>f[0]===x&&f[1]===y);
+function vorschauSetzen(){z.vor=sollZellen(lvParam(z.lv+1,z.wand)).filter(c=>!istFels(c))}
+function felsenSetzen(){z.vor=[];z.offen=sollZellen(z.st).filter(c=>!istFels(c));platzieren()}
+function platzieren(){
+  if(!z.offen||!z.offen.length)return;const [hx,hy]=z.wurm[0];
+  const geht=([x,y])=>!z.wurm.some(s=>s[0]===x&&s[1]===y)&&!(z.brezn&&z.brezn[0]===x&&z.brezn[1]===y)&&!(z.radi&&z.radi[0]===x&&z.radi[1]===y)&&Math.abs(x-hx)+Math.abs(y-hy)>=4;
+  const jetzt=z.offen.filter(geht);if(!jetzt.length)return;
+  z.fels=[...(z.fels||[]),...jetzt];FELS=z.fels;z.offen=z.offen.filter(c=>!jetzt.includes(c));
 }
 function setzLevel(L){z.lv=L;z.st=lvParam(L,z.wand);z.ms=z.st.ms;felsenSetzen();Solo.level(L)}
 function start(stand){
@@ -94,12 +100,13 @@ function schritt(){
   if(rand){Solo.ereignis(`Autsch – an den Rand gestoßen! Endstand: ${z.punkte}`);return ende()}
   if(hart){Solo.ereignis(`Autsch – angestoßen! Endstand: ${z.punkte}`);return ende()}
   z.gnade=false;
+  if(z.offen&&z.offen.length)platzieren();
   z.wurm.unshift([x,y]);if(z.wachsen)z.wachsen--;else z.wurm.pop();
   z.schritte++;
   if(z.brezn&&x===z.brezn[0]&&y===z.brezn[1]){
     z.n++;z.punkte+=10;z.wachsen++;
     if(z.n%5===0){z.radi=platz();z.radiBis=z.schritte+30;Solo.ereignis(`Lecker! ${z.n} Brezn – schnell, ein Radieschen!`)}else if(z.n===1)Solo.ereignis('Die erste Brezn!');
-    if(z.n%BREZN_LEVEL===0)setzLevel(z.n/BREZN_LEVEL+1);
+    if(z.n%BREZN_LEVEL===0)setzLevel(z.n/BREZN_LEVEL+1);else if(z.n%BREZN_LEVEL===BREZN_LEVEL-1)vorschauSetzen();
     z.brezn=platz();if(!z.brezn){Solo.ereignis('Die ganze Wiese voll – geschafft!');return ende()}
   }
   if(z.radi&&x===z.radi[0]&&y===z.radi[1]){z.punkte+=30;z.radi=null;Solo.ereignis('Radieschen erwischt! +30 Punkte')}
@@ -124,6 +131,8 @@ function radi(x,y){const c=zelle;cx.fillStyle='#3a9a3e';cx.beginPath();cx.ellips
 function mal(){
   wiese();const c=zelle;
   if(FELS.length){cx.fillStyle='#78909c';FELS.forEach(([x,y])=>{cx.fillRect(x*c+1,y*c+1,c-2,c-2)});cx.fillStyle='#607d8b';FELS.forEach(([x,y])=>{cx.beginPath();cx.arc(x*c+c/2,y*c+c/2,c*.25,0,7);cx.fill()})}
+  {const v=[...(z.vor||[]),...(z.offen||[])];if(v.length){const a=.45+.35*Math.sin(performance.now()/160);cx.fillStyle=`rgba(144,164,174,${a*.35})`;cx.strokeStyle=`rgba(255,255,255,${a})`;cx.lineWidth=2;   // Vorschau neuer Felsen (Ticket 30)
+    v.forEach(([x,y])=>{cx.fillRect(x*c+1,y*c+1,c-2,c-2);cx.strokeRect(x*c+2,y*c+2,c-4,c-4)})}}
   if(z.brezn)brezn(...z.brezn);
   if(z.radi&&((z.radiBis-z.schritte)>8||z.schritte%2===0))radi(...z.radi);
   for(let i=z.wurm.length-1;i>=0;i--){const [x,y]=z.wurm[i];cx.fillStyle=i%2?'#8d4925':'#9c5630';cx.beginPath();cx.arc(x*c+c/2,y*c+c/2,c*(i?.46:.5),0,7);cx.fill();
