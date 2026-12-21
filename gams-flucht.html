@@ -67,13 +67,18 @@ const GFT={stein:{h:26,flug:.625,fenster:.30,min:20},stamm:{h:24,flug:.63,fenste
 /* Nr. 22 (21.12.): statt der dünnen Holzstapel Baumstamm (flach, breit), Zaun (hoch), Murmeltier (ab Level 5). Ablauf je Level: L1 Stein+Stamm, L2 +Vögel, L3 +Zaun, L4 +Geröll, L5 +Murmeltier. */
 function gfTyp(s,rnd){const pool=['stein','stein','stamm','stamm'];if(s.luft)pool.push('vogel','vogel');if(s.zaun)pool.push('zaun','zaun');if(s.murmel)pool.push('murmel');
   const t=pool[Math.floor(rnd()*pool.length)%pool.length];return t==='stein'&&rnd()<s.doppel?'doppel':t}
+/* Nr. 31 (21.12.): Das Absprung-Fenster wird mit jedem Level enger (Level 1 = wie bisher, dann −4 % je Level, nie unter 35 % ≈ 0,10 s beim Fels ab Level 17).
+   Bei gleichem Tempo muss man also später/genauer abspringen. Breite Hindernisse werden beim Zeichnen aus mehreren gleichen Stücken nebeneinander gesetzt (gfStuecke). */
+const gfEng=L=>Math.max(.35,1-(L-1)*.0417);
 function gfHind(z,rnd){const s=gfParam(z.lv),typ=gfTyp(s,rnd);
   let b,h,y;
   if(typ==='vogel'){b=30;y=GF.BODEN-150;h=128}   // Schwarm: unten auf Kopfhöhe (wie bisher), oben höher als jeder Sprung
-  else{const T=GFT[typ];h=T.h;y=GF.BODEN-h;b=Math.max(T.min,Math.round(z.v*(T.flug-T.fenster-rnd()*.04)-(GF.GB-6)))}
+  else{const T=GFT[typ];h=T.h;y=GF.BODEN-h;b=Math.max(T.min,Math.round(z.v*(T.flug-T.fenster*gfEng(z.lv)-rnd()*.04)-(GF.GB-6)))}
   z.hs.push({typ,x:380,b,h,y,ok:false});
   z.naechst=b+z.v*(s.luecke+rnd()*s.streu)+60;
   if(s.kombi&&z.hs.length>1&&rnd()<s.kombi)z.naechst=b+z.v*(.85+rnd()*.1)+50}   // Kombi: gleich noch eins hinterher (immer noch länger als ein voller Sprung)
+const GFSTK={stein:44,doppel:50,stamm:80,zaun:40,holz:40,murmel:40};
+function gfStuecke(h){const m=GFSTK[h.typ]||60,n=Math.max(1,Math.round(h.b/m)),w=h.b/n,a=[];for(let i=0;i<n;i++)a.push({...h,x:h.x+i*w,b:w});return a}
 function gfSchritt(z,dt,ein,rnd){
   if(z.tot)return;z.ev=null;
   z.t+=dt;if(z.t>=z.ta){z.ta+=GF.LVS;z.lv++;z.v=gfParam(z.lv).v;z.ev='level'}
@@ -196,7 +201,7 @@ function mal(){
   if(P.sn>.05){cx.fillStyle=`rgba(190,225,255,${P.sn*.7})`;for(let x=-(off%170);x<WB;x+=170){cx.beginPath();cx.ellipse(x+60,GF.BODEN+5,26,3,0,0,7);cx.fill()}}   // Eisflecken (nur Optik)
   if(!z)return;
   for(const d of tote){const x=GF.GX+14+d-z.weg;if(x>-20&&x<WB+20)grab(x)}
-  for(const h of z.hs){if(h.typ==='stein')stein(h.x,h.y,h.b,h.h);else if(h.typ==='doppel')geroell(h);else if(h.typ==='stamm')stamm(h);else if(h.typ==='zaun'||h.typ==='holz')zaun(h);else if(h.typ==='murmel')murmel(h,t);else if(h.h>40)schwarm(h,t);else vogel(h,t)}
+  for(const h0 of z.hs)for(const h of h0.typ==='vogel'?[h0]:gfStuecke(h0)){if(h.typ==='stein')stein(h.x,h.y,h.b,h.h);else if(h.typ==='doppel')geroell(h);else if(h.typ==='stamm')stamm(h);else if(h.typ==='zaun'||h.typ==='holz')zaun(h);else if(h.typ==='murmel')murmel(h,t);else if(h.h>40)schwarm(h,t);else vogel(h,t)}
   if(P.sn>.05&&Solo.viel){cx.fillStyle=`rgba(255,255,255,${P.sn*.85})`;for(let i=0;i<36;i++){const fx=((i*71-off*.12+Math.sin(t*1.3+i)*9)%WB+WB)%WB,fy=((i*37+t*(26+i%4*8))%(GF.BODEN-6));cx.beginPath();cx.arc(fx,fy,1.4+i%3*.5,0,7);cx.fill()}}
   if(sturz){sturzZeichnen(t);return}
   if(z.boden&&!vorBoden)lande=.14;vorBoden=z.boden;lande=Math.max(0,lande-1/60);
