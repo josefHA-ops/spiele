@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Paare-Duell</title>
-<meta name="claude:search" content="Paare-Duell: zwei Spieler ziehen abwechselnd Zäune zwischen den Punkten. Wer eine Weide schließt, bekommt sie und darf nochmal. Wer mehr Weiden hat, gewinnt. Zu zweit am Handy, am Tisch oder gegen den Computer.">
+<title>Alm-Paare</title>
+<meta name="claude:search" content="Alm-Paare: gleiche Bilder finden. Gegen den Computer, zu zweit am Handy oder am Tisch. Ohne Gegner allein um den Rekord.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1f5a78">
 <link rel="icon" href="icon-192.png">
@@ -37,7 +37,7 @@ h1{margin:0;font-size:30px;line-height:1.05}
 <link rel="stylesheet" href="ui.css">
 </head>
 <body>
-<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Paare-Duell</h1></div></header>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Alm-Paare</h1></div></header>
 <div id="status"></div>
 <div id="score"></div>
 <div id="brett" aria-label="Karten zum Aufdecken"></div>
@@ -124,11 +124,13 @@ brett.addEventListener('click',e=>{const bt=e.target.closest('.kard');if(!bt||bu
   if(A.cpu(turn-1)||A.pausiert)return;
   deck(i)});
 addEventListener('resize',()=>render());
-A.spiel({so:["Ihr deckt abwechselnd zwei Karten auf.","Gleiche Bilder sind ein Paar: Wer es findet, behält es und darf nochmal.","Sind alle Paare verteilt, gewinnt, wer mehr hat.","Zu zweit an einem Handy, am Tisch mit zwei Handys oder gegen den Computer."],
-  id:'paare-duell',net:'paare-duell',name:'Paare-Duell',min:2,max:2,einHandy:2,
+A.spiel({so:["Ihr deckt abwechselnd zwei Karten auf.","Gleiche Bilder sind ein Paar: Wer es findet, behält es und darf nochmal.","Sind alle Paare verteilt, gewinnt, wer mehr hat.","Zu zweit an einem Handy, am Tisch mit zwei Handys oder gegen den Computer.","Ohne Gegner (Computer mit ✕ entfernen) spielst du allein Level für Level um den Rekord."],
+  id:'paare-duell',net:'paare-duell',name:'Alm-Paare',min:()=>Ablauf.tisch?2:1,max:2,einHandy:2,cpuStandard:1,
   cpu:{stufen:['Leicht','Mittel','Schwer'],standard:1,namen:['Handy']},
   optionen:[{id:'paare',name:'Karten',werte:[[6,'12 Karten'],[8,'16 Karten'],[10,'20 Karten']],standard:8}],naechste:'reihum',rundenText:'Wer anfängt, wechselt jedes Spiel.',
-  start:newGame,
+  start(su){   // ohne Gegner: das Allein-Spiel mit Levels und Bestenliste
+    if(su.spieler.length===1&&!A.tisch){try{localStorage.removeItem('ablauf:paare-duell')}catch(e){}laeuft=false;location.replace('alm-paare.html');return}
+    newGame(su)},
   gast(){laeuft=false;neuBrett();render()},
   fortsetzen(){try{const d=JSON.parse(localStorage.getItem(KEY));if(!d||!d.k)return false;({k,auf,own,turn,start,sc,win,mem}=d);auf=[];busy=false;laeuft=true;if(win)gefeiert=win+'/'+sc.join();render();sync();if(win)fertig();else cpuMaybe();return true}catch(e){return false}},
   cpuUebernimmt(){render();cpuMaybe()},

@@ -109,7 +109,7 @@ function startHtml(){
   ${g&&g.stand?`<button class="los" data-x="weiter">Weiterspielen<small>Level ${g.level||1} · ${g.punkte||0} ${esc(S.einheit)}</small></button><button class="alt" data-x="neu">Neues Spiel</button>`
     :`<button class="los" data-x="los">Los!</button>`}
 
-  ${listeBox()}
+  ${listeBox()}${S.extra||''}
   <div class="box"><details><summary>Regeln, wie die App spielt</summary>${S.regeln||''}</details></div></div>`;
 }
 function zeigeStart(){ui();laeuft=false;markVon=null;zielAus();psKnopf();ov.hidden=false;ov.innerHTML=startHtml();ladeListe()}

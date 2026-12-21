@@ -5,7 +5,7 @@
    - Tisch-Bildschirm mit Code + QR, Spielwahl, Abstimmung, Online-Liste mit "+"
    - Zurückwischen: schließt Fenster/Ordner, oben auf der Startseite erst Rückfrage „App verlassen?“
    - gemerkte Spiel-Einstellungen werden im Account gespeichert (gleich auf jedem Handy) */
-import { SPIELE, SPIEL, TISCHSPIELE, GRUPPEN } from './spiele.js';
+import { SPIELE, KACHELN, SPIEL, TISCHSPIELE, GRUPPEN } from './spiele.js';
 import './buch.js';   // Spielebuch: gemerkte Ergebnisse verschicken
 import QR from './qr.js';
 import * as M from './mein.js';
@@ -43,7 +43,7 @@ async function syncEinst() {
 
 /* ================= eigene Startseite (Ordner + Reihenfolge) ================= */
 let lay = null, layUid = null;
-const neuLayout = () => ({ t: 0, known: SPIELE.map(s => s.id), root: SPIELE.map(s => ({ g: s.id })) });
+const neuLayout = () => ({ t: 0, known: SPIELE.map(s => s.id), root: KACHELN.map(s => ({ g: s.id })) });
 function ladeLayout() {
   const u = who(); if (!u) return null;
   if (layUid === u.uid && lay) return lay;
@@ -68,12 +68,12 @@ function aktListe() {
 }
 function alleOrdner(list = lay.root, vor = '') { const r = []; for (const it of list) if (it.f) { const n = vor ? vor + ' › ' + it.name : it.name; r.push({ o: it, n }, ...alleOrdner(it.items, n)) } return r }
 function ueberall(id, list = lay.root) { return list.some(it => it.g === id || (it.f && ueberall(id, it.items))) }
-function spieleIn(o) { const r = []; (function z(l) { l.forEach(it => it.g ? r.includes(it.g) || r.push(it.g) : z(it.items)) })(o.items); return r }
+function spieleIn(o) { const r = []; (function z(l) { l.forEach(it => it.g ? r.includes(it.g) || r.push(it.g) : z(it.items)) })(o.items); return r.filter(id => SPIEL[id] && !SPIEL[id].versteckt) }
 let shown = [];   // was gerade angezeigt wird (inkl. neuer Spiele oben)
 function zeigeListe() {
   const { list } = aktListe();
-  const neu = pfad.length ? [] : SPIELE.filter(s => !lay.known.includes(s.id)).map(s => ({ g: s.id, neu: true }));
-  shown = [...neu, ...list.filter(it => it.f || SPIEL[it.g])];
+  const neu = pfad.length ? [] : KACHELN.filter(s => !lay.known.includes(s.id)).map(s => ({ g: s.id, neu: true }));
+  shown = [...neu, ...list.filter(it => it.f || (SPIEL[it.g] && !SPIEL[it.g].versteckt))];
   return shown;
 }
 function zurueckschreiben(neueReihe, angefasst) {   // shown (umsortiert) → gespeicherte Liste
@@ -87,7 +87,7 @@ function zurueckschreiben(neueReihe, angefasst) {   // shown (umsortiert) → ge
 function kachel(it, i) {
   if (it.f) {
     const g = spieleIn(it).slice(0, 4).map(id => `<i class="${SPIEL[id].farbe}">${SPIEL[id].svg}</i>`).join('');
-    const n = it.items.length;
+    const n = it.items.filter(x => !(x.g && SPIEL[x.g] && SPIEL[x.g].versteckt)).length;
     return `<button class="tile ord" data-i="${i}" data-f="${esc(it.f)}"><span class="mini">${g}</span><b>${esc(it.name)}</b><span>${n === 1 ? '1 Eintrag' : n + ' Einträge'}</span></button>`;
   }
   const s = SPIEL[it.g];
@@ -100,14 +100,14 @@ function kachel(it, i) {
    Gespeichert im Startseiten-Layout des Accounts (lay.modus); ohne Eintrag wird aus dem Layout abgeleitet. */
 function eigeneSortierung(l) {
   if (l.root.some(x => x.f)) return true;
-  const ist = l.root.filter(x => x.g && SPIEL[x.g]).map(x => x.g), soll = SPIELE.map(x => x.id).filter(id => ist.includes(id));
+  const ist = l.root.filter(x => x.g && SPIEL[x.g] && !SPIEL[x.g].versteckt).map(x => x.g), soll = KACHELN.map(x => x.id).filter(id => ist.includes(id));
   return ist.join() !== soll.join();
 }
 function modus() { const l = ladeLayout(); if (!l) return 'auto'; return l.modus || (eigeneSortierung(l) ? 'selbst' : 'auto') }
 function setzeModus(m) {
   const l = ladeLayout(); if (!l || (m !== 'auto' && m !== 'selbst')) return;
   if (m === 'selbst' && !eigeneSortierung(l))   // noch nichts Eigenes: mit den 3 Gruppen als eigenen Ordnern starten
-    l.root = [...GRUPPEN.map(g => ({ f: rid(), name: g.name, items: SPIELE.filter(x => x.gruppe === g.id).map(x => ({ g: x.id })) })), ...SPIELE.filter(x => !x.gruppe).map(x => ({ g: x.id }))];
+    l.root = [...GRUPPEN.map(g => ({ f: rid(), name: g.name, items: KACHELN.filter(x => x.gruppe === g.id).map(x => ({ g: x.id })) })), ...KACHELN.filter(x => !x.gruppe).map(x => ({ g: x.id }))];
   l.modus = m;
   while (pfad.length) { pfad.pop(); raus('ordner') } ss.set('pfad', null);
   speichere(); render();
@@ -116,7 +116,7 @@ window.Startseite = { modus, setzeModus };
 const gruppeNeu = id => !lay.known.includes(id);
 function autoSeite() {
   const felder = GRUPPEN.map(g => {
-    const l = SPIELE.filter(x => x.gruppe === g.id);
+    const l = KACHELN.filter(x => x.gruppe === g.id);
     return `<button class="gfeld gr-${g.id}" data-gr="${g.id}" aria-label="${esc(g.name)}"><span class="mini gmini">${l.map(x => `<i class="${x.farbe}">${x.svg}</i>`).join('')}</span><b>${esc(g.name)}</b>${l.some(x => gruppeNeu(x.id)) ? '<em class="neu">Neu</em>' : ''}</button>`;
   }).join('');
   const buch = SPIELE.filter(x => x.buch).map(x => `<a class="tile gfeld ${x.farbe}" href="${x.datei}">${x.svg}<b>${esc(x.name)}</b></a>`).join('');
@@ -129,7 +129,7 @@ function gruppeAuf(id, von) {
   if (!o) { o = document.createElement('div'); o.id = 'gruppe'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); document.body.appendChild(o); o.addEventListener('click', gruppeKlick) }
   o.setAttribute('aria-label', g.name);
   o.innerHTML = `<div class="gin"><div class="gkopf"><h2>${esc(g.name)}</h2><button class="gzu" data-gz aria-label="Schließen">✕</button></div>
-    <div class="ggrid">${SPIELE.filter(x => x.gruppe === id).map(x => `<a class="tile ${x.farbe}" href="${x.datei}" data-gs="${x.id}">${x.svg}<b>${esc(x.name)}</b>${gruppeNeu(x.id) ? '<em class="neu">Neu</em>' : ''}</a>`).join('')}</div></div>`;
+    <div class="ggrid">${KACHELN.filter(x => x.gruppe === id).map(x => `<a class="tile ${x.farbe}" href="${x.datei}" data-gs="${x.id}">${x.svg}<b>${esc(x.name)}</b>${gruppeNeu(x.id) ? '<em class="neu">Neu</em>' : ''}</a>`).join('')}</div></div>`;
   if (von && ls.get('animationen') !== 'wenig' && o.firstChild.animate) {   // Feld „wächst“ an seiner Stelle auf
     const r = von.getBoundingClientRect(), p = o.firstChild.getBoundingClientRect();
     o.firstChild.animate([{ transform: `translate(${r.left + r.width / 2 - p.left - p.width / 2}px,${r.top + r.height / 2 - p.top - p.height / 2}px) scale(${Math.max(.2, r.width / p.width)})`, opacity: .3 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'ease-out' });

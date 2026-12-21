@@ -88,6 +88,7 @@ function start(stand){clearTimeout(tm);sperre=false;if(stand){z=stand;z.auf=[]}e
 brett.addEventListener('click',e=>{const b=e.target.closest(".kard");if(b)tipp(+b.dataset.i)});
 addEventListener('resize',()=>{if(z)zeichnen()});
 Solo.spiel({id:'alm-paare',name:'Alm-Paare',einheit:'Punkte',
+  extra:'<a class="alt" href="paare-duell.html" style="display:flex;align-items:center;justify-content:center;color:#fff;text-decoration:none;min-height:48px;border-radius:24px;border:2px solid #ffffff80;margin:0 0 12px;font-weight:600">Gegen Computer oder zu zweit</a>',
   regeln:`<p>Die Karten liegen verdeckt. Tippe zwei Karten an: Zeigen sie dasselbe Bild, ist das ein Paar und bleibt offen.</p>
   <p>Jedes Paar bringt 10 Punkte, wer mehrere hintereinander findet, bekommt bis zu 25. Sind alle Paare gefunden, gibt es einen Bonus und das nächste Level mit mehr Karten.</p>
   <p>Jedes Level erlaubt nur wenige Fehlversuche. Sind sie aufgebraucht, ist der Lauf vorbei.</p>

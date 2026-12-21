@@ -41,7 +41,7 @@ const wertText=(o,v)=>o.werte==='janein'?(v?'ja':'nein'):((o.werte.find(w=>w[0]=
    dabei: ids der mitspielenden Menschen · cpus: [{name,stufe}] · reihe: Reihenfolge (ids, Computer = 'c0','c1',…)
    teams: {zu:{id:0|1}} (nur Teamspiel) · start: 'zufall' oder id · Computer mit auto:true hat der Tisch selbst dazugenommen */
 function neuPrep(){
-  const g=G(gemerkt()),cpuN=g.cpu?Math.max(0,g.min-1):0;
+  const g=G(gemerkt()),cpuN=g.cpu?Math.max(S.cpuStandard||0,g.min-1):0;   // cpuStandard: Computer gleich dabei, auch wenn man allein spielen kann
   const p={leute:[],dabei:[],cpus:[],reihe:[],regeln:gemerkt(),start:'zufall'};
   const alt=ls.get('ablauf-allein:'+S.id);
   if(!tisch){
