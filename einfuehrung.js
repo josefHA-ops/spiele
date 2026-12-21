@@ -15,7 +15,7 @@ import * as M from './mein.js';
 import { GRUPPEN, SPIELE, TISCHSPIELE } from './spiele.js';
 import QR from './qr.js';
 
-export const FREI = false || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !!localStorage.getItem('einf-frei-test'));   // Josef: „Einführung freigeben“ → true
+export const FREI = true;   // Josef 21.12.2026: „für alle übernehmen“ (v74)
 const ls = { get: k => { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } } };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const konto = () => (window.Konto && Konto.user) || null;
@@ -379,7 +379,7 @@ export async function pruefen() {
   if (document.querySelector('#konto:not([hidden])')) { clearTimeout(pruefen.t); pruefen.t = setTimeout(pruefen, 1000); return }   // erst nach dem Anmelde-Bildschirm
   const t = ls.get(key('test')) || await (window.Konto ? Konto.store.get('einfuehrung-test').catch(() => null) : null);
   if (t && !t.fertig && k.admin) { Z = { ...t, modus: 'test' }; return zeige() }
-  if (!FREI) return;
+  if (!FREI || (navigator.webdriver && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !localStorage.getItem('einf-an'))) return;   // automatische Tests am Testsystem: nur mit einf-an
   let e = ls.get(key('echt')); if (!e && window.Konto) e = await Konto.store.get('einfuehrung').catch(() => null);
   if (e && !e.fertig) { Z = { ...e, modus: 'echt' }; return zeige() }
   if (e && e.fertig) return geraet();   // schon eingerichtet: auf diesem Gerät einmal Startbildschirm/Benachrichtigungen anbieten (X6)
@@ -390,7 +390,7 @@ export async function pruefen() {
   }
   Z = { modus: 'echt', i: 0, art: 'neu', sb: null }; sichern(); zeige();
 }
-function angebot(ja) { if (!ja) { Z.fertig = true; sichern(); return beenden(false) } Z.i = schritte().indexOf('rundgang'); sichern(); zeige() }
+function angebot(ja) { if (!ja) { Z.fertig = true; sichern(); ls.set('einf-geraet:' + konto().uid, 1); return beenden(false) }   /* „Nein, danke“: auf diesem Handy auch nichts mehr anbieten */ Z.i = schritte().indexOf('rundgang'); sichern(); zeige() }
 async function geraet() {
   const k = konto(), gk = 'einf-geraet:' + k.uid; if (ls.get(gk)) return; ls.set(gk, 1);
   let push = false; try { const P = await import('./push.js'); push = (await P.geht()) && !P.istAn() } catch (e) { }
