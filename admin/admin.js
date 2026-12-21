@@ -109,14 +109,14 @@ const datum = t => t && t.toDate ? t.toDate().toLocaleString('de-DE', { timeZone
       const u = await auth.createUser({ email: mailOf(full), password: PW(START), displayName: full }).catch(e => die(e.code === 'auth/email-already-exists' ? 'Diesen Namen gibt es schon.' : e.message));
       const isAdmin = process.argv.includes('--admin');
       await db.doc('users/' + u.uid).set({ kind: 'name', fullName: full, nameKey: nameKey(full), display: '', mustSetup: true, status: 'active', admin: isAdmin, ...OHNE, created: ts(), by: 'admin-skript' });
-      console.log(`Account „${full}“ angelegt${isAdmin ? ' (Admin)' : ''}. Startpasswort 1234.\nEinladungslink (7 Tage, einmal): ${await newInvite({ uid: u.uid, kind: 'name', fullName: full })}`);
+      console.log(`Account „${full}“ angelegt${isAdmin ? ' (Admin)' : ''}. Startpasswort 1234.\nEinladungslink (7 Tage, bis Google verbunden): ${await newInvite({ uid: u.uid, kind: 'name', fullName: full })}`);
       break;
     }
     case 'google': {
       const mail = (a1 || '').trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) die('Bitte eine Adresse angeben: google name@gmail.com');
       await db.doc('allow/' + mail).set({ by: 'admin-skript', created: ts() });
-      console.log(`„${mail}“ freigeschaltet.\nEinladungslink (7 Tage, einmal): ${await newInvite({ kind: 'google', email: mail })}`);
+      console.log(`„${mail}“ freigeschaltet.\nEinladungslink (7 Tage, bis Google verbunden): ${await newInvite({ kind: 'google', email: mail })}`);
       break;
     }
     case 'link':
@@ -138,7 +138,7 @@ const datum = t => t && t.toDate ? t.toDate().toLocaleString('de-DE', { timeZone
       }
       const txt = u.kind === 'google' ? '' : u.admin ? 'Passwort ist jetzt 1234 und muss beim nächsten Anmelden neu gewählt werden.\n'
         : 'Anmelden mit Name + 1234 geht wieder (Google-Verbindung gelöst). Beim Anmelden kommt wieder „Mit Google verbinden“.\n';
-      console.log(`${who(u)}: ${txt}Einladungslink (7 Tage, einmal): ${await newInvite(u)}`);
+      console.log(`${who(u)}: ${txt}Einladungslink (7 Tage, bis Google verbunden): ${await newInvite(u)}`);
       break;
     }
     case 'sperren':

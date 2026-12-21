@@ -182,7 +182,7 @@ async function afterSignIn(user, invite) {
   if (!d) { await F.signOut(auth); forget(); return loginScreen('Diesen Account gibt es nicht (mehr). Bitte frag Josef.') }
   if (d.status !== 'active') { await F.signOut(auth); forget(); return loginScreen('Dein Account ist gesperrt. Bitte frag Josef.') }
   if (d.mustSetup) return setupScreen(user, d, invite);
-  if (invite) await useInvite(invite);
+  if (invite && !frageGoogle(user, d)) await useInvite(invite);   // Name-Account ohne Google: Link bleibt bis zum Verbinden gültig (7 Tage)
   remember(user.uid, d);
   if (frageGoogle(user, d)) return googleFrage(false);
   done();
@@ -225,8 +225,8 @@ function setupScreen(user, d, invite) {
       const neu = { display: disp, mustSetup: false, updated: F.serverTimestamp() };
       if (isName && !eigenesPw) neu.ohnePw = true;
       await F.updateDoc(userDoc(user.uid), neu);
-      if (invite) await useInvite(invite);
       const d2 = { ...d, ...neu };
+      if (invite && !frageGoogle(user, d2)) await useInvite(invite);
       remember(user.uid, d2);
       if (frageGoogle(user, d2)) return googleFrage(true);
       done(true, eigenesPw ? d.fullName : '');
@@ -400,7 +400,7 @@ function createScreen(kind = 'name', einf = true) {   // einf = false: Josef erk
 function createdScreen(code, who) {
   const url = inviteUrl(code);
   show(`<h1>Account erstellt</h1>
-  <div class="box"><p>Der Account für <b>${esc(who)}</b> ist fertig. Schick ihr/ihm jetzt diesen Link: ${I.knopf('Der Link gilt ' + DAYS + ' Tage und nur einmal. Danach einen neuen Link erstellen lassen.')}</p>
+  <div class="box"><p>Der Account für <b>${esc(who)}</b> ist fertig. Schick ihr/ihm jetzt diesen Link: ${I.knopf('Der Link gilt ' + DAYS + ' Tage, bis die Person mit Google verbunden ist.')}</p>
     <div class="link">${esc(url)}</div>
     ${navigator.share ? '<button data-share>Link teilen (z. B. WhatsApp)</button>' : ''}
     <button class="alt" data-copy>Link kopieren</button>
