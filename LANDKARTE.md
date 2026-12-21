@@ -8,7 +8,7 @@ Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (
 | `index.html` | Startseite (Spieleliste, Glocke, Tisch, Chat) |
 | `hilfe.html` | Hilfe-Seite |
 | `vier-gewinnt.html` | Vier gewinnt – Spielablauf (Seite bleibt hier, Teile in `vier-gewinnt/`) |
-| `kniffel.html` (Teile in `kniffel/`), `muehle.html` (Teile in `muehle/`), `schiffe.html`, `drei-in-reih.html` | Brett- und Würfelspiele, je eine Seite |
+| `kniffel.html` (Teile in `kniffel/`), `muehle.html` (Teile in `muehle/`), `schiffe.html` (Teile in `schiffe/`), `drei-in-reih.html` | Brett- und Würfelspiele, je eine Seite |
 | `stiche.html`, `watten.html`, `kritisch.html`, `neunerln.html` | Kartenspiele, je eine Seite (Karten über `karten.js`, Tisch über `kartentisch.js`); Stiche, Watten und Neunerln haben ihre Teile schon in `stiche/`, `watten/` und `neunerln/` |
 | `brezn-wurm.html`, `gams-flucht.html`, `alm-segler.html`, `kistl-packer.html` | Allein-Spiele (Rahmen `solo.js`) |
 | `spielebuch.html` | Spielebuch (Ergebnisse und Auswertung, `buch.js`) |
@@ -57,6 +57,7 @@ Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (
 | `stiche/` | Teile von Stiche (Spielstand `ST.g`, Block `ST.B`): `regeln.js` (Karten, was erlaubt ist, Stichgewinner, verbotene Ansage), `computer.js` (Trumpf, Ansage, Karte), `tipp.js` (Lernhilfe), `spielzug.js` (Geben, Ansagen, Stich, Runden, Schrittsteuerung, Aktionen), `anzeige.js` (Tisch zeichnen, Tippen), `block.js` (nur Punkte eintragen mit echten Karten), `online.js` (Tisch) |
 | `muehle/` | Teile von Mühle (Spielstand in `MU.s`, Zustand `MU.hist/over/last/sc…`): `regeln.js` (Brett, Mühlen, Setzen/Ziehen/Springen, Zugliste, Ergebnis), `computer.js` (Bewertung und Suche), `spielzug.js` (neues Spiel, Zug, Antippen, Zurück, Speichern), `tipp.js` (Lernhilfe), `anzeige.js` (Brett zeichnen), `online.js` (Tisch) |
 | `kniffel/` | Teile von Kniffel (Zustand in `KN.parts/cur/akt/…`, Partie `p`): `regeln.js` (Felder, Punkte zählen, Würfelwerte, Tipp-Feld, Sieger), `spielzug.js` (Partie anlegen, Würfeln, Halten, Eintragen, Abstimmen, Speichern), `tipp.js` (Lernhilfe), `anzeige.js` (Würfel, Block, Siege/Partien), `eingabe.js` (Antippen, Eingabe-Fenster), `online.js` (Tisch) |
+| `schiffe/` | Teile von Schiffe versenken (Spielstand in `SV.G`, Stand `SV.sc`): `regeln.js` (Flotte, Felder, Platzieren, Versenkt), `computer.js` (wohin der Computer schießt), `spielzug.js` (Aufstellen, Schießen, Wechsel, Spielende, Speichern, Weitermachen), `tipp.js` (Lernhilfe), `anzeige.js` (Meer zeichnen, Effekte), `eingabe.js` (Antippen), `online.js` (Tisch) |
 | `admin/` | Werkzeuge für Josef (nicht ausgeliefert): `check.js` (Prüfung vor Push), `spiele-admin`, Push-Dienst |
 | `firebase/` | Firebase-Regeln, Bau-Skript, Quelle für `firebase.js` (nicht ausgeliefert) |
 | `vorschau/` | Entwürfe (nicht ausgeliefert) |
