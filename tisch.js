@@ -138,9 +138,9 @@ function klopfDialog(von) {   // Josef 21.12.: Reinlassen sofort; Ablehnen muss 
   });
 }
 function ablehnenDialog(von, name) {
-  modal(`<h2>${esc(name)} ablehnen?</h2><p>${esc(name)} bekommt eine Meldung.</p>
-    <label class="t-eigen">Grund dazuschreiben (geht auch ohne)<input maxlength="120" placeholder="z. B. Morgen wieder"></label>
-    <button data-t="ok">Ablehnen bestätigen</button><button data-t="zurueck" class="alt">Zurück</button>`, b => {
+  modal(`<h2>${esc(name)} ablehnen?</h2>
+    <label class="t-eigen"><input maxlength="120" placeholder="Grund" aria-label="Grund"></label>
+    <button data-t="ok">Ablehnen</button><button data-t="zurueck" class="alt">Zurück</button>`, b => {
     if (b === 'zurueck') return klopfDialog(von);
     if (b !== 'ok') return;
     const g = ((document.querySelector('#tisch-modal input') || {}).value || '').trim();
