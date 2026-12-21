@@ -12,6 +12,7 @@
      - Ticket umgesetzt / nicht umgesetzt / Rückfrage (nicht für Admins = Josef)
      - Rekord geknackt (nur Spiele gegen Menschen; Allein-Spiele aus der Bestenliste), erster Lauf still
      - gelesene Einträge älter als 30 Tage werden alle 6 Stunden gelöscht
+   Angeben (Plan Y): Rekord-Karte im privaten Chat → Meldung „🏆 Josef gibt an“ an den Empfänger
    Empfänger-Adressen: Firestore users/<uid>/daten/push → tokens { kurz: { tok, ton } } (legt push.js an).
    Ungültige Adressen werden gelöscht. Gleiche Meldung an dieselbe Person höchstens alle 45 s (dran) bzw. einmal (Einladung).
    Test:  PUSH_EMU=1 → Emulator (localhost), schickt nichts an Google, schreibt nur ins Protokoll („TROCKEN …“). */
@@ -191,6 +192,20 @@ async function aufraeumen() {
   if (Object.keys(weg).length) { await rt.ref('glocke').update(weg); log('Glocke aufgeräumt', Object.keys(weg).length) }
 }
 setTimeout(sicher(aufraeumen, 'Aufräumen'), 60000); setInterval(sicher(aufraeumen, 'Aufräumen'), 6 * 3600 * 1000);
+
+/* 6. Angeben (Plan Y, 21.12.): Rekord-Karte im privaten Chat → Meldung aufs Handy des Empfängers (nur wenn er Push an hat).
+   Erkennung über die Chat-Übersicht chats/<an>/<von> = { n, t, x: „🏆 …“, neu: true } (schreibt angeben.js). Nur Neues seit dem Start. */
+const angebenAb = Date.now();
+const angebenPruefen = sicher(async s => {
+  const an = s.key, v = s.val() || {};
+  for (const [von, c] of Object.entries(v)) {
+    if (!c || c.neu !== true || typeof c.x !== 'string' || !c.x.startsWith('🏆') || typeof c.t !== 'number' || c.t < angebenAb) continue;
+    if (!frei(`angeben|${an}|${von}|${c.t}`, 864e5)) continue;
+    await senden(an, { titel: `🏆 ${String(c.n || 'Jemand').slice(0, 20)} gibt an`, text: c.x.replace(/^🏆\s*/, '').slice(0, 100), tag: 'angeben-' + von, url: './' });
+    log('Angeben', von.slice(0, 6), '→', an.slice(0, 6));
+  }
+}, 'Angeben');
+rt.ref('chats').on('child_added', angebenPruefen); rt.ref('chats').on('child_changed', angebenPruefen);
 
 log('Push-Dienst läuft' + (EMU ? ' (Emulator, trocken)' : ''));
 process.on('SIGTERM', () => { merke(); process.exit(0) });

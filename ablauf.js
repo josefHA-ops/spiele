@@ -387,7 +387,7 @@ function zurPrep(){
 /* ---------- Spielende ---------- */
 function ende(info){
   if(!setup)return;endeInfo=info||{};
-  if(phase!=='ende')ergebnis(endeInfo);
+  if(phase!=='ende'){ergebnis(endeInfo);rekordPruefen(endeInfo)}
   phase='ende';
   ls.set(KEY(),{setup,phase:'spiel',tisch});
   if(tisch)Net.send({t:'_ende',info:endeInfo});
@@ -419,13 +419,25 @@ function siegerText(){
   const n=(ei.sieger||[]).filter(i=>sp[i]).map(i=>sp[i].name);
   return n.length===1?`🎉 ${esc(n[0])} gewinnt!`:n.length>1?`🎉 ${n.map(esc).join(' und ')} gewinnen!`:'Spiel vorbei.';
 }
+/* Plan Y (21.12.): eigener Rekord am Spielende → Banner „Angeben“ oben im Ende-Fenster (Knöpfe bleiben unten an ihrer Stelle).
+   Nur mit Account, nur gegen Menschen (mind. 2), einmal je Partie. */
+let anBanner='',anRek=null,anLauf=ls.get('an-lauf');
+function rekordPruefen(info){
+  try{
+    if(!setup||!window.Auth||!Auth.konto)return;
+    const sp=setup.spieler,lauf=(setup.lauf||'')+'|'+JSON.stringify(info.sieger||[]);if(anLauf===lauf)return;anLauf=lauf;ls.set('an-lauf',lauf);anBanner='';anRek=null;
+    if(sp.length<2||sp.some(x=>x.art!=='mensch'))return;
+    const ich=tisch?sp.findIndex(x=>x.cid===Net.cid):sp.findIndex(x=>x.id==='L0');if(ich<0)return;
+    import('./angeben.js').then(async A=>{const L=await A.nachSpiel(S.id,info,ich);if(!L.length||phase!=='ende')return;anRek=L[0];anBanner=A.banner(L[0]);zeigeEnde()}).catch(e=>console.warn('Angeben',e));
+  }catch(e){console.warn('Angeben',e)}
+}
 function zeigeEnde(){
   let e=document.getElementById('ab-ende');
   if(phase!=='ende'){if(e)e.remove();return}
   ui();
   if(!e){e=document.createElement('div');e.id='ab-ende';e.setAttribute('role','dialog');document.body.appendChild(e)}
   const host=isHost(),team=!!(setup&&setup.teams);
-  let h=`<b>${siegerText()}</b>`;
+  let h=`<b>${siegerText()}</b>${anBanner||''}`;
   if(host){
     const w=Object.values(wunsch),neu=neueLeute(),nx=tisch&&setup?naechsteSpieler(false):null,g=setup?G(setup.regeln):{};
     if(tisch&&w.length)h+=`<p class="ab-w">Wollen nochmal: <span>${w.map(x=>esc(x)+' 👍').join(' ')}</span></p>`;
@@ -448,6 +460,7 @@ function zeigeEnde(){
     else h+=`<button class="gr${ja?' an':''}" data-e="will">${ja?'👍 Du willst nochmal':'👍 Ich will nochmal'}</button><button class="kl" data-e="hoerauf">Ich hör auf (schau zu)</button>`;
   }
   e.innerHTML=h;
+  if(anRek&&window.Angeben)Angeben.verbinden(e,anRek);
   e.onclick=ev=>{const b=ev.target.closest('[data-e]');if(!b)return;const x=b.dataset.e;
     if(x==='nochmal')nochmal(false);
     if(x==='mit')nochmal(true);
@@ -547,7 +560,7 @@ function netz(){
     if(d.t==='_prep'){prep=d.prep;aufhoerIch=false;if(phase!=='prep'){phase='prep';setup=null;pause=[];zeigeEnde();pauseUi()}zeigePrep()}
     if(d.t==='_start'){const neu=!setup||!d.still;setup=d.setup;farbenAn(setup);if(neu||phase==='prep'){phase='spiel';endeInfo=null;if(ov)ov.hidden=true;document.body.classList.remove('ab-prep');zeigeEnde();if(S.gast)S.gast(setup)}pauseUi();zuschauer()}
     if(d.t==='_setup'){setup=d.setup;farbenAn(setup);zuschauer()}
-    if(d.t==='_ende'){endeInfo=d.info;phase='ende';wunschIch=false;zeigeEnde()}
+    if(d.t==='_ende'){endeInfo=d.info;const neu=phase!=='ende';phase='ende';wunschIch=false;if(neu)rekordPruefen(endeInfo||{});zeigeEnde()}
     if(d.t==='_pause'){pause=d.pause||[];pauseUi()}
   });
   Net.on('change',()=>{

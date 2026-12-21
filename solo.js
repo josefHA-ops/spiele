@@ -34,6 +34,7 @@ const CSS=`
 #solo li b{width:28px;text-align:right;opacity:.7}#solo li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#solo li i{font-style:normal;font-weight:700}
 #solo li small{opacity:.7;align-self:center}
 #solo li.ich{color:#ffd54a}
+#solo li .an-mini{min-height:36px;margin:-6px 0;padding:0 10px;border:0;border-radius:18px;background:#e0a100;color:#fff;font:700 14px Fredoka,system-ui,sans-serif;cursor:pointer;align-self:center}
 #solo .k{opacity:.75;font-size:15px;margin:4px 0 0}
 #solo .erg{text-align:center;font-size:20px}#solo .erg b{display:block;font-size:56px;line-height:1.1}
 #solo .rekord{color:#ffd54a;font-weight:700;font-size:22px;text-align:center;margin:0 0 6px}
@@ -84,7 +85,7 @@ function listeHtml(){
   if(liste==='fehler')return`<p>${eig?`Dein Rekord: <b>${eig}</b> ${esc(S.einheit)}`:''}</p><p class="k">Die Bestenliste braucht Internet.</p>`;
   if(!liste.length)return'<p class="k">Noch keine Einträge – sei der Erste!</p>';
   const platz=e=>1+liste.filter(x=>x.punkte>e.punkte).length;   // Josef 20.12.: gleiche Punkte = gleicher Platz
-  return`<ol>${liste.slice(0,10).map(e=>`<li class="${e.uid===k.uid?'ich':''}"><b>${platz(e)}.</b><span>${esc(e.name)}</span>${e.level?`<small>Level ${e.level}</small>`:''}<i>${e.punkte}</i></li>`).join('')}</ol>`;
+  return`<ol>${liste.slice(0,10).map(e=>`<li class="${e.uid===k.uid?'ich':''}"><b>${platz(e)}.</b><span>${esc(e.name)}</span>${e.level?`<small>Level ${e.level}</small>`:''}<i>${e.punkte}</i>${e.uid===k.uid?`<button class="an-mini" data-x="angeben" data-w="${e.punkte}" data-p="${platz(e)}" aria-label="Mit diesem Rekord angeben">Angeben</button>`:''}</li>`).join('')}</ol>`;
 }
 const listeBox=()=>`<div class="box"><h3>Bestenliste${konto()?'':' '+I.knopf('Mit Account erscheinst du in der Bestenliste der Familie.')}</h3><div id="solo-liste">${listeHtml()}</div></div>`;
 function varHtml(){
@@ -149,9 +150,10 @@ function ende(punkte){
     ov.hidden=false;
     ov.innerHTML=`<div class="in"><div class="kopf"><a href="./" aria-label="Alle Spiele">‹</a><h2>${esc(S.name)}</h2></div>
     <div class="box erg">${rekord&&alt?'<p class="rekord">Neuer Rekord!</p>':''}<b>${punkte}</b>${esc(S.einheit)} · Level ${lvl}${!rekord&&alt?`<p class="k">Dein Rekord: ${alt}</p>`:''}</div>
-    <button class="los" data-x="los">Nochmal</button>
+    <button class="los" data-x="los">Nochmal</button><div id="an-platz"></div>
     ${listeBox()}</div>`;
     ladeListe();
+    if(konto())import('./angeben.js').then(async A=>{const r=await A.pruefen({spiel:S.id,art:'solo',sid:listId(),w:punkte,eigenAlt:alt||null,einheit:S.einheit});const p=document.getElementById('an-platz');if(p&&r){p.innerHTML=A.banner(r);A.verbinden(p,r)}}).catch(e=>console.warn('Angeben',e));   /* Plan Y */
     if(rekord&&window.Live&&Live.konfetti&&viel())Live.konfetti();
   },viel()?700:150);
 }
@@ -170,6 +172,7 @@ function klick(e){
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.v){ls.set('solo-var:'+S.id,b.dataset.v);return zeigeStart()}
   const x=b.dataset.x;
+  if(x==='angeben')return import('./angeben.js').then(A=>A.oeffnen({typ:'best',platz:+b.dataset.p,spiel:S.id,datei:location.pathname.split('/').pop(),name:S.name,w:+b.dataset.w,einheit:S.einheit,key:'solo|'+listId()+'|'+b.dataset.w}));   /* Plan Y7: später angeben */
   if(x==='los')return beginne(null,neueId(),1,0);
   if(x==='weiter'){const g=ls.get(laufKey());if(!g||!g.stand)return zeigeStart();return beginne(g.stand,g.id,g.level,g.punkte)}
   if(x==='neu'){   // alten Lauf verwerfen – er zählt (einmal) mit seinem Stand für die Bestenliste

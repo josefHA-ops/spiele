@@ -3,6 +3,7 @@
    - Private Chats: zwischen zwei Leuten; Verlauf bleibt gespeichert (privat/<uidA>_<uidB>, Übersicht chats/<uid>/<anderer>)
    Knopf 💬: Startseite unten rechts (mit Account oder am Tisch), in Spielen in der Ereignis-Leiste (live.js, Attribut data-chatknopf).
    Neue Nachrichten poppen kurz auf (antippen öffnet den Chat), kein Ton. Gestartet von tisch.js. */
+import { chatKarte } from './angeben.js';   // Plan Y: Rekord-Karte in Nachrichten (Feld r)
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const lsg = k => { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } };
 const lss = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } };
@@ -183,6 +184,7 @@ function auf(ziel) {
       <div class="tippt"></div><form><input maxlength="${MAX}" placeholder="Nachricht …" aria-label="Nachricht" enterkeyhint="send"><button>Senden</button></form></div>`;
     o.onclick = e => {
       if (e.target === o) return zu();
+      const rk = e.target.closest('[data-rek]'); if (rk) { location.href = rk.dataset.rek; return }   // Rekord-Karte: „Hol ihn dir zurück“
       const b = e.target.closest('[data-c]'); if (!b) return;
       const c = b.dataset.c;
       if (c === 'zu') return zu();
@@ -268,7 +270,7 @@ async function zeige() {
   o.querySelector('.del').hidden = tisch;
   const frage = delFrage && !tisch ? `<div class="frage">Chat mit ${esc(nameVon(offen))} bei dir löschen? ${esc(nameVon(offen))} behält den Verlauf.<div><button data-c="del-ja">Löschen</button><button data-c="del-nein" style="background:#fff;color:#0c2340">Abbrechen</button></div></div>` : '';
   titel.textContent = tisch ? 'Chat am Tisch (alle)' : '🔒 Privat mit ' + nameVon(offen);
-  l.innerHTML = frage + (L.length ? L.map(m => `<div class="m${m.von === me ? ' ich' : ''}"><small>${m.von === me ? 'Du' : esc(m.n)}</small>${esc(m.x)}</div>`).join('')
+  l.innerHTML = frage + (L.length ? L.map(m => `<div class="m${m.von === me ? ' ich' : ''}"><small>${m.von === me ? 'Du' : esc(m.n)}</small>${m.r && typeof m.r === 'object' ? chatKarte(m, m.von === me, me) : ''}${esc(m.x)}</div>`).join('')
     : `<p class="leer">Noch keine Nachrichten. ${I.knopf(tisch ? 'Alle am Tisch lesen mit. Wird der Tisch aufgelöst, ist der Chat weg.' : 'Nur ihr beide seht diesen Chat. Er bleibt gespeichert.')}</p>`);
   l.scrollTop = l.scrollHeight; tippZeigen();
 }
