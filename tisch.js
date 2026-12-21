@@ -129,15 +129,22 @@ function zeigeKlopfen() {
   klopfGesehen.add(neu[0] + (neu[1].t || ''));
   klopfDialog(neu[0]);
 }
-function klopfDialog(von) {   // Josef 21.12.: keine vorgefertigten Gründe – nur Reinlassen oder Ablehnen mit eigenem Text
+function klopfDialog(von) {   // Josef 21.12.: Reinlassen sofort; Ablehnen muss man bestätigen, Grund als freier Text (darf leer sein)
   const k = klopf[von]; if (!k) return;
-  modal(`<h2>Anklopfen</h2><p><b>${esc(k.name)}</b> möchte an deinen Tisch.</p><button data-t="ja">Reinlassen</button>
-    <label class="t-eigen">Warum nicht? (wenn du ablehnst)<input maxlength="120" placeholder="z. B. Wir spielen gerade zu zweit"></label>
-    <button data-t="nein" class="alt">Ablehnen</button><button data-t="x" class="alt">Später</button>`, b => {
+  modal(`<h2>Anklopfen</h2><p><b>${esc(k.name)}</b> möchte an deinen Tisch.</p><button data-t="ja">Reinlassen</button><button data-t="nein" class="alt">Ablehnen</button><button data-t="x" class="alt">Später</button>`, b => {
     if (b === 'x') return modal(null);
     if (b === 'ja') { klopfAntwort(von, true); modal(null); hinweis(k.name + ' kommt an den Tisch.'); return }
+    ablehnenDialog(von, k.name);
+  });
+}
+function ablehnenDialog(von, name) {
+  modal(`<h2>${esc(name)} ablehnen?</h2><p>${esc(name)} bekommt eine Meldung.</p>
+    <label class="t-eigen">Grund dazuschreiben (geht auch ohne)<input maxlength="120" placeholder="z. B. Morgen wieder"></label>
+    <button data-t="ok">Ablehnen bestätigen</button><button data-t="zurueck" class="alt">Zurück</button>`, b => {
+    if (b === 'zurueck') return klopfDialog(von);
+    if (b !== 'ok') return;
     const g = ((document.querySelector('#tisch-modal input') || {}).value || '').trim();
-    klopfAntwort(von, false, g); modal(null); hinweis('Abgelehnt – ' + k.name + ' bekommt Bescheid.');
+    klopfAntwort(von, false, g); modal(null); hinweis('Abgelehnt – ' + name + ' bekommt Bescheid.');
   });
 }
 async function klopfAntwort(von, ja, grund) {
