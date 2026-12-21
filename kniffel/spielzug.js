@@ -43,6 +43,8 @@ function act(a,c,d){
       L.ereignis(`${nm} würfelt (${w.rolls}. Wurf): ${w.dice.join(' ')}`);return store(q)}
     if(a==='hold'){const i=d.i;if(!(w.rolls>0&&w.rolls<3&&i>=0&&i<5))return;w.held[i]=w.held[i]?0:1;
       L.ereignis(`${nm} ${w.held[i]?'hält':'lässt los'}: ${w.dice[i]}`);return store(q)}
+    if(a==='halten'){if(!(w.rolls>0&&w.rolls<3&&A.cpu((q.ord||[])[c]??c)))return;w.held=d.h.map(x=>x?1:0);   // nur Computer
+      const g=w.dice.filter((_,i)=>w.held[i]);L.ereignis(g.length?`${nm} hält: ${g.join(' ')}`:`${nm} hält nichts`);return store(q)}
     if(a==='pick'){if(!w.rolls||!FN[d.k]||q.s[c][d.k]!==undefined)return;w.pick=w.pick===d.k?null:d.k;
       if(w.pick)L.ereignis(`${nm} wählt ${FN[d.k]} (${scoreFor(d.k,w.dice)})`);return store(q)}
     if(a==='enter'||a==='strike'){const k=w.pick;if(!k||!w.rolls||q.s[c][k]!==undefined)return;

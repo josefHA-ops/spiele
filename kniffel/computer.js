@@ -38,7 +38,7 @@ function cpuZug(sc,dice,rolls,stufe){
   return{feld:besteFeld(sc,dice)[0]};
 }
 /* ---------- Zugsteuerung (nur Gastgeber bzw. allein) ---------- */
-const A=Ablauf;let timer=0;
+const A=Ablauf;let timer=0,plan=null;   // plan: die Entscheidung je Wurf, wird nur einmal getroffen
 const cpuDran=p=>{if(!p||!p.digital||voll(p))return -1;const c=turnOf(p);return c>=0&&A.cpu((p.ord||[])[c]??c)?c:-1};
 function cpuMaybe(){
   if(timer||(A.tisch&&!A.host)||A.pausiert||cpuDran(KN.P())<0)return;
@@ -47,10 +47,11 @@ function cpuMaybe(){
     const w=p.w;if(!w.rolls)return KN.act('roll',c);
     const i=(p.ord||[])[c]??c,stufe=(A.setup&&A.setup.spieler[i]&&A.setup.spieler[i].stufe)||0;
     if(w.pick){const v=scoreFor(w.pick,w.dice);return KN.act(v?'enter':'strike',c)}
-    const z=cpuZug(p.s[c],w.dice,w.rolls,stufe);
+    const key=p.id+'|'+w.wurf;
+    if(!plan||plan.key!==key)plan={key,z:cpuZug(p.s[c],w.dice,w.rolls,stufe)};
+    const z=plan.z;
     if(z.feld)return KN.act('pick',c,{k:z.feld});
-    const j=z.halten.findIndex((h,x)=>h!==(w.held[x]?1:0));                    // erst sichtbar halten, dann würfeln
-    if(j>=0)return KN.act('hold',c,{i:j});
+    if(z.halten.some((h,x)=>h!==(w.held[x]?1:0)))return KN.act('halten',c,{h:z.halten});   // alle auf einmal, dann würfeln
     KN.act('roll',c);
   },Live.viel?750:350);
 }
