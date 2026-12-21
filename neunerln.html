@@ -129,298 +129,38 @@ details li{font-size:15px}
 <script type="module" src="tisch.js"></script>
 <script src="karten.js"></script>
 <script src="kartenbasis.js"></script>
+<script src="neunerln/regeln.js"></script>
+<script src="neunerln/computer.js"></script>
+<script src="neunerln/tipp.js"></script>
+<script src="neunerln/spielzug.js"></script>
+<script src="neunerln/anzeige.js"></script>
+<script src="neunerln/online.js"></script>
 <script>
 {
-const esc=KB.esc,$=KB.$,load=KB.load,store=KB.store;
-const K=Karten,BOTS=['Hans','Resi','Wastl','Vroni'],SEVEN=0,EIGHT=1,NINE=2,TEN=3,KING=6,ACE=7,HERZ=2;
-const A=Ablauf,GAST=()=>A.tisch&&!A.host;
-let cfg=Object.assign({wins:{}},load('nn-cfg',{}));
-let g=null,timer=null,pending9=-1,pendingGive=-1;
-const saveCfg=()=>store('nn-cfg',cfg);
-let altMsg='';
-const gSave=()=>{if(GAST())return;if(g&&g.klopf)g.hands.forEach((h,i)=>{if(h.length>2)g.klopf[i]=false});if(g&&g.msg&&g.msg!==altMsg){altMsg=g.msg;Live.ereignis(g.msg)}store('nn-game',g);if(A.tisch)Net.send({t:'game',g})};
-const ME=()=>A.tisch?A.ich:(g?g.human.indexOf(true):0);
+const {load,store}=KB,A=Ablauf,BOTS=['Hans','Resi','Wastl','Vroni'];
+NN.cfg=Object.assign({wins:{}},load('nn-cfg',{}));
+NN.g=null;NN.timer=null;NN.altMsg='';
+NN.saveCfg=()=>store('nn-cfg',NN.cfg);
+NN.GAST=()=>A.tisch&&!A.host;
+NN.ME=()=>A.tisch?A.ich:(NN.g?NN.g.human.indexOf(true):0);
+const gSave=()=>{if(NN.GAST())return;if(NN.g&&NN.g.klopf)NN.g.hands.forEach((h,i)=>{if(h.length>2)NN.g.klopf[i]=false});if(NN.g&&NN.g.msg&&NN.g.msg!==NN.altMsg){NN.altMsg=NN.g.msg;Live.ereignis(NN.g.msg)}store('nn-game',NN.g);if(A.tisch)Net.send({t:'game',g:NN.g})};
+NN.gSave=gSave;
 
-/* ---------- Regeln ---------- */
-const top=()=>g.pile[g.pile.length-1];
-function canPlay(c){
-  if(g.sub)return g.sub.k==='resp'&&c.r===TEN;            // Extrem: nur mit einer Zehner abwehren
-  if(g.pen>0){if(g.penK)return c.s===HERZ&&c.r===SEVEN;    // Herz-König nur mit Herz-Siebener weitergeben
-    return (g.konter||g.chain)&&c.r===SEVEN}
-  if(c.r===NINE)return true;
-  const t=top();
-  if(g.wish!==null)return c.s===g.wish;
-  return c.s===t.s||c.r===t.r;
-}
-function drawOne(){
-  if(!g.stock.length){const t=g.pile.pop();g.stock=K.shuffle(g.pile);g.pile=[t]}
-  return g.stock.pop()||null;
-}
-function newGame(su){
-  const n=su.spieler.length;
-  g={n,names:su.spieler.map(x=>x.name),human:su.spieler.map(x=>x.art==='mensch'),
-     konter:su.regeln.konter!==false,extrem:!!su.regeln.extrem,strafe:+su.regeln.strafe||2,dealer:(su.start+n-1)%n,round:0,wins:Array(n).fill(0)};   // wer anfängt, legt in Runde 1 zuerst
-  deal();gSave();render();step();
-}
-function deal(){
-  const d=K.shuffle(K.deck());g.round++;
-  g.hands=Array.from({length:g.n},()=>d.splice(0,5));
-  g.pile=[d.pop()];g.stock=d;g.wish=null;g.pen=0;g.penK=false;g.chain=false;g.sub=null;g.drew=false;g.phase='play';
-  g.turn=(g.dealer+1)%g.n;g.msg='';g.last=null;g.klopf=Array(g.n).fill(false);g.vg=null;g.vgz=Array(g.n).fill(0);g.hands.forEach(sortHand);
-}
-function sortHand(h){h.sort((a,b)=>a.s-b.s||a.r-b.r)}
-/* Extrem: Überspringen mit Achter zählt als Runde des Übersprungenen (ohne Karten = gewonnen), mit Sau nicht */
-function nextTurn(skip,eight){const sk=(g.turn+1)%g.n;g.turn=(g.turn+1+(skip?1:0))%g.n;g.drew=false;g.drawn=null;
-  if(g.extrem&&skip&&eight&&sk!==g.turn&&!g.hands[sk].length)return win(sk);land()}
-/* Extrem: wer keine Karten hat, gewinnt erst, wenn er wieder dran wäre und keiner ihn zurückgeholt hat */
-function land(){if(g.extrem&&g.phase==='play'&&!g.sub&&!g.hands[g.turn].length&&g.pen===0)win(g.turn)}
-function win(p){g.phase='roundend';g.winner=p;g.wins[p]++;g.sub=null;g.msg=`${g.names[p]} hat keine Karten mehr!`;
-  if(!GAST()){const mx=Math.max(...g.hands.map(h=>h.length));A.ergebnis({sieger:[p],verlierer:g.hands.map((h,i)=>h.length===mx&&i!==p?i:-1).filter(i=>i>=0),extra:{vergessen:g.vgz||[]}},g.round)}
-  if(!GAST()){cfg.wins[g.names[p]]=(cfg.wins[g.names[p]]||0)+1;saveCfg()}}
-function doPlay(p,c,wish){
-  const h=g.hands[p],i=h.findIndex(x=>x.s===c.s&&x.r===c.r);h.splice(i,1);g.pile.push(c);g.last={p,c};g.pc=(g.pc||0)+1;letzte(p);
-  g.wish=c.r===NINE?wish:null;
-  let msg=`${g.names[p]} legt ${K.name(c)}`;
-  if(c.r===NINE)msg+=` und wünscht ${K.SN[wish]}`;
-  if(g.sub&&g.sub.k==='resp'){   // Extrem: mit Zehner abgewehrt -> Päckchen weiterschieben
-    g.sub={k:'give',p,pack:g.sub.pack,after:p};g.turn=p;g.drew=false;g.drawn=null;
-    g.msg=`${g.names[p]} wehrt mit ${K.name(c)} ab und schiebt weiter`;return}
-  if(!h.length&&!g.extrem&&c.r!==ACE)return win(p);
-  if(!h.length&&c.r!==ACE)msg+=` – ${g.names[p]} hat keine Karten mehr (gewinnt, wenn ihn keiner zurückholt)`;
-  if(g.extrem&&c.r===TEN&&!h.length){g.msg=msg;return nextTurn(false)}
-  if(g.extrem&&c.r===TEN){g.sub={k:'give',p,pack:[],after:p};g.drew=false;g.drawn=null;g.msg=msg+' – darf eine Karte verdeckt zuschieben';return}
-  if(c.r===SEVEN){g.pen+=2;g.penK=false;msg+=` – ${g.names[(p+1)%g.n]} muss ${g.pen} ziehen`}
-  if(g.extrem&&c.s===HERZ&&c.r===KING){g.pen+=4;g.penK=true;g.chain=true;msg+=` – ${g.names[(p+1)%g.n]} muss ${g.pen} ziehen`}
-  /* Sau: man muss gleich noch eine Karte drauflegen – kann man nicht (auch wenn die Sau die letzte Karte war), muss man ziehen */
-  if(c.r===ACE){g.msg=msg+` – ${g.names[p]} muss noch eine Karte drauflegen${h.length?'':' (keine mehr: ziehen)'}`;g.drew=false;g.drawn=null;return}
-  const skip=c.r===EIGHT;   /* Achter: der Nächste setzt aus */
-  if(skip)msg+=g.n===2?` – ${g.names[(p+1)%g.n]} setzt aus, ${g.names[p]} ist nochmal dran`:` – ${g.names[(p+1)%g.n]} setzt aus`;
-  g.msg=msg;nextTurn(skip,skip);
-}
-/* Klopfen: wer nur noch eine Karte hat, muss klopfen. Vergisst er es, dürfen die anderen „Vergessen!“ rufen, bis der Nächste spielt. */
-function letzte(p){if(g.hands[p].length!==1||g.klopf[p])return;if(!g.human[p])return klopfen(p);g.vg=p}
-function klopfen(p){g.klopf[p]=true;if(g.vg===p)g.vg=null;Live.ereignis(`${g.names[p]} klopft`);Live.gross(`${g.names[p]} klopft!`,{emoji:'👊',farbe:Live.farbe(p)})}
-function vergessen(p){const v=g.vg,k=g.strafe||2;g.vg=null;g.klopf[v]=false;g.vgz=g.vgz||Array(g.n).fill(0);g.vgz[v]++;
-  for(let i=0;i<k;i++){const c=drawOne();if(c)g.hands[v].push(c)}sortHand(g.hands[v]);
-  g.msg=`${g.names[p]} ruft „Vergessen!“ – ${g.names[v]} hat nicht geklopft und zieht ${k} Karte${k>1?'n':''}`;
-  Live.ereignis(g.msg);altMsg=g.msg;
-  Live.gross(`Vergessen! ${g.names[v]} zieht ${k}`,{emoji:'🙈',farbe:Live.farbe(p)})}
-function endSub(){const a=g.sub.after;g.sub=null;g.turn=(a+1)%g.n;g.drew=false;g.drawn=null;land()}
-function doGive(p,d){
-  const s=g.sub,h=g.hands[p];
-  const to=+d.to;if(!(to>=0&&to<g.n)||to===p)return false;
-  let fromStock=false;
-  if(d.c){const i=h.findIndex(x=>x.s===d.c.s&&x.r===d.c.r);if(i<0)return false;s.pack.push(h.splice(i,1)[0]);letzte(p)}
-  else{const x=drawOne();if(x){s.pack.push(x);fromStock=true}}   /* ohne eigene Karte: die oberste vom Stapel wird verdeckt zugeschoben */
-  if(!s.pack.length){g.msg=`${g.names[p]} kann nichts zuschieben – Stapel leer`;endSub();return true}
-  const n=s.pack.length;g.msg=`${g.names[p]} schiebt ${g.names[to]} ${n} verdeckte Karte${n>1?'n':''} zu${fromStock?' (vom Stapel)':''}`;
-  if(!h.length&&!g.extrem){g.hands[to].push(...s.pack);win(p);return true}
-  if(!h.length)g.msg+=` – ${g.names[p]} hat keine Karten mehr`;
-  g.sub={k:'resp',p:to,from:p,pack:s.pack,after:s.after};g.turn=to;return true;
-}
-function doTake(p){const s=g.sub;g.hands[p].push(...s.pack);sortHand(g.hands[p]);
-  g.msg=`${g.names[p]} hat keine Zehner und nimmt ${s.pack.length} Karte${s.pack.length>1?'n':''}`;endSub()}
-function doDraw(p){
-  if(g.pen>0){const k=g.pen;for(let i=0;i<k;i++){const c=drawOne();if(c)g.hands[p].push(c)}g.pen=0;g.penK=false;g.chain=false;sortHand(g.hands[p]);g.msg=`${g.names[p]} zieht ${k} Karten`;return}
-  if(g.drew){g.msg=`${g.names[p]} passt`;nextTurn(false);return}
-  const c=drawOne();if(c){g.hands[p].push(c);sortHand(g.hands[p])}
-  g.drew=true;g.msg=`${g.names[p]} zieht eine Karte`;
-  if(!g.hands[p].some(canPlay)){g.msg+=c?' und passt':' – Stapel leer';nextTurn(false)}else g.drawn=c;   /* Josef 20.12.: danach darf jede passende Karte gelegt werden */
-}
-/* Nächste Runde: der Verlierer beginnt = wer die meisten Karten übrig hat; bei Gleichstand der Erste davon nach dem Gewinner */
-function nextRound(){
-  const mx=Math.max(...g.hands.map(h=>h.length));let v=(g.winner+1)%g.n;
-  for(let k=1;k<=g.n;k++){const q=(g.winner+k)%g.n;if(g.hands[q].length===mx){v=q;break}}
-  g.dealer=(v+g.n-1)%g.n;deal();
-}
-
-/* ---------- Computer ---------- */
-function bestSuit(h){const cnt=[0,0,0,0];h.forEach(c=>{if(c.r!==NINE)cnt[c.s]++});return cnt.indexOf(Math.max(...cnt))}
-function botTurn(p){
-  const h=g.hands[p];
-  if(g.vg!=null&&g.vg!==p)vergessen(p);   /* der Computer merkt es immer */
-  if(g.sub){
-    if(g.sub.k==='resp'){const t=h.find(c=>c.r===TEN);return t?doPlay(p,t,null):doTake(p)}
-    const cnt=[0,0,0,0];h.forEach(c=>cnt[c.s]++);
-    const c=h.filter(c=>c.r!==NINE&&c.r!==TEN).sort((a,b)=>cnt[a.s]-cnt[b.s]||b.r-a.r)[0];
-    const opp=[...Array(g.n).keys()].filter(i=>i!==p).sort((a,b)=>g.hands[a].length-g.hands[b].length)[0];
-    return doGive(p,{c:c?{s:c.s,r:c.r}:null,to:opp});
-  }
-  let L=h.filter(canPlay);
-  if(!L.length)return doDraw(p);
-  const next=g.hands[(p+1)%g.n].length,non9=L.filter(c=>c.r!==NINE);
-  let pick;
-  if(non9.length){
-    const attack=non9.filter(c=>c.r===SEVEN||c.r===ACE||c.r===EIGHT||(g.extrem&&c.s===HERZ&&c.r===KING));
-    const out=g.extrem&&g.hands.some((x,i)=>i!==p&&!x.length),ten=non9.find(c=>c.r===TEN);
-    if(out&&ten)pick=ten;   /* Extrem: Spieler ohne Karten mit Zehner zurückholen */
-    else if(attack.length&&next<=2)pick=attack[0];
-    else{const cnt=[0,0,0,0];h.forEach(c=>cnt[c.s]++);pick=non9.slice().sort((a,b)=>cnt[b.s]-cnt[a.s]||b.r-a.r)[0]}
-  }else pick=L[0];
-  const rest=h.filter(c=>c!==pick);
-  doPlay(p,pick,pick.r===NINE?bestSuit(rest.length?rest:h):null);
-}
-function step(){
-  clearTimeout(timer);if(!g||GAST()||A.pausiert)return;
-  if(g.phase==='play'&&!g.human[g.turn]){timer=setTimeout(()=>{botTurn(g.turn);gSave();render();step()},800)}
-}
-function act(a,p,d){
-  if(g.phase!=='play'&&a!=='next')return;
-  if(a==='klopf'){if(!kannKlopfen(p))return;klopfen(p);gSave();render();return}
-  if(a==='vergessen'){if(!kannRufen(p))return;vergessen(p);gSave();render();step();return}
-  if(g.vg!=null&&g.vg!==p&&g.turn===p&&(a==='card'||a==='draw'||a==='give'))g.vg=null;   // der Nächste spielt: zu spät
-  if(a==='card'&&g.turn===p){const c=g.hands[p].find(x=>x.s===d.c.s&&x.r===d.c.r);if(!c||!canPlay(c))return;
-    if(c.r===NINE&&!(d.w>=0&&d.w<4))return;doPlay(p,c,c.r===NINE?d.w:null)}
-  else if(a==='draw'&&g.turn===p){if(g.sub){if(g.sub.k!=='resp')return;doTake(p)}else doDraw(p)}
-  else if(a==='give'&&g.sub&&g.sub.k==='give'&&g.sub.p===p){if(!doGive(p,d))return}
-  else if(a==='next'&&g.phase==='roundend')nextRound();
-  else return;
-  gSave();render();step();
-}
-
-/* ---------- Anzeige: Tisch-Ansicht (Gegner oben im Halbkreis, Stapel Mitte, eigene Hand als Fächer) ---------- */
-let gesehen=null,klickRect=null;
-function render(){
-  Live.zug(g&&g.phase==='play'?(g.sub&&g.sub.k==='resp'?g.sub.p:g.turn):-1);
-  const el=$('#app');
-  if(!g){const W=Object.entries(cfg.wins);el.innerHTML=`<div class="card"><p class="sub">Warte auf den Start …</p>${W.length?`<p class="sub">Gewonnene Runden: ${W.map(([k,v])=>`${esc(k)} ${v}`).join(' · ')}</p>`:''}</div>`;return}
-  const me=ME(),my=me>=0?g.hands[me]:[],myTurn=me>=0&&g.phase==='play'&&g.turn===me,dranIdx=g.phase==='play'?(g.sub&&g.sub.k==='resp'?g.sub.p:g.turn):-1;
-  /* Gegner im Halbkreis: von links nach rechts in Spielreihenfolge nach mir */
-  const opp=[];for(let k=1;k<=g.n;k++){const i=((me<0?-1:me)+k+g.n)%g.n;if(i!==me)opp.push(i)}
-  const oppH=opp.map((i,j)=>{const th=Math.PI*(1-(j+1)/(opp.length+1)),x=50+Math.cos(th)*40,   /* Uhrzeigersinn: Nächster links */y=(1-Math.sin(th))*44;
-    const n=g.hands[i].length,m=Math.min(n,7),fan=Array.from({length:m},(_,q)=>`<i style="transform:rotate(${(q-(m-1)/2)*12}deg)"></i>`).join('');
-    return`<div class="opp${dranIdx===i?' dran':''}" data-seat="${i}" style="left:${x}%;top:${y}px;--f:${Live.farbe(i)}"><div class="n" style="color:${dranIdx===i?'#fff':''}">${esc(g.names[i])}</div><div class="mfan">${fan}</div><div class="z"><b>${n}</b> ${n===1?'Karte':'Karten'}${g.wins[i]?` · ★${g.wins[i]}`:''}${g.klopf&&g.klopf[i]&&n<=2?' · 👊':''}</div>${g.sub&&g.sub.k==='resp'&&g.sub.p===i?`<span class="verd">+${g.sub.pack.length} verdeckt</span>`:''}</div>`}).join('');
-  const mussZiehen=myTurn&&pending9<0&&!g.sub&&!g.drew&&!my.some(canPlay);   /* 6.7: Stapel leuchtet, wenn man ziehen muss */
-  const gebe=myTurn&&g.sub&&g.sub.k==='give',stapelOk=gebe&&(g.stock.length>0||g.pile.length>1);   /* Ticket 8: beim Zuschieben Stapel antippen = oberste Stapelkarte wird geschoben */
-  let mitte=`<button class="stock${mussZiehen?' muss':''}${gebe&&pendingGive===-2?' gew':''}" id="draw" ${(myTurn&&pending9<0&&!gebe)||stapelOk?'':'disabled'} aria-label="${gebe?'Karte vom Stapel zuschieben':'Karte ziehen'} (${g.stock.length} im Stapel)">${g.stock.length}</button>
-    <div id="pile">${K.card(top())}${g.wish!==null?`<div class="wunsch" aria-label="gewünscht: ${K.SN[g.wish]}">${K.svg(g.wish)}</div><div class="wtext">${K.SN[g.wish]} gewünscht</div>`:''}${g.pen>0?`<div class="strafe">+${g.pen}</div>`:''}</div>`;
-  let zeile='';
-  if(g.phase==='play'){
-    if(me<0)zeile='Du schaust zu.';
-    else if(myTurn){
-      if(pending9>=0)zeile='Welche Farbe wünschst du dir?';
-      else if(g.sub&&g.sub.k==='give')zeile=pendingGive===-1?(g.sub.pack.length?`${g.sub.pack.length} verdeckte Karte${g.sub.pack.length>1?'n':''} weiterschieben – eigene Karte oder Stapel antippen`:'Verdeckt zuschieben: eigene Karte oder Stapel antippen'):(pendingGive===-2?'Karte vom Stapel – jetzt Empfänger wählen':'Deine Karte – jetzt Empfänger wählen');
-      else if(g.sub)zeile=`${g.names[g.sub.from]} schiebt dir ${g.sub.pack.length} verdeckte Karte${g.sub.pack.length>1?'n':''} zu – mit Zehner abwehren oder nehmen`;
-      else if(g.pen>0)zeile=my.some(canPlay)?`${g.penK?'Mit Herz-Siebener weitergeben':'Mit Siebener kontern'} – oder ${g.pen} ziehen (Stapel)`:`Du musst ${g.pen} Karten ziehen – Stapel antippen`;
-      else if(!my.length)zeile='Keine Karte mehr – Stapel antippen';
-      else if(g.last&&g.last.p===me&&g.last.c.r===ACE&&!g.drew)zeile='Auf die Sau muss noch eine Karte – legen oder ziehen';
-      else if(g.drew)zeile='Passende Karte legen oder „Weiter“';
-      else if(!my.some(canPlay))zeile='Keine passende Karte – Stapel antippen zum Ziehen';
-      else zeile='Karte legen oder Stapel antippen';
-    }else zeile=`${g.names[dranIdx]} ist dran …`;
-  }
-  let acts='';
-  const giving=myTurn&&g.sub&&g.sub.k==='give';
-  if(g.phase==='roundend')acts=`<div class="banner">${esc(g.names[g.winner])} gewinnt die Runde!</div><div class="acts"><button class="btn" id="next" ${me<0?'disabled':''}>Nächste Runde</button></div>`;
-  else if(myTurn&&pending9>=0)acts=`<div class="acts">${[0,1,2,3].map(s=>`<button class="suit" data-wish="${s}" aria-label="${K.SN[s]}">${K.svg(s)}</button>`).join('')}<button class="btn" id="cancel9">Zurück</button></div>`;
-  else{
-    let b='';
-    if(giving){const wahl=pendingGive!==-1||!(g.stock.length>0||g.pile.length>1||my.length);b+=g.names.map((nm,i)=>i===me?'':`<button class="btn" data-give="${i}" ${wahl?'':'disabled'}>An ${esc(nm)}</button>`).join('')}
-    else if(myTurn&&g.sub)b+=`<button class="btn" id="take">Karten nehmen</button>`;
-    else if(myTurn&&g.drew&&g.pen===0)b+=`<button class="btn" id="pass">Weiter</button>`;
-    if(kannKlopfen(me))b+=`<button class="btn klopf" id="klopf">👊 Klopfen</button>`;
-    if(kannRufen(me))b+=`<button class="btn vergessen" id="vergessen">Vergessen! (${esc(g.names[g.vg])})</button>`;
-    acts=`<div class="acts">${b}</div>`;
-  }
-  const L=giving?my.slice():myTurn&&pending9<0?my.filter(canPlay):[];
-  /* Fächer (Plan D1, geändert 17.12.): bis 7 Karten ein Fächer, ab der 8. Karte zwei Reihen übereinander */
-  const cs=getComputedStyle(el),W=(Math.min((el.clientWidth||360)-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0),620)-16-44)/(document.documentElement.classList.contains('karten-gross')?1.2:1),cw=64,n=my.length;
-  const reihen=n>=8?[my.slice(0,Math.ceil(n/2)),my.slice(Math.ceil(n/2))]:[my];let ab=0;
-  const fan=reihen.map((R,z)=>{const m=R.length,sp=m>1?Math.min(cw+6,(W-cw)/(m-1)):0,rot=m>1?Math.min(4,24/m):0,o0=ab;ab+=m;
-    return`<div class="fan${z?' f2':''}">${R.map((c,j)=>{const i=o0+j,o=j-(m-1)/2;return K.card(c,'button',`data-card="${i}" ${L.includes(c)?'':'disabled'} aria-label="${K.name(c)}" style="margin-left:${j?sp-cw:0}px;--r:${(o*rot).toFixed(1)}deg;--y:${(o*o*rot*.35).toFixed(1)}px;z-index:${j}"`,(L.includes(c)?' can':'')+(i===pending9||(giving&&i===pendingGive)?' sel':''))}).join('')}</div>`}).join('');
-  el.innerHTML=`<div class="felt tisch${reihen.length>1?' zwei':''}" id="tisch"><div class="opps">${oppH}</div><div class="mitte">${mitte}</div><div class="zeile">${esc(zeile)}</div>${acts}
-    ${me>=0?`<div class="ich"><span style="color:${Live.farbe(me)};font-weight:700">● ${esc(g.names[me])}</span><span>${n} ${n===1?'Karte':'Karten'}${g.wins[me]?` · ★${g.wins[me]}`:''}${g.klopf&&g.klopf[me]&&n<=2?' · 👊 geklopft':''}</span></div>${fan}`:''}</div>`;
-  fit();fliegen(me);
-}
-/* A7: Tisch füllt den Bildschirm, nichts muss gescrollt werden */
-function fit(){const t=$('#tisch');if(!t)return;const top=t.getBoundingClientRect().top+scrollY;t.style.height=Math.max(430,innerHeight-top-8)+'px'}
-addEventListener('resize',()=>{clearTimeout(fit.t);fit.t=setTimeout(render,150)});
-/* D2: nur die gespielte Karte fliegt vom Spieler auf den Stapel */
-function fliegen(me){
-  const k=g.pc||0;if(gesehen===null||k===gesehen||!g.last){gesehen=k;klickRect=null;return}
-  gesehen=k;const ziel=document.querySelector('#pile .kc');if(!ziel||!Live.viel){klickRect=null;return}
-  let von=null;
-  if(g.last.p===me&&klickRect)von=klickRect;
-  else{const s=document.querySelector(`.opp[data-seat="${g.last.p}"]`);if(s)von=s.getBoundingClientRect();else{const f=document.querySelector('.fan');if(f)von=f.getBoundingClientRect()}}
-  klickRect=null;if(!von)return;
-  const z=ziel.getBoundingClientRect(),dx=von.left+von.width/2-(z.left+z.width/2),dy=von.top+von.height/2-(z.top+z.height/2);
-  ziel.animate([{transform:`translate(${dx}px,${dy}px) scale(.55) rotate(-20deg)`},{transform:'none'}],{duration:480,easing:'cubic-bezier(.2,.8,.3,1)'});
-}
-/* D4: Klopfen bei der letzten Karte */
-const kannKlopfen=p=>p>=0&&g&&g.phase==='play'&&!(g.klopf&&g.klopf[p])&&(g.hands[p].length===1||(g.hands[p].length===2&&g.turn===p&&!g.sub));
-const kannRufen=p=>p>=0&&g&&g.phase==='play'&&g.vg!=null&&g.vg!==p;
-function send(a,d){const me=ME();pending9=-1;pendingGive=-1;if(GAST())Net.send({t:'act',a,...d});else act(a,me,d)}
-$('#app').addEventListener('click',e=>{
-  const t=e.target.closest('button');if(!t||!g||A.pausiert||ME()<0)return;
-  const me=ME();
-  if(t.dataset.card!==undefined&&g.sub&&g.sub.k==='give'){const i=+t.dataset.card;pendingGive=pendingGive===i?-1:i;return render()}
-  if(t.id==='draw'&&g.sub&&g.sub.k==='give'){pendingGive=pendingGive===-2?-1:-2;return render()}
-  if(t.dataset.give!==undefined){const c=g.hands[me][pendingGive];return send('give',{to:+t.dataset.give,c:c?{s:c.s,r:c.r}:null})}
-  if(t.id==='take')return send('draw',{});
-  if(t.id==='klopf')return send('klopf',{});
-  if(t.id==='vergessen')return send('vergessen',{});
-  if(t.dataset.card!==undefined){const c=g.hands[me][+t.dataset.card];if(!c)return;
-    if(c.r===NINE){pending9=+t.dataset.card;return render()}
-    klickRect=t.getBoundingClientRect();return send('card',{c:{s:c.s,r:c.r}})}
-  if(t.dataset.wish!==undefined){const c=g.hands[me][pending9];if(!c)return;{const b=document.querySelector(`.fan [data-card="${pending9}"]`);if(b)klickRect=b.getBoundingClientRect()}return send('card',{c:{s:c.s,r:c.r},w:+t.dataset.wish})}
-  if(t.id==='cancel9'){pending9=-1;return render()}
-  if(t.id==='draw'||t.id==='pass')return send('draw',{});
-  if(t.id==='next')return send('next',{});
-});
-
-/* ---------- Steckbrief ---------- */
-/* Lernhilfe ℹ️ (live.js): Tipp für Spieler i – nach den Regeln oben (canPlay, Klopfen, Siebener, Achter, Sau, Neuner) */
-function tipp(i){
-  if(!g||g.phase!=='play')return null;
-  const h=g.hands[i],nx=(i+1)%g.n,KN=c=>K.name(c);
-  if(g.sub){
-    if(g.sub.k==='resp'&&g.turn===i)return h.some(c=>c.r===TEN)?{t:'Wehre mit deiner Zehner ab!',w:'Mit einer Zehner schiebst du die verdeckten Karten weiter, statt sie selbst aufzunehmen.'}:{t:'Du hast keine Zehner – du musst die Karten aufnehmen.',w:'Abwehren geht nur mit einer Zehner.'};
-    if(g.sub.k==='give'&&g.sub.p===i)return{t:'Schieb eine Karte zu – am besten an jemanden mit wenig Karten.',w:'So holst du einen Spieler, der fast fertig ist, wieder zurück.'};
-    return null}
-  if(g.turn!==i)return null;
-  if(h.length===1&&!g.klopf[i])return{t:'Klopf sofort (👊)!',w:'Wer nur noch eine Karte hat, muss klopfen. Sonst rufen die anderen „Vergessen!“ und du musst Strafkarten ziehen.'};
-  const L=h.filter(canPlay);
-  if(h.length===2&&!g.klopf[i]&&L.length)return{t:'Erst 👊 Klopfen, dann legen!',w:'Nach dem Legen hast du nur noch eine Karte. Klopfst du nicht, dürfen die anderen „Vergessen!“ rufen.'};
-  if(g.pen>0){
-    if(L.length)return{t:`Kontere mit ${KN(L[0])}!`,w:g.penK?'Den Herz-König gibst du nur mit der Herz-Siebener weiter – dann muss der Nächste noch mehr ziehen.':'Mit einer Siebener schiebst du die Strafe weiter – der Nächste muss dann noch mehr ziehen.'};
-    return{t:`Du musst ${g.pen} Karten ziehen – tipp auf den Stapel.`,w:'Kontern geht nur mit einer passenden Siebener. Danach darfst du normal weiterspielen.'}}
-  if(!L.length)return g.drew?{t:'Nichts passt – tipp auf „Weiter“.',w:'Du hast schon gezogen. Jetzt ist der Nächste dran.'}:{t:'Nichts passt – zieh eine Karte vom Stapel.',w:'Danach darfst du jede passende Karte legen – die gezogene oder eine andere.'};
-  const normal=L.filter(c=>c.r!==NINE),nNx=g.hands[nx].length;
-  if(nNx<=2&&nx!==i){
-    const a=normal.find(c=>c.r===EIGHT);if(a&&g.n>1)return{t:`Leg ${KN(a)} – ${g.names[nx]} muss aussetzen!`,w:`${g.names[nx]} hat nur noch ${nNx} Karte${nNx>1?'n':''}. Mit der Achter kommt er diese Runde nicht dran.`};
-    const z=normal.find(c=>c.r===SEVEN);if(z)return{t:`Leg ${KN(z)} – ${g.names[nx]} muss 2 ziehen!`,w:`${g.names[nx]} ist fast fertig. Mit der Siebener bekommt er wieder mehr Karten.`}}
-  const sau=normal.find(c=>c.r===ACE&&h.some(x=>x!==c&&(x.r===NINE||x.s===c.s||x.r===ACE)));
-  if(sau){const n2=h.find(x=>x!==sau&&(x.s===sau.s||x.r===ACE))||h.find(x=>x!==sau&&x.r===NINE);return{t:`Leg ${KN(sau)} und gleich danach ${KN(n2)}!`,w:'Nach einer Sau musst du sofort noch eine Karte legen – so wirst du zwei Karten auf einmal los.'}}
-  const nurSau=normal.filter(c=>c.r!==ACE);
-  const zaehl=s2=>h.filter(x=>x.s===s2&&x.r!==NINE).length;
-  if(nurSau.length){const c=nurSau.slice().sort((a,b)=>zaehl(b.s)-zaehl(a.s))[0];
-    return{t:`Leg ${KN(c)}.`,w:L.some(x=>x.r===NINE)?'Heb dir die Neuner auf – sie passt immer und rettet dich später, wenn nichts anderes geht.':'Von dieser Farbe hast du am meisten – so kannst du danach leichter weiterlegen.'}}
-  const neun=L.find(c=>c.r===NINE);
-  if(neun){const f=[0,1,2,3].sort((a,b)=>zaehl(b)-zaehl(a))[0];return{t:`Leg die Neuner und wünsch dir ${K.SN[f]}.`,w:`Von ${K.SN[f]} hast du am meisten Karten – die kannst du danach weiter ablegen.`}}
-  return{t:`Leg ${KN(L[0])}.`,w:'Achtung: Nach einer Sau musst du noch eine Karte legen; kannst du nicht, musst du ziehen.'};
-}
 A.spiel({so:["Jeder bekommt 5 Karten. Du legst eine Karte mit gleicher Farbe oder gleichem Wert. Kannst oder willst du nicht, ziehst du eine.", "Neuner passt immer, dann wünschst du dir eine Farbe. Siebener: Der Nächste zieht 2. Achter: Der Nächste setzt aus. Sau: Du legst gleich noch eine.", "Hast du nur noch eine Karte, musst du klopfen – sonst gibt es Strafkarten.", "Wer zuerst keine Karten mehr hat, gewinnt. Die nächste Runde beginnt der Verlierer.", "An einem Handy spielt nur einer – die anderen sind Computer oder sitzen mit eigenem Handy am Tisch.", "Siebener kontern: Wer eine Siebener bekommt, darf mit einer Siebener weitergeben – dann zieht der Nächste 4, dann 6 … Extrem-Modus: Zehner schiebt einem Mitspieler verdeckt eine Karte zu, Herz-König heißt 4 ziehen."],
-  id:'neunerln',tipp,net:'neunerln',name:'Neunerln',min:2,max:5,einHandy:1,
+  id:'neunerln',tipp:NN.tipp,net:'neunerln',name:'Neunerln',min:2,max:5,einHandy:1,
   cpu:{namen:BOTS,standard:0},
   optionen:[{id:'konter',name:'Siebener kontern',werte:'janein',standard:true},
     {id:'strafe',name:'Strafkarten fürs Klopf-Vergessen',werte:[[1,'1'],[2,'2'],[3,'3'],[4,'4']],standard:2},
     {id:'extrem',name:'Extrem-Modus',werte:'janein',standard:false}],
   alteRegeln(){const c=load('nn-cfg',{});return {konter:c.konter!==false,extrem:!!c.extrem}},
   naechste:'verlierer',rundenText:'Jede weitere Runde beginnt der Verlierer (wer die meisten Karten übrig hat).',
-  start(su){clearTimeout(timer);pending9=-1;pendingGive=-1;newGame(su)},
-  gast(){g=null;render()},
-  fortsetzen(){g=load('nn-game',null);if(!g||!g.human)return false;if(!g.klopf){g.klopf=Array(g.n).fill(false);g.vg=null;g.strafe=g.strafe||2}render();gSave();step();return true},
-  cpuUebernimmt(i){if(g){g.human[i]=false;gSave();render()}},
-  weiter(){render();step()}});
-/* ---------- Online: Gastgeber hält den Spielstand ---------- */
-if(A.tisch){
-  Net.on('join',()=>{if(A.host&&g)Net.send({t:'game',g})});
-  Net.on('msg',(d,from)=>{
-    if(A.host&&d.t==='act'&&g){const p=from?A.idx(from.cid):-1;if(p>=0&&!A.pausiert)act(d.a,p,d);return}
-    if(!A.host&&d.t==='game'){g=d.g;pending9=-1;pendingGive=-1;render()}
-  });
-}
-render();
+  start(su){clearTimeout(NN.timer);NN.zuruecksetzen();NN.newGame(su)},
+  gast(){NN.g=null;NN.render()},
+  fortsetzen(){NN.g=load('nn-game',null);if(!NN.g||!NN.g.human)return false;if(!NN.g.klopf){NN.g.klopf=Array(NN.g.n).fill(false);NN.g.vg=null;NN.g.strafe=NN.g.strafe||2}NN.render();gSave();NN.step();return true},
+  cpuUebernimmt(i){if(NN.g){NN.g.human[i]=false;gSave();NN.render()}},
+  weiter(){NN.render();NN.step()}});
+NN.onlineAn();
+NN.render();
 }
 </script>
 <script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */
