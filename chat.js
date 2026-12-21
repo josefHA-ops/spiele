@@ -269,7 +269,7 @@ async function zeige() {
   const frage = delFrage && !tisch ? `<div class="frage">Chat mit ${esc(nameVon(offen))} bei dir löschen? ${esc(nameVon(offen))} behält den Verlauf.<div><button data-c="del-ja">Löschen</button><button data-c="del-nein" style="background:#fff;color:#0c2340">Abbrechen</button></div></div>` : '';
   titel.textContent = tisch ? 'Chat am Tisch (alle)' : '🔒 Privat mit ' + nameVon(offen);
   l.innerHTML = frage + (L.length ? L.map(m => `<div class="m${m.von === me ? ' ich' : ''}"><small>${m.von === me ? 'Du' : esc(m.n)}</small>${esc(m.x)}</div>`).join('')
-    : `<p class="leer">${tisch ? 'Noch keine Nachrichten. Schreib was an alle am Tisch!' : 'Noch keine Nachrichten. Nur ihr beide seht diesen Chat, er bleibt gespeichert.'}</p>`)
+    : `<p class="leer">Noch keine Nachrichten. ${I.knopf(tisch ? 'Alle am Tisch lesen mit. Wird der Tisch aufgelöst, ist der Chat weg.' : 'Nur ihr beide seht diesen Chat. Er bleibt gespeichert.')}</p>`)
     + (tisch ? '<p class="leer" style="font-size:13px;margin-top:8px">Der Tisch-Chat verschwindet, wenn der Tisch aufgelöst wird.</p>' : '');
   l.scrollTop = l.scrollHeight; tippZeigen();
 }

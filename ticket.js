@@ -75,11 +75,10 @@ export function oeffnen() {
   const k = window.Auth && Auth.konto;
   if (!k) return fenster(`<h3>Fehler melden / Idee</h3><p>Das geht nur mit Account.</p><button class="knopf alt" data-k="zu">Schließen</button>`, () => fenster(null));
   const hier = spielHier();
-  fenster(`<h3>Fehler melden / Idee</h3>
+  fenster(`<h3>Fehler melden / Idee ${I.knopf('Version, Gerät und Seite werden automatisch mitgeschickt.')}</h3>
     <div class="seg"><button data-k="fehler" class="${art === 'fehler' ? 'an' : ''}">🐞 Fehler</button><button data-k="idee" class="${art === 'idee' ? 'an' : ''}">💡 Idee</button></div>
     <label>Spiel<select data-spiel><option value="allgemein">Allgemein / ganze App</option>${SPIELE.map(s => `<option value="${s.id}" ${s.id === hier ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>
     <label>Was ist passiert bzw. was wünschst du dir?<textarea data-text maxlength="1000" placeholder="${art === 'fehler' ? 'z. B. Beim Watten ist die Karte hängen geblieben, als …' : 'z. B. Es wäre schön, wenn …'}"></textarea></label>
-    <p style="font-size:14px;opacity:.75">Version, Gerät und Seite werden automatisch mitgeschickt.</p>
     <p class="err"></p>
     <button class="knopf" data-k="senden">Absenden</button>
     <button class="knopf alt" data-k="meine">Meine Tickets ansehen</button>

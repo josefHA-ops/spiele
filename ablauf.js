@@ -205,13 +205,12 @@ function zeigePrep(){
   if(seite==='regeln')return zeigeRegeln();
   const p=prep,host=isHost(),darf=host,r=p.regeln,g=G(r),sp=spielerVon(p),fehler=pruefe(p),team=teamSpiel(p);
   let h=`<div class="in"><div class="ab-kopf"><button class="ab-zur" data-a="heim" aria-label="Zurück">‹</button><h2>${esc(S.name)}</h2></div>`;
-  h+=`<h3 class="ab-wer">Wer spielt mit?</h3>`;
+  h+=`<h3 class="ab-wer">Wer spielt mit?${team?' '+I.knopf('Namen antippen oder rüberschieben = Seite wechseln.'):''}</h3>`;
   if(team){
     const t=teamsVon(p);
     h+=`<div class="ab-teams">${[0,1].map(k=>`<div class="ab-seite s${k}" data-seite="${k}"><div class="ab-sk">${['Rot','Blau'][k]}</div>${sp.filter(x=>t.zu[x.id]===k).map(x=>{
       const me=tisch?x.cid===Net.cid:x.id==='L0',kann=!tisch?darf:(me||(darf&&x.art==='cpu'));
       return`<button class="ab-chip" data-a="seite" data-id="${esc(x.id)}" ${kann?'':'disabled'} aria-label="${esc(x.name)} auf die andere Seite">${x.art==='cpu'?'🤖 ':''}${esc(x.name)}${me?' (du)':''}${kann?' <span aria-hidden="true">⇄</span>':''}</button>`}).join('')}</div>`).join('')}</div>`;
-    h+=`<p class="k">Namen antippen oder rüberschieben = Seite wechseln.</p>`;
     if(tisch)h+=p.leute.filter(x=>!p.dabei.includes(x.id)).map(x=>personZeile(p,x,darf)).join('');
   }else{
     h+=p.leute.map((x,i)=>tisch?personZeile(p,x,darf):(i===0?`<div class="pl"><span class="n"><b>${esc(x.name)} (du)</b></span></div>`
@@ -488,7 +487,7 @@ function pauseUi(){
       if(G(setup.regeln).cpu&&S.cpuUebernimmt)h+=`<button data-p="cpu">Computer spielt für ${esc(setup.spieler[i].name)}</button>`;
       if(S.entfernen&&setup.spieler.length-1>=G(setup.regeln).min)h+=`<button class="alt" data-p="weg">${esc(setup.spieler[i].name)} rausnehmen</button>`;
       h+=`<button class="alt" data-p="ende">Spiel beenden</button>`;
-    }else h+=`<p class="k" style="opacity:.8">Der Gastgeber kann auch den Computer übernehmen lassen.</p>`;
+    }else h=h.replace('</h3>',' '+I.knopf('Der Gastgeber kann auch den Computer übernehmen lassen.')+'</h3>');
   }
   /* U3: solange allein spielen + wer gerade allein spielt */
   const TT=window.Tisch,wer=Net.role==='guest'&&hostWeg?[(TT&&TT.data&&TT.data.hostName)||'']:pause.map(i=>setup.spieler[i].name);

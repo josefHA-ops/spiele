@@ -69,6 +69,7 @@ label.f input,label.f select{display:block;width:100%;min-height:44px;border-rad
 <body>
 <header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px">‹ Alle Spiele</a><h1>Spielebuch</h1></div></header>
 <div id="app"><p class="leer">Lade das Spielebuch …</p></div>
+<script src="info.js"></script>
 <script src="auth.js"></script>
 <script type="module" src="tisch.js"></script>
 <script type="module">
@@ -116,11 +117,10 @@ function zeitHTML() {
   const spiele = [...new Set(Z.flatMap(x => Object.keys(x.sek)))].filter(id => SPNAME[id]).sort((a, b) => SPNAME[a].localeCompare(SPNAME[b], 'de'));
   const top = x => { const e = Object.entries(x.sek).sort((a, b) => b[1] - a[1])[0]; return e ? esc(SPNAME[e[0]] || e[0]) : '–' };
   return `<div class="filter"><select data-f="zspiel" aria-label="Spiel"><option value="">Alle Spiele</option>${spiele.map(id => `<option value="${esc(id)}" ${sp === id ? 'selected' : ''}>${esc(SPNAME[id])}</option>`).join('')}</select></div>
-  <div class="card"><h3>Spielzeit${sp ? ' – ' + esc(SPNAME[sp] || sp) : ''}</h3>
+  <div class="card"><h3>Spielzeit${sp ? ' – ' + esc(SPNAME[sp] || sp) : ''} ${I.knopf('Gezählt wird, solange ein Spiel läuft – am Tisch und allein, auf allen Handys. Gemessen seit Version 59.')}</h3>
   ${L.length ? `<table><tr><th>#</th><th>Name</th><th class="z">Zeit</th>${sp ? '' : '<th>Am meisten</th>'}</tr>
   ${L.map(x => `<tr class="${x.uid === D.ich ? 'ich' : ''}"><td>${1 + L.filter(y => wert(y) > wert(x)).length}</td><td>${esc(x.name)}</td><td class="z">${dauer(wert(x))}</td>${sp ? '' : `<td>${top(x)}</td>`}</tr>`).join('')}</table>`
-    : '<p class="note">Noch keine Spielzeit gemessen.</p>'}
-  <p class="note">Gezählt wird, solange ein Spiel läuft (nicht in der Pause) – am Tisch und allein, auf allen Handys zusammen. Gemessen wird seit Version 59.</p></div>`;
+    : '<p class="note">Noch keine Spielzeit gemessen.</p>'}</div>`;
 }
 const ZEIT = [['alle', 'Gesamt'], ['jahr', 'Dieses Jahr'], ['12m', 'Letzte 12 Monate'], ['30t', 'Letzte 30 Tage']];
 function gefiltert() {
@@ -145,15 +145,14 @@ function zeichne() {
   let h = `<div class="tabs">${tabs.map(([v, t]) => `<button data-tab="${v}" class="${st.tab === v ? 'an' : ''}">${t}</button>`).join('')}</div>`;
   if (st.tab === 'zeit') { a.innerHTML = h + zeitHTML(); if (Z === null) ladeZeit(); return }
   if (admin()) h += `<div class="row"><button class="btn main" data-x="eintragen">+ Echtes Spiel eintragen</button>${Object.values(D.namen).some(n => n) ? '<button class="btn" data-x="namen">Namen zuordnen</button>' : ''}</div>`;
-  if (!D.eintraege.length && !(st.tab === 'abz' && (D.best || []).length)) { a.innerHTML = h + `<p class="leer">Noch keine Partien im Spielebuch.<br>Spiele in der App tragen sich am Ende selbst ein (nicht gegen den Computer).</p>`; return }
+  if (!D.eintraege.length && !(st.tab === 'abz' && (D.best || []).length)) { a.innerHTML = h + `<p class="leer">Noch keine Partien im Spielebuch. ${I.knopf('Spiele in der App tragen sich am Ende selbst ein, nicht gegen den Computer.')}</p>`; return }
   const N = namenVon();
   if (st.tab === 'rang') {
     const R = B.rangliste(gefiltert(), D.namen, st.spiel);
-    h += filterHTML() + `<div class="card"><h3>Rangliste${st.spiel ? ' – ' + esc((spielOptionen().find(x => x[0] === st.spiel) || [, ''])[1]) : ''}</h3>
+    h += filterHTML() + `<div class="card"><h3>Rangliste${st.spiel ? ' – ' + esc((spielOptionen().find(x => x[0] === st.spiel) || [, ''])[1]) : ''} ${I.knopf('Quote = gewonnene Partien geteilt durch gespielte Partien.')}</h3>
     ${R.length ? `<table><tr><th>#</th><th>Name</th><th class="z">Partien</th><th class="z">Siege</th><th class="z">Quote</th></tr>
     ${R.map(r => `<tr class="${r.key === D.ich ? 'ich' : ''}"><td>${1 + R.filter(x => x.rate > r.rate || (x.rate === r.rate && (x.siege > r.siege || (x.siege === r.siege && x.partien > r.partien)))).length}</td><td>${esc(N[r.key] || '?')}</td><td class="z">${r.partien}</td><td class="z">${r.siege}</td><td class="z"><span class="rate">${Math.round(r.rate * 100)} %</span><div class="balken"><i style="width:${Math.round(r.rate * 100)}%"></i></div></td></tr>`).join('')}</table>`
-        : '<p class="note">In diesem Zeitraum keine Partien.</p>'}
-    <p class="note">Quote = gewonnene Partien geteilt durch gespielte Partien.</p></div>`;
+        : '<p class="note">In diesem Zeitraum keine Partien.</p>'}</div>`;
   }
   if (st.tab === 'vgl') {
     const P = B.spielerListe(D.eintraege, D.namen);
@@ -165,7 +164,7 @@ function zeichne() {
     if (!V.n) h += `<div class="card"><p class="note">${esc(na)} und ${esc(nb)} haben in diesem Zeitraum noch nicht zusammen gespielt.</p></div>`;
     else {
       h += `<div class="card"><div class="vs"><span>${esc(na)}</span><b>${V.a}</b>:<b>${V.b}</b><span>${esc(nb)}</span></div>
-      <p class="note" style="text-align:center">${V.n} gemeinsame Partien${V.gleich ? ` · ${V.gleich}× gleich` : ''} (gezählt: wer besser platziert war)</p>
+      <p class="note" style="text-align:center">${V.n} gemeinsame Partien${V.gleich ? ` · ${V.gleich}× gleich` : ''} ${I.knopf('Gezählt wird, wer besser platziert war.')}</p>
       <table><tr><th>Spiel</th><th class="z">${esc(na)}</th><th class="z">${esc(nb)}</th></tr>${Object.entries(V.spiele).sort((x, y) => y[1].n - x[1].n).map(([s, r]) => `<tr><td>${esc(s)}</td><td class="z">${r.a}</td><td class="z">${r.b}</td></tr>`).join('')}</table>`;
       const L = V.letztes;
       if (L) { const gew = L.w === 'a' ? na : L.w === 'b' ? nb : null, verl = L.w === 'a' ? nb : na;
@@ -223,13 +222,12 @@ function zeigFormular(msg = '') {
   <label class="f">Spiel<select data-ff="spiel"><option value="">– bitte wählen –</option>${APP.map(s => `<option value="${s.id}" ${F.spiel === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}${frei.map(([v, t]) => `<option value="${esc(v)}" ${F.spiel === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}<option value="_neu" ${F.anders ? 'selected' : ''}>Anderes Spiel …</option></select></label>
   ${F.anders ? `<label class="f">Name des Spiels<input data-ff="name" value="${esc(F.name)}" maxlength="30" placeholder="z. B. Rommé, Poker, Darts"></label>` : ''}
   <label class="f">Datum<input type="date" data-ff="datum" value="${esc(F.datum)}"></label>
-  <div class="note">Mitspieler antippen (Reihenfolge egal):</div>
+  <div class="note">Mitspieler</div>
   <div class="chips">${K.map((k, i) => `<button data-k="${i}" class="${istDrin(k) ? 'an' : ''}">${esc(k.n)}</button>`).join('')}</div>
   <div class="row" style="margin-top:4px"><input data-ff="neuname" maxlength="30" placeholder="Neuer Name (ohne Account)" style="flex:1;min-height:42px;border-radius:10px;border:2px solid var(--line);background:var(--bg);padding:0 10px"><button class="btn" data-x="neuname">+ Dazu</button></div>
-  ${n ? `<table class="erg"><tr><th>Name</th><th style="width:30%">Punkte</th><th style="width:26%">Platz</th></tr>
+  ${n ? `<table class="erg" data-izeile><tr><th>Name ${I.knopf('Platz 1 = Sieger, bei Gleichstand mehrere. Punkte sind freiwillig.')}</th><th style="width:30%">Punkte</th><th style="width:26%">Platz</th></tr>
   ${sel.map((s, i) => `<tr><td>${esc(s.n)}</td><td><input type="number" inputmode="numeric" data-pt="${i}" value="${esc(s.pt)}"></td><td><select data-pl="${i}"><option value="">–</option>${Array.from({ length: n }, (_, k) => `<option ${+s.p === k + 1 ? 'selected' : ''}>${k + 1}</option>`).join('')}</select></td></tr>`).join('')}</table>
-  <div class="row"><button class="btn" data-x="auto">Plätze aus Punkten</button><button class="btn" data-x="mehr">${F.mehr ? 'Mehr Punkte gewinnt' : 'Weniger Punkte gewinnt'} ⇄</button></div>
-  <p class="note">Platz 1 = Sieger (bei Gleichstand mehrere). Punkte sind freiwillig.</p>` : ''}
+  <div class="row"><button class="btn" data-x="auto">Plätze aus Punkten</button><button class="btn" data-x="mehr">${F.mehr ? 'Mehr Punkte gewinnt' : 'Weniger Punkte gewinnt'} ⇄</button></div>` : ''}
   ${msg ? `<p class="err">${esc(msg)}</p>` : ''}
   <div class="row"><button class="btn main" data-x="speichern">Speichern</button><button class="btn" data-x="zu">Abbrechen</button></div>`);
   sheet.K = K;
@@ -260,7 +258,7 @@ async function formSpeichern() {
 async function namenBogen() {
   if (!ACC) { try { ACC = await B.accounts() } catch (e) { ACC = [] } }
   const L = Object.entries(D.namen).filter(([, n]) => n && n.name).sort((a, b) => a[1].name.localeCompare(b[1].name, 'de'));
-  sheet(`<h3>Namen zuordnen</h3><p class="note">Mitspieler ohne Account werden mit Namen gemerkt. Bekommt jemand später einen Account, hier zuordnen – dann zählen alte Partien zu seinem Account.</p>
+  sheet(`<h3>Namen zuordnen ${I.knopf('Bekommt jemand ohne Account später einen, hier zuordnen. Dann zählen alte Partien zu seinem Account.')}</h3>
   ${L.length ? `<table>${L.map(([k, n]) => `<tr><td>${esc(n.name)}</td><td><select data-zu="${esc(k)}"><option value="">– kein Account –</option>${ACC.map(a => `<option value="${esc(a.uid)}" ${n.uid === a.uid ? 'selected' : ''}>${esc(a.name)}${a.voll && a.voll !== a.name ? ' (' + esc(a.voll) + ')' : ''}</option>`).join('')}</select></td></tr>`).join('')}</table>` : '<p class="note">Keine freien Namen.</p>'}
   <div class="row"><button class="btn" data-x="zuneu">Fertig</button></div>`);
 }

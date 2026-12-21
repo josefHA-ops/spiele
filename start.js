@@ -97,8 +97,7 @@ function startseite() {
   if (!ladeLayout()) return '';
   const { namen } = aktListe(), items = zeigeListe();
   return `${namen.length ? `<div class="pfad"><button class="hoch" data-act="hoch" aria-label="Zurück">${ZURUECK}</button><b>${esc(namen[namen.length - 1])}</b></div>` : ''}
-  <div class="grid" id="grid">${items.map(kachel).join('')}<button class="tile neuord" data-act="neuordner"><b>+ Ordner</b><span>${pfad.length ? 'Unterordner anlegen' : 'Spiele sortieren'}</span></button></div>
-  <p class="tipp">Tipp: Spiel lange drücken und ziehen zum Verschieben (auf einen Ordner ziehen = hineinlegen). Lange drücken ohne Ziehen zeigt mehr.</p>`;
+  <div class="grid" id="grid" data-izeile>${items.map(kachel).join('')}<button class="tile neuord" data-act="neuordner"><b>+ Ordner ${I.knopf('Spiel lange drücken und ziehen = verschieben, auf einen Ordner ziehen = hineinlegen. Lange drücken ohne Ziehen zeigt mehr.')}</b><span>${pfad.length ? 'Unterordner anlegen' : 'Spiele sortieren'}</span></button></div>`;
 }
 
 /* ---- lange drücken / ziehen ---- */
@@ -288,14 +287,13 @@ function tischSeite() {
       ${sp.stimmen ? `<p class="klein">Per Abstimmung gewählt (${sp.stimmen} ${sp.stimmen === 1 ? 'Stimme' : 'Stimmen'}).</p>` : ''}
       ${spaet ? '<p>Das Spiel lief schon, als du dazugekommen bist. Du bist ab dem nächsten Spiel dabei.</p>' : ''}
       <button class="big" data-act="zumspiel">${spaet ? 'Trotzdem mitspielen (wenn Platz frei ist)' : '▶ Zurück ins Spiel'}</button>
-      ${weg.length && !spaet && t.alleinSpielen ? `<p class="klein">${weg.map(([, p]) => esc(p.name)).join(', ')} ${weg.length > 1 ? 'sind' : 'ist'} gerade weg. Solange allein spielen? Kommt ${weg.length > 1 ? 'jemand' : esc(weg[0][1].name)} zurück, geht es automatisch ins Spiel.</p>
+      ${weg.length && !spaet && t.alleinSpielen ? `<p class="klein">${weg.map(([, p]) => esc(p.name)).join(', ')} ${weg.length > 1 ? 'sind' : 'ist'} gerade weg. Solange allein spielen? ${I.knopf('Kommt ' + (weg.length > 1 ? 'jemand' : weg[0][1].name) + ' zurück, geht es automatisch ins Spiel.')}</p>
       <div class="wahl">${t.SOLO.map(s => `<button class="sw ${s.farbe}" data-act="allein" data-g="${s.id}">${s.svg}<b>${esc(s.name)}</b></button>`).join('')}</div>` : ''}
       ${host ? '' : (d.leute && d.leute[d.host] && d.leute[d.host].da) ? `<p class="klein">🟢 ${esc(d.hostName)} (Gastgeber) ist da.</p>` : `<p class="klein">⚪ ${esc(d.hostName)} (Gastgeber) ist gerade weg – das Spiel wartet, bis er zurück ist.</p>`}`;   /* U2 C */
-    if (host) spiel += `<h2>${g ? 'Anderes Spiel wählen' : 'Spiel wählen'}</h2>
-      <p class="klein">Alle Handys am Tisch springen dann automatisch ins Spiel.</p>
+    if (host) spiel += `<h2>${g ? 'Anderes Spiel wählen' : 'Spiel wählen'} ${I.knopf('Alle Handys am Tisch springen dann automatisch ins Spiel.')}</h2>
       <div class="wahl">${TISCHSPIELE.map(s => `<button class="sw ${s.farbe}" data-act="spiel" data-g="${s.id}">${s.svg}<b>${esc(s.name)}</b>${leute.length > s.max ? `<small>nur ${s.max} spielen mit</small>` : ''}</button>`).join('')}</div>
       <button class="alt" data-act="abstimmung">Abstimmung starten</button>`;
-    else if (!g) spiel += `<h2>Gleich geht's los</h2><p>${esc(d.hostName)} wählt das Spiel. Dein Handy springt dann automatisch hinein.</p>`;
+    else if (!g) spiel += `<h2>Gleich geht's los ${I.knopf('Dein Handy springt automatisch ins Spiel.')}</h2><p>${esc(d.hostName)} wählt das Spiel.</p>`;
   }
   const ende = host
     ? (weg ? `<p><b>Tisch wirklich auflösen?</b> Alle werden vom Tisch genommen.</p><button data-act="aufloesen-ja">Ja, Tisch auflösen</button><button class="alt" data-act="nein">Abbrechen</button>`
@@ -303,9 +301,8 @@ function tischSeite() {
     : (weg ? `<p><b>Wirklich verlassen?</b> Zurück kommst du nur mit dem Code${u ? ' oder einer Einladung' : ''}.</p><button data-act="verlassen-ja">Ja, Tisch verlassen</button><button class="alt" data-act="nein">Abbrechen</button>`
       : `<button class="alt" data-act="verlassen">Tisch verlassen</button>`);
   return `<section class="card tisch">
-    <div class="kopf"><div><small>Tisch-Code</small><div class="code">${esc(code)}</div><small>Gastgeber: ${esc(d.hostName)}</small></div>
+    <div class="kopf"><div><small data-izeile>Tisch-Code ${I.knopf('Andere scannen den QR-Code mit der Handy-Kamera oder geben den Code ein.')}</small><div class="code">${esc(code)}</div><small>Gastgeber: ${esc(d.hostName)}</small></div>
     <div class="qr" aria-label="QR-Code zum Beitreten">${qrSvg(tischLink(code))}</div></div>
-    <p class="klein">Andere scannen den QR-Code mit der Handy-Kamera oder geben den Code ein.</p>
     <button class="alt" data-act="teilen">Einladungs-Link teilen</button>
   </section>
   <section class="card"><h2>Am Tisch (${leute.length})</h2><ul class="leute">${leute.map(([id, p]) =>

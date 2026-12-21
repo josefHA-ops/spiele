@@ -103,7 +103,7 @@ function loginScreen(msg = '', name = '') {
   document.documentElement.classList.add('guest');
   const tl = sessionStorage.getItem('tisch-link') || '';
   show(`<h1>Spiele</h1><p>Schön, dass du da bist!</p>
-  <div class="box"><h2>Anmelden</h2>
+  <div class="box"><h2>Anmelden ${I.knopf('Einen Account bekommst du nur von Josef.')}</h2>
     <button data-google>${G} Mit Google anmelden</button>
     <p class="or">oder mit Name und Passwort</p>
     <form data-login>
@@ -114,15 +114,14 @@ function loginScreen(msg = '', name = '') {
     </form>
   </div>
   <details class="box gast"${tl ? ' open' : ''}><summary>Als Gast mitspielen (mit Code)</summary>
-    ${tl ? '<p>Du wurdest an einen Tisch eingeladen. Ohne Account einfach deinen Namen eingeben und auf „Mitspielen“ tippen.</p>' : ''}
+    ${tl ? '<p>Du wurdest an einen Tisch eingeladen.</p>' : ''}
     <form data-gast>
       <label>Code vom Gastgeber<input data-code maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(tl)}"></label>
       <label>Dein Name<input data-gname maxlength="14" autocomplete="off"${tl ? ' data-focus' : ''} value="${esc(localStorage.getItem('net-name') ? JSON.parse(localStorage.getItem('net-name')) : '')}"></label>
       <p class="gerr err" role="alert"></p>
       <button>Mitspielen</button>
     </form>
-  </details>
-  <p><small>Einen Account bekommst du nur von Josef.</small></p>`);
+  </details>`);
   ov.querySelector('[data-google]').onclick = () => googleLogin();
   ov.querySelector('[data-login]').onsubmit = async e => {
     e.preventDefault();
@@ -346,8 +345,8 @@ function createScreen(kind = 'name') {
     </div>
     <form data-create>
       ${kind === 'name'
-      ? `<label>Vollständiger Name<input data-full autocomplete="off" autocapitalize="words" data-focus></label><p><small>Die Person braucht kein eigenes Passwort: Mit dem Link gibt sie nur ihren Anzeigenamen ein und wird dann gebeten, Google zu verbinden. Ohne Google meldet sie sich mit Name und 1234 an.</small></p>`
-      : `<label>Gmail-Adresse<input data-mail type="email" autocomplete="off" autocapitalize="none" data-focus></label><p><small>Nur genau diese Google-Adresse kann sich dann anmelden.</small></p>`}
+      ? `<label>Vollständiger Name ${I.knopf('Mit dem Link gibt die Person nur ihren Anzeigenamen ein und verbindet dann Google. Ohne Google meldet sie sich mit Name und 1234 an.')}<input data-full autocomplete="off" autocapitalize="words" data-focus></label>`
+      : `<label>Gmail-Adresse ${I.knopf('Nur genau diese Google-Adresse kann sich dann anmelden.')}<input data-mail type="email" autocomplete="off" autocapitalize="none" data-focus></label>`}
       <p class="err" role="alert"></p>
       <button>Account erstellen</button>
     </form>
@@ -393,11 +392,10 @@ function createScreen(kind = 'name') {
 function createdScreen(code, who) {
   const url = inviteUrl(code);
   show(`<h1>Account erstellt</h1>
-  <div class="box"><p>Der Account für <b>${esc(who)}</b> ist fertig. Schick ihr/ihm jetzt diesen Link:</p>
+  <div class="box"><p>Der Account für <b>${esc(who)}</b> ist fertig. Schick ihr/ihm jetzt diesen Link: ${I.knopf('Der Link gilt ' + DAYS + ' Tage und nur einmal. Danach einen neuen Link erstellen lassen.')}</p>
     <div class="link">${esc(url)}</div>
     ${navigator.share ? '<button data-share>Link teilen (z. B. WhatsApp)</button>' : ''}
     <button class="alt" data-copy>Link kopieren</button>
-    <p><small>Der Link gilt ${DAYS} Tage und nur einmal. Danach einfach einen neuen Account-Link erstellen lassen (über Claude).</small></p>
   </div>
   <button class="alt" data-more>Noch einen Account erstellen</button>
   <button data-close>Fertig</button>`);

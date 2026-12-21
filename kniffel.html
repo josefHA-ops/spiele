@@ -134,6 +134,7 @@ tr.luecke td,tr.luecke th{height:6px;padding:0;border:0;background:none}   /* Ti
 <div id="sheet" role="dialog" aria-modal="true"><div id="sbox"></div></div>
 <div id="toast"></div>
 <script src="net.js"></script>
+<script src="info.js"></script>
 <script src="auth.js"></script>
 <script src="ablauf.js"></script>
 <script src="live.js"></script>
@@ -335,12 +336,11 @@ function renderSide(){
   const list=sorted(),w={};
   list.forEach(p=>{const x=winner(p);if(x&&x!=='unentschieden')w[x]=(w[x]||0)+1});
   const names=[...new Set(list.flatMap(p=>p.names))];
-  $('#side').innerHTML=`<h2>Siege</h2>
+  $('#side').innerHTML=`<h2>Siege ${I.knopf('Gewertet wird eine Partie, wenn alle 13 Felder jedes Spielers ausgefüllt oder gestrichen sind.')}</h2>
   <div class="wins">${names.length?names.map(n=>`<div>${esc(n)}<b>${w[n]||0}</b></div>`).join(''):'<p class="note" style="margin:0">Noch keine fertige Partie.</p>'}</div>
   <h2>Partien</h2>
   <div class="list">${list.map(p=>{const R=p.s.map(calc),x=winner(p);return`<button data-open="${esc(p.id)}" class="${p.id===cur?'on':''}">Partie ${p.nr} · ${fmtDate(p.created)}<br><span>${p.names.map((n,i)=>`${esc(n)} ${R[i].end}`).join(' · ')}${x?` · ${x==='unentschieden'?'Unentschieden':esc(x)+' gewinnt'}`:' · läuft'}</span></button>`}).join('')}</div>
-  ${cur&&cur!==akt&&!A.tisch?`<p class="note"><button class="btn" id="del" style="border-color:#d0342c;color:#d0342c">Diese Partie löschen</button></p>`:''}
-  <p class="note">Gewertet wird eine Partie, wenn alle 13 Felder jedes Spielers ausgefüllt oder gestrichen sind.</p>`;
+  ${cur&&cur!==akt&&!A.tisch?`<p class="note"><button class="btn" id="del" style="border-color:#d0342c;color:#d0342c">Diese Partie löschen</button></p>`:''}`;
 }
 
 /* ---------- Eingabe-Fenster (echte Würfel, Abweichung) ---------- */

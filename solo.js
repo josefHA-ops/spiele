@@ -79,17 +79,17 @@ function ui(){
 function psKnopf(){const b=document.querySelector('#solo-ev .ps');if(b)b.hidden=!laeuft}
 function listeHtml(){
   const k=konto(),eig=ls.get(bestKey());
-  if(!k)return`<p>${eig?`Dein Rekord auf diesem Handy: <b>${eig}</b> ${esc(S.einheit)}`:'Noch kein Rekord auf diesem Handy.'}</p><p class="k">Mit Account erscheinst du in der Bestenliste der Familie.</p>`;
+  if(!k)return`<p>${eig?`Dein Rekord auf diesem Handy: <b>${eig}</b> ${esc(S.einheit)}`:'Noch kein Rekord auf diesem Handy.'}</p>`;
   if(liste===null)return'<p class="k">Lade Bestenliste …</p>';
   if(liste==='fehler')return`<p>${eig?`Dein Rekord: <b>${eig}</b> ${esc(S.einheit)}`:''}</p><p class="k">Die Bestenliste braucht Internet.</p>`;
   if(!liste.length)return'<p class="k">Noch keine Einträge – sei der Erste!</p>';
   const platz=e=>1+liste.filter(x=>x.punkte>e.punkte).length;   // Josef 20.12.: gleiche Punkte = gleicher Platz
   return`<ol>${liste.slice(0,10).map(e=>`<li class="${e.uid===k.uid?'ich':''}"><b>${platz(e)}.</b><span>${esc(e.name)}</span>${e.level?`<small>Level ${e.level}</small>`:''}<i>${e.punkte}</i></li>`).join('')}</ol>`;
 }
-const listeBox=()=>`<div class="box"><h3>Bestenliste</h3><div id="solo-liste">${listeHtml()}</div></div>`;
+const listeBox=()=>`<div class="box"><h3>Bestenliste${konto()?'':' '+I.knopf('Mit Account erscheinst du in der Bestenliste der Familie.')}</h3><div id="solo-liste">${listeHtml()}</div></div>`;
 function varHtml(){
   if(!S.varianten)return'';const v=variante();
-  return`<div class="box var"><h3>${esc(S.varianten.titel||'Spielart')}</h3><div class="seg">${S.varianten.liste.map(([id,t])=>`<button data-v="${esc(id)}" class="${id===v?'an':''}" aria-pressed="${id===v}">${esc(t)}</button>`).join('')}</div><p class="k">Jede Spielart hat ihre eigene Bestenliste.</p></div>`;
+  return`<div class="box var"><h3>${esc(S.varianten.titel||'Spielart')} ${I.knopf('Jede Spielart hat ihre eigene Bestenliste.')}</h3><div class="seg">${S.varianten.liste.map(([id,t])=>`<button data-v="${esc(id)}" class="${id===v?'an':''}" aria-pressed="${id===v}">${esc(t)}</button>`).join('')}</div></div>`;
 }
 function startHtml(){
   const g=ls.get(laufKey());
@@ -195,7 +195,7 @@ function pause(){
   if(!laeuft)return;speichern();clearTimeout(cdT);
   if(!pausiert){pausiert=true;S.pause&&S.pause()}
   const d=fenster();
-  d.innerHTML=`<h2>Pause</h2><p>Level ${lvl} · ${pkt} ${esc(S.einheit)}</p><p class="k">Dein Lauf ist gespeichert.</p><button data-p="weiter">▶ Weiter</button><button class="alt" data-p="aufhoeren">Aufhören (zählt)</button>${konto()?'<button class="alt tk" data-p="ticket">Fehler melden / Idee</button>':''}`;
+  d.innerHTML=`<h2>Pause ${I.knopf('Dein Lauf ist gespeichert.')}</h2><p>Level ${lvl} · ${pkt} ${esc(S.einheit)}</p><button data-p="weiter">▶ Weiter</button><button class="alt" data-p="aufhoeren">Aufhören (zählt)</button>${konto()?'<button class="alt tk" data-p="ticket">Fehler melden / Idee</button>':''}`;
   d.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p==='weiter')countdown();if(b.dataset.p==='aufhoeren')ende(pkt);if(b.dataset.p==='ticket')ticket()};
 }
 function countdown(){

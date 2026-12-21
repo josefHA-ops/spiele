@@ -22,10 +22,10 @@ export function bild(p, name, gross) {   // runder Kreis mit Emoji (oder Anfangs
   return `<i class="av${gross ? ' gr' : ''}" style="background:${esc(p.f || '#3d4d66')}" aria-hidden="true">${esc(e)}</i>`;
 }
 const SCHALTER = [
-  ['animationen', 'Viele Animationen', 'Karten fliegen, Konfetti, Hervorhebungen. Aus = ruhiger.'],
-  ['lernhilfe', 'Lernhilfe ℹ️', 'Beim Spielen gibt der Knopf ℹ️ einen Tipp für deinen Zug. Am Tisch nur, wenn der Gastgeber es erlaubt.'],
+  ['animationen', 'Viele Animationen', 'Karten fliegen, Konfetti. Aus = ruhiger.'],
+  ['lernhilfe', 'Lernhilfe', 'Beim Spielen gibt dir der Knopf ℹ️ einen Tipp. Am Tisch nur, wenn der Gastgeber es erlaubt.'],
   ['wach', 'Bildschirm bleibt an', 'Beim Spielen geht das Handy nicht in den Ruhezustand.'],
-  ['karten-gross', 'Karten extra groß', 'Die eigenen Karten werden größer angezeigt.'],
+  ['karten-gross', 'Karten extra groß', ''],
   ['linkshaender', 'Linkshänder', 'Runde Knöpfe (Chat, Tisch) sitzen unten links.'],
 ];
 const an = k => k === 'animationen' ? ls.get(k) !== 'wenig' : k === 'lernhilfe' ? ls.get(k) !== false : ls.get(k) === true;
@@ -52,12 +52,12 @@ function zeichne(msg) {
   const kannG = !!(k && window.Konto && Konto.kannGoogle && Konto.kannGoogle());
   el.innerHTML = `<div class="in">
     <div class="mk"><button class="zu" data-m="zu" aria-label="Schließen">‹</button><h2>Mein Bereich</h2></div>
-    <div class="wer">${bild(p, name, true)}<div><b>${esc(name)}</b><small>${gast ? 'Gast – Einstellungen gelten nur auf diesem Handy' : k.admin ? 'Account · Verwalter' : 'Account'}</small></div></div>
+    <div class="wer">${bild(p, name, true)}<div><b>${esc(name)}</b><small>${gast ? 'Gast ' + I.knopf('Einstellungen gelten nur auf diesem Handy.') : k.admin ? 'Account · Verwalter' : 'Account'}</small></div></div>
     <h3>Mein Bild</h3>
     <div class="farben">${farbenFuerMich().map(f => `<button data-f="${f}" style="background:${f}" aria-label="Farbe" ${f === p.f ? 'aria-pressed="true"' : ''}></button>`).join('')}</div>
     <div class="emojis">${[...eigene(), '', ...EMOJIS].map(e => `<button data-e="${e}" ${e === p.e ? 'aria-pressed="true"' : ''} aria-label="${EIGENE[e] ? EIGEN_NAME[e] : e || 'Anfangsbuchstabe'}">${EIGENE[e] ? `<img src="${e}.svg" alt="">` : e || esc(String(name).charAt(0).toUpperCase())}</button>`).join('')}</div>
     <h3>Einstellungen</h3>
-    ${SCHALTER.map(([key, t, info]) => `<button class="sch" data-k="${key}" role="switch" aria-checked="${an(key)}"><span><b>${t}</b><small>${info}</small></span><i></i></button>`).join('')}
+    ${SCHALTER.map(([key, t, info]) => `<button class="sch" data-k="${key}" role="switch" aria-checked="${an(key)}"><span><b>${t}${info ? ' ' + I.knopf(info) : ''}</b></span><i></i></button>`).join('')}
     ${gast ? '' : '<h3>Benachrichtigungen</h3><div id="m-push"><p class="hinweis">…</p></div>'}
     ${gast ? '' : `<h3>Spielebuch</h3><a class="knopf" href="spielebuch.html">🏆 Ranglisten &amp; Abzeichen</a>`}
     <h3>Hilfe</h3><a class="knopf alt" href="hilfe.html">❓ Anleitung &amp; häufige Fragen</a>
@@ -98,15 +98,15 @@ function geaendert() {
   document.dispatchEvent(new Event('einst'));
 }
 /* Benachrichtigungen (Schritt 13): Schalter „Benachrichtigungen“ und „Mit Ton“ (Standard aus). Logik in push.js */
-const PUSH_INFO = 'Kurze Meldung aufs Handy: Einladung an einen Tisch, „Du bist dran“ (wenn die App gerade nicht offen ist) und Antwort auf dein Ticket.';
+const PUSH_INFO = 'Kurze Meldung aufs Handy, z. B. Einladung an einen Tisch, „Du bist dran“ oder Antwort auf dein Ticket.';
 async function pushZeichne(msg) {
   const box = el && el.querySelector('#m-push'); if (!box) return;
   let P; try { P = await import('./push.js') } catch (e) { box.innerHTML = '<p class="hinweis">Gerade nicht verfügbar.</p>'; return }
   const geht = await P.geht();
   if (!geht) { box.innerHTML = `<p class="hinweis">Auf diesem Gerät nicht möglich. Auf dem iPhone geht es nur, wenn die Spiele als App auf dem Home-Bildschirm liegen.</p>`; return }
-  const sch = (key, t, info, on, aus) => `<button class="sch" data-p="${key}" role="switch" aria-checked="${on}" ${aus ? 'disabled' : ''}><span><b>${t}</b><small>${info}</small></span><i></i></button>`;
+  const sch = (key, t, info, on, aus) => `<button class="sch" data-p="${key}" role="switch" aria-checked="${on}" ${aus ? 'disabled' : ''}><span><b>${t}${info ? ' ' + I.knopf(info) : ''}</b></span><i></i></button>`;
   box.innerHTML = sch('push', 'Benachrichtigungen', PUSH_INFO, P.istAn()) +
-    sch('ton', 'Mit Ton', 'Aus = die Meldung kommt lautlos.', P.mitTon(), !P.istAn()) +
+    sch('ton', 'Mit Ton', '', P.mitTon(), !P.istAn()) +
     (P.blockiert() ? '<p class="hinweis">Benachrichtigungen sind für diese App im Handy gesperrt. Erlauben kannst du sie in den Handy-Einstellungen (Apps → Chrome bzw. Spiele → Benachrichtigungen).</p>' : '') +
     (msg ? `<p class="hinweis">${esc(msg)}</p>` : '');
 }

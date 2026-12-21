@@ -29,6 +29,10 @@ Gilt zusätzlich zu /home/claude/projekte/CLAUDE.md (Deutsch, duzen, Josef kann 
 - Einstellung „Animationen wenig“ respektieren (`Live.viel`).
 - Gemeinsame Anpassungen gehören in ui.css, nicht in jede Seite einzeln.
 - Vor dem Push Screenshot bei 360×640 prüfen (Skill `ui-check`).
+- Keine sichtbaren Erklärtexte (Josef 21.12.2026, Plan Z6): höchstens ein kleines i neben dem Titel (gemeinsamer Baustein info.js: `I.knopf('Text')`, Aussehen steht mit drin, auf jeder Seite vor auth.js eingebunden), Text dahinter höchstens 2 kurze Sätze. Sofort sichtbar bleiben nur Fehlermeldungen, Warnungen (Löschen, Abmelden, Abbrechen), Hinweise, warum etwas gerade nicht geht, und kurze Leer-Meldungen. Gilt für alles Neue.
+
+## Neuerungen bekanntgeben (Josef 21.12.2026, Plan X9)
+- Bei jeder großen Änderung an der App Josef VORHER fragen: kurze Vorstellung in der App, Info in der Glocke, beides oder nichts. Erst besprechen, dann machen.
 
 ## Pflicht vor jedem Push
 1. Neue Dateien in sw.js `FILES` eintragen.
