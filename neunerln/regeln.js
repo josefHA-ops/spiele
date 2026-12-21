@@ -15,7 +15,8 @@ function canPlay(c){
 }
 function sortHand(h){h.sort((a,b)=>a.s-b.s||a.r-b.r)}
 /* D4: Klopfen bei der letzten Karte */
-const kannKlopfen=p=>p>=0&&NN.g&&NN.g.phase==='play'&&!(NN.g.klopf&&NN.g.klopf[p])&&(NN.g.hands[p].length===1||(NN.g.hands[p].length===2&&NN.g.turn===p&&!NN.g.sub));
+const kannKlopfen=p=>p>=0&&NN.g&&NN.g.phase==='play'&&!(NN.g.klopf&&NN.g.klopf[p])
+  &&(NN.g.hands[p].length===1||(NN.g.hands[p].length===2&&NN.g.turn===p&&!NN.g.sub));
 const kannRufen=p=>p>=0&&NN.g&&NN.g.phase==='play'&&NN.g.vg!=null&&NN.g.vg!==p;
   Object.assign(NN, { SEVEN, EIGHT, NINE, TEN, KING, ACE, HERZ, top, canPlay, sortHand, kannKlopfen, kannRufen });
 })(window.NN = window.NN || {});

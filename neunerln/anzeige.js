@@ -7,7 +7,8 @@
 function render(){
   Live.zug(NN.g&&NN.g.phase==='play'?(NN.g.sub&&NN.g.sub.k==='resp'?NN.g.sub.p:NN.g.turn):-1);
   const el=$('#app');
-  if(!NN.g){const W=Object.entries(NN.cfg.wins);el.innerHTML=`<div class="card"><p class="sub">Warte auf den Start …</p>${W.length?`<p class="sub">Gewonnene Runden: ${W.map(([k,v])=>`${esc(k)} ${v}`).join(' · ')}</p>`:''}</div>`;return}
+  if(!NN.g){const W=Object.entries(NN.cfg.wins);
+    el.innerHTML=`<div class="card"><p class="sub">Warte auf den Start …</p>${W.length?`<p class="sub">Gewonnene Runden: ${W.map(([k,v])=>`${esc(k)} ${v}`).join(' · ')}</p>`:''}</div>`;return}
   const me=NN.ME(),my=me>=0?NN.g.hands[me]:[],myTurn=me>=0&&NN.g.phase==='play'&&NN.g.turn===me,dranIdx=NN.g.phase==='play'?(NN.g.sub&&NN.g.sub.k==='resp'?NN.g.sub.p:NN.g.turn):-1;
   /* Gegner im Halbkreis: von links nach rechts in Spielreihenfolge nach mir */
   const opp=[];for(let k=1;k<=NN.g.n;k++){const i=((me<0?-1:me)+k+NN.g.n)%NN.g.n;if(i!==me)opp.push(i)}
@@ -15,7 +16,8 @@ function render(){
     const n=NN.g.hands[i].length,m=Math.min(n,7),fan=Array.from({length:m},(_,q)=>`<i style="transform:rotate(${(q-(m-1)/2)*12}deg)"></i>`).join('');
     return`<div class="opp${dranIdx===i?' dran':''}" data-seat="${i}" style="left:${x}%;top:${y}px;--f:${Live.farbe(i)}"><div class="n" style="color:${dranIdx===i?'#fff':''}">${esc(NN.g.names[i])}</div><div class="mfan">${fan}</div><div class="z"><b>${n}</b> ${n===1?'Karte':'Karten'}${NN.g.wins[i]?` · ★${NN.g.wins[i]}`:''}${NN.g.klopf&&NN.g.klopf[i]&&n<=2?' · 👊':''}</div>${NN.g.sub&&NN.g.sub.k==='resp'&&NN.g.sub.p===i?`<span class="verd">+${NN.g.sub.pack.length} verdeckt</span>`:''}</div>`}).join('');
   const mussZiehen=myTurn&&pending9<0&&!NN.g.sub&&!NN.g.drew&&!my.some(canPlay);   /* 6.7: Stapel leuchtet, wenn man ziehen muss */
-  const gebe=myTurn&&NN.g.sub&&NN.g.sub.k==='give',stapelOk=gebe&&(NN.g.stock.length>0||NN.g.pile.length>1);   /* Ticket 8: beim Zuschieben Stapel antippen = oberste Stapelkarte wird geschoben */
+  const gebe=myTurn&&NN.g.sub&&NN.g.sub.k==='give',stapelOk=gebe&&(NN.g.stock.length>0||NN.g.pile.length>1);
+    /* Ticket 8: beim Zuschieben Stapel antippen = oberste Stapelkarte wird geschoben */
   let mitte=`<button class="stock${mussZiehen?' muss':''}${gebe&&pendingGive===-2?' gew':''}" id="draw" ${(myTurn&&pending9<0&&!gebe)||stapelOk?'':'disabled'} aria-label="${gebe?'Karte vom Stapel zuschieben':'Karte ziehen'} (${NN.g.stock.length} im Stapel)">${NN.g.stock.length}</button>
     <div id="pile">${K.card(top())}${NN.g.wish!==null?`<div class="wunsch" aria-label="gewünscht: ${K.SN[NN.g.wish]}">${K.svg(NN.g.wish)}</div><div class="wtext">${K.SN[NN.g.wish]} gewünscht</div>`:''}${NN.g.pen>0?`<div class="strafe">+${NN.g.pen}</div>`:''}</div>`;
   let zeile='';
@@ -39,7 +41,8 @@ function render(){
   else if(myTurn&&pending9>=0)acts=`<div class="acts">${[0,1,2,3].map(s=>`<button class="suit" data-wish="${s}" aria-label="${K.SN[s]}">${K.svg(s)}</button>`).join('')}<button class="btn" id="cancel9">Zurück</button></div>`;
   else{
     let b='';
-    if(giving){const wahl=pendingGive!==-1||!(NN.g.stock.length>0||NN.g.pile.length>1||my.length);b+=NN.g.names.map((nm,i)=>i===me?'':`<button class="btn" data-give="${i}" ${wahl?'':'disabled'}>An ${esc(nm)}</button>`).join('')}
+    if(giving){const wahl=pendingGive!==-1||!(NN.g.stock.length>0||NN.g.pile.length>1||my.length);
+      b+=NN.g.names.map((nm,i)=>i===me?'':`<button class="btn" data-give="${i}" ${wahl?'':'disabled'}>An ${esc(nm)}</button>`).join('')}
     else if(myTurn&&NN.g.sub)b+=`<button class="btn" id="take">Karten nehmen</button>`;
     else if(myTurn&&NN.g.drew&&NN.g.pen===0)b+=`<button class="btn" id="pass">Weiter</button>`;
     if(kannKlopfen(me))b+=`<button class="btn klopf" id="klopf">👊 Klopfen</button>`;
@@ -57,7 +60,8 @@ function render(){
   fit();fliegen(me);
 }
 /* A7: Tisch füllt den Bildschirm, nichts muss gescrollt werden */
-function fit(){const t=$('#tisch');if(!t)return;const top=t.getBoundingClientRect().top+scrollY;t.style.height=Math.max(430,innerHeight-top-8)+'px'}
+function fit(){const t=$('#tisch');if(!t)return;const top=t.getBoundingClientRect().top+scrollY;
+  t.style.height=Math.max(430,innerHeight-top-8)+'px'}
 addEventListener('resize',()=>{clearTimeout(fit.t);fit.t=setTimeout(render,150)});
 /* D2: nur die gespielte Karte fliegt vom Spieler auf den Stapel */
 function fliegen(me){
@@ -65,7 +69,8 @@ function fliegen(me){
   gesehen=k;const ziel=document.querySelector('#pile .kc');if(!ziel||!Live.viel){klickRect=null;return}
   let von=null;
   if(NN.g.last.p===me&&klickRect)von=klickRect;
-  else{const s=document.querySelector(`.opp[data-seat="${NN.g.last.p}"]`);if(s)von=s.getBoundingClientRect();else{const f=document.querySelector('.fan');if(f)von=f.getBoundingClientRect()}}
+  else{const s=document.querySelector(`.opp[data-seat="${NN.g.last.p}"]`);
+    if(s)von=s.getBoundingClientRect();else{const f=document.querySelector('.fan');if(f)von=f.getBoundingClientRect()}}
   klickRect=null;if(!von)return;
   const z=ziel.getBoundingClientRect(),dx=von.left+von.width/2-(z.left+z.width/2),dy=von.top+von.height/2-(z.top+z.height/2);
   ziel.animate([{transform:`translate(${dx}px,${dy}px) scale(.55) rotate(-20deg)`},{transform:'none'}],{duration:480,easing:'cubic-bezier(.2,.8,.3,1)'});
@@ -83,7 +88,9 @@ $('#app').addEventListener('click',e=>{
   if(t.dataset.card!==undefined){const c=NN.g.hands[me][+t.dataset.card];if(!c)return;
     if(c.r===NINE){pending9=+t.dataset.card;return render()}
     klickRect=t.getBoundingClientRect();return send('card',{c:{s:c.s,r:c.r}})}
-  if(t.dataset.wish!==undefined){const c=NN.g.hands[me][pending9];if(!c)return;{const b=document.querySelector(`.fan [data-card="${pending9}"]`);if(b)klickRect=b.getBoundingClientRect()}return send('card',{c:{s:c.s,r:c.r},w:+t.dataset.wish})}
+  if(t.dataset.wish!==undefined){const c=NN.g.hands[me][pending9];if(!c)return;
+    {const b=document.querySelector(`.fan [data-card="${pending9}"]`);
+    if(b)klickRect=b.getBoundingClientRect()}return send('card',{c:{s:c.s,r:c.r},w:+t.dataset.wish})}
   if(t.id==='cancel9'){pending9=-1;return render()}
   if(t.id==='draw'||t.id==='pass')return send('draw',{});
   if(t.id==='next')return send('next',{});
