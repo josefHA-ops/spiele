@@ -10,7 +10,8 @@ Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (
 | `vier-gewinnt.html` | Vier gewinnt – Spielablauf (Seite bleibt hier, Teile in `vier-gewinnt/`) |
 | `kniffel.html` (Teile in `kniffel/`), `muehle.html` (Teile in `muehle/`), `schiffe.html` (Teile in `schiffe/`), `drei-in-reih.html` | Brett- und Würfelspiele, je eine Seite |
 | `stiche.html`, `watten.html`, `kritisch.html`, `neunerln.html` | Kartenspiele, je eine Seite (Karten über `karten.js`, Tisch über `kartentisch.js`); Stiche, Watten und Neunerln haben ihre Teile schon in `stiche/`, `watten/` und `neunerln/` |
-| `brezn-wurm.html`, `gams-flucht.html`, `alm-segler.html`, `kistl-packer.html` | Allein-Spiele (Rahmen `solo.js`) |
+| `brezn-wurm.html`, `gams-flucht.html`, `alm-segler.html`, `kistl-packer.html`, `alm-paare.html`, `merkfolge.html`, `brezn-fang.html`, `wortraten.html` | Allein-Spiele (Rahmen `solo.js`) |
+| `maexle.html`, `weidezaun.html` | Würfel-Bluffspiel (2–4) und Zäune-Ziehen (2), beide mit Ablauf-Rahmen, Tisch und Computer |
 | `spielebuch.html` | Spielebuch (Ergebnisse und Auswertung, `buch.js`) |
 
 ## Gemeinsamer Code (wird von mehreren Seiten gebraucht)
@@ -35,6 +36,7 @@ Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (
 | `angeben.js` | „Mit Rekorden angeben“ |
 | `einfuehrung.js` | Einführung für neue Accounts |
 | `start.js` | Startseite (Spieleliste, Kacheln, Tisch) |
+| `figuren.js` | Alle Figuren/Bilder der neuen Spiele an einer Stelle, je Thema austauschbar (`Figuren.svg('brezn')`, `Figuren.bild(...)` für Canvas) |
 | `karten.js` | Aussehen der Spielkarten (einzige Stelle) |
 | `kartentisch.js` | Gemeinsame Tisch-Ansicht für Kartenspiele |
 | `solo.js` | Rahmen für Allein-Spiele |

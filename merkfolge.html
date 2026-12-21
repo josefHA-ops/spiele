@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Merkfolge</title>
+<meta name="claude:search" content="Merkfolge: Felder leuchten in einer Reihenfolge auf, du tippst sie nach. Jede Runde kommt ein Feld dazu. Bestenliste für die Familie.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2e6b30">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef3fb,#08101d);--ink:light-dark(#0e1a2e,#e8eef8);--hf:#2e6b30}
+*{box-sizing:border-box;min-width:0}
+html,body{overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Fredoka,system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+header{background:var(--hf);color:#fff;padding:16px}
+header div{max-width:600px;margin:auto}
+h1{margin:0;font-size:30px;line-height:1.05}
+#punkte{display:flex;justify-content:space-between;max-width:520px;margin:0 auto;padding:4px 12px;font-weight:600}
+.daumen{max-width:520px;margin:0 auto;padding:6px 8px calc(6px + env(safe-area-inset-bottom));touch-action:none}
+.daumen button{border:0;border-radius:18px;background:var(--hf);color:#fff;font:700 26px Fredoka,system-ui,sans-serif;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+.daumen button:active,.daumen button.an{filter:brightness(1.35)}
+#felder{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:420px;margin:10px auto;padding:0 12px}
+.p{border:0;border-radius:22px;aspect-ratio:1;max-height:calc((100svh - 290px)/2);width:100%;display:flex;align-items:center;justify-content:center;padding:14%;cursor:pointer;opacity:.55;transition:opacity .1s,transform .1s,filter .1s;-webkit-tap-highlight-color:transparent;touch-action:manipulation;margin:auto}
+.p svg{height:100%;width:auto;max-width:100%}
+.p.an{opacity:1;transform:scale(1.06);filter:brightness(1.3) drop-shadow(0 0 14px #fff)}
+.p0{background:#b58300}.p1{background:#2e6b30}.p2{background:#a5154e}.p3{background:#1f5a78}
+#sag{text-align:center;font-weight:600;min-height:30px;margin:2px 0}
+.wenig .p{transition:none}
+</style>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Merkfolge</h1></div></header>
+<div id="punkte"><span>Runden: <b id="pk">0</b></span><span id="sag"></span></div>
+<div id="felder" aria-label="Vier Felder zum Nachspielen"></div>
+<script src="info.js"></script>
+<script src="auth.js"></script>
+<script src="figuren.js"></script>
+<script src="solo.js"></script>
+<script type="module" src="tisch.js"></script>
+<script>
+{
+
+/* Merkfolge: Die Felder leuchten in einer Reihenfolge auf, du tippst sie nach. Jede Runde kommt ein Feld dazu. */
+const F=['brezn','zapfen','radieschen','flieger'],$=s=>document.querySelector(s),box=$('#felder');
+let z=null,tm=0,zeigen=0;
+box.innerHTML=F.map((f,i)=>`<button class="p p${i}" data-i="${i}" aria-label="Feld ${i+1}">${Figuren.svg(f)}</button>`).join('');
+const pads=[...box.children];
+const tempo=L=>Math.max(260,620-(L-1)*35);   // ms je Feld, Level = alle 5 Runden
+const warte=(ms,f)=>{tm=setTimeout(function w(){if(!Solo.laeuft){tm=setTimeout(w,200);return}f()},ms)};
+function an(i,ms){pads[i].classList.add('an');setTimeout(()=>pads[i].classList.remove('an'),ms)}
+function runde(){
+  $('#pk').textContent=z.n;Solo.punkte(z.n);z.eingabe=0;z.phase='zeigen';$('#sag').textContent='Schau genau …';
+  z.folge.push(Math.floor(Math.random()*4));abspielen(0);
+}
+function abspielen(k){
+  if(k>=z.folge.length){z.phase='dran';$('#sag').textContent='Du bist dran';return}
+  const t=tempo(z.lv);warte(k?t:700,()=>{an(z.folge[k],t*.7);abspielen(k+1)});
+}
+function tipp(i){
+  if(!z||z.phase!=='dran'||!Solo.laeuft)return;
+  an(i,160);
+  if(z.folge[z.eingabe]!==i){z.phase='aus';$('#sag').textContent='Falsch!';Solo.ereignis(`Falsche Reihenfolge – ${z.n} Runden geschafft`);setTimeout(()=>Solo.ende(z.n),Solo.viel?700:150);return}
+  z.eingabe++;
+  if(z.eingabe===z.folge.length){z.n++;$('#pk').textContent=z.n;Solo.punkte(z.n);z.phase='warten';$('#sag').textContent='Richtig!';
+    if(z.n%5===0){z.lv++;Solo.level(z.lv)}else Solo.ereignis(z.n===1?'Die erste Runde!':`Runde ${z.n} geschafft`);
+    warte(Solo.viel?700:350,runde)}
+}
+function start(stand){clearTimeout(tm);z=stand?{...stand,phase:'zeigen'}:{lv:1,n:0,folge:[],eingabe:0,phase:'zeigen'};
+  if(stand){$('#pk').textContent=z.n;$('#sag').textContent='Gleich geht es weiter …';z.eingabe=0}else runde()}   // bei gespeichertem Lauf startet weiter() nach dem Countdown
+box.addEventListener('pointerdown',e=>{const b=e.target.closest('.p');if(b){e.preventDefault();tipp(+b.dataset.i)}});
+$('#felder').classList.toggle('wenig',!Solo.viel);
+Solo.spiel({id:'merkfolge',name:'Merkfolge',einheit:'Runden',
+  regeln:`<p>Vier Felder mit Bildern leuchten nacheinander auf. Merk dir die Reihenfolge und tippe sie danach genauso nach.</p>
+  <p>Hast du es richtig, kommt in der nächsten Runde ein Feld mehr dazu. Eine falsche Taste beendet den Lauf. Jede geschaffte Runde zählt 1 Punkt.</p>
+  <p>Alle 5 Runden kommt ein neues Level: Die Felder leuchten schneller.</p>`,
+  start,stand(){return z&&z.phase!=='aus'?{lv:z.lv,n:z.phase==='warten'?z.n-1:z.n,folge:z.folge.slice()}:null},
+  pause(){clearTimeout(tm)},weiter(){if(z&&z.phase==='zeigen'||z&&z.phase==='dran'){z.eingabe=0;z.phase='zeigen';$('#sag').textContent='Schau genau …';abspielen(0)}else if(z&&z.phase==='warten')warte(300,runde)}});
+
+}
+</script>
+<script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */
+if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let done=false;
+navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!done){done=true;location.reload()}});
+navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{const u=()=>r.update().catch(()=>{});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")u()});setInterval(u,30*60*1000)}).catch(()=>{})}</script>
+</body>
+</html>

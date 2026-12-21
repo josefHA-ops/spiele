@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mäxle</title>
+<meta name="claude:search" content="Mäxle: das Würfel-Bluffspiel. Verdeckt würfeln, eine Zahl ansagen (auch geschwindelt), der Nächste glaubt oder zweifelt. Wer verliert, verliert eine Brezn. Zu zweit bis zu viert, am Tisch oder gegen den Computer.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#7a1f1f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef3fb,#08101d);--ink:light-dark(#0e1a2e,#e8eef8);--card:light-dark(#fff,#111d31);--line:light-dark(#c9d6ea,#25385a);--rot:#7a1f1f;--muted:light-dark(#4f6283,#93a6c6)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Fredoka,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+header{background:var(--rot);color:#fff;padding:16px}
+header div{max-width:1000px;margin:auto;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:end;justify-content:space-between}
+h1{margin:0;font-size:clamp(34px,7vw,50px);line-height:1.05;font-weight:700}
+header p{margin:0;opacity:.85}
+main{max-width:620px;margin:auto;padding:12px}
+#leute{display:grid;gap:6px;margin-bottom:10px}
+.pl{display:flex;align-items:center;gap:8px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:6px 10px;min-height:44px}
+.pl.dran{border-color:#f4b41a;box-shadow:0 0 0 2px #f4b41a66}.pl.aus{opacity:.4}
+.pl b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl .br{display:flex;gap:2px}.pl .br svg{width:22px;height:22px}.pl .br svg.weg{opacity:.2;filter:grayscale(1)}
+#status{font-size:21px;font-weight:600;min-height:56px;margin:4px 0}
+#ansage{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px 12px;margin-bottom:10px;min-height:44px}
+#tisch{display:flex;justify-content:center;gap:14px;margin:8px 0;min-height:76px}
+.w{width:68px;height:68px;border-radius:14px;background:#fffdf7;box-shadow:0 4px 0 #0004;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:8px;color:#222}
+.w i{border-radius:50%;background:currentColor;width:100%;height:100%;grid-column:var(--c);grid-row:var(--r);transform:scale(.8)}
+.w.rollt{animation:roll .45s ease-out}@keyframes roll{from{transform:rotate(-200deg) scale(.5);opacity:.3}}
+.w.becher{background:#8d6e63;display:flex;align-items:center;justify-content:center;font-size:34px;color:#fff}
+.wenig .w.rollt{animation:none}
+#knoepfe{display:grid;gap:8px}
+.zeile{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.btn{min-height:48px;padding:0 16px;border-radius:24px;border:2px solid var(--rot);background:var(--card);color:var(--ink);font-weight:600}
+.btn.gross{background:var(--rot);color:#fff;font-size:20px;min-height:56px;flex:1}
+.btn:disabled{opacity:.35;cursor:default}
+.z{min-width:62px;min-height:48px;padding:0 8px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-weight:700;font-size:19px}
+.z.mx{border-color:#f4b41a;background:#fff3cf;color:#3a2a00}.z.pa{border-color:#8d6e63}
+.z:disabled{opacity:.25}
+.small{color:var(--muted);font-size:15px;text-align:center;margin:6px 0}
+details p{margin:6px 0}
+section.regel{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px;margin-top:14px}
+</style>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Mäxle</h1><p>Würfeln, ansagen, bluffen.</p></div></header>
+<main>
+<div id="leute"></div>
+<div id="status"></div>
+<div id="ansage"></div>
+<div id="tisch"></div>
+<div id="knoepfe"></div>
+<section class="regel"><details><summary>Regeln, wie die App spielt</summary>
+<p>Jeder hat 6 Brezn. Wer an der Reihe ist, würfelt mit zwei Würfeln unter dem Becher, schaut heimlich nach und sagt eine Zahl an – ehrlich oder geschwindelt. Die Ansage muss höher sein als die davor.</p>
+<p>Der Nächste hat die Wahl: <b>Glaub ich</b> (dann würfelt er selbst und muss noch höher ansagen) oder <b>Glaub ich nicht</b> (dann wird aufgedeckt).</p>
+<p>Stimmt die Ansage (oder war der Wurf höher), verliert der Zweifler eine Brezn. Hat geschwindelt, verliert der Ansager eine. Beim Mäxle (21) sind es zwei.</p>
+<p>Reihenfolge von klein nach groß: 31, 32, 41, 42, 43, 51 … 65, dann die Päsche 11 bis 66, ganz oben das Mäxle (21). Immer die größere Zahl zuerst: 3 und 5 ist „53“.</p>
+<p>Wer keine Brezn mehr hat, scheidet aus. Wer zuletzt übrig ist, gewinnt.</p>
+</details></section>
+</main>
+<script src="net.js"></script>
+<script src="info.js"></script>
+<script src="auth.js"></script>
+<script src="ablauf.js"></script>
+<script src="live.js"></script>
+<script type="module" src="tisch.js"></script>
+<script src="figuren.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const KEY='mx-spiel',A=Ablauf,G=()=>A.tisch&&!A.host;
+/* Reihenfolge der Ansagen von klein nach groß; Rang: 21 = Mäxle (100), Pasch 80+Augen, sonst größere Zahl zuerst (31–65) */
+const CODES=['31','32','41','42','43','51','52','53','54','61','62','63','64','65','11','22','33','44','55','66','21'];
+const rang=c=>c==='21'?100:c[0]===c[1]?80+ +c[0]:+c;
+const code=(a,b)=>(a===2&&b===1)||(a===1&&b===2)?'21':(a>=b?''+a+b:''+b+a);
+const text=c=>c==='21'?'Mäxle (21)':c[0]===c[1]?'Pasch '+c[0]:c[0]+' und '+c[1]+' ('+c+')';
+const wahrscheinlich=c=>{let n=0;for(let a=1;a<=6;a++)for(let b=1;b<=6;b++)if(rang(code(a,b))>=rang(c))n++;return n/36};   // Chance, dass ein Wurf so hoch ist
+const PIPS={1:[[2,2]],2:[[1,1],[3,3]],3:[[1,1],[2,2],[3,3]],4:[[1,1],[1,3],[3,1],[3,3]],5:[[1,1],[1,3],[2,2],[3,1],[3,3]],6:[[1,1],[1,3],[2,1],[2,3],[3,1],[3,3]]};
+const wuerfel=(n,rollt)=>`<div class="w${rollt?' rollt':''}" aria-label="Würfel ${n}">${PIPS[n].map(([r,c])=>`<i style="--r:${r};--c:${c}"></i>`).join('')}</div>`;
+let z=null,W={},mein=null,gesendet=-1,busy=false,gate=-1,zeig=null,laeuft=false;
+const lokal=i=>A.tisch?A.darf(i):!A.cpu(i);
+const nm=i=>A.name(i)||('Spieler '+(i+1));
+const lebend=()=>z.leben.map((l,i)=>l>0?i:-1).filter(i=>i>=0);
+const naechster=i=>{for(let k=1;k<=z.leben.length;k++){const j=(i+k)%z.leben.length;if(z.leben[j]>0)return j}return i};
+const save=()=>{if(!G())try{localStorage.setItem(KEY,JSON.stringify({z,W}))}catch(e){}};
+const pub=()=>({z,zeig});
+function sync(){if(A.tisch&&A.host)Net.send({t:'state',...pub()})}
+function neuStart(su){
+  const n=su.spieler.length;z={n,leben:Array(n).fill(6),turn:su.start,phase:'wurf',ansage:null,seq:0,sieger:-1};W={};zeig=null;laeuft=true;gate=-1;busy=false;
+  Live.ereignis('Mäxle! Jeder hat 6 Brezn.');weiter();
+}
+/* ---------- Ablauf (nur beim Gastgeber bzw. am Einzel-Handy) ---------- */
+function phase(p,extra){z.phase=p;z.seq++;Object.assign(z,extra||{});save();render();sync()}
+function wuerfeln(i){
+  const a=1+Math.random()*6|0,b=1+Math.random()*6|0;W[i]=[a,b];if(lokal(i))mein=[a,b];
+  Live.ereignis(`${nm(i)} würfelt unter dem Becher`);phase('sagen');
+}
+function ansagen(i,c){
+  z.ansage={v:c,von:i};Live.ereignis(`${nm(i)} sagt ${text(c)} an`);zeig=null;
+  const nx=naechster(i);z.turn=nx;gate=!A.tisch&&lokal(nx)&&lokal(i)&&z.leben.filter(l=>l>0).length>1&&humans()>1?nx:-1;
+  phase('ent');
+}
+const humans=()=>A.setup.spieler.filter(s=>s.art==='mensch').length;
+function glauben(i){Live.ereignis(`${nm(i)} glaubt – und würfelt selbst`);phase('wurf')}
+function zweifeln(i){Live.ereignis(`${nm(i)} zweifelt: aufdecken!`);phase('pruefen');pruefen()}
+function pruefen(){
+  const von=z.ansage.von;
+  if(W[von]){aufdecken(W[von])}   // Wurf liegt bei mir (Gastgeber, Computer oder Einzel-Handy)
+}
+function aufdecken(w){
+  const von=z.ansage.von,zw=z.turn,wahr=rang(code(w[0],w[1]))>=rang(z.ansage.v),v=z.ansage.v==='21'?2:1,verl=wahr?zw:von;
+  zeig={w,von,wahr,verl,v,an:z.ansage.v};z.leben[verl]=Math.max(0,z.leben[verl]-v);
+  Live.ereignis(wahr?`${nm(von)} hat die Wahrheit gesagt – ${nm(zw)} verliert ${v===2?'2 Brezn':'eine Brezn'}`:`${nm(von)} hat geschwindelt! Verliert ${v===2?'2 Brezn':'eine Brezn'}`);
+  W={};mein=null;
+  const rest=lebend();
+  if(rest.length===1){z.sieger=rest[0];phase('aus');fertig();return}
+  const nx=z.leben[verl]>0?verl:naechster(verl);z.turn=nx;z.ansage=null;
+  phase('auf');
+}
+function fertig(){
+  const s=z.sieger;A.ende({sieger:[s],verlierer:z.leben.map((_,i)=>i).filter(i=>i!==s),punkte:z.leben.slice()});
+}
+function weiter(){render();sync();cpuMaybe()}
+function nochmal(){if(z.phase!=='auf')return;zeig=null;gate=-1;phase('wurf');cpuMaybe()}
+/* ---------- Computer ---------- */
+function cpuMaybe(){
+  if(G()||!laeuft||!z||busy||A.pausiert||z.sieger>=0)return;
+  const i=z.turn;if(!A.cpu(i)||z.phase==='pruefen'||z.phase==='aus')return;
+  busy=true;render();
+  setTimeout(()=>{busy=false;if(!z||A.pausiert||!A.cpu(z.turn))return render();const i=z.turn,stufe=A.setup.spieler[i].stufe||0;
+    if(z.phase==='auf'){nochmal();return}
+    if(z.phase==='wurf')wuerfeln(i);
+    else if(z.phase==='sagen')ansagen(i,cpuSage(i,stufe));
+    else if(z.phase==='ent'){const c=z.ansage.v,p=wahrscheinlich(c);
+      const zweifel=c==='21'||(stufe===0?Math.random()<.25+(1-p)*.4:Math.random()<Math.max(0,Math.min(.95,(0.55-p)*2.2+.1)));
+      zweifel?zweifeln(i):glauben(i)}
+    cpuMaybe()},Live.viel?800:300);
+}
+function cpuSage(i,stufe){
+  const w=W[i],ist=code(w[0],w[1]),min=z.ansage?rang(z.ansage.v):-1;
+  const ok=CODES.filter(c=>rang(c)>min);
+  if(rang(ist)>min&&(stufe===0?Math.random()<.7:Math.random()<.9))return ist;   // ehrlich, wenn der Wurf reicht
+  const klein=ok[0],gross=ok[Math.min(ok.length-1,Math.floor(ok.length*.4))];
+  return stufe===0?ok[Math.random()*ok.length|0]:Math.random()<.7?klein:gross;
+}
+/* ---------- Anzeige ---------- */
+function render(){
+  if(!z){$('#status').textContent='Warte auf den Start …';return}
+  Live.zug(laeuft&&z.sieger<0?z.turn:-1);
+  $('#leute').innerHTML=z.leben.map((l,i)=>`<div class="pl${i===z.turn&&z.sieger<0?' dran':''}${l<=0?' aus':''}"><b>${esc(nm(i))}${lokal(i)&&A.tisch?' (du)':''}</b><span class="br">${Array.from({length:6},(_,k)=>Figuren.svg('brezn').replace('<svg ',k>=l?'<svg class="weg" ':'<svg ')).join('')}</span></div>`).join('');
+  const t=z.turn,ich=lokal(t)&&!busy,dran=`${esc(nm(t))}`;
+  let st='',kn='',tisch='',an='';
+  if(z.ansage)an=`Angesagt: <b>${text(z.ansage.v)}</b> von ${esc(nm(z.ansage.von))}`;else if(z.phase!=='auf'&&z.phase!=='aus')an='Noch keine Ansage in dieser Runde.';
+  const wd=Live.viel;
+  if(z.phase==='aus'||z.sieger>=0){st=`<span>${esc(nm(z.sieger))} gewinnt!</span>`}
+  else if(z.phase==='auf'&&zeig){st=`${zeig.wahr?'Wahr gesagt':'Geschwindelt'}! ${esc(nm(zeig.verl))} verliert ${zeig.v===2?'2 Brezn':'eine Brezn'}.`;
+    tisch=wuerfel(zeig.w[0],wd)+wuerfel(zeig.w[1],wd);an=`Angesagt war ${text(zeig.an)}, gewürfelt: ${text(code(zeig.w[0],zeig.w[1]))}`;
+    kn=ich||A.host||!A.tisch?`<div class="zeile"><button class="btn gross" data-a="weiter">Nächste Runde</button></div>`:'';
+    if(A.tisch&&!A.host)kn=lokal(t)?`<div class="zeile"><button class="btn gross" data-a="weiter">Nächste Runde</button></div>`:''}
+  else if(z.phase==='pruefen'){st='Becher wird gehoben …';tisch='<div class="w becher">🥤</div>'}
+  else if(gate===t&&z.phase==='ent'){st=`Handy an <b>${dran}</b> geben`;kn=`<div class="zeile"><button class="btn gross" data-a="gate">Ich bin ${dran}</button></div>`}
+  else if(z.phase==='wurf'){st=ich?'Du bist dran: würfeln':dran+(A.cpu(t)||busy?' würfelt …':' ist dran');tisch='<div class="w becher">🥤</div>';
+    if(ich)kn=`<div class="zeile"><button class="btn gross" data-a="wurf">Würfeln</button></div>`}
+  else if(z.phase==='sagen'){
+    if(ich&&mein){st='Dein Wurf – sag eine Zahl an (auch geschwindelt):';tisch=wuerfel(mein[0],true)+wuerfel(mein[1],true);
+      const min=z.ansage?rang(z.ansage.v):-1;
+      kn=`<div class="zeile">${CODES.map(c=>`<button class="z${c==='21'?' mx':c[0]===c[1]?' pa':''}" data-c="${c}" ${rang(c)>min?'':'disabled'}>${c==='21'?'Mäxle':c}</button>`).join('')}</div>`}
+    else{st=dran+' schaut unter den Becher …';tisch='<div class="w becher">🥤</div>'}}
+  else if(z.phase==='ent'){
+    tisch='<div class="w becher">🥤</div>';
+    if(ich){st=`${esc(nm(z.ansage.von))} sagt <b>${text(z.ansage.v)}</b>. Glaubst du das?`;const mx=z.ansage.v==='21';
+      kn=`<div class="zeile"><button class="btn gross" data-a="zweifel">Glaub ich nicht</button><button class="btn gross" data-a="glaub" ${mx?'disabled':''}>Glaub ich</button></div>${mx?'<p class="small">Gegen ein Mäxle kann man nur zweifeln.</p>':''}`}
+    else st=dran+(A.cpu(t)||busy?' überlegt …':' entscheidet …')}
+  $('#status').innerHTML=st;$('#ansage').innerHTML=an;$('#tisch').innerHTML=tisch;$('#knoepfe').innerHTML=kn;$('#tisch').classList.toggle('wenig',!wd);
+}
+$('#knoepfe').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||!z||busy||A.pausiert)return;const t=z.turn;
+  if(b.dataset.c)return aktion('sage',b.dataset.c);
+  const a=b.dataset.a;if(a==='gate'){gate=-1;return render()}
+  aktion(a);
+});
+function aktion(a,c){
+  const t=z.turn;
+  if(A.tisch&&!A.host){
+    if(a==='sage'&&!mein)return;
+    if(a==='wurf'){const x=1+Math.random()*6|0,y=1+Math.random()*6|0;W[t]=[x,y];mein=[x,y];Net.send({t:'act',a:'gewuerfelt'});return}   // der Wurf bleibt auf diesem Handy
+    Net.send({t:'act',a,c});
+    return;
+  }
+  host(a,c,t);
+}
+function host(a,c,t){
+  if(a==='wurf'&&z.phase==='wurf'){wuerfeln(t)}
+  else if(a==='gewuerfelt'&&z.phase==='wurf'){Live.ereignis(`${nm(t)} würfelt unter dem Becher`);phase('sagen')}
+  else if(a==='sage'&&z.phase==='sagen'&&CODES.includes(c)&&rang(c)>(z.ansage?rang(z.ansage.v):-1))ansagen(t,c);
+  else if(a==='glaub'&&z.phase==='ent'&&z.ansage.v!=='21')glauben(t);
+  else if(a==='zweifel'&&z.phase==='ent')zweifeln(t);
+  else if(a==='weiter'&&z.phase==='auf')nochmal();
+  cpuMaybe();
+}
+A.spiel({so:["Jeder hat 6 Brezn. Wer dran ist, würfelt zwei Würfel unter dem Becher und schaut heimlich nach.","Dann sagt er eine Zahl an – ehrlich oder geschwindelt – die höher sein muss als die davor.","Der Nächste glaubt (und würfelt selbst) oder zweifelt (dann wird aufgedeckt).","Wer falsch lag, verliert eine Brezn. Beim Mäxle (21) zwei. Wer zuletzt noch Brezn hat, gewinnt."],
+  id:'maexle',net:'maexle',name:'Mäxle',min:2,max:4,einHandy:4,
+  cpu:{stufen:['Leicht','Mittel'],standard:1,namen:['Hans','Resi','Wastl']},
+  optionen:[],naechste:'reihum',rundenText:'Wer anfängt, wechselt jedes Spiel.',
+  start:neuStart,
+  gast(){laeuft=false;z=null;render()},
+  fortsetzen(){try{const d=JSON.parse(localStorage.getItem(KEY));if(!d||!d.z)return false;z=d.z;W=d.W||{};laeuft=true;mein=null;zeig=null;if(z.phase==='auf')z.phase='wurf';
+    for(const i in W)if(lokal(+i))mein=W[i];
+    render();sync();cpuMaybe();return true}catch(e){return false}},
+  cpuUebernimmt(){render();cpuMaybe()},
+  weiter(){render();sync();cpuMaybe()}});
+if(A.tisch){
+  Net.on('join',()=>{if(A.host&&laeuft)sync()});
+  Net.on('msg',(d,from)=>{
+    if(A.host&&d.t==='act'&&laeuft&&z&&!A.pausiert&&from&&A.idx(from.cid)===z.turn)host(d.a,d.c,z.turn);
+    if(A.host&&d.t==='wahr'&&z&&z.phase==='pruefen'&&from&&A.idx(from.cid)===z.ansage.von)aufdecken(d.w);
+    if(!A.host&&d.t==='state'){z=d.z;zeig=d.zeig;laeuft=true;
+      if(z.phase==='pruefen'&&gesendet!==z.seq&&W[z.ansage.von]){gesendet=z.seq;Net.send({t:'wahr',w:W[z.ansage.von]})}
+      if(z.phase==='auf')W={};
+      render()}
+  });
+  Net.on('change',()=>render());
+}
+render();
+}
+</script>
+<script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */
+if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let done=false;
+navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!done){done=true;location.reload()}});
+navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{const u=()=>r.update().catch(()=>{});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")u()});setInterval(u,30*60*1000)}).catch(()=>{})}</script>
+</body>
+</html>

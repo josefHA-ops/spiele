@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Wortraten</title>
+<meta name="claude:search" content="Wortraten: Wörter Buchstabe für Buchstabe erraten, bevor Wurm Lenz alle Brezn gefressen hat. Bestenliste für die Familie.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#7a4b1f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef3fb,#08101d);--ink:light-dark(#0e1a2e,#e8eef8);--hf:#7a4b1f}
+*{box-sizing:border-box;min-width:0}
+html,body{overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Fredoka,system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+header{background:var(--hf);color:#fff;padding:16px}
+header div{max-width:600px;margin:auto}
+h1{margin:0;font-size:30px;line-height:1.05}
+#punkte{display:flex;justify-content:space-between;max-width:520px;margin:0 auto;padding:4px 12px;font-weight:600}
+.daumen{max-width:520px;margin:0 auto;padding:6px 8px calc(6px + env(safe-area-inset-bottom));touch-action:none}
+.daumen button{border:0;border-radius:18px;background:var(--hf);color:#fff;font:700 26px Fredoka,system-ui,sans-serif;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+.daumen button:active,.daumen button.an{filter:brightness(1.35)}
+#wort{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:8px 10px;min-height:48px}
+#wort span{width:30px;height:40px;border-bottom:4px solid var(--ink);font:700 28px/36px Fredoka,system-ui,sans-serif;text-align:center}
+#wort span.f{color:#c62828}
+#leben{display:flex;justify-content:center;gap:4px;margin:4px 0;min-height:36px}
+#leben svg{width:32px;height:32px;transition:opacity .2s,filter .2s}#leben svg.weg{opacity:.18;filter:grayscale(1)}
+#tast{max-width:520px;margin:6px auto;padding:0 6px calc(8px + env(safe-area-inset-bottom));display:grid;gap:6px}
+.zeile{display:flex;gap:5px;justify-content:center}
+.t{flex:1;max-width:44px;min-height:48px;border:0;border-radius:10px;background:var(--hf);color:#fff;font:700 20px Fredoka,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.t:disabled{opacity:.3;cursor:default}.t.r{background:#2e7d32}.t.x{background:#8d2b2b}
+#hin{text-align:center;min-height:26px;font-weight:600}
+</style>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Wortraten</h1></div></header>
+<div id="punkte"><span>Punkte: <b id="pk">0</b></span><span>Wörter: <b id="wn">0</b></span></div>
+<div id="leben" aria-label="Verbleibende Brezn"></div>
+<div id="wort" aria-live="polite"></div>
+<div id="hin"></div>
+<div id="tast"></div>
+<script src="info.js"></script>
+<script src="auth.js"></script>
+<script src="figuren.js"></script>
+<script src="solo.js"></script>
+<script type="module" src="tisch.js"></script>
+<script>
+{
+
+/* Wortraten: Ein Wort wird buchstabenweise erraten. Jeder falsche Buchstabe: Wurm Lenz isst eine von 7 Brezn. Sind alle weg, ist der Lauf vorbei. */
+const WOERTER=["BREZN", "BERG", "ALM", "HÜTTE", "KUH", "GAMS", "SCHNEE", "WIESE", "BLUME", "BAUM", "WALD", "SEE", "FLUSS", "BRÜCKE", "DORF", "KIRCHE", "TURM", "SCHLOSS", "STRASSE", "AUTO", "ZUG", "SCHIFF", "FLUGZEUG", "RAKETE", "FAHRRAD", "TRAKTOR", "KATZE", "HUND", "PFERD", "SCHAF", "ZIEGE", "ESEL", "HASE", "IGEL", "FUCHS", "REH", "HIRSCH", "ADLER", "EULE", "SPECHT", "MAUS", "ELEFANT", "GIRAFFE", "KROKODIL", "PINGUIN", "DELFIN", "HAI", "WALROSS", "KÄFER", "BIENE", "SCHMETTERLING", "MARIENKÄFER", "SPINNE", "AMEISE", "REGEN", "GEWITTER", "SONNE", "MOND", "STERN", "WOLKE", "WIND", "NEBEL", "FRÜHLING", "SOMMER", "HERBST", "WINTER", "WEIHNACHTEN", "OSTERN", "GEBURTSTAG", "GESCHENK", "KUCHEN", "TORTE", "KEKS", "SEMMEL", "BUTTER", "KÄSE", "WURST", "SCHINKEN", "SALAT", "GURKE", "TOMATE", "KARTOFFEL", "NUDELN", "SUPPE", "APFEL", "BIRNE", "KIRSCHE", "ERDBEERE", "BANANE", "ZITRONE", "ORANGE", "TRAUBE", "LIMONADE", "MILCH", "KAFFEE", "SCHOKOLADE", "EISCREME", "KISSEN", "DECKE", "BETT", "TISCH", "STUHL", "SCHRANK", "LAMPE", "FENSTER", "TÜR", "TREPPE", "KÜCHE", "KELLER", "GARTEN", "BALKON", "SCHULE", "BUCH", "HEFT", "STIFT", "BRIEF", "TELEFON", "FERNSEHER", "COMPUTER", "GITARRE", "TROMMEL", "TRIANGEL", "HARMONIKA", "MUSIK", "TANZEN", "SPIELEN", "SCHWIMMEN", "WANDERN", "KLETTERN", "SKIFAHREN", "RODELN", "FUSSBALL", "TENNIS", "SCHATZ", "PIRAT", "ZAUBERER", "DRACHE", "RITTER", "PRINZESSIN", "GESPENST"];
+const $=s=>document.querySelector(s);
+const ZEILEN=['QWERTZUIOPÜ','ASDFGHJKLÖÄ','YXCVBNM'];
+let z=null,tm=0;
+const laenge=L=>5+L*2;   // Level L: Wörter bis zu dieser Länge
+function neuesWort(){
+  const max=laenge(z.lv);let pool=WOERTER.filter(w=>w.length<=max&&!z.benutzt.includes(w));
+  if(!pool.length){z.benutzt=[];pool=WOERTER.filter(w=>w.length<=max)}
+  z.wort=pool[Math.floor(Math.random()*pool.length)];z.benutzt.push(z.wort);z.geraten=[];z.leben=7;
+}
+function zeichnen(){
+  $('#wort').innerHTML=[...z.wort].map(c=>`<span class="${z.fertig&&!z.geraten.includes(c)?'f':''}">${z.geraten.includes(c)||z.fertig?c:''}</span>`).join('');
+  $('#leben').innerHTML=Array.from({length:7},(_,i)=>`<span class="b${i}">${Figuren.svg('brezn').replace('<svg ',i>=z.leben?'<svg class="weg" ':'<svg ')}</span>`).join('');
+  $('#tast').innerHTML=ZEILEN.map(r=>`<div class="zeile">${[...r].map(c=>`<button class="t${z.geraten.includes(c)?(z.wort.includes(c)?' r':' x'):''}" data-c="${c}" ${z.geraten.includes(c)||z.fertig?'disabled':''}>${c}</button>`).join('')}</div>`).join('');
+  $('#pk').textContent=z.pkt;$('#wn').textContent=z.n;$('#hin').textContent=`${z.wort.length} Buchstaben`;Solo.punkte(z.pkt);
+}
+function tipp(c){
+  if(!z||z.fertig||!Solo.laeuft||z.geraten.includes(c))return;
+  z.geraten.push(c);
+  if(!z.wort.includes(c)){z.leben--;Solo.ereignis(`${c} gibt es nicht – Lenz isst eine Brezn`)}
+  if([...z.wort].every(x=>z.geraten.includes(x))){
+    const p=10+z.wort.length+z.leben*5;z.pkt+=p;z.n++;z.fertig=true;zeichnen();Solo.ereignis(`${z.wort}! +${p} Punkte`);
+    if(z.n%5===0){z.lv++;Solo.level(z.lv)}
+    tm=setTimeout(()=>{z.fertig=false;neuesWort();zeichnen()},Solo.viel?1100:600);return}
+  if(z.leben<=0){z.fertig=true;zeichnen();Solo.ereignis(`Das Wort war ${z.wort} – ${z.pkt} Punkte`);tm=setTimeout(()=>Solo.ende(z.pkt),Solo.viel?1500:600);return}
+  zeichnen();
+}
+function start(stand){clearTimeout(tm);if(stand){z=stand;z.fertig=false}else{z={lv:1,n:0,pkt:0,benutzt:[],fertig:false};neuesWort()}zeichnen()}
+$('#tast').addEventListener('click',e=>{const b=e.target.closest('.t');if(b)tipp(b.dataset.c)});
+addEventListener('keydown',e=>{const c=e.key.toUpperCase();if(c.length===1&&ZEILEN.join('').includes(c))tipp(c)});
+Solo.spiel({id:'wortraten',name:'Wortraten',einheit:'Punkte',
+  regeln:`<p>Ein Wort ist versteckt, du siehst nur, wie viele Buchstaben es hat. Tippe Buchstaben an. Kommt er vor, erscheint er im Wort.</p>
+  <p>Jeder falsche Buchstabe kostet eine von sieben Brezn: Wurm Lenz isst sie auf. Sind alle weg, ist der Lauf vorbei.</p>
+  <p>Punkte je Wort: 10 plus die Buchstaben plus 5 für jede übrige Brezn. Alle 5 Wörter kommt ein neues Level mit längeren Wörtern.</p>`,
+  start,stand(){return z?{...z,fertig:false}:null},pause(){},weiter(){zeichnen()}});
+
+}
+</script>
+<script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */
+if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let done=false;
+navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!done){done=true;location.reload()}});
+navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{const u=()=>r.update().catch(()=>{});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")u()});setInterval(u,30*60*1000)}).catch(()=>{})}</script>
+</body>
+</html>
