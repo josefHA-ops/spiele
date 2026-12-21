@@ -149,6 +149,7 @@ function randomize(pl){
     if(ok)return;
   }
 }
+const schuesse=w=>G.P[1-w].shots.filter(v=>v===1||v===2).length;   // Rekord „schnellster Sieg“: Schüsse des Gewinners
 const sunk=(pl,si)=>si>=0&&pl.ships[si].cells.every(i=>pl.shots[i]===2);
 const allSunk=pl=>pl.ships.every((_,si)=>sunk(pl,si));
 const ON=()=>A.tisch,ME=()=>Math.max(0,A.ich),ZU=()=>ON()&&A.ich<0;   // ZU: schaut nur zu
@@ -256,7 +257,7 @@ function cpuTurn(){
 }
 function finish(w){
   G.phase='over';G.win=w;G.busy=false;sc[w]++;save();render();sync();
-  A.ende({sieger:[G.map[w]],verlierer:[G.map[1-w]]});
+  A.ende({sieger:[G.map[w]],verlierer:[G.map[1-w]],extra:{zuege:schuesse(w)}});
 }
 
 function render(){
@@ -369,7 +370,7 @@ A.spiel({so:["Jeder verteilt seine 5 Schiffe auf seinem Meer – der andere sieh
   gast(){G={phase:'start'};render()},
   fortsetzen(){try{const d=JSON.parse(localStorage.getItem(KEY));if(!d||!d.G||!d.G.P)return false;G=d.G;sc=d.sc||[0,0];G.waiting=false;
     if(G.mode==='cpu'&&G.phase==='play'&&G.cur===1){G.busy=true;setTimeout(cpuTurn,900)}else G.busy=false;
-    render();sync();if(G.phase==='over')A.ende({sieger:[G.map[G.win]],verlierer:[G.map[1-G.win]]});return true}catch(e){return false}},
+    render();sync();if(G.phase==='over')A.ende({sieger:[G.map[G.win]],verlierer:[G.map[1-G.win]],extra:{zuege:schuesse(G.win)}});return true}catch(e){return false}},
   weiter(){render();sync();cpuOnline()}});
 /* Online: Gastgeber hält den Spielstand */
 if(A.tisch){

@@ -33,6 +33,28 @@
         ".write": "auth != null && $uid === auth.uid && root.child('members').child(auth.uid).exists()"
       }
     },
+    "glocke": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$id": {
+          ".write": "auth != null && (auth.uid === $uid || (!data.exists() && root.child('members').child(auth.uid).exists() && newData.child('von').val() === auth.uid && newData.child('a').val() === 'abgelehnt' && newData.child('k').isString() && newData.child('k').val().length <= 200))"
+        }
+      }
+    },
+    "anklopfen": {
+      "$code": {
+        ".read": "auth != null && root.child('tische').child($code).child('host').val() === auth.uid",
+        ".write": "auth != null && !newData.exists() && root.child('tische').child($code).child('host').val() === auth.uid",
+        "$von": {
+          ".read": "auth != null && auth.uid === $von",
+          ".write": "auth != null && root.child('members').child(auth.uid).exists() && (auth.uid === $von || root.child('tische').child($code).child('host').val() === auth.uid)",
+          ".validate": "!newData.exists() || (newData.child('name').isString() && newData.child('name').val().length <= 30)"
+        }
+      }
+    },
+    "rekorde": {
+      ".read": "auth != null && root.child('members').child(auth.uid).exists()"
+    },
     "einladungen": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",

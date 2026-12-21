@@ -20,7 +20,7 @@
    Tickets (Plan K – ändern NUR nach Josefs ausdrücklichem OK je Ticket):
      tickets [alle]                      offene Tickets (neu / in Arbeit) bzw. alle anzeigen
      ticket  <Nr>                        ein Ticket ausführlich (Text, Gerät, Version, Seite)
-     ticket-setzen <Nr> <neu|arbeit|erledigt|abgelehnt> ["Antwort an den Ersteller"]
+     ticket-setzen <Nr> <neu|arbeit|rueckfrage|erledigt|abgelehnt> ["Antwort an den Ersteller"]
    "Name" darf der Anmeldename, der Anzeigename oder die Google-Adresse sein. */
 const { initializeApp, cert } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
@@ -85,7 +85,7 @@ async function newInvite(u) {
 const who = u => u.fullName || u.email;
 
 const [cmd, a1, a2, a3] = process.argv.slice(2);
-const ST = { neu: 'neu', arbeit: 'in Arbeit', erledigt: 'erledigt', abgelehnt: 'abgelehnt' };
+const ST = { neu: 'neu', arbeit: 'in Arbeit', erledigt: 'erledigt', abgelehnt: 'abgelehnt', rueckfrage: 'Rückfrage' };
 const datum = t => t && t.toDate ? t.toDate().toLocaleString('de-DE', { timeZone: 'Europe/Berlin' }) : '?';
 (async () => {
   switch (cmd) {
@@ -183,7 +183,7 @@ const datum = t => t && t.toDate ? t.toDate().toLocaleString('de-DE', { timeZone
       process.exit(0);
     }
     case 'ticket-setzen': {
-      if (!ST[a2]) die('Status muss neu, arbeit, erledigt oder abgelehnt sein.');
+      if (!ST[a2]) die('Status muss neu, arbeit, rueckfrage, erledigt oder abgelehnt sein.');
       const r = db.doc('tickets/' + Number(a1)); if (!(await r.get()).exists) die(`Ticket ${a1} gibt es nicht.`);
       await r.update({ status: a2, ...(a3 != null ? { antwort: String(a3).slice(0, 1000) } : {}), geaendert: ts() });
       console.log(`Ticket ${a1}: Status „${ST[a2]}“${a3 != null ? ', Antwort gespeichert' : ''}.`);

@@ -9,6 +9,7 @@ import { SPIELE, SPIEL, TISCHSPIELE } from './spiele.js';
 import './buch.js';   // Spielebuch: gemerkte Ergebnisse verschicken
 import QR from './qr.js';
 import * as M from './mein.js';
+import * as GL from './glocke.js';   // Benachrichtigungs-Glocke (Auftrag A, 21.12.)
 
 const app = document.getElementById('app');
 const T = () => window.Tisch;
@@ -20,7 +21,7 @@ const rid = () => Math.random().toString(36).slice(2, 9);
 const ZURUECK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
 
 /* ================= gemerkte Einstellungen im Account ================= */
-const EINST = [...['kniffel', 'vier-gewinnt', 'muehle', 'schiffe', 'stiche', 'watten', 'kritisch', 'neunerln', 'drei-in-reih'].map(i => 'regeln-' + i), 'kniffel-dice', 'nn-cfg', 'wa-cfg', 'kr-cfg', 'animationen', 'karten-gross', 'linkshaender', 'wach', 'profil', 'lernhilfe'];   // gemerkte Regeln je Spiel, Kniffel-Würfel, Siege Neunerln/Watten
+const EINST = [...['kniffel', 'vier-gewinnt', 'muehle', 'schiffe', 'stiche', 'watten', 'kritisch', 'neunerln', 'drei-in-reih'].map(i => 'regeln-' + i), 'kniffel-dice', 'nn-cfg', 'wa-cfg', 'kr-cfg', 'animationen', 'karten-gross', 'linkshaender', 'wach', 'profil', 'lernhilfe', 'glocke-spiele', 'glocke-gelesen'];   // gemerkte Regeln je Spiel, Kniffel-Würfel, Siege Neunerln/Watten
 const fp = d => JSON.stringify(EINST.map(k => [k, d[k] ?? null]));
 let syncLauf = false;
 async function syncEinst() {
@@ -242,6 +243,9 @@ function onlineHtml() {
       knopf = drin ? '<span class="ok" title="ist am Tisch">✓</span>'
         : e === 'offen' ? '<span class="eing">eingeladen</span>'
           : `<button class="plus" data-act="einladen" data-u="${esc(p.uid)}" aria-label="${esc(p.name)} einladen">+</button>${e === 'nein' ? '<span class="eing">hat abgelehnt</span>' : ''}`;
+    } else if (p.on && p.tisch && p.tisch !== T().code && who()) {   // Glocke: bei einem offenen Tisch anklopfen (je Tisch nur einmal offen)
+      const a = T().angeklopft;
+      knopf = a && a.code === p.tisch ? '<span class="eing">angeklopft</span>' : `<button class="klopf" data-act="anklopfen" data-c="${esc(p.tisch)}" aria-label="Bei ${esc(p.name)} am Tisch anklopfen">Anklopfen</button>`;
     } else if (!T().code && who()) knopf = `<button class="plus" data-act="einladen-neu" data-u="${esc(p.uid)}" aria-label="${esc(p.name)} einladen (öffnet einen Tisch)">+</button>`;   // direkt einladen: Tisch geht automatisch auf
     return `<li><span class="avw">${M.bild(p.av, p.name)}<i class="dot ${p.on ? 'on' : ''}"></i></span><span><b>${esc(p.name)}</b><small>${esc(st)}</small></span>${knopf}</li>`;
   }).join('') + (aus ? `<li class="mehr"><button class="alt" data-act="alle-leute">${alleLeute ? 'Nur wer online ist' : `Alle zeigen (${aus} offline)`}</button></li>` : '');
@@ -319,8 +323,10 @@ function kopf() {   // ☰ oben rechts: Mein Bereich (Bild, Name; beim Verwalter
   if (!u && !gast) { el.innerHTML = ''; return }
   const name = u ? (u.display || u.name) : ((ls.get('tisch') || {}).name || 'Gast');
   if (u && u.admin && offeneTickets == null) { offeneTickets = 0; import('./ticket.js').then(m => m.offeneAnzahl()).then(n => { offeneTickets = n || 0; kopf() }).catch(() => { }) }
-  el.innerHTML = `<button id="mein-btn" aria-label="Mein Bereich">${M.bild(M.profil(), name)}<span>${esc(String(name).split(' ')[0])}</span><b aria-hidden="true">☰</b></button>${offeneTickets ? `<button id="tk-btn" aria-label="${offeneTickets} offene Tickets ansehen">${offeneTickets}</button>` : ''}`;
-  el.firstChild.onclick = meinBereich;
+  const gn = u ? GL.anzahl() : 0;
+  el.innerHTML = `${u ? `<button id="gl-btn" aria-label="Meldungen${gn ? ': ' + gn + ' neu' : ''}">🔔${gn ? `<em>${gn > 99 ? '99+' : gn}</em>` : ''}</button>` : ''}<button id="mein-btn" aria-label="Mein Bereich">${M.bild(M.profil(), name)}<span>${esc(String(name).split(' ')[0])}</span><b aria-hidden="true">☰</b></button>${offeneTickets ? `<button id="tk-btn" aria-label="${offeneTickets} offene Tickets ansehen">${offeneTickets}</button>` : ''}`;
+  el.querySelector('#mein-btn').onclick = meinBereich;
+  const gb = el.querySelector('#gl-btn'); if (gb) gb.onclick = () => { if (GL.istOffen()) return; rein('glocke'); GL.oeffnen(() => raus('glocke')) };
   const tk = el.querySelector('#tk-btn'); if (tk) tk.onclick = () => import('./ticket.js').then(m => m.alleOeffnen());   // rote Zahl = direkt zu den Tickets (Josef 20.12.)
 }
 function meinBereich() { if (M.offen()) return; rein('mein'); M.oeffnen(() => raus('mein')) }
@@ -355,6 +361,7 @@ addEventListener('popstate', e => {
   const art = ebenen.pop();
   if (art === 'sheet') sheet(null);
   else if (art === 'mein') M.schliessen();
+  else if (art === 'glocke') GL.schliessen();
   else if (art === 'ordner') { pfad.pop(); ss.set('pfad', pfad); render() }
   else {
     const t = T();
@@ -399,6 +406,7 @@ app.addEventListener('click', async e => {
     catch (x) { fehler(x.message || 'Einladen hat nicht geklappt.'); b.disabled = false }
     return;
   }
+  if (a === 'anklopfen') { b.disabled = true; const r = await t.anklopfen(b.dataset.c); t.hinweis(r || 'Angeklopft – du bekommst Bescheid.'); render(); return }
   if (a === 'einladen') { b.disabled = true; try { await t.invite(b.dataset.u) } catch (x) { t.hinweis('Einladen hat nicht geklappt.'); b.disabled = false } return }
   if (a === 'spiel') {
     const g = SPIEL[b.dataset.g], alt = t.data && t.data.spiel && SPIEL[t.data.spiel.spiel];
@@ -455,6 +463,7 @@ document.addEventListener('einst', () => { kopf(); syncEinst() });
 document.addEventListener('tickets-offen', e => { offeneTickets = e.detail; kopf() });   // rote Zahl gleich nachziehen
 document.addEventListener('konto', () => {
   render(); tischLinkPruefen();
+  GL.start(kopf);
   const u = who(); if (u && window.Konto && Konto.ready && einstLauf !== u.uid) { einstLauf = u.uid; syncEinst(); import('./push.js').then(m => m.auffrischen()).catch(() => { }) }
 });
 T() && T().on(() => { if (!P && !document.getElementById('sheet')) render() });

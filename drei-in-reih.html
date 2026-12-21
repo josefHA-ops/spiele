@@ -94,7 +94,7 @@ function sync(){if(A.tisch&&A.host)Net.send({t:'state',b,turn,hist,win,line,last
 const linie=(bd,p)=>LINES.find(l=>l.every(i=>bd[i]===p))||null;
 const frei=bd=>bd.map((v,i)=>v?-1:i).filter(i=>i>=0);
 function newGame(su){if(su.runde===1)sc=[0,0,0];start=su.start+1;b=Array(9).fill(0);hist=[];win=0;line=[];last=-1;turn=start;busy=false;laeuft=true;save();render();sync();cpuMaybe()}
-function fertig(){A.ende(win===3?{}:{sieger:[win-1],verlierer:[2-win]})}
+function fertig(){A.ende(win===3?{}:{sieger:[win-1],verlierer:[2-win],extra:{zuege:Math.ceil(hist.length/2)}})}
 function play(i){
   if(b[i]||win)return false;
   b[i]=turn;hist.push(i);last=i;tippF=-1;

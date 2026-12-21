@@ -71,7 +71,9 @@ function member() {
   watchOnline();
   if (!isMember()) return;
   presence();
-  offEinl = F.onValue(R('einladungen/' + uid), s => { einl = s.val() || {}; zeigeEinladung() }, () => { });
+  offEinl = F.onValue(R('einladungen/' + uid), s => { einl = s.val() || {}; zeigeEinladung(); emit() }, () => { });
+  meinKlopf();
+  if (hier && tisch) F.remove(R('glocke/' + uid + '/dran_' + tisch.code)).catch(() => { });   // „Du bist dran“ erledigt sich, sobald man im Spiel ist
 }
 let einlOffen = null;
 function zeigeEinladung() {
@@ -92,16 +94,88 @@ function zeigeEinladung() {
     ${tisch ? `<p><small>Du sitzt gerade an einem anderen Tisch (${esc(tisch.code)}). Beim Beitreten verlässt du ihn.</small></p>` : ''}
     <p class="t-err"></p>
     <button data-t="ja">Beitreten</button><button data-t="nein" class="alt">Nein, danke</button>`, async b => {
-    const weg = () => F.remove(R('einladungen/' + uid + '/' + from)).catch(() => { });
-    if (b === 'nein') { await F.set(R('tische/' + e.tisch + '/eingeladen/' + uid), 'nein').catch(() => { }); weg(); einlOffen = null; modal(null); return }
+    if (b === 'nein') { await einladungAntwort(from, false); einlOffen = null; modal(null); return }
     const er = document.querySelector('#tisch-modal .t-err'); er.textContent = 'Einen Moment …';
-    if (tisch) await leave().catch(() => { });
-    const r = await join(e.tisch, myName(), false);
-    weg(); einlOffen = null;
+    const r = await einladungAntwort(from, true); einlOffen = null;
     if (r) { er.textContent = r; setTimeout(() => modal(null), 2500); return }
     modal(null);
     if (!isIndex) location.href = './';
   });
+}
+async function einladungAntwort(from, ja) {   // '' = erledigt, sonst Fehlertext
+  const e = einl[from]; if (!e) return 'Diese Einladung gibt es nicht mehr.';
+  const weg = () => F.remove(R('einladungen/' + uid + '/' + from)).catch(() => { });
+  if (!ja) { await F.set(R('tische/' + e.tisch + '/eingeladen/' + uid), 'nein').catch(() => { }); await weg(); return '' }
+  if (tisch) await leave().catch(() => { });
+  const r = await join(e.tisch, myName(), false);
+  await weg(); return r;
+}
+const einladungen = () => Object.entries(einl).filter(([, e]) => e && e.tisch && !(e.t && Date.now() - e.t > EINL_MAX) && !(tisch && e.tisch === tisch.code));
+
+/* ---------- Anklopfen (Glocke, Josef 21.12.): jeder darf bei einem offenen Tisch anklopfen, der Gastgeber lässt rein oder lehnt
+   mit Grund ab. Je Person und Tisch höchstens ein offenes Anklopfen (anklopfen/<Tisch>/<uid>). Tisch zu → Anfragen verfallen. ---------- */
+const GRUENDE = ['Privatrunde', 'Spiel läuft schon – nächste Runde gern', 'Heute nicht'];
+let klopf = {}, klopfCode = null, offKlopf = null, offMeinKlopf = null;
+const klopfGesehen = new Set();
+function klopfSync() {   // Gastgeber hört auf Anklopfen an seinem Tisch
+  const soll = tisch && data && ichHost() ? tisch.code : null;
+  if (soll === klopfCode) return;
+  if (offKlopf) { offKlopf(); offKlopf = null } klopf = {}; klopfCode = soll;
+  if (soll) offKlopf = F.onValue(R('anklopfen/' + soll), x => { klopf = x.val() || {}; zeigeKlopfen(); emit() }, () => { });
+}
+function zeigeKlopfen() {
+  if (document.getElementById('tisch-modal')) return;
+  const neu = Object.entries(klopf).find(([von, k]) => k && !k.ok && !klopfGesehen.has(von + (k.t || '')));
+  if (!neu) return;
+  klopfGesehen.add(neu[0] + (neu[1].t || ''));
+  klopfDialog(neu[0]);
+}
+function klopfDialog(von) {
+  const k = klopf[von]; if (!k) return;
+  modal(`<h2>Anklopfen</h2><p><b>${esc(k.name)}</b> möchte an deinen Tisch.</p><button data-t="ja">Reinlassen</button><button data-t="nein" class="alt">Ablehnen</button><button data-t="x" class="alt">Später</button>`, b => {
+    if (b === 'x') return modal(null);
+    if (b === 'ja') { klopfAntwort(von, true); modal(null); hinweis(k.name + ' kommt an den Tisch.'); return }
+    grundDialog(von, k.name);
+  });
+}
+function grundDialog(von, name) {
+  modal(`<h2>Warum nicht?</h2><p>${esc(name)} bekommt den Grund als Meldung.</p>${GRUENDE.map((g, i) => `<button data-t="g${i}">${esc(g)}</button>`).join('')}
+    <label class="t-eigen">Eigener Grund<input maxlength="120" placeholder="z. B. Morgen wieder"></label><button data-t="eigen" class="alt">Senden</button>`, b => {
+    let g = '';
+    if (b[0] === 'g') g = GRUENDE[+b.slice(1)];
+    if (b === 'eigen') { g = (document.querySelector('#tisch-modal input') || {}).value || ''; g = g.trim(); if (!g) return }
+    if (!g) return;
+    klopfAntwort(von, false, g); modal(null); hinweis('Abgelehnt – ' + name + ' bekommt Bescheid.');
+  });
+}
+async function klopfAntwort(von, ja, grund) {
+  if (!klopfCode) return;
+  const r = R('anklopfen/' + klopfCode + '/' + von);
+  if (ja) return F.update(r, { ok: true }).catch(() => { });
+  await F.set(R('glocke/' + von + '/ab' + Date.now().toString(36)), { a: 'abgelehnt', von: uid, g: 'abgelehnt', k: (myName() + ' hat abgelehnt: ' + grund).slice(0, 200), t: F.dbTime() }).catch(e => console.warn('Absage', e));
+  await F.remove(r).catch(() => { });
+}
+async function anklopfen(code) {   // '' = angeklopft, sonst Fehlertext
+  if (!isMember()) return 'Anklopfen geht nur mit Account.';
+  try { await F.set(R('anklopfen/' + code + '/' + uid), { name: myName().slice(0, 30), t: F.dbTime() }) } catch (e) { return 'Das ging gerade nicht – Internet da?' }
+  ls.set('angeklopft', { code, t: Date.now() }); meinKlopf(); emit(); return '';
+}
+function meinKlopf() {   // wer angeklopft hat, wartet auf „Reinlassen“ (dann automatisch an den Tisch) oder die Absage
+  if (offMeinKlopf) { offMeinKlopf(); offMeinKlopf = null }
+  const a = ls.get('angeklopft'); if (!a || !uid || !isMember()) return;
+  if (Date.now() - a.t > EINL_MAX) { ls.set('angeklopft', null); return }
+  const ende = () => { if (offMeinKlopf) { offMeinKlopf(); offMeinKlopf = null } ls.set('angeklopft', null); emit() };
+  offMeinKlopf = F.onValue(R('anklopfen/' + a.code + '/' + uid), async x => {
+    const v = x.val();
+    if (!v) return ende();
+    if (!v.ok) return;
+    ende(); F.remove(R('anklopfen/' + a.code + '/' + uid)).catch(() => { });
+    if (tisch && tisch.code === a.code) return;
+    if (tisch) await leave().catch(() => { });
+    const r = await join(a.code, myName(), false);
+    hinweis(r || 'Du darfst rein – willkommen am Tisch!');
+    if (!r && !isIndex) location.href = './';
+  }, () => ende());
 }
 
 let streifenFuer = null;
@@ -141,14 +215,14 @@ function cleanNet() {
 function watch() {
   if (offTisch) { offTisch(); offTisch = null }
   if (offDa) { offDa(); offDa = null }
-  if (!tisch || !uid) { data = null; emit(); return }
+  if (!tisch || !uid) { data = null; klopfSync(); emit(); return }
   const code = tisch.code;
   offTisch = F.onValue(R('tische/' + code), s => {
     if (!tisch || tisch.code !== code || gehe) return;
     data = s.val();
     if (!data) { setTisch(null); hinweis('Der Tisch wurde aufgelöst.'); return }
     if (!data.leute || !data.leute[uid]) { setTisch(null); hinweis('Du bist nicht mehr am Tisch.'); return }
-    cleanNet(); autoNav(); gastgeberAufgaben(); pill(); warteSolo(); emit();
+    cleanNet(); autoNav(); gastgeberAufgaben(); klopfSync(); pill(); warteSolo(); emit();
   }, x => { console.warn('Tisch', x); if (/permission/i.test(x.message || x.code || '')) { setTisch(null) } });
   da();
 }
@@ -209,6 +283,8 @@ async function leave(still) {
 async function dissolve() {
   if (!ichHost()) return;
   gehe = true;
+  const ein = (data && data.eingeladen) || {};   // Glocke: offene Einladungen und Anklopfen zu diesem Tisch verfallen
+  await Promise.all([F.remove(R('anklopfen/' + tisch.code)), ...Object.entries(ein).filter(([, v]) => v === 'offen').map(([to]) => F.remove(R('einladungen/' + to + '/' + uid)))].map(x => x.catch(() => { })));
   await F.remove(R('spielnetz/' + tisch.code)).catch(() => { });   // U5
   try { await F.remove(R('tische/' + tisch.code)) } finally { gehe = false }
   setTisch(null);
@@ -323,6 +399,7 @@ const CSS = `
 #tisch-modal h2{margin:0 0 8px;font-size:28px}#tisch-modal p{margin:0 0 12px}
 #tisch-modal button{display:block;width:100%;min-height:58px;border-radius:29px;border:0;background:#fff;color:#17599f;font:600 21px Fredoka,system-ui,sans-serif;margin:0 0 10px;cursor:pointer}
 #tisch-modal button.alt{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px #ffffffb0}
+#tisch-modal .t-eigen{display:block;margin:6px 0 8px;font-size:18px}#tisch-modal .t-eigen input{display:block;width:100%;box-sizing:border-box;margin-top:4px;min-height:48px;border-radius:12px;border:0;padding:0 12px;font:500 18px Fredoka,system-ui,sans-serif;color:#0c2340}
 #tisch-modal .t-err{color:#ffd54a;font-weight:600;min-height:0}
 #tisch-pill{position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:70;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:22px;background:#17599f;color:#fff;font:600 16px Fredoka,system-ui,sans-serif;text-decoration:none;box-shadow:0 3px 12px #0005}
 #live-bar #tisch-pill{position:static;flex:none;min-height:34px;padding:0 10px;font-size:14px;box-shadow:none;background:#ffffff26}
@@ -385,6 +462,7 @@ window.Tisch = {
   on(f) { H.add(f); return () => H.delete(f) },
   onOnline(f) { onlineH.add(f); boot().then(() => { watchOnline(); f(onlineList()) }); return () => { onlineH.delete(f); if (!onlineH.size) watchOnline() } },
   profil() { presence(); if (isMember() && conn) F.set(R('members/' + uid + '/av'), profil()).catch(() => { }); if (tisch && conn) F.set(R('tische/' + tisch.code + '/leute/' + uid + '/f'), pfarbe()).catch(() => { }) },
+  get einladungen() { return einladungen() }, einladungAntwort, get klopfen() { return klopfCode ? Object.entries(klopf).filter(([, k]) => k && !k.ok) : [] }, klopfDialog, anklopfen, get angeklopft() { return ls.get('angeklopft') }, get uid() { return uid },
   boot, open, join, joinGuest, leave, dissolve, choose, spielEnde, alleinSpielen, SOLO, startVote, vote, endVote, cancelVote, invite, go, hinweis, wecken
 };
 

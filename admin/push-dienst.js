@@ -7,6 +7,11 @@
      1. Einladung an einen Tisch   Realtime DB einladungen/<an>/<von>   → „Steffi lädt dich an den Tisch ein“
      2. „Du bist dran“             Realtime DB wecken/<an>/<von>        → „Du bist dran – Kniffel: Steffi hat gewürfelt …“ (Auftrag wird danach gelöscht)
      3. Ticket: Status/Antwort     Firestore tickets/<nr>               → EINE Meldung „Dein Ticket Nr. 4 ist erledigt ✅“ + Antwort
+   Glocke (Auftrag A, 21.12.2026) – Einträge in Realtime DB glocke/<uid>/<id> (Startseite, glocke.js):
+     - „Du bist dran“ nur, wenn die Person auf KEINEM Gerät Push an hat; der Eintrag verschwindet nach ihrem Zug
+     - Ticket umgesetzt / nicht umgesetzt / Rückfrage (nicht für Admins = Josef)
+     - Rekord geknackt (nur Spiele gegen Menschen; Allein-Spiele aus der Bestenliste), erster Lauf still
+     - gelesene Einträge älter als 30 Tage werden alle 6 Stunden gelöscht
    Empfänger-Adressen: Firestore users/<uid>/daten/push → tokens { kurz: { tok, ton } } (legt push.js an).
    Ungültige Adressen werden gelöscht. Gleiche Meldung an dieselbe Person höchstens alle 45 s (dran) bzw. einmal (Einladung).
    Test:  PUSH_EMU=1 → Emulator (localhost), schickt nichts an Google, schreibt nur ins Protokoll („TROCKEN …“). */
@@ -26,23 +31,25 @@ const db = getFirestore(), rt = getDatabase();
 const log = (...a) => console.log(new Date().toISOString().slice(0, 19).replace('T', ' '), ...a);
 
 /* gemerkter Stand (welche Ticket-Antworten schon gemeldet), damit ein Neustart nichts doppelt schickt */
-let stand = { tickets: {} };
+let stand = { tickets: {} };   // + rekorde: { key: {uid, w} }
 try { stand = JSON.parse(fs.readFileSync(STAND, 'utf8')) } catch (e) { }
 const merke = () => { try { fs.mkdirSync(path.dirname(STAND), { recursive: true }); fs.writeFileSync(STAND, JSON.stringify(stand)) } catch (e) { log('Stand nicht gespeichert', e.message) } };
 
 const zuletzt = new Map();   // Sperre gegen Doppelte: Schlüssel → Zeit
 function frei(k, ms) { const t = Date.now(), a = zuletzt.get(k); if (a && t - a < ms) return false; zuletzt.set(k, t); if (zuletzt.size > 2000) zuletzt.clear(); return true }
 
+const pushN = new Map();   // uid → Anzahl Handys mit Push (zuletzt gesehen)
 async function senden(uid, m) {
   const ref = db.doc(`users/${uid}/daten/push`), snap = await ref.get();
   const tokens = Object.entries((snap.exists && snap.data().tokens) || {}).filter(([, v]) => v && typeof v.tok === 'string');
-  if (!tokens.length) return log('kein Handy angemeldet', uid.slice(0, 6), m.tag);
+  pushN.set(uid, tokens.length);
+  if (!tokens.length) { log('kein Handy angemeldet', uid.slice(0, 6), m.tag); return 0 }
   const nachr = tokens.map(([, v]) => ({
     token: v.tok,
     data: { titel: m.titel, text: m.text, tag: m.tag, url: m.url || './', ton: v.ton ? '1' : '0' },
     webpush: { headers: { Urgency: 'high', TTL: String(m.ttl || 3600) } }
   }));
-  if (EMU) return log('TROCKEN an', uid.slice(0, 6), tokens.length + ' Handy(s):', m.titel, '–', m.text);
+  if (EMU) { log('TROCKEN an', uid.slice(0, 6), tokens.length + ' Handy(s):', m.titel, '–', m.text); return tokens.length }
   const r = await getMessaging().sendEach(nachr);
   const weg = {};
   r.responses.forEach((x, i) => {
@@ -53,7 +60,9 @@ async function senden(uid, m) {
   });
   if (Object.keys(weg).length) await ref.set({ tokens: weg }, { merge: true }).catch(() => { });
   log('gesendet an', uid.slice(0, 6), `${r.successCount}/${tokens.length}`, m.tag);
+  return tokens.length;
 }
+const glocke = (uid, id, e) => rt.ref(`glocke/${uid}/${id}`).set({ ...e, t: Date.now() });
 const sicher = (f, wo) => (...a) => Promise.resolve().then(() => f(...a)).catch(e => log('Fehler', wo, e.message));
 
 /* 1. Einladungen: nur neue (nach dem Start) melden */
@@ -87,15 +96,18 @@ function dranText(sp, zug) {
   const text = zug ? (d ? d[2](zug) : `${zug} hat gezogen – jetzt bist du wieder an der Reihe.`) : 'Die anderen am Tisch warten auf dich.';
   return { titel, text };
 }
-/* 2. „Du bist dran“: Aufträge abarbeiten und löschen */
+/* 2. „Du bist dran“: Aufträge abarbeiten und löschen. Glocke nur ohne Push (A7); pro Tisch nur beim aktuell Dranen */
+const dranBei = new Map();   // Tisch → uid mit Glocken-Eintrag
 rt.ref('wecken').on('value', sicher(async s => {
   const alle = s.val() || {};
   for (const [an, von] of Object.entries(alle)) for (const [vonUid, w] of Object.entries(von || {})) {
     await rt.ref(`wecken/${an}/${vonUid}`).remove();
     if (!w || w.art !== 'dran' || Date.now() - (w.t || 0) > 5 * 60 * 1000) continue;
-    if (!frei(`dran/${an}/${w.tisch}`, 45000)) continue;
+    const tisch = String(w.tisch || '').replace(/[.#$\[\]\/]/g, '_').slice(0, 20);
+    if (tisch && dranBei.has(tisch) && dranBei.get(tisch) !== an) { await rt.ref(`glocke/${dranBei.get(tisch)}/dran_${tisch}`).remove(); dranBei.delete(tisch) }
     const sp = String(w.spiel || '').slice(0, 30), zug = String(w.zug || '').slice(0, 20);
-    await senden(an, { ...dranText(sp, zug), tag: 'dran', url: './', ttl: 900 });
+    const n = frei(`dran/${an}/${w.tisch}`, 45000) ? await senden(an, { ...dranText(sp, zug), tag: 'dran', url: './', ttl: 900 }) : (pushN.get(an) || 0);
+    if (!n && tisch) { await glocke(an, 'dran_' + tisch, { a: 'dran', k: sp ? `Du bist dran bei ${sp}` : 'Du bist dran', l: zug ? `${zug} hat gezogen – die anderen warten auf dich.` : '', z: 'tisch:' + tisch, g: 'dran' }); dranBei.set(tisch, an) }
   }
 }, 'Wecken'), e => log('Wecken gestoppt', e.message));
 
@@ -109,11 +121,76 @@ db.collection('tickets').onSnapshot(sicher(async q => {
     if (alt === a && alt !== undefined) { stand.tickets[d.id] = key; continue }   // alter Merk-Stand (nur Antwort): nichts nachschicken
     stand.tickets[d.id] = key;
     if (!a && st === 'neu') continue;
-    const nr = t.nr || d.id, titel = st === 'erledigt' ? `Ticket Nr. ${nr} ist erledigt ✅` : st === 'arbeit' ? `Ticket Nr. ${nr}: Josef arbeitet daran 🔧` : st === 'abgelehnt' ? `Ticket Nr. ${nr}: wird nicht umgesetzt` : `Antwort zu Ticket Nr. ${nr} 💬`;
+    const nr = t.nr || d.id, titel = st === 'erledigt' ? `Ticket Nr. ${nr} ist erledigt ✅` : st === 'arbeit' ? `Ticket Nr. ${nr}: Josef arbeitet daran 🔧` : st === 'abgelehnt' ? `Ticket Nr. ${nr}: wird nicht umgesetzt` : st === 'rueckfrage' ? `Rückfrage zu Ticket Nr. ${nr} ❓` : `Antwort zu Ticket Nr. ${nr} 💬`;
+    const GL = { erledigt: 'umgesetzt ✅', abgelehnt: 'nicht umgesetzt', rueckfrage: 'Rückfrage ❓' };
+    if (ticketsBereit && t.uid && GL[st] && !(await istAdmin(t.uid))) {
+      const kurz = String(t.text || '').split('\n')[0].replace(/\s+/g, ' ').trim(), titelT = kurz.length > 40 ? kurz.slice(0, 38) + '…' : kurz;
+      await glocke(t.uid, 'ticket_' + nr, { a: 'ticket', k: `Dein Ticket „${titelT}“: ${GL[st]}`, l: a || (st === 'rueckfrage' ? 'Josef hat eine Frage – schau unter „Meine Tickets“.' : ''), z: 'ticket:' + nr, g: 'ticket' }).catch(e => log('Glocke Ticket', e.message));
+    }
     if (ticketsBereit && t.uid) await senden(t.uid, { titel, text: (a || 'Schau unter Mein Bereich → Fehler melden / Idee → Meine Tickets.').slice(0, 120), tag: 'ticket-' + d.id, url: './', ttl: 7 * 24 * 3600 });
   }
   ticketsBereit = true; merke();
 }, 'Tickets'), e => log('Tickets gestoppt', e.message));
+
+async function istAdmin(uid) { try { return (await rt.ref('admins/' + uid).get()).exists() } catch (e) { return false } }
+
+/* 4. Rekorde (Glocke, Josef 21.12.): bester Wert je Spiel; wird er von jemand anderem übertroffen → Glocke beim bisherigen Halter.
+   Allein-Spiele: Bestenliste (punkte). Kniffel: höchste Punktzahl. Karten: längste Siegesserie.
+   Brettspiele: längste Siegesserie UND schnellster Sieg (wenigste Züge, x.zuege). Nur Spielebuch-Einträge aus der App (nur Menschen). */
+const SPIELE = (() => { try { const t = fs.readFileSync(path.join(__dirname, '..', 'spiele.js'), 'utf8'); return [...t.matchAll(/id: "([^"]+)", datei: "([^"]+)"[^}]*?name: "([^"]+)"/g)].map(m => ({ id: m[1], datei: m[2], name: m[3] })) } catch (e) { return [] } })();
+const spielVon = id => SPIELE.filter(s => id === s.id || id.startsWith(s.id + '-')).sort((a, b) => b.id.length - a.id.length)[0];
+const KARTEN = ['watten', 'kritisch', 'neunerln', 'stiche'], BRETT = ['vier-gewinnt', 'muehle', 'drei-in-reih', 'schiffe'];
+let best = [], buch = [], rekTimer = null;
+function rekordeRechnen() {
+  const R = {};   // key → {uid, name, w, klein}
+  const nimm = (key, uid, name, w, klein) => { if (!uid || typeof w !== 'number') return; const r = R[key]; if (!r || (klein ? w < r.w : w > r.w)) R[key] = { uid, name, w, klein } };
+  for (const b of best) if (b && b.uid && !('stufe' in b)) nimm('solo|' + b.spiel, b.uid, b.name, b.punkte);
+  const L = buch.filter(e => e && Array.isArray(e.sp)).sort((a, b) => a.datum - b.datum);
+  const serie = {};
+  for (const e of L) {
+    const sieg = new Set((e.s || []).map(i => e.sp[i] && e.sp[i].u).filter(Boolean));
+    for (const p of e.sp) {
+      if (!p || !p.u) continue;
+      if (e.spiel === 'kniffel') nimm('kniffel|punkte', p.u, p.n, p.pt);
+      if (KARTEN.includes(e.spiel) || BRETT.includes(e.spiel)) {
+        const k = e.spiel + '|' + p.u; serie[k] = sieg.has(p.u) ? (serie[k] || 0) + 1 : 0;
+        nimm(e.spiel + '|serie', p.u, p.n, serie[k]);
+      }
+      if (BRETT.includes(e.spiel) && sieg.has(p.u) && e.x && typeof e.x.zuege === 'number' && e.x.zuege > 0) nimm(e.spiel + '|zuege', p.u, p.n, e.x.zuege, true);
+    }
+  }
+  return R;
+}
+const WAS = { punkte: ['', 'Punkte'], serie: [' (Siegesserie)', 'Siege in Folge'], zuege: [' (schnellster Sieg)', 'Züge'] };
+async function rekordePruefen() {
+  const R = rekordeRechnen(), erst = !stand.rekorde; stand.rekorde ||= {};
+  for (const [key, r] of Object.entries(R)) {
+    if (r.w <= 0 && !r.klein) continue;
+    const alt = stand.rekorde[key], [sp, art] = key.split('|');
+    stand.rekorde[key] = { uid: r.uid, w: r.w };
+    const rk = key.replace(/[.#$\[\]\/|]/g, '_');
+    if (!alt || alt.uid !== r.uid || alt.w !== r.w) await rt.ref('rekorde/' + rk).set({ uid: r.uid, name: String(r.name || '').slice(0, 30), w: r.w, t: Date.now() }).catch(() => { });
+    if (erst || !alt || alt.uid === r.uid || alt.w === r.w) continue;
+    const s = spielVon(sp === 'solo' ? art : sp); if (!s) continue;
+    const [zus, einh] = sp === 'solo' ? ['', 'Punkte'] : WAS[art];
+    const n = String(r.name || 'Jemand').slice(0, 20);
+    await glocke(alt.uid, `rekord_${rk}`, { a: 'rekord', k: `${n} hat deinen Rekord in ${s.name}${zus} geknackt: ${alt.w} → ${r.w}`, l: `Dein Rekord: ${alt.w} ${einh}. Jetzt: ${r.w} ${einh} von ${n}. Holst du ihn dir zurück?`, z: 'spiel:' + s.datei, g: 'rekord:' + r.uid, vn: n });
+    log('Rekord geknackt', key, alt.w, '→', r.w);
+  }
+  merke();
+}
+const rekordeBald = () => { clearTimeout(rekTimer); rekTimer = setTimeout(sicher(rekordePruefen, 'Rekorde'), EMU ? 500 : 5000) };
+let bestDa = false, buchDa = false;
+db.collection('bestenliste').onSnapshot(q => { best = q.docs.map(d => d.data()); bestDa = true; if (buchDa) rekordeBald() }, e => log('Bestenliste gestoppt', e.message));
+db.collection('buch').where('quelle', '==', 'app').onSnapshot(q => { buch = q.docs.map(d => d.data()); buchDa = true; if (bestDa) rekordeBald() }, e => log('Spielebuch gestoppt', e.message));
+
+/* 5. Aufräumen: gelesene Glocken-Einträge älter als 30 Tage löschen (alle 6 Stunden) */
+async function aufraeumen() {
+  const alle = (await rt.ref('glocke').get()).val() || {}, grenze = Date.now() - 30 * 864e5, weg = {};
+  for (const [u, L] of Object.entries(alle)) for (const [id, x] of Object.entries(L || {})) if (x && x.r && (x.t || 0) < grenze && x.r < grenze) weg[`${u}/${id}`] = null;
+  if (Object.keys(weg).length) { await rt.ref('glocke').update(weg); log('Glocke aufgeräumt', Object.keys(weg).length) }
+}
+setTimeout(sicher(aufraeumen, 'Aufräumen'), 60000); setInterval(sicher(aufraeumen, 'Aufräumen'), 6 * 3600 * 1000);
 
 log('Push-Dienst läuft' + (EMU ? ' (Emulator, trocken)' : ''));
 process.on('SIGTERM', () => { merke(); process.exit(0) });

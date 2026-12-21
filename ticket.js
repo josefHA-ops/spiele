@@ -6,7 +6,7 @@
    Aufruf: import('./ticket.js').then(m => m.oeffnen()) – aus ablauf.js (Menü ☰ in den Spielen) und konto.js (Startseite). */
 import { SPIELE } from './spiele.js';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-const STATUS = { neu: 'neu', arbeit: 'in Arbeit', erledigt: 'erledigt', abgelehnt: 'abgelehnt' };
+const STATUS = { neu: 'neu', arbeit: 'in Arbeit', rueckfrage: 'Rückfrage', erledigt: 'erledigt', abgelehnt: 'abgelehnt' };
 const CSS = `
 #ticket{position:fixed;inset:0;z-index:97;background:#0009;display:flex;align-items:flex-end;justify-content:center;font:17px/1.4 Fredoka,system-ui,sans-serif}
 #ticket>div{background:#0c2340;color:#fff;width:100%;max-width:520px;max-height:90vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
@@ -25,6 +25,7 @@ const CSS = `
 #ticket .t small{display:block;opacity:.75}
 #ticket .t .a{margin-top:6px;background:#1e88e5;border-radius:10px;padding:6px 10px}
 #ticket .st{float:right;font-size:14px;background:#ffffff26;border-radius:10px;padding:1px 8px}
+#ticket .t.rf{box-shadow:inset 4px 0 0 #ff9f43}
 #ticket .t.offen{box-shadow:inset 4px 0 0 #ffd54a}
 #ticket .t .k{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 #ticket .t .k button,#ticket .seg2 button{min-height:44px;border-radius:12px;border:0;background:#ffffff26;color:#fff;font:600 15px Fredoka,system-ui,sans-serif;padding:0 12px;cursor:pointer}
@@ -171,6 +172,8 @@ function fertig(nr) {
   fenster(`<h3>Danke!</h3><p>Dein Ticket hat die <b>Nummer ${nr}</b>. Josef schaut es sich an. Die Antwort siehst du später unter „Meine Tickets“.</p>
     <button class="knopf" data-k="meine">Meine Tickets</button><button class="knopf alt" data-k="zu">Schließen</button>`, a => a === 'meine' ? meine() : fenster(null));
 }
+/* Glocke: „Meine Tickets ansehen“ */
+export function meineOeffnen() { return meine() }
 async function meine() {
   const o = fenster(`<h3>Meine Tickets</h3><p>Lade …</p><button class="knopf alt" data-k="zurueck">Zurück</button>`, a => oeffnen());
   try {
@@ -179,8 +182,24 @@ async function meine() {
     const L = s.docs.map(d => d.data()).sort((a, b) => b.nr - a.nr);
     const sp = id => (SPIELE.find(x => x.id === id) || { name: 'Allgemein' }).name;
     if (!document.getElementById('ticket')) return;
-    o.firstChild.innerHTML = `<h3>Meine Tickets</h3>${L.length ? L.map(t => `<div class="t"><span class="st">${esc(STATUS[t.status] || t.status)}</span><b>Nr. ${t.nr} · ${t.art === 'idee' ? '💡 Idee' : '🐞 Fehler'}</b><small>${esc(sp(t.spiel))}</small>${esc(t.text)}${t.antwort ? `<div class="a"><small>Antwort</small>${esc(t.antwort)}</div>` : ''}</div>`).join('') : '<p>Du hast noch keine Tickets geschrieben.</p>'}
+    const zeigen = () => {
+      o.firstChild.innerHTML = `<h3>Meine Tickets</h3>${L.length ? L.map(t => `<div class="t${t.status === 'rueckfrage' ? ' rf' : ''}" data-nr="${t.nr}"><span class="st">${esc(STATUS[t.status] || t.status)}</span><b>Nr. ${t.nr} · ${t.art === 'idee' ? '💡 Idee' : '🐞 Fehler'}</b><small>${esc(sp(t.spiel))}</small>${esc(t.text)}${t.antwort ? `<div class="a"><small>${t.status === 'rueckfrage' ? 'Rückfrage von Josef' : 'Antwort'}</small>${esc(t.antwort)}</div>` : ''}${t.status === 'rueckfrage' ? `<label style="margin-top:8px">Deine Antwort<textarea data-rf maxlength="1000"></textarea></label><button class="knopf" data-k="rf" data-nr="${t.nr}">Senden</button>` : ''}</div>`).join('') : '<p>Du hast noch keine Tickets geschrieben.</p>'}
       <button class="knopf" data-k="neu">Neues Ticket</button><button class="knopf alt" data-k="zu">Schließen</button>`;
-    o.onclick = e => { if (e.target === o) return fenster(null); const b = e.target.closest('[data-k]'); if (!b) return; b.dataset.k === 'neu' ? oeffnen() : fenster(null) };
+    };
+    zeigen();
+    o.onclick = async e => {
+      if (e.target === o) return fenster(null); const b = e.target.closest('[data-k]'); if (!b) return;
+      if (b.dataset.k === 'rf') {
+        const t = L.find(x => String(x.nr) === b.dataset.nr), ta = b.parentNode.querySelector('[data-rf]'), w = ta.value.trim();
+        if (!w) { ta.focus(); return }
+        const text = (t.text + '\n\nAntwort auf die Rückfrage: ' + w).slice(0, 3000);
+        if (text.length <= t.text.length) { b.textContent = 'Zu lang – bitte kürzer'; return }
+        b.disabled = true;
+        try { await F.updateDoc(F.doc(db, 'tickets', String(t.nr)), { status: 'neu', text }); t.status = 'neu'; t.text = text; zeigen() }
+        catch (x) { b.disabled = false; b.textContent = 'Hat nicht geklappt – nochmal' }
+        return;
+      }
+      b.dataset.k === 'neu' ? oeffnen() : fenster(null);
+    };
   } catch (x) { console.warn(x); const p = o.querySelector('p'); if (p) p.textContent = 'Laden hat nicht geklappt. Internet da?' }
 }

@@ -179,7 +179,7 @@ const meinZug=()=>laeuft&&!over&&!busy&&(A.tisch?A.darf(s.turn-1):!A.cpu(s.turn-
 function sync(){if(A.tisch&&A.host)Net.send({t:'state',s,over,last,score:sc})}
 const col=p=>p===1?'Weiß':'Schwarz';
 function newGame(su){if(su.runde===1)sc=[0,0,0];s={b:Array(24).fill(0),tp:[9,9],turn:su.start+1,quiet:0};hist=[];sel=-1;pend=null;over=0;busy=false;last=null;laeuft=true;save();render();sync();cpuMaybe()}
-function fertig(){A.ende(over===3?{}:{sieger:[over-1],verlierer:[2-over]})}
+function fertig(){A.ende(over===3?{}:{sieger:[over-1],verlierer:[2-over],extra:{zuege:Math.ceil(hist.length/2)}})}
 function commit(m){
   if(G()){Net.send({t:'act',a:'move',m});sel=-1;pend=null;render();return}
   {const n=nm(s.turn);Live.ereignis(`${n} ${m.f<0?'setzt auf':'zieht auf'} Punkt ${m.t+1}${m.r>=0?' – Mühle! nimmt einen Stein':''}`);

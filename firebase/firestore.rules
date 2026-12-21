@@ -120,7 +120,11 @@ service cloud.firestore {
     match /tickets/{id} {
       allow read: if isAdmin() || (active() && resource.data.uid == request.auth.uid);
       allow create: if active() && ticketOk(request.resource.data, id);
-      allow update, delete: if isAdmin();
+      allow delete: if isAdmin();
+      // Glocke (21.12.): Rückfrage beantworten – nur der Ersteller, nur Text verlängern und Status zurück auf „neu“
+      allow update: if isAdmin() || (active() && resource.data.uid == request.auth.uid && resource.data.status == 'rueckfrage'
+        && request.resource.data.status == 'neu' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'text'])
+        && request.resource.data.text is string && request.resource.data.text.size() <= 3000 && request.resource.data.text.size() > resource.data.text.size());
     }
     // Plan N: beim Melden festgehaltener Spielstand – anlegen nur vom Ticket-Ersteller, lesen nur Josef
     match /ticket_stand/{id} {

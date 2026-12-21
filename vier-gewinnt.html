@@ -114,7 +114,7 @@ function lineAt(bd,i){
   return null;
 }
 function newGame(su){if(su.runde===1)sc=[0,0,0];start=su.start+1;b=Array(R*C).fill(0);hist=[];win=0;line=[];last=-1;turn=start;busy=false;laeuft=true;save();render();sync();cpuMaybe()}
-function fertig(){const i=win===3?[]:[win-1];A.ende(win===3?{}:{sieger:i,verlierer:[2-win]})}
+function fertig(){const i=win===3?[]:[win-1];A.ende(win===3?{}:{sieger:i,verlierer:[2-win],extra:{zuege:Math.ceil(hist.length/2)}})}
 function play(c){
   const r=rowFor(b,c);if(r<0||win)return false;
   const i=r*C+c;b[i]=turn;hist.push(i);last=i;
