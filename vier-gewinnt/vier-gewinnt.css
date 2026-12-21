@@ -15,6 +15,10 @@ main{max-width:1000px;margin:auto;padding:16px;display:grid;gap:20px;grid-templa
 #status{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:600;min-height:44px;margin-bottom:10px}
 .chip{width:28px;height:28px;border-radius:50%;flex:none;box-shadow:inset 0 -4px 0 #0003}
 .p1{background:var(--red)}.p2{background:var(--yel)}
+/* Themen: Figur auf dem Stein (die Farbe bleibt, damit man die Spieler sofort unterscheidet) */
+html[data-thema] .chip,html[data-thema] .hole i{container-type:size;display:flex;align-items:center;justify-content:center;font-style:normal}
+html[data-thema] .p1::after{content:var(--t-s1);font-size:64cqmin;line-height:1}
+html[data-thema] .p2::after{content:var(--t-s2);font-size:64cqmin;line-height:1}
 #board{--g:clamp(4px,1.4vw,9px);width:min(100%,560px,calc((100svh - 230px)*7/6));margin:auto;background:var(--board);border-radius:14px;padding:var(--g);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--g);box-shadow:0 10px 0 var(--board2)}
 .col{border:0;background:none;padding:0;display:flex;flex-direction:column;gap:var(--g);border-radius:10px;position:relative}
 .hole{width:100%}

@@ -292,7 +292,7 @@ async function dissolve() {
 /* ---------- Spielwahl + Abstimmung (nur Gastgeber) ---------- */
 async function choose(id, stimmen) {
   if (!ichHost() || !SPIEL[id] || SPIEL[id].buch) return;
-  const s = SPIEL[id], sp = { id: rand(8), spiel: id, net: s.net, code: rand(4), t: F.dbTime() };
+  const s = SPIEL[id], sp = { id: rand(8), spiel: id, net: s.net, code: rand(4), t: F.dbTime(), thema: window.Themen ? Themen.ziehen() : 'alm' };
   if (stimmen) sp.stimmen = stimmen;
   hold = true;
   await F.remove(R('spielnetz/' + tisch.code)).catch(() => { });   // U5: Nachrichten alter Spiele an diesem Tisch löschen
@@ -388,6 +388,7 @@ function go() {   // ins aktuelle Spiel des Tisches
   const alt = ls.get('net-' + sp.net), gleich = alt && alt.code === sp.code;   // U2: beim Zurückkommen gemerkte Plätze behalten
   ls.set('net-' + sp.net, { role: ichHost() ? 'host' : 'guest', code: sp.code, tc: tisch.code, tisch: true, ...(gleich && alt.seats ? { seats: alt.seats } : {}) });
   ls.set('tisch-gesehen', tisch.code + ':' + sp.id);
+  ls.set('thema-tisch', { seite: g.datei, thema: sp.thema || 'alm' });   // alle sehen das Thema des Gastgebers
   if (page === g.datei) location.reload(); else location.href = g.datei;
 }
 

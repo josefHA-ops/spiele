@@ -39,6 +39,7 @@ header p{margin:0;opacity:.85}
 <canvas id="feld" aria-label="Spielfeld: Wiese mit Wurm und Brezn"></canvas>
 <div class="daumen pad" id="pad"><button data-d="o" aria-label="Hoch">▲</button><button data-d="l" aria-label="Links">◀</button><button data-d="u" aria-label="Runter">▼</button><button data-d="r" aria-label="Rechts">▶</button></div>
 
+<script src="themen.js"></script>
 <script src="info.js"></script>
 <script src="auth.js"></script>
 <script src="solo.js"></script>
@@ -51,6 +52,7 @@ header p{margin:0;opacity:.85}
    ab L5 zwei Querriegel. Tempo je Level: 300 ms − 12 ms je Level, nie schneller als 150 ms (ab Level 14).
    Vor einem Zusammenstoß 120 ms Gnadenfrist (ein Wisch zählt noch). Neue Felsen blinken eine Brezn vorher als Umriss und werden erst fest, wenn der Wurm nicht darauf liegt und der Kopf 4+ Felder entfernt ist (Ticket 30). Radieschen weiter alle 5 Brezn. Die Wiese bleibt immer offen genug zum Ausweichen. */
 const W=15,H=19,cv=document.getElementById('feld'),cx=cv.getContext('2d');
+if(window.Themen)Themen.canvas(cx);
 const FELS4=[[3,4],[10,4],[3,13],[10,13]].flatMap(([x,y])=>[[x,y],[x+1,y],[x,y+1],[x+1,y+1]]),RIEGEL=[[6,2],[7,2],[8,2],[6,16],[7,16],[8,16]];
 /* Ticket 20: Rand nach Einstellung vor dem Start (Wand = tot / Durch die Wand), gilt für alle Level – früher: L1 offen, ab L2 fest */
 const lvParam=(L,wand)=>({ms:Math.max(150,300-(L-1)*12),wand:!!wand,fels:L>=3,riegel:L>=5});
@@ -122,11 +124,11 @@ function anzeigen(){Solo.punkte(z.punkte);document.getElementById('pk').textCont
 /* Zeichnen */
 function wiese(){for(let y=0;y<H;y++)for(let x=0;x<W;x++){cx.fillStyle=(x+y)%2?'#1e4620':'#255227';cx.fillRect(x*zelle,y*zelle,zelle,zelle)}}
 function malLeer(){wiese()}
-function brezn(x,y){const c=zelle,m=[x*c+c/2,y*c+c/2];cx.save();cx.translate(m[0],m[1]);cx.strokeStyle='#d9822b';cx.lineWidth=c*.16;cx.lineCap='round';
+function brezn(x,y){const c=zelle,m=[x*c+c/2,y*c+c/2];if(window.Themen&&Themen.an){Themen.male(cx,'brezn',m[0],m[1],c*.95);return}cx.save();cx.translate(m[0],m[1]);cx.strokeStyle='#d9822b';cx.lineWidth=c*.16;cx.lineCap='round';
   cx.beginPath();cx.arc(-c*.15,-c*.02,c*.2,Math.PI*.2,Math.PI*1.9);cx.stroke();cx.beginPath();cx.arc(c*.15,-c*.02,c*.2,Math.PI*1.1,Math.PI*.8);cx.stroke();
   cx.beginPath();cx.moveTo(-c*.25,c*.28);cx.lineTo(c*.1,-c*.05);cx.moveTo(c*.25,c*.28);cx.lineTo(-c*.1,-c*.05);cx.stroke();
   cx.fillStyle='#fff';[[-.2,-.15],[.18,-.12],[0,.2]].forEach(([a,b])=>{cx.fillRect(a*c,b*c,c*.06,c*.06)});cx.restore()}
-function radi(x,y){const c=zelle;cx.fillStyle='#3a9a3e';cx.beginPath();cx.ellipse(x*c+c*.38,y*c+c*.22,c*.09,c*.2,-.5,0,7);cx.ellipse(x*c+c*.62,y*c+c*.22,c*.09,c*.2,.5,0,7);cx.fill();
+function radi(x,y){const c=zelle;if(window.Themen&&Themen.an){Themen.male(cx,'radieschen',x*c+c/2,y*c+c/2,c*.95);return}cx.fillStyle='#3a9a3e';cx.beginPath();cx.ellipse(x*c+c*.38,y*c+c*.22,c*.09,c*.2,-.5,0,7);cx.ellipse(x*c+c*.62,y*c+c*.22,c*.09,c*.2,.5,0,7);cx.fill();
   cx.fillStyle='#d32f2f';cx.beginPath();cx.arc(x*c+c/2,y*c+c*.62,c*.3,0,7);cx.fill();cx.fillStyle='#fff8';cx.beginPath();cx.arc(x*c+c*.4,y*c+c*.55,c*.07,0,7);cx.fill()}
 function mal(){
   wiese();const c=zelle;

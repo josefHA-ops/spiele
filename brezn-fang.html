@@ -34,6 +34,7 @@ h1{margin:0;font-size:30px;line-height:1.05}
 <div id="punkte"><span>Punkte: <b id="pk">0</b></span><span>Leben: <b id="le">3</b></span></div>
 <canvas id="feld" aria-label="Spielfeld: Brezn fangen"></canvas>
 <div class="daumen" id="pad"><button data-k="l" aria-label="Nach links">◀</button><button data-k="r" aria-label="Nach rechts">▶</button></div>
+<script src="themen.js"></script>
 <script src="info.js"></script>
 <script src="auth.js"></script>
 <script src="figuren.js"></script>
@@ -44,6 +45,7 @@ h1{margin:0;font-size:30px;line-height:1.05}
 
 /* Brezn-Fang: Resi läuft hin und her und fängt fallende Brezn (+10) und Radieschen (+30). Tannenzapfen kosten ein Leben. */
 const WB=360,WH=400,BOD=372,cv=document.getElementById('feld'),cx=cv.getContext('2d');
+if(window.Themen)Themen.canvas(cx);
 let z=null,raf=0,t0=0,sk=1,acc=0,ziel=null;
 const taste={l:false,r:false};
 const lv=L=>({v:Math.min(330,120+(L-1)*20),ab:Math.max(.42,1.1-(L-1)*.07),zapf:Math.min(.4,.12+(L-1)*.04)});

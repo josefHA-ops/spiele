@@ -44,6 +44,7 @@ export function oeffnen(zu) {
     el = document.createElement('div'); el.id = 'mein'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Mein Bereich');
     document.body.appendChild(el);
     el.addEventListener('click', klick);
+    el.addEventListener('change', e => { if (e.target.id !== 'm-thema') return; ls.set('themenwahl', e.target.value === 'zufall' ? null : e.target.value); document.dispatchEvent(new Event('einst')) });
   }
   zuF = zu || null; zeichne(); el.hidden = false; el.scrollTop = 0;
 }
@@ -56,6 +57,8 @@ function zeichne(msg) {
     <h3>Mein Bild</h3>
     <div class="farben">${farbenFuerMich().map(f => `<button data-f="${f}" style="background:${f}" aria-label="Farbe" ${f === p.f ? 'aria-pressed="true"' : ''}></button>`).join('')}</div>
     <div class="emojis">${[...eigene(), '', ...EMOJIS].map(e => `<button data-e="${e}" ${e === p.e ? 'aria-pressed="true"' : ''} aria-label="${EIGENE[e] ? EIGEN_NAME[e] : e || 'Anfangsbuchstabe'}">${EIGENE[e] ? `<img src="${e}.svg" alt="">` : e || esc(String(name).charAt(0).toUpperCase())}</button>`).join('')}</div>
+    ${window.Themen ? `<h3>Thema ${I.knopf('Aussehen und Figuren in den Spielen. Am Tisch gilt das Thema vom Gastgeber.')}</h3>
+    <select id="m-thema" aria-label="Thema">${[['zufall', '🎲 Zufällig'], ...Themen.LISTE.map(t => [t.id, (t.f[0] || '🥨') + ' ' + t.name])].map(([v, n]) => `<option value="${v}" ${v === (ls.get('themenwahl') || 'zufall') ? 'selected' : ''}>${n}</option>`).join('')}</select>` : ''}
     <h3>Einstellungen</h3>
     ${SCHALTER.map(([key, t, info]) => `<button class="sch" data-k="${key}" role="switch" aria-checked="${an(key)}"><span><b>${t}${info ? ' ' + I.knopf(info) : ''}</b></span><i></i></button>`).join('')}
     ${gast || !window.Startseite ? '' : `<h3>Startseite ${I.knopf('Automatisch: Spiele liegen in 3 Gruppen. Selbst sortieren: eigene Ordner und Reihenfolge.')}</h3><div class="seg2">${[['auto', 'Automatisch'], ['selbst', 'Selbst sortieren']].map(([m, t]) => `<button data-sm="${m}" aria-pressed="${Startseite.modus() === m}">${t}</button>`).join('')}</div>`}

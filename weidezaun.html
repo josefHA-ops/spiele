@@ -60,6 +60,7 @@ details p{margin:6px 0}
 </aside>
 </main>
 <script src="net.js"></script>
+<script src="themen.js"></script>
 <script src="info.js"></script>
 <script src="auth.js"></script>
 <script src="ablauf.js"></script>
@@ -72,7 +73,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const KEY='wz-spiel',A=Ablauf,G=()=>A.tisch&&!A.host;
 /* Spieler 1 = Brezn (gold), Spieler 2 = Tannenzapfen (grün) – Bilder aus figuren.js */
-const STEIN=p=>Figuren.svg(p===1?'brezn':'zapfen'),SNAME=['','Brezn','Tannenzapfen'];
+const STEIN=p=>Figuren.svg(p===1?'brezn':'zapfen'),SNAME=window.Themen&&Themen.an?['',Themen.zeichen('brezn'),Themen.zeichen('zapfen')]:['','Brezn','Tannenzapfen'];
 let N=4,h=[],v=[],box=[],turn=1,start=1,sc=[0,0,0],hist=[],win=0,laeuft=false,busy=false,last=-1,gefeiert=-1;
 /* Kanten: erst waagrechte (N+1 Reihen × N), dann senkrechte (N Reihen × N+1). id → {t,r,c} */
 const nH=()=>(N+1)*N,nE=()=>nH()+N*(N+1);

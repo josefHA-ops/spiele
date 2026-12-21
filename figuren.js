@@ -1,7 +1,6 @@
-/* Figuren für alle Spiele an EINER Stelle (Josef 21.12.2026: Figuren dürfen in mehreren Spielen vorkommen, und später soll es sie
-   passend zu jedem Thema geben). Figuren.svg('brezn') liefert das Bild des aktuellen Themas; hat ein Thema eine Figur nicht,
-   gilt die aus 'standard'. Neues Thema = ein Eintrag in SETS (z. B. SETS.japanisch={brezn:'<svg…>'}) und Figuren.thema='japanisch'.
-   Gelesen wird das Thema aus localStorage 'thema' (Themenwahl kommt später, siehe Änderungsliste Nr. 11). */
+/* Figuren für alle Spiele an EINER Stelle (Josef 21.12.2026: Figuren dürfen in mehreren Spielen vorkommen und passen zum Thema).
+   Figuren.svg('brezn') liefert das Bild des aktuellen Themas: die Bilder hier sind die Bayerische Alm (normales Aussehen),
+   alle anderen Themen kommen aus themen.js. */
 (()=>{
 const SETS={standard:{
  "brezn": "<svg viewBox=\"0 0 40 40\" aria-hidden=\"true\"><path d=\"M20 33c-8 0-14-5-14-12 0-5 4-9 9-9 4 0 6 3 5 6-1 4-7 6-9 9M20 33c8 0 14-5 14-12 0-5-4-9-9-9-4 0-6 3-5 6 1 4 7 6 9 9\" fill=\"none\" stroke=\"#f4b41a\" stroke-width=\"5\" stroke-linecap=\"round\"/><g fill=\"#fff\"><circle cx=\"11\" cy=\"15\" r=\"1\"/><circle cx=\"29\" cy=\"16\" r=\"1\"/><circle cx=\"21\" cy=\"30\" r=\"1\"/></g></svg>",
@@ -18,10 +17,10 @@ const SETS={standard:{
  "zauberhut": "<svg viewBox=\"0 0 24 24\"><path d=\"M12 1.5c1.2 4.6 4.6 10.2 6.4 16H5.6C7.6 11 10.6 6 12 1.5z\" fill=\"#7e57c2\"/><ellipse cx=\"12\" cy=\"18.4\" rx=\"9.6\" ry=\"2.8\" fill=\"#5e3fa8\"/><path d=\"M5.8 15.2c4 1 8.4 1 12.4 0l.4 2.4c-4.4 1-8.8 1-13.2 0z\" fill=\"#ffd54a\"/><path d=\"M12 5.6l1 2.2 2.4.3-1.8 1.6.5 2.4L12 10.9l-2.1 1.2.5-2.4-1.8-1.6 2.4-.3z\" fill=\"#ffd54a\"/></svg>",
  "glocke": "<svg viewBox=\"0 0 24 24\"><path d=\"M12 2.4c-3.4 0-5.6 2.6-5.6 6.4v4.4L4 16.6h16l-2.4-3.4V8.8c0-3.8-2.2-6.4-5.6-6.4z\" fill=\"#ffca28\"/><circle cx=\"12\" cy=\"19.6\" r=\"2.2\" fill=\"#ffca28\"/><text x=\"12\" y=\"14\" font-size=\"9\" font-weight=\"800\" text-anchor=\"middle\" fill=\"#4a2a6b\" font-family=\"sans-serif\">7</text></svg>"
 }};
-const F={thema:(()=>{try{return localStorage.getItem('thema')||'standard'}catch(e){return 'standard'}})(),
+const F={thema:window.Themen&&Themen.an?Themen.id:'standard',
   namen:()=>Object.keys(SETS.standard),
-  svg(n){const t=SETS[F.thema]||{};return t[n]||SETS.standard[n]||''},
-  sets:SETS,
+  svg(n){const z=window.Themen&&Themen.an?Themen.zeichen(n):'';
+    return z?`<svg viewBox="0 0 40 40" aria-hidden="true"><text x="20" y="21.5" font-size="31" text-anchor="middle" dominant-baseline="central">${z}</text></svg>`:SETS.standard[n]||''},
   /* fertiges Bild für Canvas-Spiele (einmal geladen, dann gemerkt) */
   bild(n){const k=F.thema+':'+n;if(!F._b[k]){const i=new Image();i.src='data:image/svg+xml;utf8,'+encodeURIComponent(F.svg(n).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '));F._b[k]=i}return F._b[k]},_b:{}};
 window.Figuren=F;

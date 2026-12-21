@@ -32,7 +32,8 @@ function render(){
   for(let i=0;i<24;i++){const[x,y]=XY(i);
     h+=`<circle cx="${x}" cy="${y}" r="11" class="pt"/>`;
     if(MU.last&&MU.last.r===i&&!b[i])h+=`<circle cx="${x}" cy="${y}" r="30" class="rm" style="opacity:.5"/>`;
-    if(b[i]){const an=frisch&&Live.viel&&MU.last.t===i?(MU.last.f>=0?(([fx,fy])=>` zieh" style="--dx:${fx-x}px;--dy:${fy-y}px;animation-delay:-${alter}ms`)(XY(MU.last.f)):` neu-set" ${del.slice(0,-1)}`):'';h+=`<circle cx="${x}" cy="${y}" r="36" class="pc ${b[i]===1?'pw':'pb'}${an}"/>`}
+    if(b[i]){const an=frisch&&Live.viel&&MU.last.t===i?(MU.last.f>=0?(([fx,fy])=>` zieh" style="--dx:${fx-x}px;--dy:${fy-y}px;animation-delay:-${alter}ms`)(XY(MU.last.f)):` neu-set" ${del.slice(0,-1)}`):'';const stein=`<circle cx="${x}" cy="${y}" r="36" class="pc ${b[i]===1?'pw':'pb'}`;   // Themen: Figur auf dem Stein
+      h+=window.Themen&&Themen.an?`<g class="st${an}">${stein}"/><text x="${x}" y="${y}" class="emo" font-size="40" text-anchor="middle" dominant-baseline="central" style="pointer-events:none">${Themen.zeichen(b[i]===1?'brezn':'zapfen')}</text></g>`:stein+`${an}"/>`}
     if(MU.last&&MU.last.t===i&&b[i]&&!MU.pend)h+=`<circle cx="${x}" cy="${y}" r="20" class="last" style="stroke:${b[i]===1?'#8a7a66':'#fff'}"/>`;
     if(tg.includes(i))h+=`<circle cx="${x}" cy="${y}" r="${ph==='set'?13:16}" class="tg${ph==='set'?' setz':''}"/>`;
     if(kann.includes(i))h+=`<circle cx="${x}" cy="${y}" r="44" class="kann"/>`;

@@ -37,7 +37,8 @@ Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (
 | `angeben.js` | „Mit Rekorden angeben“ |
 | `einfuehrung.js` | Einführung für neue Accounts |
 | `start.js` | Startseite (Spieleliste, Kacheln, Tisch) |
-| `figuren.js` | Alle Figuren/Bilder der neuen Spiele an einer Stelle, je Thema austauschbar (`Figuren.svg('brezn')`, `Figuren.bild(...)` für Canvas) |
+| `themen.js` | 37 Themen (Name, Farbton, 12 Figuren), Zufall/fest/Gastgeber, färbt Seiten und Zeichenflächen um (`Themen.ton`, `Themen.canvas`) |
+| `figuren.js` | Figuren/Bilder der Spiele an einer Stelle: Bayerische Alm hier, andere Themen aus `themen.js` (`Figuren.svg('brezn')`, `Figuren.bild(...)` für Canvas) |
 | `karten.js` | Aussehen der Spielkarten (einzige Stelle) |
 | `kartentisch.js` | Gemeinsame Tisch-Ansicht für Kartenspiele |
 | `solo.js` | Rahmen für Allein-Spiele |

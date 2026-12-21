@@ -40,6 +40,7 @@ html.links .zwei{flex-direction:row-reverse}
 <canvas id="feld" aria-label="Bergpfad mit der Gams Resi und Hindernissen"></canvas>
 <div class="daumen zwei" id="pad"><button data-k="duck" aria-label="Ducken"><i>▼</i>Ducken</button><button data-k="sprung" aria-label="Springen"><i>▲</i>Springen</button></div>
 
+<script src="themen.js"></script>
 <script src="info.js"></script>
 <script src="auth.js"></script>
 <script src="solo.js"></script>
@@ -98,6 +99,7 @@ function gfSchritt(z,dt,ein,rnd){
 const gfPunkte=z=>Math.floor(z.weg/20)+z.bonus;
 
 const WB=360,WH=330,cv=document.getElementById('feld'),cx=cv.getContext('2d');
+if(window.Themen)Themen.canvas(cx);
 let z=null,raf=0,t0=0,acc=0,sk=1,ein={sprung:false,duck:false},berge=0;
 const druck={sprung:new Set(),duck:new Set()};
 function groesse(){
@@ -156,6 +158,7 @@ function vogel(h,t){const x=h.x,y=h.y,fl=Math.sin(t*18)*6;cx.fillStyle='#2e7d32'
   cx.fillStyle='#43a047';cx.beginPath();cx.moveTo(x+h.b*.5,y+h.h*.4);cx.lineTo(x+h.b*.8,y-6+fl);cx.lineTo(x+h.b*.9,y+h.h*.4);cx.fill();
   cx.fillStyle='#ffb300';cx.beginPath();cx.moveTo(x,y+h.h/2-3);cx.lineTo(x-7,y+h.h/2);cx.lineTo(x,y+h.h/2+3);cx.fill();cx.fillStyle='#fff';cx.beginPath();cx.arc(x+6,y+h.h/2-3,2.6,0,7);cx.fill();cx.fillStyle='#000';cx.beginPath();cx.arc(x+5.5,y+h.h/2-3,1.3,0,7);cx.fill()}
 function gams(z,t){const x=GF.GX,b=GF.GB,y=z.y,d=z.duck,bein=z.boden?Math.sin(z.weg/7):0.6,h=d?GF.GHD:GF.GH,kx=x+b+2,ky=d?y+6:y+8;
+  if(window.Themen&&Themen.an){const g=Math.max(b,GF.GH)*1.1,wipp=z.boden?Math.abs(bein)*2:0;cx.save();cx.translate(x+b/2,y+h/2-wipp);cx.scale(1,d?h/GF.GH*1.15:1);Themen.male(cx,'gams',0,0,g,true);cx.restore();return}
   cx.strokeStyle='#4e342e';cx.lineWidth=3;cx.lineCap='round';
   if(!d){[[x+5,1],[x+9,-1],[x+b-6,-1],[x+b-2,1]].forEach(([lx,s])=>{cx.beginPath();cx.moveTo(lx,y+h*.62);cx.lineTo(lx+bein*5*s,GF.BODEN-1);cx.stroke()})}
   cx.fillStyle='#795548';cx.beginPath();cx.ellipse(x+b/2,d?y+h*.6:y+h*.48,b/2+2,d?h*.42:h*.22,0,0,7);cx.fill();

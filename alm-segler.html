@@ -38,6 +38,7 @@ header p{margin:0;opacity:.85}
 <canvas id="feld" aria-label="Abendhimmel mit Papierflieger Seppi und Maibaum-Toren"></canvas>
 <div class="daumen" id="pad"><button aria-label="Aufwind geben"><i>⇧</i>Aufwind geben</button></div>
 
+<script src="themen.js"></script>
 <script src="info.js"></script>
 <script src="auth.js"></script>
 <script src="solo.js"></script>
@@ -73,6 +74,7 @@ function asSchritt(z,dt,tipp,rnd){
   const r=z.tore[z.tore.length-1];if(r&&r.x<AS.WB+60)asTor(z,r.x+AS.AB,rnd)}
 
 const WB=AS.WB,WH=380,cv=document.getElementById('feld'),cx=cv.getContext('2d');
+if(window.Themen)Themen.canvas(cx);
 let z=null,raf=0,t0=0,acc=0,sk=1,tipps=0,tote=[];   // tote = letzte 20 Abstürze (Nr. 8): Anzahl geschaffter Tore
 function groesse(){
   const top=cv.getBoundingClientRect().top+scrollY,pad=document.getElementById('pad').offsetHeight;
@@ -102,6 +104,7 @@ function stamm(x,y1,y2){if(y2<=y1)return;cx.fillStyle='#f5f5f5';cx.fillRect(x,y1
   cx.fillStyle='#0003';cx.fillRect(x+AS.SB-8,y1,8,y2-y1);cx.restore()}
 function kranz(x,y){cx.fillStyle='#2e7d32';cx.beginPath();cx.ellipse(x+AS.SB/2,y,AS.SB/2+6,6,0,0,7);cx.fill();cx.fillStyle='#d32f2f';for(let i=0;i<4;i++){cx.beginPath();cx.arc(x+6+i*12,y,2,0,7);cx.fill()}}
 function flieger(){const x=AS.FX,y=z.y,w=Math.max(-.6,Math.min(.8,z.vy/600));cx.save();cx.translate(x+AS.FB/2,y+AS.FHH/2);cx.rotate(w);cx.scale(1.25,1.25);
+  if(window.Themen&&Themen.an){Themen.male(cx,'flieger',0,0,26,true);cx.restore();return}
   cx.fillStyle='#d32f2f';cx.beginPath();cx.moveTo(15,0);cx.lineTo(-13,-10);cx.lineTo(-7,0);cx.lineTo(-13,9);cx.closePath();cx.fill();
   cx.save();cx.clip();cx.strokeStyle='#ffffff40';cx.lineWidth=.6;for(let i=-12;i<16;i+=3.5){cx.beginPath();cx.moveTo(i,-10);cx.lineTo(i,10);cx.moveTo(-14,i*.7);cx.lineTo(16,i*.7);cx.stroke()}cx.restore();
   cx.fillStyle='#b71c1c';cx.beginPath();cx.moveTo(15,0);cx.lineTo(-7,0);cx.lineTo(-13,9);cx.closePath();cx.fill();
