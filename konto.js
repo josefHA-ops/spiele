@@ -268,6 +268,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 function done(first, loginName, gmail) {
   history.replaceState(null, '', location.pathname);
+  if (first && me) try { localStorage.setItem('einf-neu:' + me.uid, '1') } catch (e) { }   // Plan X: frisch eingerichteter Account → Einführung (nach Freigabe)
   if (!first) { hide(); return }
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const share = `<svg viewBox="0 0 24 24" fill="none" stroke="#1a73e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 11v9h14v-9"/></svg>`;

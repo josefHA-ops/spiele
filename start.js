@@ -518,6 +518,7 @@ document.addEventListener('tickets-offen', e => { offeneTickets = e.detail; kopf
 document.addEventListener('konto', () => {
   render(); tischLinkPruefen();
   GL.start(kopf);
+  if (who()) import('./einfuehrung.js').then(m => m.pruefen()).catch(e => console.warn('Einführung', e));   // Plan X: fortsetzen bzw. (nach Freigabe) starten
   const u = who(); if (u && window.Konto && Konto.ready && einstLauf !== u.uid) { einstLauf = u.uid; syncEinst(); import('./push.js').then(m => m.auffrischen()).catch(() => { }) }
 });
 T() && T().on(() => { if (!P && !document.getElementById('sheet')) render() });
