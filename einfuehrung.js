@@ -382,7 +382,7 @@ export async function pruefen() {
   if (!FREI || (navigator.webdriver && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !localStorage.getItem('einf-an'))) return;   // automatische Tests am Testsystem: nur mit einf-an
   let e = ls.get(key('echt')); if (!e && window.Konto) e = await Konto.store.get('einfuehrung').catch(() => null);
   if (e && !e.fertig) { Z = { ...e, modus: 'echt' }; return zeige() }
-  if (e && e.fertig) return geraet();   // schon eingerichtet: auf diesem Gerät einmal Startbildschirm/Benachrichtigungen anbieten (X6)
+  if (e && e.fertig) return e.ohne ? undefined : geraet();   // ohne: Josef erklärt selbst (beim Anlegen ausgeschaltet)   // schon eingerichtet: auf diesem Gerät einmal Startbildschirm/Benachrichtigungen anbieten (X6)
   if (!ls.get('einf-neu:' + k.uid)) {   // bestehender Account (nicht gerade erst eingerichtet)   // bestehender Account: einmal als Angebot
     if (ls.get('einf-angebot:' + k.uid)) return; ls.set('einf-angebot:' + k.uid, 1);
     Z = { modus: 'echt', i: 0, art: 'zweit', sb: null }; rahmen();
