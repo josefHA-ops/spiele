@@ -211,7 +211,8 @@ function tipp(i){
   if(hist.length<=6&&gut.includes(3))return{t:'Nimm dir die Mitte (Spalte 4)!',w:'Durch die mittlere Spalte laufen die meisten Viererreihen.'};
   return{t:'Spiel lieber in den mittleren Spalten.',w:'Steine in der Mitte passen in viel mehr Viererreihen als Steine am Rand.'};
 }
-A.spiel({id:'vier-gewinnt',tipp,net:'vier',name:'Vier gewinnt',min:2,max:2,einHandy:2,
+A.spiel({so:["Ihr werft abwechselnd einen Stein in eine Spalte – er fällt ganz nach unten.", "Wer zuerst 4 eigene Steine in einer Reihe hat, gewinnt: waagrecht, senkrecht oder schräg.", "Ist alles voll und keiner hat 4 in einer Reihe, ist es unentschieden.", "Zu zweit an einem Handy oder gegen den Computer. Wer anfängt, wechselt jedes Spiel."],
+  id:'vier-gewinnt',tipp,net:'vier',name:'Vier gewinnt',min:2,max:2,einHandy:2,
   cpu:{stufen:['Leicht','Mittel','Schwer'],standard:1,namen:['Handy']},
   optionen:[],naechste:'reihum',rundenText:'Wer anfängt, wechselt jedes Spiel.',
   start:newGame,

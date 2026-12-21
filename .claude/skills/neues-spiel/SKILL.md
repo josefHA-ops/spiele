@@ -9,7 +9,7 @@ Vorher: Josef hat das Spiel freigegeben (Name, Regeln, Spielerzahl). Eigenes Spi
 
 1. **Vorbild suchen**: das ähnlichste vorhandene Spiel lesen (Kartenspiel → neunerln.html/kritisch.html, Brett → muehle.html/vier-gewinnt.html, Würfel → kniffel.html). Aufbau übernehmen, nicht neu erfinden.
 2. **Seite `<id>.html`** (bei viel Logik zusätzlich `<id>.js`). ui.css, net.js, ablauf.js, live.js wie im Vorbild einbinden.
-3. **Steckbrief** `Ablauf.spiel({...})` – die gültige Feldliste steht als Kommentar ganz oben in ablauf.js. Nur diese Felder benutzen.
+3. **Steckbrief** `Ablauf.spiel({...})` – die gültige Feldliste steht als Kommentar ganz oben in ablauf.js. Nur diese Felder benutzen. Pflicht: `so:[…]` – 4–6 kurze Stichpunkte für „So geht das Spiel“ (Alltagssprache, keine Technik), Optionsnamen kurz halten (Erklärungen gehören in `so`).
    - Spieler-Abfragen: `Ablauf.darf(i)`, `Ablauf.cpu(i)`, `Ablauf.ich`, `Ablauf.host`, `Ablauf.tisch`, `Ablauf.pausiert` (nur lesen, nicht setzen). `Ablauf.istGast` gibt es nicht.
    - Spielende: `Ablauf.ende({sieger:[i], verlierer:[i], punkte:[…]})`. Das Spielebuch trägt nur Spiele mit mind. 2 Menschen und ohne Computer ein.
    - Gemerkte Regeln landen in `regeln-<id>`. Damit sie mit dem Konto wandern: `regeln-<id>` in `EINST` (start.js) ergänzen.

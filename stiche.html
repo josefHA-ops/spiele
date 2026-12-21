@@ -354,7 +354,8 @@ function tipp(i){
   const c=botCard(i),need=g.bids[i]-g.won[i];
   return{t:`Spiel ${cname(c)}.`,w:need>0?`Dir fehlen noch ${need} Stich${need>1?'e':''}${g.trick.length?wouldWin(c)?' – diese Karte holt den Stich gerade.':' – den Stich holst du hier nicht, also gib eine schwache Karte.':' – spiel deine stärkste Karte aus.'}`:need===0?'Du hast deine Ansage erreicht. Jetzt keine Stiche mehr machen – gib Karten, die nicht stechen.':'Du hast schon mehr Stiche als angesagt. Versuche, keine weiteren zu machen.'};
 }
-A.spiel({id:'stiche',tipp,net:'stiche',name:'Stiche',min:3,max:6,
+A.spiel({so:["Jede Runde gibt es eine Karte mehr: Runde 1 eine Karte, Runde 2 zwei Karten und so weiter.", "Vor jeder Runde sagt jeder an, wie viele Stiche er machen wird.", "Die angespielte Farbe musst du geben, wenn du sie hast. S (höchste Karte) und J (niedrigste) darfst du immer legen.", "Trumpf sticht die anderen Farben. Den Trumpf bestimmt die oberste Karte vom Rest.", "Genau getroffen: 20 Punkte plus 10 je Stich. Daneben: 10 Punkte weniger je Stich zu viel oder zu wenig.", "Der Geber wechselt jede Runde. Am Ende gewinnt, wer die meisten Punkte hat."],
+  id:'stiche',tipp,net:'stiche',name:'Stiche',min:3,max:6,
   einHandy:r=>block(r)?6:1,
   cpu:r=>block(r)?null:{namen:BOTS,standard:0},
   optionen:[
@@ -364,7 +365,7 @@ A.spiel({id:'stiche',tipp,net:'stiche',name:'Stiche',min:3,max:6,
     {id:'zero',name:'Ausnahme: 0 darf der Geber immer sagen',werte:'janein',standard:false,nur:r=>block(r)&&r.hook},
     {id:'c',name:'Punkte fürs Treffen',werte:[[10,'10'],[20,'20'],[30,'30']],standard:20,nur:block},
     {id:'p',name:'Punkte je Stich',werte:[[5,'5'],[10,'10'],[20,'20']],standard:10,nur:block},
-    {id:'always',name:'Stiche zählen immer (auch bei falscher Ansage)',werte:'janein',standard:false,nur:block}],
+    {id:'always',name:'Stiche zählen immer',werte:'janein',standard:false,nur:block}],
   alteRegeln(){const c=load('sp-setup',{}),b=load('wb-setup',{});return {laenge:c.v2&&c.len?c.len:99,hook:!!c.hook,zero:!!b.zero,c:b.c||20,p:b.p||10,always:!!b.always}},
   naechste:'reihum',rundenText:'Der Geber wechselt jede Runde reihum. Wer anfängt, sagt in Runde 1 zuerst an.',
   start(su){clearTimeout(timer);tab=block(su.regeln)?'block':'spiel';showTab();if(tab==='block'){g=null;bStart(su);renderBlock()}else{B=null;newGame(su)}},

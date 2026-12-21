@@ -406,7 +406,8 @@ function tipp(i){
   const led=g.trick[0].c.s,holt=power(c,led)>power(w.c,led);
   return{t:`Spiel ${KN(c)}.`,w:holt?'Das ist die kleinste Karte, die den Stich holt.':L.length<h.length?'Bei angespieltem Trumpf musst du Trumpf geben (Kritische nicht). Den Stich holst du nicht – gib klein zu.':'Den Stich holst du nicht – gib deine kleinste Karte.'};
 }
-A.spiel({id:'kritisch',tipp,net:'kritisch',name:'Kritisch Watten',
+A.spiel({so:["Gespielt wird 2 gegen 2 (Partner sitzen sich gegenüber) oder 1 gegen 1. Jeder bekommt 5 Karten.", "Einer sagt den Schlag an (z. B. Unter), der Geber den Trumpf (eine Farbe).", "Die höchsten Karten sind Max (Herz-König), Belli (Schellen-7) und Soacher (Eichel-7), danach Haube, Schläge und Trumpf.", "Wer zuerst 3 Stiche hat, gewinnt die Runde – sie zählt 2 Punkte. Mit „Drei!“, „Vier!“ … kannst du erhöhen.", "Wer zuerst die Ziel-Punkte hat (normal 15), gewinnt. Der Geber wechselt reihum.", "Teams: Schieb deinen Namen auf Rot oder Blau – oder lass es, wie es ausgelost ist."],
+  id:'kritisch',tipp,net:'kritisch',name:'Kritisch Watten',
   min:r=>r.modus==='1'?2:4,max:r=>r.modus==='1'?2:4,einHandy:1,
   cpu:{namen:BOTS,standard:0},
   teams:r=>r.modus!=='1',

@@ -97,7 +97,7 @@ function startHtml(){
   ${varHtml()}
   ${g&&g.stand?`<button class="los" data-x="weiter">Weiterspielen<small>Level ${g.level||1} · ${g.punkte||0} ${esc(S.einheit)}</small></button><button class="alt" data-x="neu">Neues Spiel</button>`
     :`<button class="los" data-x="los">Los!</button>`}
-  <p class="k" style="margin:-4px 0 12px">Du startest leicht – mit jedem Level wird es schwerer.</p>
+
   ${listeBox()}
   <div class="box"><details><summary>Regeln, wie die App spielt</summary>${S.regeln||''}</details></div></div>`;
 }

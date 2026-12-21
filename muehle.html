@@ -286,7 +286,8 @@ function tipp(i){
   if(!pick)return null;
   return zeigP([pick.f,pick.t],{t:`Guter Zug: ${wo}.`,w:ph==='set'?'Punkte mit vielen Nachbarn (Kreuzungen) geben deinen Steinen später viel Platz zum Ziehen.':'So bleibst du beweglich und gibst deinem Gegner keine Mühle.'});
 }
-A.spiel({id:'muehle',tipp,net:'muehle',name:'Mühle',min:2,max:2,einHandy:2,
+A.spiel({so:["Jeder hat 9 Steine und setzt abwechselnd einen auf einen freien Punkt.", "Danach zieht man einen Stein entlang einer Linie auf einen freien Nachbarpunkt. Mit nur noch 3 Steinen darf man springen.", "Drei eigene Steine in einer Linie sind eine Mühle: Dann nimmst du dem anderen einen Stein weg.", "Verloren hat, wer nur noch 2 Steine hat oder nicht mehr ziehen kann.", "Zu zweit an einem Handy oder gegen den Computer. Wer anfängt, wechselt jedes Spiel."],
+  id:'muehle',tipp,net:'muehle',name:'Mühle',min:2,max:2,einHandy:2,
   cpu:{stufen:['Leicht','Mittel','Schwer'],standard:1,namen:['Handy']},
   optionen:[],naechste:'reihum',rundenText:'Wer anfängt, wechselt jedes Spiel.',
   start:newGame,

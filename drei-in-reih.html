@@ -163,7 +163,8 @@ function tipp(k){
   if(ecke!=null)return zeig(ecke,{t:`Nimm eine Ecke: ${FELD[ecke]}.`,w:'Ecken liegen in drei Reihen und sind schwer zu blocken.'});
   return zeig(gut[0],{t:`Guter Zug: ${FELD[gut[0]]}.`,w:'Mit diesem Feld kann dein Gegner keine Gabel mehr bauen.'});
 }
-A.spiel({id:'drei-in-reih',tipp,net:'drei-in-reih',name:'Drei in Reih',min:2,max:2,einHandy:2,
+A.spiel({so:["Ihr setzt abwechselnd einen Stein auf ein freies Feld: Brezn gegen Tannenzapfen.", "Wer zuerst 3 eigene Steine in einer Reihe hat, gewinnt: waagrecht, senkrecht oder schräg.", "Sind alle 9 Felder voll und keiner hat 3 in einer Reihe, ist es unentschieden.", "Zu zweit an einem Handy oder gegen den Computer. Wer anfängt, wechselt jedes Spiel."],
+  id:'drei-in-reih',tipp,net:'drei-in-reih',name:'Drei in Reih',min:2,max:2,einHandy:2,
   cpu:{stufen:['Leicht','Mittel','Schwer'],standard:1,namen:['Handy']},
   optionen:[],naechste:'reihum',rundenText:'Wer anfängt, wechselt jedes Spiel.',
   start:newGame,

@@ -400,11 +400,12 @@ function tipp(i){
   if(neun){const f=[0,1,2,3].sort((a,b)=>zaehl(b)-zaehl(a))[0];return{t:`Leg die Neuner und wünsch dir ${K.SN[f]}.`,w:`Von ${K.SN[f]} hast du am meisten Karten – die kannst du danach weiter ablegen.`}}
   return{t:`Leg ${KN(L[0])}.`,w:'Achtung: Nach einer Sau musst du noch eine Karte legen; kannst du nicht, musst du ziehen.'};
 }
-A.spiel({id:'neunerln',tipp,net:'neunerln',name:'Neunerln',min:2,max:5,einHandy:1,
+A.spiel({so:["Jeder bekommt 5 Karten. Du legst eine Karte mit gleicher Farbe oder gleichem Wert. Kannst oder willst du nicht, ziehst du eine.", "Neuner passt immer, dann wünschst du dir eine Farbe. Siebener: Der Nächste zieht 2. Achter: Der Nächste setzt aus. Sau: Du legst gleich noch eine.", "Hast du nur noch eine Karte, musst du klopfen – sonst gibt es Strafkarten.", "Wer zuerst keine Karten mehr hat, gewinnt. Die nächste Runde beginnt der Verlierer.", "An einem Handy spielt nur einer – die anderen sind Computer oder sitzen mit eigenem Handy am Tisch.", "Siebener kontern: Wer eine Siebener bekommt, darf mit einer Siebener weitergeben – dann zieht der Nächste 4, dann 6 … Extrem-Modus: Zehner schiebt einem Mitspieler verdeckt eine Karte zu, Herz-König heißt 4 ziehen."],
+  id:'neunerln',tipp,net:'neunerln',name:'Neunerln',min:2,max:5,einHandy:1,
   cpu:{namen:BOTS,standard:0},
-  optionen:[{id:'konter',name:'Siebener dürfen gekontert werden (2 → 4 → 6 …)',werte:'janein',standard:true},
-    {id:'strafe',name:'Strafkarten, wenn jemand das Klopfen vergisst',werte:[[1,'1'],[2,'2'],[3,'3'],[4,'4']],standard:2},
-    {id:'extrem',name:'Extrem (Zehner: Karte verdeckt zuschieben · Herz-König: 4 ziehen)',werte:'janein',standard:false}],
+  optionen:[{id:'konter',name:'Siebener kontern',werte:'janein',standard:true},
+    {id:'strafe',name:'Strafkarten fürs Klopf-Vergessen',werte:[[1,'1'],[2,'2'],[3,'3'],[4,'4']],standard:2},
+    {id:'extrem',name:'Extrem-Modus',werte:'janein',standard:false}],
   alteRegeln(){const c=load('nn-cfg',{});return {konter:c.konter!==false,extrem:!!c.extrem}},
   naechste:'verlierer',rundenText:'Jede weitere Runde beginnt der Verlierer (wer die meisten Karten übrig hat).',
   start(su){clearTimeout(timer);pending9=-1;pendingGive=-1;newGame(su)},

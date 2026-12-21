@@ -361,7 +361,8 @@ function tipp(i){
   if(mitte!=null)return{t:`Such im Schachbrett-Muster, z. B. ${coord(mitte)}.`,w:'Jedes Schiff ist mindestens 2 Felder lang. Wer jedes zweite Feld beschießt, findet alle Schiffe mit halb so vielen Schüssen.'};
   return null;
 }
-A.spiel({id:'schiffe',tipp,net:'schiffe',name:'Schiffe versenken',min:2,max:2,einHandy:2,
+A.spiel({so:["Jeder verteilt seine 5 Schiffe auf seinem Meer – der andere sieht sie nicht.", "Dann schießt ihr abwechselnd auf ein Feld im Meer des anderen.", "Triffst du, darfst du gleich nochmal schießen. Bei Wasser ist der andere dran.", "Wer zuerst alle Schiffe des anderen versenkt hat, gewinnt.", "Gegen den Computer oder am Tisch mit zwei Handys."],
+  id:'schiffe',tipp,net:'schiffe',name:'Schiffe versenken',min:2,max:2,einHandy:2,
   cpu:{standard:0,namen:['Handy']},
   optionen:[],naechste:null,zuschauen:false,
   start:begin,

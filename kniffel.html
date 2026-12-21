@@ -412,9 +412,10 @@ function lernTipp(i){
   if(mx>=2)return{t:`Halte alle ${n}er und würfle den Rest.`,w:mx>=3?'Mit drei oder mehr Gleichen hast du Chancen auf Viererpasch, Full House oder sogar Kniffel.':'Gleiche Würfel sind die Basis für Pasch, Full House und die oberen Felder.'};
   return{t:'Halte die höchsten Würfel oder würfle alle neu.',w:'Ohne Paar lohnt sich meist ein neuer Versuch. Hohe Würfel helfen bei Chance und Pasch.'};
 }
-A.spiel({id:'kniffel',tipp:lernTipp,net:'kniffel',name:'Kniffel',min:1,max:4,einHandy:4,cpu:null,
+A.spiel({so:["Wer dran ist, würfelt bis zu 3-mal. Würfel antippen = behalten, die anderen werden neu gewürfelt.", "Danach trägst du dein Ergebnis in ein freies Feld im Block ein – jedes Feld nur einmal.", "Oben zählen die gleichen Augen (Einser bis Sechser). Ab 63 Punkten oben gibt es 35 extra.", "Unten: Dreier- und Viererpasch, Full House, kleine und große Straße, Kniffel (5 gleiche) und Chance.", "Wenn alle Felder voll sind, gewinnt, wer die meisten Punkte hat.", "Mehrere können an einem Handy spielen – einfach weiterreichen. Mit echten Würfeln nutzt ihr nur den Block."],
+  id:'kniffel',tipp:lernTipp,net:'kniffel',name:'Kniffel',min:1,max:4,einHandy:4,cpu:null,
   optionen:[{id:'modus',name:'Würfel',werte:[['digital','Digitale Würfel'],['echt','Echte Würfel (nur Block)']],standard:'digital'},
-    {id:'tipps',name:'Tipps (App schlägt das beste Feld vor)',werte:'janein',standard:true,nur:r=>r.modus!=='echt'}],
+    {id:'tipps',name:'Tipps',werte:'janein',standard:true,nur:r=>r.modus!=='echt'}],
   alteRegeln(){try{return {modus:localStorage.getItem('kniffel-dice')==='0'?'echt':'digital'}}catch(e){return {}}},
   naechste:null,rundenText:'Wer anfängt, steht im Block links.',
   start:newPart,
