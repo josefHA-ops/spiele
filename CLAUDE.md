@@ -13,6 +13,7 @@ Gilt zusätzlich zu /home/claude/projekte/CLAUDE.md (Deutsch, duzen, Josef kann 
 - Firebase-Dienstkonto-Schlüssel liegt nur unter /home/claude/.config/spiele-firebase/key.json, nie im Repo. Gmail-Adressen nie ausgeben.
 - Bestehende Spielregeln und Josefs Regel-Entscheidungen nicht eigenmächtig ändern.
 - Neue Spiele: eigene Namen, Figuren und Grafik, kein Nachbau bekannter Spiele.
+- Computernamen (Josef 21.12.2026): NIE Josef, Sepp, Elisabeth, Natalie, Steffi, Alex, Melanie, Ben, Gabrielle, Franz, Lukas, Tony, Philipp, Jonas, Alois, Sandra, Anton, Done als automatische Computer- oder Übungsnamen (Liste auch in ablauf.js `CPU_VERBOTEN`). Erlaubt bisher: Hans, Resi, Wastl, Vroni, „Handy“.
 
 ## Tickets (Firestore `tickets/<Nr>`)
 - Nur lesen, zusammenfassen, Lösung vorschlagen (`admin/spiele-admin tickets`, `ticket <Nr>`).
