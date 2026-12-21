@@ -3,8 +3,8 @@
 const pts=(b,t)=>b===t?20+10*t:-10*Math.abs(b-t);
 const SU=['♣','♠','♥','♦'],SN=['Kreuz','Pik','Herz','Karo'],JS=4,SS=5;
 const isJ=c=>c.s===JS,isS=c=>c.s===SS,spec=c=>c.s>=JS;
-const rk=c=>isJ(c)?'J':isS(c)?'S':String(c.r);
-const cname=c=>isJ(c)?'J (Josef)':isS(c)?'S (Steffi)':`${SN[c.s]} ${c.r}`;
+const rk=c=>isJ(c)?'N':isS(c)?'Z':String(c.r);
+const cname=c=>isJ(c)?'Narr':isS(c)?'Zauberer':`${SN[c.s]} ${c.r}`;
 const cardHTML=Karten.stich;   // Kartengrafik zentral in karten.js
 const maxRounds=(n,len)=>Math.min(len,Math.floor(60/n));
 function leadOf(tr){for(const x of tr){if(isS(x.c))return -2;if(!isJ(x.c))return x.c.s}return -1}

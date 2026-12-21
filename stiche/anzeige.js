@@ -34,7 +34,7 @@ function renderSpiel(){
   }
   else h+=`<div class="kt-stich">${ST.g.trick.map(x=>`<figure class="${x.p===ST.g.lastWin?'win':''}">${cardHTML(x.c)}<figcaption>${esc(ST.g.names[x.p])}</figcaption></figure>`).join('')}</div>`;
   h+=`</div></div>`;
-  const msg=ST.g.msg||(ph==='trump'?(ST.g.dealer===me?'S aufgedeckt – du bestimmst Trumpf':`${ST.g.names[ST.g.dealer]} bestimmt Trumpf …`):ph==='bid'?(ST.g.turn===me?'Deine Ansage: wie viele Stiche machst du?':`${ST.g.names[ST.g.turn]} sagt an …`):ph==='play'?(ST.g.turn===me?(ST.g.trick.length?(led()>=0?'Du bist dran – Farbe bedienen (S und J gehen immer)':'Du bist dran – alles erlaubt'):'Du spielst aus'):`${ST.g.names[ST.g.turn]} spielt …`):'');
+  const msg=ST.g.msg||(ph==='trump'?(ST.g.dealer===me?'Zauberer aufgedeckt – du bestimmst Trumpf':`${ST.g.names[ST.g.dealer]} bestimmt Trumpf …`):ph==='bid'?(ST.g.turn===me?'Deine Ansage: wie viele Stiche machst du?':`${ST.g.names[ST.g.turn]} sagt an …`):ph==='play'?(ST.g.turn===me?(ST.g.trick.length?(led()>=0?'Du bist dran – Farbe bedienen (Zauberer und Narr gehen immer)':'Du bist dran – alles erlaubt'):'Du spielst aus'):`${ST.g.names[ST.g.turn]} spielt …`):'');
   h+=`<div class="kt-zeile">${esc(msg)}</div>`;
   if(me<0)h+=`<div class="kt-ich">Du schaust zu – beim nächsten Spiel bist du dabei. · Runde ${ST.g.round}/${ST.g.max}</div>`;
   else h+=`<div class="kt-ich st-ich${dran===me?' dran':''}" style="--f:${Live.farbe(me)}"><span class="st-wer">${online?esc(ST.g.names[me])+' (du)':'Du'}${me===ST.g.dealer?' · gibst':''}</span><b class="st-g">${gross(me)}</b><span>${ansage?(ST.g.bids[me]==null?'Ansage':'angesagt'):'Stiche'}</span><span>${T[me]} P.</span><span>Runde ${ST.g.round}/${ST.g.max}</span></div>`;
@@ -42,12 +42,12 @@ function renderSpiel(){
   h+=KT.faecher(el,my,(c,i,st)=>cardHTML(c,'button',`data-card="${i}" style="${st}" ${can.includes(c)?'':'disabled'} aria-label="${cname(c)}"`,can.includes(c)?' can':''))+`</div>`;
   h+=`<details class="card"><summary>Punkte-Tabelle</summary><div class="scroll"><table><thead><tr><th>R.</th>${ST.g.names.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${(()=>{const run=ST.g.names.map(()=>0);return ST.g.hist.map((r,ri)=>`<tr><td>${ri+1}</td>${r.map((x,i)=>{run[i]+=x.p;return`<td class="${x.p>0?'hit':'miss'}"><b>${run[i]}</b><small>${x.b}/${x.t} · ${x.p>0?'+':''}${x.p}</small></td>`}).join('')}</tr>`).join('')||`<tr><td colspan="${n+1}">Noch keine Runde fertig.</td></tr>`})()}</tbody></table></div></details>
   <details class="card"><summary>Regeln</summary><ul style="font-size:15px;padding-left:20px;margin:4px 0">
-<li>60 Karten: 4 Farben mit 1–13, dazu 4× <b>S</b> (Steffi – höchste Karte) und 4× <b>J</b> (Josef – niedrigste Karte).</li>
+<li>60 Karten: 4 Farben mit 1–13, dazu 4× <b>Zauberer</b> (höchste Karte) und 4× <b>Narr</b> (niedrigste Karte).</li>
 <li>Runde 1: jeder 1 Karte, Runde 2: 2 Karten usw. Alle Runden: 20 bei 3 Spielern, 15 bei 4, 12 bei 5, 10 bei 6.</li>
-<li>Die oberste Karte vom Rest bestimmt Trumpf. J aufgedeckt: kein Trumpf. S aufgedeckt: der Geber wählt Trumpf. Letzte Runde: kein Trumpf.</li>
-<li>Jeder sagt an, wie viele Stiche er macht. Farbe muss bedient werden – S und J darf man aber immer legen.</li>
-<li>Den Stich bekommt das erste S, sonst der höchste Trumpf, sonst die höchste Karte der angespielten Farbe. Nur J im Stich: das erste J.</li>
-<li>Kommt ein S zuerst, ist alles frei. Kommt ein J zuerst, bestimmt die nächste Karte die Farbe.</li>
+<li>Die oberste Karte vom Rest bestimmt Trumpf. Narr aufgedeckt: kein Trumpf. Zauberer aufgedeckt: der Geber wählt Trumpf. Letzte Runde: kein Trumpf.</li>
+<li>Jeder sagt an, wie viele Stiche er macht. Farbe muss bedient werden – Zauberer und Narr darf man aber immer legen.</li>
+<li>Den Stich bekommt der erste Zauberer, sonst der höchste Trumpf, sonst die höchste Karte der angespielten Farbe. Nur Narren im Stich: der erste Narr.</li>
+<li>Kommt ein Zauberer zuerst, ist alles frei. Kommt ein Narr zuerst, bestimmt die nächste Karte die Farbe.</li>
 <li>Genau getroffen: 20 + 10 je Stich. Daneben: −10 je Stich Abweichung.</li></ul></details>`;
   const od=[...el.querySelectorAll('details')].map(d=>d.open);
   el.innerHTML=h;el.querySelectorAll('details').forEach((d,i)=>{if(od[i])d.open=true});

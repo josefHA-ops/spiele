@@ -54,7 +54,7 @@ const AS={WB:360,FH:350,FX:85,FB:26,FHH:18,G:980,IMP:-310,AB:210,SB:48,MAXV:210,
    Schaffbar: ein Aufwind-Bogen ist 49 px hoch, in einer 90er-Lücke bleiben für den 18 px hohen Flieger 72 px Platz. */
 function asParam(L){return{luecke:Math.max(90,135-(L-1)*9),v:Math.min(AS.MAXV,105+(L-1)*9),bewegt:L>=8?1:L>=5?2:0}}
 function asTor(z,x,rnd){const s=asParam(z.lv);z.nr++;const lo=35,hi=AS.FH-s.luecke-35;
-  const b=s.bewegt>0&&z.nr%s.bewegt===0;z.tore.push({x,ly:Math.round(lo+rnd()*(hi-lo)),lh:s.luecke,ok:false,bewegt:b,ry:b?(rnd()<.5?1:-1):0})}
+  const b=s.bewegt>0&&z.nr%s.bewegt===0;z.tore.push({nr:z.nr,x,ly:Math.round(lo+rnd()*(hi-lo)),lh:s.luecke,ok:false,bewegt:b,ry:b?(rnd()<.5?1:-1):0})}
 function asNeu(rnd){const z={lv:1,y:150,vy:0,v:asParam(1).v,tore:[],nr:0,score:0,tot:false,los:false,t:0,ev:null};
   asTor(z,AS.WB+80,rnd);asTor(z,AS.WB+80+AS.AB,rnd);return z}
 function asSchritt(z,dt,tipp,rnd){
@@ -73,7 +73,7 @@ function asSchritt(z,dt,tipp,rnd){
   const r=z.tore[z.tore.length-1];if(r&&r.x<AS.WB+60)asTor(z,r.x+AS.AB,rnd)}
 
 const WB=AS.WB,WH=380,cv=document.getElementById('feld'),cx=cv.getContext('2d');
-let z=null,raf=0,t0=0,acc=0,sk=1,tipps=0;
+let z=null,raf=0,t0=0,acc=0,sk=1,tipps=0,tote=[];   // tote = letzte 20 Abstürze (Nr. 8): Anzahl geschaffter Tore
 function groesse(){
   const top=cv.getBoundingClientRect().top+scrollY,pad=document.getElementById('pad').offsetHeight;
   const frei=innerHeight-top-pad-10,breit=Math.min(innerWidth-12,520);
@@ -81,7 +81,7 @@ function groesse(){
   const d=devicePixelRatio||1;cv.width=WB*sk*d;cv.height=WH*sk*d;cv.style.width=WB*sk+'px';cv.style.height=WH*sk+'px';
   cx.setTransform(d*sk,0,0,d*sk,0,0);mal();
 }
-function start(stand){z=stand||asNeu(Math.random);z.tot=false;z.vy=0;acc=0;tipps=0;anzeigen();if(!stand)Solo.ereignis('Abflug! Tippe unten für Aufwind.');cancelAnimationFrame(raf);t0=performance.now();raf=requestAnimationFrame(tick)}
+function start(stand){tote=Solo.tote();z=stand||asNeu(Math.random);z.tot=false;z.vy=0;acc=0;tipps=0;anzeigen();if(!stand)Solo.ereignis('Abflug! Tippe unten für Aufwind.');cancelAnimationFrame(raf);t0=performance.now();raf=requestAnimationFrame(tick)}
 function tick(t){
   if(!z||z.tot)return;
   if(Solo.laeuft){acc+=Math.min(.25,(t-t0)/1000);
@@ -91,7 +91,7 @@ function tick(t){
     anzeigen()}else tipps=0;
   t0=t;mal();
   if(z.tot){const w={stamm:'Am Maibaum gestreift',boden:'Bruchlandung in der Wiese',oben:'Zu hoch hinaus'}[z.wo]||'Abgestürzt';
-    Solo.ereignis(`${w} – ${z.score} ${z.score===1?'Tor':'Tore'} geschafft`);setTimeout(()=>Solo.ende(z.score),Solo.viel?600:100);return}
+    Solo.tot(z.score);Solo.ereignis(`${w} – ${z.score} ${z.score===1?'Tor':'Tore'} geschafft`);setTimeout(()=>Solo.ende(z.score),Solo.viel?600:100);return}
   raf=requestAnimationFrame(tick)}
 function anzeigen(){Solo.punkte(z.score);document.getElementById('pk').textContent=z.score}
 /* Zeichnen: Abenddämmerung über dem Wald, Maibaum-Tore, roter Papierflieger */
@@ -106,13 +106,19 @@ function flieger(){const x=AS.FX,y=z.y,w=Math.max(-.6,Math.min(.8,z.vy/600));cx.
   cx.save();cx.clip();cx.strokeStyle='#ffffff40';cx.lineWidth=.6;for(let i=-12;i<16;i+=3.5){cx.beginPath();cx.moveTo(i,-10);cx.lineTo(i,10);cx.moveTo(-14,i*.7);cx.lineTo(16,i*.7);cx.stroke()}cx.restore();
   cx.fillStyle='#b71c1c';cx.beginPath();cx.moveTo(15,0);cx.lineTo(-7,0);cx.lineTo(-13,9);cx.closePath();cx.fill();
   cx.strokeStyle='#fff';cx.lineWidth=1.4;cx.beginPath();cx.moveTo(15,0);cx.lineTo(-7,0);cx.stroke();cx.restore()}
+/* Nr. 8: früher abgestürzte Papierflieger liegen vor dem Tor im Gras, an dem es schiefging */
+function bruch(x,y,a){cx.save();cx.translate(x,y);cx.rotate(a);cx.fillStyle='#d32f2f';cx.beginPath();cx.moveTo(10,0);cx.lineTo(-9,-6);cx.lineTo(-4,0);cx.lineTo(-9,5);cx.closePath();cx.fill();
+  cx.strokeStyle='#fff';cx.lineWidth=1;cx.beginPath();cx.moveTo(10,0);cx.lineTo(-4,0);cx.stroke();cx.restore()}
+function absturz(t){const k=tote.filter(n=>n===t.nr-1).length;if(!k)return;
+  for(let i=0;i<Math.min(k,4);i++)bruch(t.x-12-i*13,AS.FH+6+(i%2)*4,(i%2?.5:-.35)+i*.3);
+  if(k>1){cx.fillStyle='#fff';cx.font='600 11px Fredoka,system-ui,sans-serif';cx.fillText('×'+k,t.x-14-Math.min(k,4)*13,AS.FH+22)}}
 function mal(){
   const g=cx.createLinearGradient(0,0,0,AS.FH);g.addColorStop(0,'#1a237e');g.addColorStop(.65,'#6a3d8f');g.addColorStop(1,'#ff8f00');cx.fillStyle=g;cx.fillRect(0,0,WB,WH);
   const off=z?(z.t*20)%22:0;cx.fillStyle='#1b2f25';
   for(const b of WALD){const x=b.x-off;cx.beginPath();cx.moveTo(x,AS.FH);cx.lineTo(x+11,AS.FH-b.h);cx.lineTo(x+22,AS.FH);cx.fill()}
   cx.fillStyle='#3a6642';cx.fillRect(0,AS.FH,WB,WH-AS.FH);cx.fillStyle='#2e5235';for(let x=-(z?(z.t*(z.v||0))%30:0);x<WB;x+=30)cx.fillRect(x,AS.FH+8,14,3);
   if(!z)return;
-  for(const t of z.tore){stamm(t.x,0,t.ly);stamm(t.x,t.ly+t.lh,AS.FH);kranz(t.x,t.ly);kranz(t.x,t.ly+t.lh)}
+  for(const t of z.tore){absturz(t);stamm(t.x,0,t.ly);stamm(t.x,t.ly+t.lh,AS.FH);kranz(t.x,t.ly);kranz(t.x,t.ly+t.lh)}
   flieger();
   if(!z.los){cx.fillStyle='#fff';cx.font='600 18px Fredoka,system-ui,sans-serif';cx.textAlign='center';cx.fillText('Tippen = Aufwind',WB/2,250);cx.textAlign='start'}
 }

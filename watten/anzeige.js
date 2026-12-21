@@ -44,7 +44,7 @@ function render(){
   const can=ph==='play'&&WA.g.turn===me?legal(my):[];
   const nk=Date.now()-neuStart<2600&&WA.g.neu&&WA.g.neu.p===me?WA.g.neu.karten:[],istNeu=c=>nk.some(x=>x&&x.s===c.s&&x.r===c.r);
   h+=KT.faecher(el,my,(c,i,st)=>{const on=(ex&&R().tausch)||can.includes(c);
-    return kc(c,'button',`data-card="${i}" style="${st}${istNeu(c)?`;animation-delay:${neuStart-Date.now()}ms`:''}" ${on?'':'disabled'} aria-label="${K.name(c)}${istKrit(c)?' ('+KRIT[kritIdx(c)].n+')':''}${istUp(c)&&me===WA.g.dealer?' (Trumpfkarte)':''}"`,(ex&&WA.sel.includes(i)?' WA.sel':'')+(can.includes(c)?' can':'')+(istNeu(c)?' neu':''))});
+    return kc(c,'button',`data-card="${i}" style="${st}${istNeu(c)?`;animation-delay:${neuStart-Date.now()}ms`:''}" ${on?'':'disabled'} aria-label="${K.name(c)}${istKrit(c)?' ('+KRIT[kritIdx(c)].n+')':''}${istUp(c)&&me===WA.g.dealer?' (Trumpfkarte)':''}"`,(ex&&WA.sel.includes(i)?' sel':'')+(can.includes(c)?' can':'')+(istNeu(c)?' neu':''))});
   h+=`</div>`;
   if(WA.g.log.length)h+=`<details class="card" style="margin-top:16px"><summary>Verlauf</summary><div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%;text-align:center"><tr><th>Spiel</th>${WA.g.names.map(x=>`<th>${esc(x)}</th>`).join('')}</tr>${WA.g.log.map((L,k)=>`<tr><td>${k+1} · ${K.SN[L.ts]}</td>${L.score.map((s,i)=>`<td><b>${s}</b> <small>${L.res[i]===null?'–':(L.res[i]>0?'+':'')+L.res[i]}</small></td>`).join('')}</tr>`).join('')}</table></div></details>`;
   {const W=Object.entries(WA.cfg.wins);

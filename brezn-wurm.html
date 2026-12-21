@@ -47,13 +47,14 @@ header p{margin:0;opacity:.85}
 {
 
 /* Brezn-Wurm: Wurm Lenz frisst Brezn (+10), Radieschen (+30, nach jeder 5. Brezn für 30 Schritte).
-   Ab Version 50 endlose Level (Punkt 4): alle 5 Brezn ein Level. Rand nach Einstellung (Ticket 20), ab L4 vier Felsen
-   (wie früher „Schwer“), ab L7 zwei Querriegel. Tempo je Level: 300 ms − 25 ms je Level, nie schneller als 110 ms
-   (L5 = 200 ms, L6 = 175 ms ≈ früher „Schwer“ 180 ms). Die Wiese bleibt immer offen genug zum Ausweichen. */
+   Ab Version 50 endlose Level (Punkt 4): alle 8 Brezn ein Level (Josef 21.12.). Rand nach Einstellung (Ticket 20), ab L3 vier Felsen,
+   ab L5 zwei Querriegel. Tempo je Level: 300 ms − 12 ms je Level, nie schneller als 150 ms (ab Level 14).
+   Vor einem Zusammenstoß 120 ms Gnadenfrist (ein Wisch zählt noch). Radieschen weiter alle 5 Brezn. Die Wiese bleibt immer offen genug zum Ausweichen. */
 const W=15,H=19,cv=document.getElementById('feld'),cx=cv.getContext('2d');
 const FELS4=[[3,4],[10,4],[3,13],[10,13]].flatMap(([x,y])=>[[x,y],[x+1,y],[x,y+1],[x+1,y+1]]),RIEGEL=[[6,2],[7,2],[8,2],[6,16],[7,16],[8,16]];
 /* Ticket 20: Rand nach Einstellung vor dem Start (Wand = tot / Durch die Wand), gilt für alle Level – früher: L1 offen, ab L2 fest */
-const lvParam=(L,wand)=>({ms:Math.max(110,300-(L-1)*25),wand:!!wand,fels:L>=4,riegel:L>=7});
+const lvParam=(L,wand)=>({ms:Math.max(150,300-(L-1)*12),wand:!!wand,fels:L>=3,riegel:L>=5});
+const BREZN_LEVEL=8,GNADE=120;   // Brezn je Level; Gnadenfrist (ms) vor dem Zusammenstoß
 let FELS=[];
 const DIR={o:[0,-1],u:[0,1],l:[-1,0],r:[1,0]};
 let z=null,raf=0,zelle=20;
@@ -74,7 +75,7 @@ function felsenSetzen(){
 }
 function setzLevel(L){z.lv=L;z.st=lvParam(L,z.wand);z.ms=z.st.ms;felsenSetzen();Solo.level(L)}
 function start(stand){
-  if(stand){z=stand;z.aus=false;z.acc=0;z.q=[];FELS=z.fels||[];if(z.wand===undefined)z.wand=Solo.variante!=='durch';z.st=lvParam(z.lv,z.wand)}
+  if(stand){z=stand;z.aus=false;z.acc=0;z.q=[];FELS=z.fels||[];if(z.wand===undefined)z.wand=Solo.variante!=='durch';z.lv=Math.floor(z.n/BREZN_LEVEL)+1;z.st=lvParam(z.lv,z.wand);z.ms=z.st.ms;z.gnade=false;felsenSetzen()}
   else{const wand=Solo.variante!=='durch';z={wand,lv:1,st:lvParam(1,wand),ms:300,wurm:[[7,9],[6,9],[5,9]],dir:'r',q:[],brezn:null,radi:null,radiBis:0,n:0,punkte:0,schritte:0,acc:0,t0:0,wachsen:0,aus:false,fels:[]};FELS=[];
     z.brezn=platz()}
   anzeigen();cancelAnimationFrame(raf);z.t0=performance.now();raf=requestAnimationFrame(tick);
@@ -86,15 +87,19 @@ function schritt(){
   const [dx,dy]=DIR[z.dir];let x=z.wurm[0][0]+dx,y=z.wurm[0][1]+dy;
   if(!z.st.wand){x=(x+W)%W;y=(y+H)%H}
   const ende=()=>{z.aus=true;mal();Solo.ende(z.punkte)};
-  if(x<0||y<0||x>=W||y>=H){Solo.ereignis(`Autsch – an den Rand gestoßen! Endstand: ${z.punkte}`);return ende()}
   const schwanz=z.wachsen?null:z.wurm[z.wurm.length-1];
-  if(z.wurm.some(s=>s!==schwanz&&s[0]===x&&s[1]===y)||FELS.some(f=>f[0]===x&&f[1]===y)){Solo.ereignis(`Autsch – angestoßen! Endstand: ${z.punkte}`);return ende()}
+  const rand=x<0||y<0||x>=W||y>=H;
+  const hart=rand||z.wurm.some(s=>s!==schwanz&&s[0]===x&&s[1]===y)||FELS.some(f=>f[0]===x&&f[1]===y);
+  if(hart&&!z.gnade){z.gnade=true;z.acc=Math.max(0,z.ms-GNADE);return}   // kurz warten: ein Wisch jetzt zählt noch
+  if(rand){Solo.ereignis(`Autsch – an den Rand gestoßen! Endstand: ${z.punkte}`);return ende()}
+  if(hart){Solo.ereignis(`Autsch – angestoßen! Endstand: ${z.punkte}`);return ende()}
+  z.gnade=false;
   z.wurm.unshift([x,y]);if(z.wachsen)z.wachsen--;else z.wurm.pop();
   z.schritte++;
   if(z.brezn&&x===z.brezn[0]&&y===z.brezn[1]){
     z.n++;z.punkte+=10;z.wachsen++;
     if(z.n%5===0){z.radi=platz();z.radiBis=z.schritte+30;Solo.ereignis(`Lecker! ${z.n} Brezn – schnell, ein Radieschen!`)}else if(z.n===1)Solo.ereignis('Die erste Brezn!');
-    if(z.n%5===0)setzLevel(Math.floor(z.n/5)+1);
+    if(z.n%BREZN_LEVEL===0)setzLevel(z.n/BREZN_LEVEL+1);
     z.brezn=platz();if(!z.brezn){Solo.ereignis('Die ganze Wiese voll – geschafft!');return ende()}
   }
   if(z.radi&&x===z.radi[0]&&y===z.radi[1]){z.punkte+=30;z.radi=null;Solo.ereignis('Radieschen erwischt! +30 Punkte')}
@@ -138,10 +143,10 @@ addEventListener('resize',groesse);
 Solo.spiel({id:'brezn-wurm',name:'Brezn-Wurm',einheit:'Punkte',varianten:{titel:'Rand',liste:[['tot','Wand = tot'],['durch','Durch die Wand']]},
   regeln:`<p>Du lenkst Lenz, den Holzwurm, über die Wiese und frisst Brezn (+10 Punkte). Mit jeder Brezn wird er ein Stück länger.</p>
   <p>Nach jeder 5. Brezn taucht kurz ein Radieschen auf: +30 Punkte, wenn du es rechtzeitig erwischst.</p>
-  <p>Nicht in den eigenen Körper oder gegen Felsen kriechen! Alle 5 Brezn kommt ein neues Level: Lenz wird schneller.</p>
+  <p>Nicht in den eigenen Körper oder gegen Felsen kriechen! Alle 8 Brezn kommt ein neues Level: Lenz wird schneller.</p>
   <p>Steuern: Pfeile unten antippen oder auf der Wiese wischen.</p>
   <p><b>Vor dem Start wählst du:</b> „Wand = tot“ (der Rand ist eine Wand) oder „Durch die Wand“ (am Rand kommst du gegenüber wieder heraus). Das gilt für alle Level, jede Spielart hat ihre eigene Bestenliste.</p>
-  <p><b>Ab Level 4:</b> vier Felsen. <b>Ab Level 7:</b> zwei Querriegel. Mit jedem Level wird Lenz schneller.</p>`,
+  <p><b>Ab Level 3:</b> vier Felsen. <b>Ab Level 5:</b> zwei Querriegel. Mit jedem Level wird Lenz schneller.</p>`,
   start,stand(){if(!z||z.aus)return null;const {st,...rest}=z;return rest},pause(){},weiter(){if(z)z.t0=performance.now()}});
 groesse();setTimeout(groesse,300);
 

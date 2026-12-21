@@ -13,6 +13,9 @@
    Ein Lauf zählt genau einmal für die Bestenliste (beim Ende, bei „Aufhören“ oder wenn er durch „Neues Spiel“ verworfen wird).
    Bestenliste: eine je Spiel, mit Account in Firestore bestenliste/<spiel>_<uid> (nur eigener, nur besserer Wert),
    ohne Account nur auf diesem Handy (best:<spiel>). Offline erreichte Rekorde werden später nachgeschickt (best-aus2).
+   Rekord-Hinweis (Josef 21.12., Nr. 7): unter der Leiste „Nächster: Steffi 42“ (auch „Dein Rekord“); beim Überholen kurzes Blinken, dann der
+   Nächste; als neue Nummer 1 goldenes Band. Pause und Start zeigen alle Rekorde; am Ende sind neu Überholte markiert.
+   Solo.tote() / Solo.tot(wert): letzte 20 Fehlversuche (Stelle im Spiel) auf dem Handy, damit ein Spiel „hier bist du schon gescheitert“ zeichnen kann.
    Kein Ton. „Animationen wenig“ (Mein Bereich) gibt es als Solo.viel. */
 (()=>{
 const ls={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -54,9 +57,16 @@ const CSS=`
 #solo-ev .lv{font-size:13px;padding:2px 8px}
 #solo-ev .mn{flex:none;min-height:40px;min-width:44px;border-radius:20px;border:2px solid #ffffffb0;background:none;color:#fff;font:600 20px Fredoka,system-ui,sans-serif;cursor:pointer}
 #solo-lvl{position:fixed;inset:0;z-index:57;pointer-events:none;box-shadow:inset 0 0 0 6px #ffd54a,inset 0 0 28px 10px #ffb300b0;opacity:0}
+#solo-ziel{display:flex;align-items:center;justify-content:center;gap:8px;min-height:26px;padding:0 8px;background:#0c2340;color:#cfe3ff;font:600 14px/22px Fredoka,system-ui,sans-serif;border-top:1px solid #ffffff1f}
+#solo-ziel b{color:#fff}#solo-ziel.ueb{background:#ffd54a;color:#2a1d00;animation:soloBl .45s 3}#solo-ziel.nr1{background:#ffd54a;color:#2a1d00;font-size:16px;font-weight:700}
+@keyframes soloBl{50%{opacity:.35}}
+#solo li.ueb i::before{content:'überholt ';font:500 12px Fredoka,system-ui,sans-serif;opacity:.8;color:#7be08f}
+#solo-pause .rg{width:100%;max-width:340px;max-height:34vh;overflow:auto;text-align:left;background:#ffffff14;border-radius:14px;padding:6px 10px;font-size:16px}
+#solo-pause .rg{list-style:none;margin:0}#solo-pause .rg li{display:flex;gap:8px;padding:4px 0;border-bottom:1px solid #ffffff1f}#solo-pause .rg li span{flex:1}#solo-pause .rg li i{font-style:normal;font-weight:700}
+#solo-pause .rg li.du{color:#ffd54a;font-weight:700}
 #solo-pause .tk{min-height:44px;font-size:16px;border:0;background:none;text-decoration:underline;min-width:0}
 `;
-let S=null,ov=null,laeuft=false,pausiert=false,liste=null,ladeT=0,lvl=1,pkt=0,lauf=null,speicherT=0,cdT=0;
+let ziele=[],zNext=0,zEig=0,zBlink=0,zBand=0,markVon=null,S=null,ov=null,laeuft=false,pausiert=false,liste=null,ladeT=0,lvl=1,pkt=0,lauf=null,speicherT=0,cdT=0;
 const konto=()=>(window.Auth&&Auth.konto)||null;
 /* Ticket 20: Varianten (z. B. Brezn-Wurm „Wand = tot“ / „Durch die Wand“) mit getrennter Bestenliste und eigenem gespeicherten Lauf.
    Steckbrief: varianten:{titel, liste:[[id,'Text'],…]} – die erste Variante behält die bisherige Liste (Kennung = Spiel-Id). */
@@ -85,7 +95,7 @@ function listeHtml(){
   if(liste==='fehler')return`<p>${eig?`Dein Rekord: <b>${eig}</b> ${esc(S.einheit)}`:''}</p><p class="k">Die Bestenliste braucht Internet.</p>`;
   if(!liste.length)return'<p class="k">Noch keine Einträge – sei der Erste!</p>';
   const platz=e=>1+liste.filter(x=>x.punkte>e.punkte).length;   // Josef 20.12.: gleiche Punkte = gleicher Platz
-  return`<ol>${liste.slice(0,10).map(e=>`<li class="${e.uid===k.uid?'ich':''}"><b>${platz(e)}.</b><span>${esc(e.name)}</span>${e.level?`<small>Level ${e.level}</small>`:''}<i>${e.punkte}</i>${e.uid===k.uid?`<button class="an-mini" data-x="angeben" data-w="${e.punkte}" data-p="${platz(e)}" aria-label="Mit diesem Rekord angeben">Angeben</button>`:''}</li>`).join('')}</ol>`;
+  return`<ol>${liste.map(e=>`<li class="${e.uid===k.uid?'ich':markVon&&e.uid!==k.uid&&e.punkte<markVon.bis&&e.punkte>=markVon.von?'ueb':''}"><b>${platz(e)}.</b><span>${esc(e.name)}</span>${e.level?`<small>Level ${e.level}</small>`:''}<i>${e.punkte}</i>${e.uid===k.uid?`<button class="an-mini" data-x="angeben" data-w="${e.punkte}" data-p="${platz(e)}" aria-label="Mit diesem Rekord angeben">Angeben</button>`:''}</li>`).join('')}</ol>`;
 }
 const listeBox=()=>`<div class="box"><h3>Bestenliste${konto()?'':' '+I.knopf('Mit Account erscheinst du in der Bestenliste der Familie.')}</h3><div id="solo-liste">${listeHtml()}</div></div>`;
 function varHtml(){
@@ -102,7 +112,7 @@ function startHtml(){
   ${listeBox()}
   <div class="box"><details><summary>Regeln, wie die App spielt</summary>${S.regeln||''}</details></div></div>`;
 }
-function zeigeStart(){ui();laeuft=false;psKnopf();ov.hidden=false;ov.innerHTML=startHtml();ladeListe()}
+function zeigeStart(){ui();laeuft=false;markVon=null;zielAus();psKnopf();ov.hidden=false;ov.innerHTML=startHtml();ladeListe()}
 async function ladeListe(){
   const k=konto();if(!k)return;
   const t=++ladeT;liste=null;malListe();
@@ -144,7 +154,7 @@ function werten(id,punkte,level){
 function ende(punkte){
   punkte=Math.max(0,Math.round(+punkte||0));laeuft=false;pausiert=false;psKnopf();clearInterval(speicherT);clearTimeout(cdT);
   document.getElementById('solo-pause')?.remove();
-  const {rekord,alt}=werten(lauf,punkte,lvl);ls.set(laufKey(),null);lauf=null;
+  const {rekord,alt}=werten(lauf,punkte,lvl);ls.set(laufKey(),null);lauf=null;zielAus();markVon=rekord?{von:alt||0,bis:punkte}:null;
   ereignis(`Vorbei – ${punkte} ${S.einheit}${rekord&&alt?' – neuer Rekord!':''}`);
   setTimeout(()=>{
     ov.hidden=false;
@@ -164,7 +174,7 @@ function speichern(){
 }
 function beginne(stand,id,level,punkte){
   ov.hidden=true;laeuft=true;pausiert=false;lauf=id;lvl=level||1;pkt=punkte||0;zeigLevel();psKnopf();
-  clearInterval(speicherT);speicherT=setInterval(speichern,2000);
+  clearInterval(speicherT);speicherT=setInterval(speichern,2000);zielStart();
   if(stand){pausiert=true;S.start(stand);ereignis('Gespeicherter Lauf geladen');countdown()}
   else{ereignis('Los geht’s!');S.start(null);speichern()}
 }
@@ -191,6 +201,41 @@ function level(n){
   d.animate(viel()?[{opacity:0},{opacity:1,offset:.15},{opacity:.45,offset:.4},{opacity:1,offset:.6},{opacity:0}]:[{opacity:.9},{opacity:0}],{duration:viel()?1400:900,fill:'forwards'}).onfinish=()=>d.remove();
   setTimeout(()=>d.remove(),1700);
 }
+/* Rekord-Hinweis im Spiel (Nr. 7): Ziele = alle anderen Rekorde + eigener Rekord, aufsteigend; „Nächster“ = kleinster über dem Stand */
+function zielAus(){const e=document.getElementById('solo-ziel');if(e){e.remove();dispatchEvent(new Event('resize'))}ziele=[];clearTimeout(zBlink);clearTimeout(zBand)}
+function zieleBauen(){
+  const k=konto(),a=[];let eig=ls.get(bestKey())||0;
+  if(k&&Array.isArray(liste)){for(const e of liste){if(e.uid===k.uid)eig=Math.max(eig,e.punkte|0);else if(e.punkte>0)a.push({n:e.name,p:e.punkte})}}
+  if(eig>0)a.push({n:'Dein Rekord',p:eig,ich:true});zEig=eig;
+  return a.sort((x,y)=>x.p-y.p);
+}
+function zielZeile(){let el=document.getElementById('solo-ziel');if(!el){el=document.createElement('div');el.id='solo-ziel';document.getElementById('solo-ev').after(el);dispatchEvent(new Event('resize'))}return el}   // Spielfeld an die neue Höhe anpassen
+function zielStart(){zielAus();ziele=zieleBauen();zNext=0;while(zNext<ziele.length&&ziele[zNext].p<=pkt)zNext++;zielZeigen()}
+function zielZeigen(){
+  if(!ziele.length){zielAus();return}
+  const el=zielZeile(),n=ziele[zNext];el.className='';
+  el.innerHTML=n?`Nächster: <b>${esc(n.n)}</b> ${n.p} <span>(noch ${n.p-pkt})</span>`:`<b>Du bist vorn!</b>`;
+}
+function zielPruefen(){
+  if(!ziele.length||!laeuft)return;
+  let ueb=null;
+  while(zNext<ziele.length&&pkt>ziele[zNext].p){ueb=ziele[zNext];zNext++}
+  if(!ueb){if(!zBlink&&!zBand)zielZeigen();return}
+  const el=zielZeile(),vorn=zNext>=ziele.length;
+  clearTimeout(zBlink);clearTimeout(zBand);
+  if(vorn){el.className='nr1';el.textContent=ueb.ich?`Neuer Rekord! Du bist die Nummer 1!`:`Nummer 1! ${ueb.n} überholt!`;zBand=setTimeout(()=>{zBand=0;zielZeigen()},3500)}
+  else{el.className='ueb';el.textContent=`Überholt: ${ueb.n}!`;zBlink=setTimeout(()=>{zBlink=0;zielZeigen()},viel()?1500:1000)}
+}
+/* alle Rekorde (Pause): andere + eigener Rekord + „Du jetzt“, absteigend */
+function rangHtml(){
+  const z2=zieleBauen().map(x=>({n:x.n,p:x.p}));z2.push({n:'Du (jetzt)',p:pkt,du:1});
+  z2.sort((a,b)=>b.p-a.p||(b.du?1:0)-(a.du?1:0));
+  return`<ol class="rg">${z2.map(e=>`<li class="${e.du?'du':''}"><span>${esc(e.n)}</span><i>${e.p}</i></li>`).join('')}</ol>`;
+}
+/* Letzte 20 Fehlversuche (Nr. 8): je Spiel/Spielart eine Liste von Stellen (Zahl), auf dem Handy */
+const toteKey=()=>'solo-tote:'+listId();
+function tote(){return(ls.get(toteKey())||[]).filter(x=>typeof x==='number')}
+function tot(wert){if(!S||!isFinite(wert))return;const a=tote();a.push(Math.round(wert));ls.set(toteKey(),a.slice(-20))}
 function ticket(){if(!konto()){ereignis('Fehler melden geht mit Account (Startseite → Mein Bereich).');return}import('./ticket.js').then(m=>m.oeffnen()).catch(()=>ereignis('Gerade nicht möglich – bitte später nochmal.'))}
 /* Pause: Spielfeld ganz verdeckt; „Weiter“ → 3-2-1 */
 function fenster(){let d=document.getElementById('solo-pause');if(!d){d=document.createElement('div');d.id='solo-pause';document.body.appendChild(d)}return d}
@@ -198,7 +243,7 @@ function pause(){
   if(!laeuft)return;speichern();clearTimeout(cdT);
   if(!pausiert){pausiert=true;S.pause&&S.pause()}
   const d=fenster();
-  d.innerHTML=`<h2>Pause ${I.knopf('Dein Lauf ist gespeichert.')}</h2><p>Level ${lvl} · ${pkt} ${esc(S.einheit)}</p><button data-p="weiter">▶ Weiter</button><button class="alt" data-p="aufhoeren">Aufhören (zählt)</button>${konto()?'<button class="alt tk" data-p="ticket">Fehler melden / Idee</button>':''}`;
+  d.innerHTML=`<h2>Pause ${I.knopf('Dein Lauf ist gespeichert.')}</h2><p>Level ${lvl} · ${pkt} ${esc(S.einheit)}</p>${ziele.length?rangHtml():''}<button data-p="weiter">▶ Weiter</button><button class="alt" data-p="aufhoeren">Aufhören (zählt)</button>${konto()?'<button class="alt tk" data-p="ticket">Fehler melden / Idee</button>':''}`;
   d.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p==='weiter')countdown();if(b.dataset.p==='aufhoeren')ende(pkt);if(b.dataset.p==='ticket')ticket()};
 }
 function countdown(){
@@ -230,6 +275,6 @@ function zuruecksetzen(id){
   ls.set('solo-reset:'+id,r);
 }
 function spiel(s){S=s;aufraeumen(s.id);zuruecksetzen(s.id);zeigeStart();zeitAn();if(konto())nachsenden().catch(()=>{})}
-window.Solo={spiel,ende,ereignis,pause,level,get variante(){return variante()},punkte(n){pkt=Math.max(0,Math.round(+n||0))},
+window.Solo={spiel,ende,ereignis,pause,level,get variante(){return variante()},punkte(n){pkt=Math.max(0,Math.round(+n||0));zielPruefen()},tote,tot,
   get laeuft(){return laeuft&&!pausiert},get viel(){return viel()},get lv(){return lvl}};   // Level abfragen: Solo.lv (Solo.level(n) setzt es)
 })();

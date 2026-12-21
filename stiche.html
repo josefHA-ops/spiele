@@ -141,7 +141,7 @@ ST.g=null;ST.B=null;ST.tab='spiel';ST.timer=null;
 function showTab(){$('#block').hidden=ST.tab!=='block';$('#spiel').hidden=ST.tab!=='spiel'}
 const block=r=>r&&r.art==='block';
 
-A.spiel({so:["Jede Runde gibt es eine Karte mehr: Runde 1 eine Karte, Runde 2 zwei Karten und so weiter.", "Vor jeder Runde sagt jeder an, wie viele Stiche er machen wird.", "Die angespielte Farbe musst du geben, wenn du sie hast. S (höchste Karte) und J (niedrigste) darfst du immer legen.", "Trumpf sticht die anderen Farben. Den Trumpf bestimmt die oberste Karte vom Rest.", "Genau getroffen: 20 Punkte plus 10 je Stich. Daneben: 10 Punkte weniger je Stich zu viel oder zu wenig.", "Der Geber wechselt jede Runde. Am Ende gewinnt, wer die meisten Punkte hat."],
+A.spiel({so:["Jede Runde gibt es eine Karte mehr: Runde 1 eine Karte, Runde 2 zwei Karten und so weiter.", "Vor jeder Runde sagt jeder an, wie viele Stiche er machen wird.", "Die angespielte Farbe musst du geben, wenn du sie hast. Zauberer (höchste Karte) und Narr (niedrigste) darfst du immer legen.", "Trumpf sticht die anderen Farben. Den Trumpf bestimmt die oberste Karte vom Rest.", "Genau getroffen: 20 Punkte plus 10 je Stich. Daneben: 10 Punkte weniger je Stich zu viel oder zu wenig.", "Der Geber wechselt jede Runde. Am Ende gewinnt, wer die meisten Punkte hat."],
   id:'stiche',tipp:ST.tipp,net:'stiche',name:'Stiche',min:3,max:6,
   einHandy:r=>block(r)?6:1,
   cpu:r=>block(r)?null:{namen:BOTS,standard:0},

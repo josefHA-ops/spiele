@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Gams-Flucht</title>
-<meta name="claude:search" content="Gams-Flucht: Resi, die flinke Berg-Gams, rennt über den Bergpfad. Springen über Felsbrocken und Holzstapel, ducken unter Zapfenvögeln. Drei Stufen, Bestenliste für die Familie.">
+<meta name="claude:search" content="Gams-Flucht: Resi, die flinke Berg-Gams, rennt über den Bergpfad. Springen über Felsbrocken, Baumstämme, Zäune und Murmeltiere, ducken unter Zapfenvögeln. Drei Stufen, Bestenliste für die Familie.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#3b5e8c">
 <link rel="icon" href="icon-192.png">
@@ -54,21 +54,26 @@ const GF={BODEN:300,GX:64,GB:28,GH:44,GHD:22,G:1450,IMP:-520,MAXV:420,
 /* Endlose Level (Version 50): alle 20 s ein Level. Tempo 150 + 15 je Level (L5 = 210, L6 = 225 ≈ früher „Schwer“ 220), höchstens 420.
    Abstände und Breiten seit Ticket 21: siehe gfHind (Zeitfenster bleibt bei jedem Tempo gleich).
    Ab L2 Zapfenvögel, ab L4 Doppel-Felsen (L6 = 30 % wie früher „Schwer“, höchstens 50 %). Alles im früher geprüften Bereich → immer schaffbar. */
-function gfParam(L){return{v:Math.min(GF.MAXV,150+(L-1)*15),ab:Math.max(155,220-(L-1)*14),luft:L>=2,doppel:L>=4?Math.min(.5,.1*(L-3)):0}}
+function gfParam(L){return{v:Math.min(GF.MAXV,150+(L-1)*15),ab:Math.max(155,220-(L-1)*14),luft:L>=2,zaun:L>=3,doppel:L>=4?Math.min(.5,.1*(L-3)):0,murmel:L>=5,
+ kombi:L>=6?Math.min(.35,.07*(L-5)):0,         // Nr. 25: ab Level 6 manchmal zwei Hindernisse kurz hintereinander
+ luecke:Math.max(.8,1-(L-1)*.03),streu:Math.max(.25,.5-(L-1)*.02)}}   // Abstand zum nächsten Hindernis in Sekunden Laufzeit: wird mit den Leveln kürzer, nie unter 0,8 s
 function gfNeu(){return{lv:1,v:gfParam(1).v,t:0,ta:GF.LVS,y:GF.BODEN-GF.GH,vy:0,boden:true,duck:false,halt:false,war:false,weg:0,bonus:0,hs:[],naechst:120,anz:0,tot:false,ev:null}}
 /* Ticket 21 (20.12.): gleiche Präzision bei jedem Tempo. Die Breite eines Hindernisses wächst mit dem Tempo, sodass das
    Zeitfenster für den richtigen Absprung immer gleich bleibt (Holz ≈ 0,26 s, Fels ≈ 0,30 s, Geröll ≈ 0,22 s; vorher Holz am
    Anfang 0,19 s und bei hohem Tempo über 0,4 s). FLUG = Zeit, in der Resi beim vollen Sprung höher ist als das Hindernis.
    Zapfenvögel fliegen als Schwarm vom Kopf bis hoch hinauf: Drüberspringen geht nicht mehr, nur Ducken. */
-const GFT={stein:{h:26,flug:.625,fenster:.30},holz:{h:40,flug:.565,fenster:.26},doppel:{h:26,flug:.625,fenster:.22}};
-function gfHind(z,rnd){const s=gfParam(z.lv),r=rnd();let typ='stein';
-  if(s.luft){if(r<.3)typ='vogel';else if(r<.6)typ='holz'}else if(r<.4)typ='holz';
-  if(typ==='stein'&&rnd()<s.doppel)typ='doppel';
+const GFT={stein:{h:26,flug:.625,fenster:.30,min:20},stamm:{h:24,flug:.63,fenster:.30,min:36},zaun:{h:40,flug:.565,fenster:.26,min:30},
+ murmel:{h:34,flug:.595,fenster:.28,min:26},doppel:{h:26,flug:.625,fenster:.22,min:40}};
+/* Nr. 22 (21.12.): statt der dünnen Holzstapel Baumstamm (flach, breit), Zaun (hoch), Murmeltier (ab Level 5). Ablauf je Level: L1 Stein+Stamm, L2 +Vögel, L3 +Zaun, L4 +Geröll, L5 +Murmeltier. */
+function gfTyp(s,rnd){const pool=['stein','stein','stamm','stamm'];if(s.luft)pool.push('vogel','vogel');if(s.zaun)pool.push('zaun','zaun');if(s.murmel)pool.push('murmel');
+  const t=pool[Math.floor(rnd()*pool.length)%pool.length];return t==='stein'&&rnd()<s.doppel?'doppel':t}
+function gfHind(z,rnd){const s=gfParam(z.lv),typ=gfTyp(s,rnd);
   let b,h,y;
   if(typ==='vogel'){b=30;y=GF.BODEN-150;h=128}   // Schwarm: unten auf Kopfhöhe (wie bisher), oben höher als jeder Sprung
-  else{const T=GFT[typ];h=T.h;y=GF.BODEN-h;b=Math.max(typ==='doppel'?40:20,Math.round(z.v*(T.flug-T.fenster-rnd()*.04)-(GF.GB-6)))}
+  else{const T=GFT[typ];h=T.h;y=GF.BODEN-h;b=Math.max(T.min,Math.round(z.v*(T.flug-T.fenster-rnd()*.04)-(GF.GB-6)))}
   z.hs.push({typ,x:380,b,h,y,ok:false});
-  z.naechst=b+z.v*(1+rnd()*.5)+60}
+  z.naechst=b+z.v*(s.luecke+rnd()*s.streu)+60;
+  if(s.kombi&&z.hs.length>1&&rnd()<s.kombi)z.naechst=b+z.v*(.85+rnd()*.1)+50}   // Kombi: gleich noch eins hinterher (immer noch länger als ein voller Sprung)
 function gfSchritt(z,dt,ein,rnd){
   if(z.tot)return;z.ev=null;
   z.t+=dt;if(z.t>=z.ta){z.ta+=GF.LVS;z.lv++;z.v=gfParam(z.lv).v;z.ev='level'}
@@ -97,8 +102,9 @@ function groesse(){
   const d=devicePixelRatio||1;cv.width=WB*sk*d;cv.height=WH*sk*d;cv.style.width=WB*sk+'px';cv.style.height=WH*sk+'px';
   cx.setTransform(d*sk,0,0,d*sk,0,0);mal();
 }
-function start(stand){z=stand||gfNeu();z.tot=false;acc=0;ein={sprung:false,duck:false};anzeigen();cancelAnimationFrame(raf);t0=performance.now();raf=requestAnimationFrame(tick)}
-const NAME={stein:'einem Felsbrocken',doppel:'zwei Felsbrocken',holz:'einem Holzstapel',vogel:'einem Zapfenvogel'};
+function start(stand){tote=Solo.tote();sturz=null;lande=0;z=stand||gfNeu();z.tot=false;acc=0;ein={sprung:false,duck:false};anzeigen();cancelAnimationFrame(raf);t0=performance.now();raf=requestAnimationFrame(tick)}
+const NAME={stein:'einem Felsbrocken',doppel:'zwei Felsbrocken',stamm:'einem Baumstamm',holz:'einem Zaun',zaun:'einem Zaun',murmel:'einem Murmeltier',vogel:'einem Zapfenvogel'};
+const RUFE={stein:'Aua!',doppel:'Aua!',stamm:'Hoppla!',holz:'Hoppla!',zaun:'Hoppla!',murmel:'Pfiiift!',vogel:'Piep!'};
 function tick(t){
   if(!z||z.tot)return;
   if(Solo.laeuft){acc+=Math.min(.25,(t-t0)/1000);
@@ -109,7 +115,10 @@ function tick(t){
       else if(z.ev==='hind'&&z.anz===1)Solo.ereignis('Das erste Hindernis geschafft!')}
     anzeigen()}
   t0=t;mal();
-  if(z.tot){const p=gfPunkte(z);Solo.ereignis(`An ${NAME[z.wo]||'einem Hindernis'} hängengeblieben – ${p} Punkte`);setTimeout(()=>Solo.ende(p),Solo.viel?600:100);return}
+  if(z.tot){const p=gfPunkte(z);Solo.tot(z.weg);Solo.ereignis(`An ${NAME[z.wo]||'einem Hindernis'} hängengeblieben – ${p} Punkte`);
+    if(Solo.viel){sturz={t:0,typ:z.wo,y:z.y};let l=performance.now();   // lustiger Sturz je Hindernis (Nr. 10), dann Ergebnis
+      const f=n=>{sturz.t+=Math.min(.05,(n-l)/1000);l=n;mal();if(sturz.t<1)requestAnimationFrame(f);else Solo.ende(p)};requestAnimationFrame(f)}
+    else setTimeout(()=>Solo.ende(p),100);return}
   raf=requestAnimationFrame(tick)}
 function anzeigen(){Solo.punkte(gfPunkte(z));document.getElementById('pk').textContent=gfPunkte(z);document.getElementById('hz').textContent=z.anz}
 /* Zeichnen (eigene Grafik: Alpenhimmel, Bergpfad, Gams Resi) */
@@ -118,8 +127,22 @@ function berg(off,farbe,hoch,schnee,f){const w=WB+200;cx.fillStyle=farbe;cx.begi
   cx.lineTo(WB,GF.BODEN);cx.fill();
   if(schnee){cx.fillStyle='#fff';for(let x=-((off*f)%200);x<w;x+=200){cx.beginPath();cx.moveTo(x+100,GF.BODEN-hoch);cx.lineTo(x+86,GF.BODEN-hoch+22);cx.lineTo(x+100,GF.BODEN-hoch+16);cx.lineTo(x+114,GF.BODEN-hoch+22);cx.fill()}}}
 function stein(x,y,b,h){cx.fillStyle='#78909c';cx.beginPath();cx.ellipse(x+b/2,y+h*.55,b/2,h*.55,0,0,7);cx.fill();cx.fillStyle='#90a4ae';cx.beginPath();cx.ellipse(x+b*.4,y+h*.35,b*.22,h*.18,-.4,0,7);cx.fill()}
-function holz(h){const n=Math.max(2,Math.round(h.b/15)),r=h.b/(2*n);cx.fillStyle='#a1887f';cx.strokeStyle='#6d4c41';cx.lineWidth=1.2;   // Ticket 21: Stapel so breit wie das Hindernis
-  for(let i=0;i<3;i++)for(let j=0;j<n-(i%2);j++){const cxp=h.x+r+j*2*r+(i%2)*r,cy=h.y+h.h-Math.min(r,h.h/6)-i*(h.h-2*Math.min(r,h.h/6))/2,rr=Math.min(r,h.h/6+1);cx.beginPath();cx.arc(cxp,cy,rr,0,7);cx.fill();cx.beginPath();cx.arc(cxp,cy,rr*.55,0,7);cx.stroke()}}
+function stamm(h){const x=h.x,y=h.y,w=h.b,hh=h.h,r=hh/2;cx.fillStyle='#8d6e63';cx.beginPath();cx.roundRect(x,y,w,hh,r);cx.fill();   // Baumstamm quer: Rinde, Jahresringe, Aststumpf
+  cx.strokeStyle='#5d4037';cx.lineWidth=1.3;for(let k=x+r+6;k<x+w-r;k+=11){cx.beginPath();cx.moveTo(k,y+3);cx.lineTo(k-2,y+hh-3);cx.stroke()}
+  cx.fillStyle='#d7b98e';cx.beginPath();cx.ellipse(x+r*.7,y+r,r*.7,r*.92,0,0,7);cx.fill();cx.strokeStyle='#a1887f';cx.beginPath();cx.ellipse(x+r*.7,y+r,r*.4,r*.55,0,0,7);cx.stroke();
+  cx.fillStyle='#6d4c41';cx.fillRect(x+w*.55,y-4,5,6);cx.fillStyle='#43a047';cx.beginPath();cx.ellipse(x+w*.55+8,y-4,6,3,-.5,0,7);cx.fill()}
+function zaun(h){const x=h.x,y=h.y,w=h.b,hh=h.h;cx.fillStyle='#c8a27a';cx.strokeStyle='#7b5a3a';cx.lineWidth=1.3;   // Zaun: Pfosten mit Spitze, zwei Latten, Pfosten-Anzahl wächst mit der Breite
+  const n=Math.max(2,Math.round(w/16)+1),pw=7;
+  for(const ry of [y+hh*.22,y+hh*.62]){cx.fillRect(x,ry,w,7);cx.strokeRect(x,ry,w,7)}
+  for(let k=0;k<n;k++){const px=x+(w-pw)*k/(n-1);cx.beginPath();cx.moveTo(px,y+hh);cx.lineTo(px,y+5);cx.lineTo(px+pw/2,y);cx.lineTo(px+pw,y+5);cx.lineTo(px+pw,y+hh);cx.closePath();cx.fill();cx.stroke()}}
+function murmel(h,t){const x=h.x,y=h.y,w=h.b,hh=h.h,m=x+w/2,wink=Math.sin(t*5)>.9;   // Murmeltier: steht aufrecht, winkt, Schneidezähne
+  cx.fillStyle='#a1887f';cx.beginPath();cx.ellipse(m,y+hh*.62,w/2,hh*.4,0,0,7);cx.fill();
+  cx.fillStyle='#bcaaa4';cx.beginPath();cx.ellipse(m,y+hh*.7,w*.3,hh*.26,0,0,7);cx.fill();
+  cx.fillStyle='#8d6e63';cx.beginPath();cx.ellipse(m,y+hh*.24,w*.36,hh*.24,0,0,7);cx.fill();
+  cx.beginPath();cx.arc(m-w*.26,y+hh*.05,3,0,7);cx.arc(m+w*.26,y+hh*.05,3,0,7);cx.fill();
+  cx.fillStyle='#fff';cx.fillRect(m-3,y+hh*.31,3,5);cx.fillRect(m,y+hh*.31,3,5);cx.fillStyle='#000';
+  cx.beginPath();cx.arc(m-6,y+hh*.2,1.8,0,7);cx.fill();if(wink)cx.fillRect(m+3,y+hh*.2,6,1.5);else{cx.beginPath();cx.arc(m+6,y+hh*.2,1.8,0,7);cx.fill()}
+  cx.strokeStyle='#8d6e63';cx.lineWidth=3;cx.lineCap='round';cx.beginPath();cx.moveTo(m-w*.4,y+hh*.5);cx.lineTo(m-w*.55,y+hh*(.32+.06*Math.sin(t*9)));cx.stroke()}
 function geroell(h){const s=Math.min(28,h.b*.4);stein(h.x,h.y,s,h.h);stein(h.x+h.b-s,h.y,s,h.h);cx.fillStyle='#90a4ae';
   for(let x=h.x+s;x<h.x+h.b-s;x+=9){cx.beginPath();cx.ellipse(x+4,GF.BODEN-5-((x*7)%5),5,4+((x*3)%4),0,0,7);cx.fill()}cx.fillStyle='#78909c';cx.fillRect(h.x+s-2,GF.BODEN-6,h.b-2*s+4,6)}
 function schwarm(h,t){for(let k=0;k<4;k++){const yy=h.y+h.h-22-k*35+Math.sin(t*3+k)*3;vogel({x:h.x+(k%2)*4,y:yy,b:h.b,h:22},t+k*.3)}}
@@ -137,15 +160,50 @@ function gams(z,t){const x=GF.GX,b=GF.GB,y=z.y,d=z.duck,bein=z.boden?Math.sin(z.
   cx.fillStyle='#000';cx.beginPath();cx.arc(kx+1.5,ky-1.8,1.3,0,7);cx.fill();
   cx.strokeStyle='#263238';cx.lineWidth=2.2;[-3,1].forEach(o=>{cx.beginPath();cx.moveTo(kx+o,ky-5);cx.quadraticCurveTo(kx+o-1,ky-13,kx+o-6,ky-12);cx.stroke()});
   cx.fillStyle='#5d4037';cx.beginPath();cx.moveTo(x-2,y+h*(d?.5:.38));cx.lineTo(x-7,y+h*(d?.4:.3));cx.lineTo(x-1,y+h*(d?.6:.48));cx.fill()}
+/* Nr. 25: wechselnde Abschnitte – alle 2 Level ändert sich die Landschaft (Tag, Abend, Nacht, Schnee), weich übergeblendet. Nur Optik, die Spielregeln bleiben gleich. */
+const H2=h=>[1,3,5].map(k=>parseInt(h.slice(k,k+2),16));
+const PAL=[{h0:'#bbdefb',h1:'#e3f2fd',b1:'#b0c4de',b2:'#90a4ae',gr:'#5c8a47',er:'#5d4037',kn:'#795548',st:0,sn:0},
+ {h0:'#5c6bc0',h1:'#ffcc80',b1:'#8e7cae',b2:'#6a5a8a',gr:'#4f7a3c',er:'#4e342e',kn:'#6d4c41',st:0,sn:0},
+ {h0:'#0d1b3e',h1:'#25346b',b1:'#34406e',b2:'#27325a',gr:'#2f5a3a',er:'#3a2a24',kn:'#4e3b33',st:1,sn:0},
+ {h0:'#cfd8e6',h1:'#f4f8fc',b1:'#dfe8f4',b2:'#b9c8da',gr:'#f5f8fb',er:'#7a8794',kn:'#9aa7b5',st:0,sn:1}]
+ .map(o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,typeof v==='string'?H2(v):v])));
+const thema=lv=>Math.floor((lv-1)/2)%PAL.length;
+let pal=null,vorBoden=true,lande=0,sturz=null,tote=[];
+const farbe=a=>`rgb(${a.map(Math.round)})`;
+function palStep(ziel,sofort){if(!pal||sofort)pal=JSON.parse(JSON.stringify(ziel));
+  else for(const k in ziel){if(Array.isArray(ziel[k]))pal[k]=pal[k].map((v,i)=>v+(ziel[k][i]-v)*.04);else pal[k]+=(ziel[k]-pal[k])*.04}}
+function grab(x){cx.save();cx.globalAlpha=.9;cx.fillStyle='#9e9e9e';cx.beginPath();cx.moveTo(x-8,GF.BODEN);cx.lineTo(x-8,GF.BODEN-20);cx.arc(x,GF.BODEN-20,8,Math.PI,0);cx.lineTo(x+8,GF.BODEN);cx.fill();   // Gedenkstein: hier bist du schon gescheitert
+  cx.strokeStyle='#424242';cx.lineWidth=2;cx.beginPath();cx.moveTo(x,GF.BODEN-26);cx.lineTo(x,GF.BODEN-12);cx.moveTo(x-4,GF.BODEN-21);cx.lineTo(x+4,GF.BODEN-21);cx.stroke();
+  cx.fillStyle='#e53935';cx.beginPath();cx.arc(x+10,GF.BODEN-2,2.2,0,7);cx.fill();cx.restore()}
+function sturzZeichnen(t){const u=Math.min(1,sturz.t/.9),typ=sturz.typ,mx=GF.GX+GF.GB/2,my0=sturz.y+GF.GH/2,my=my0+(GF.BODEN-GF.GH/2-my0)*u;
+  const hoch=typ==='vogel'?60:typ==='murmel'?40:110,px=mx-(typ==='vogel'?14:38)*u,py=my-hoch*Math.sin(Math.PI*Math.min(1,u*1.05));
+  const rot={stein:-4,doppel:-4,stamm:-2,holz:-2,zaun:-2,vogel:1,murmel:.5}[typ]*Math.PI*u;
+  const platt=u>.85?1-(u-.85)*1.6:1;   // am Ende plumpst Resi platt auf den Boden
+  cx.save();cx.translate(px,py);cx.rotate(rot);cx.scale(1/platt,platt);cx.translate(-mx,-(GF.BODEN-GF.GH/2));
+  gams({y:GF.BODEN-GF.GH,duck:false,boden:false,weg:sturz.t*60},t);cx.restore();
+  cx.fillStyle='#ffc107';cx.font='700 15px system-ui,sans-serif';
+  for(let k=0;k<3;k++)cx.fillText('★',px-6+Math.cos(k*2.1+sturz.t*9)*20,py-30+Math.sin(k*2.1+sturz.t*9)*6);
+  cx.fillStyle='#d32f2f';cx.font='700 22px Fredoka,system-ui,sans-serif';cx.fillText(RUFE[typ]||'Autsch!',Math.max(4,px-18),Math.max(22,py-48))}
 function mal(){
-  const g=cx.createLinearGradient(0,0,0,GF.BODEN);g.addColorStop(0,'#bbdefb');g.addColorStop(1,'#e3f2fd');cx.fillStyle=g;cx.fillRect(0,0,WB,WH);
+  const th=PAL[thema(z?z.lv:1)];palStep(th,!z);const P=pal;
+  const g=cx.createLinearGradient(0,0,0,GF.BODEN);g.addColorStop(0,farbe(P.h0));g.addColorStop(1,farbe(P.h1));cx.fillStyle=g;cx.fillRect(0,0,WB,WH);
   const off=z?z.weg:0,t=z?z.t:0;
-  berg(off,'#b0c4de',170,true,.15);berg(off+90,'#90a4ae',110,false,.35);
-  cx.fillStyle='#5c8a47';cx.fillRect(0,GF.BODEN-4,WB,6);cx.fillStyle='#5d4037';cx.fillRect(0,GF.BODEN+2,WB,WH-GF.BODEN);
-  cx.fillStyle='#795548';for(let x=-(off%40);x<WB;x+=40){cx.fillRect(x,GF.BODEN+10,6,3);cx.fillRect(x+22,GF.BODEN+20,4,3)}
+  if(P.st>.05){cx.fillStyle=`rgba(255,255,255,${P.st*.9})`;for(let i=0;i<34;i++)cx.fillRect((i*83)%WB,(i*47)%(GF.BODEN-90),1.6+(i%3)*.5,1.6+(i%3)*.5);
+    cx.fillStyle=`rgba(255,248,200,${P.st})`;cx.beginPath();cx.arc(300,48,15,0,7);cx.fill();cx.fillStyle=farbe(P.h0);cx.beginPath();cx.arc(307,44,13,0,7);cx.fill()}
+  berg(off,farbe(P.b1),170,true,.15);berg(off+90,farbe(P.b2),110,false,.35);
+  cx.fillStyle=farbe(P.gr);cx.fillRect(0,GF.BODEN-4,WB,6);cx.fillStyle=farbe(P.er);cx.fillRect(0,GF.BODEN+2,WB,WH-GF.BODEN);
+  cx.fillStyle=farbe(P.kn);for(let x=-(off%40);x<WB;x+=40){cx.fillRect(x,GF.BODEN+10,6,3);cx.fillRect(x+22,GF.BODEN+20,4,3)}
+  if(P.sn>.05){cx.fillStyle=`rgba(190,225,255,${P.sn*.7})`;for(let x=-(off%170);x<WB;x+=170){cx.beginPath();cx.ellipse(x+60,GF.BODEN+5,26,3,0,0,7);cx.fill()}}   // Eisflecken (nur Optik)
   if(!z)return;
-  for(const h of z.hs){if(h.typ==='stein')stein(h.x,h.y,h.b,h.h);else if(h.typ==='doppel')geroell(h);else if(h.typ==='holz')holz(h);else if(h.h>40)schwarm(h,t);else vogel(h,t)}
-  gams(z,t);
+  for(const d of tote){const x=GF.GX+14+d-z.weg;if(x>-20&&x<WB+20)grab(x)}
+  for(const h of z.hs){if(h.typ==='stein')stein(h.x,h.y,h.b,h.h);else if(h.typ==='doppel')geroell(h);else if(h.typ==='stamm')stamm(h);else if(h.typ==='zaun'||h.typ==='holz')zaun(h);else if(h.typ==='murmel')murmel(h,t);else if(h.h>40)schwarm(h,t);else vogel(h,t)}
+  if(P.sn>.05&&Solo.viel){cx.fillStyle=`rgba(255,255,255,${P.sn*.85})`;for(let i=0;i<36;i++){const fx=((i*71-off*.12+Math.sin(t*1.3+i)*9)%WB+WB)%WB,fy=((i*37+t*(26+i%4*8))%(GF.BODEN-6));cx.beginPath();cx.arc(fx,fy,1.4+i%3*.5,0,7);cx.fill()}}
+  if(sturz){sturzZeichnen(t);return}
+  if(z.boden&&!vorBoden)lande=.14;vorBoden=z.boden;lande=Math.max(0,lande-1/60);
+  if(Solo.viel){   // Gummi-Gams: in der Luft lang gezogen, bei der Landung zusammengequetscht
+    const sy=lande>0?1-lande*2.2:1+Math.min(.2,Math.abs(z.vy)/2600),mx=GF.GX+GF.GB/2;
+    cx.save();cx.translate(mx,GF.BODEN);cx.scale(1/sy,sy);cx.translate(-mx,-GF.BODEN);gams(z,t);cx.restore()}
+  else gams(z,t);
   if(z.tot){cx.fillStyle='#d32f2f';cx.font='700 22px Fredoka,system-ui,sans-serif';cx.fillText('Autsch!',GF.GX-10,z.y-24)}
 }
 /* Steuerung: zwei große Knöpfe (mehrere Finger), Feld antippen = springen, Tasten Leertaste/↑/↓ */
@@ -163,10 +221,10 @@ addEventListener('resize',groesse);
 Solo.spiel({id:'gams-flucht',name:'Gams-Flucht',einheit:'Punkte',
   regeln:`<p>Resi, die flinke Gams, rennt von selbst den Bergpfad entlang. Du sorgst dafür, dass sie über die Hindernisse kommt.</p>
   <p><b>Springen</b> kurz antippen = kleiner Hüpfer. <b>Springen</b> gedrückt halten = hoher, weiter Sprung. Auf das Bild tippen springt auch.</p>
-  <p>Je schneller Resi rennt, desto breiter werden Felsen, Holzstapel und Geröll – der richtige Moment zum Absprung bleibt aber immer gleich knapp.</p>
+  <p>Je schneller Resi rennt, desto breiter werden Felsen, Baumstämme, Zäune und Geröll – der richtige Moment zum Absprung bleibt aber immer gleich knapp.</p>
   <p><b>Ducken</b> gedrückt halten = Resi macht sich klein und rennt unter einem Schwarm Zapfenvögel durch. Drüberspringen geht nicht, die fliegen zu hoch. In der Luft gedrückt: schneller landen.</p>
   <p>Punkte: je gelaufenem Stück 1 Punkt, je geschafftem Hindernis 15 Punkte. Alle 20 Sekunden kommt ein neues Level: Resi wird schneller, die Hindernisse kommen dichter. Ein Zusammenstoß beendet den Lauf.</p>
-  <p><b>Level 1:</b> langsam, nur Hindernisse am Boden. <b>Ab Level 2:</b> dazu Zapfenvögel. <b>Ab Level 4:</b> auch breite Geröllfelder. Jedes Hindernis ist immer schaffbar.</p>`,
+  <p><b>Level 1:</b> langsam, Felsen und Baumstämme. <b>Ab Level 2:</b> dazu Zapfenvögel. <b>Ab Level 3:</b> Zäune. <b>Ab Level 4:</b> auch breite Geröllfelder. <b>Ab Level 5:</b> Murmeltiere. <b>Ab Level 6:</b> manchmal zwei Hindernisse kurz hintereinander. Alle 2 Level wechselt die Landschaft (Tag, Abend, Nacht, Schnee). Kleine Grabsteine zeigen, wo du in den letzten 20 Läufen hängengeblieben bist. Jedes Hindernis ist immer schaffbar.</p>`,
   start,stand(){return z&&!z.tot?z:null},pause(){druck.sprung.clear();druck.duck.clear();setz()},weiter(){t0=performance.now()}});
 groesse();setTimeout(groesse,300);
 

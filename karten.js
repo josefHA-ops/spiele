@@ -22,11 +22,11 @@ const svg=(s,cls='')=>`<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true
 function card(c,tag='div',attrs='',cls=''){
   return`<${tag} class="kc${cls}" ${attrs}><span class="kr">${RL[c.r]}</span>${svg(c.s,'ki')}${svg(c.s,'ks')}</${tag}>`;
 }
-/* Stiche-Blatt: Farben 0–3 = ♣♠♥♦ mit Wert 1–13, Farbe 4 = J (Josef), 5 = S (Steffi) */
+/* Stiche-Blatt: Farben 0–3 = ♣♠♥♦ mit Wert 1–13, Farbe 4 = Narr (N, niedrigste), 5 = Zauberer (Z, höchste) */
 const SU=['♣','♠','♥','♦'];
 function stich(c,tag='div',attrs='',cls=''){
-  const j=c.s===4,sp=c.s===5,r=j?'J':sp?'S':String(c.r);
-  return`<${tag} class="pc${j?' jj':sp?' ss':c.s>=2?' red':''}${cls}" ${attrs}><span class="r">${r}</span>${j||sp?'':`<span class="i">${SU[c.s]}</span>`}<span class="s">${j?'Josef':sp?'Steffi':SU[c.s]}</span></${tag}>`;
+  const j=c.s===4,sp=c.s===5,r=j?'N':sp?'Z':String(c.r);
+  return`<${tag} class="pc${j?' jj':sp?' ss':c.s>=2?' red':''}${cls}" ${attrs}><span class="r">${r}</span>${j||sp?'':`<span class="i">${SU[c.s]}</span>`}<span class="s">${j?'Narr':sp?'Zauberer':SU[c.s]}</span></${tag}>`;
 }
 const name=c=>`${SN[c.s]}-${RN[c.r]}`;
 function deck(){const d=[];for(let s=0;s<4;s++)for(let r=0;r<8;r++)d.push({s,r});return d}
@@ -44,7 +44,7 @@ button.kc.can{transform:translateY(-6px)}button.kc.sel{transform:translateY(-12p
 .pc .s{position:absolute;right:5px;bottom:4px;font-size:32px}
 .pc.red{color:#d42a2a}
 .pc.jj{background:#2f6fb0;color:#fff;border-color:#fff8}.pc.ss{background:#f0b429;color:#2a1a00;border-color:#fff8}
-.pc.jj .s,.pc.ss .s{font-size:13px;font-weight:700;right:auto;left:4px;bottom:6px}
+.pc.jj .s,.pc.ss .s{font-size:11px;font-weight:700;right:auto;left:3px;bottom:6px;letter-spacing:-.3px}
 button.pc{cursor:pointer}`;
 const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
 window.Karten={SN,RL,RN,svg,card,stich,SU,name,deck,shuffle};
