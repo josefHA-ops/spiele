@@ -15,6 +15,16 @@ Gilt zusätzlich zu /home/claude/projekte/CLAUDE.md (Deutsch, duzen, Josef kann 
 - Neue Spiele: eigene Namen, Figuren und Grafik, kein Nachbau bekannter Spiele.
 - Computernamen (Josef 21.12.2026): NIE Josef, Sepp, Elisabeth, Natalie, Steffi, Alex, Melanie, Ben, Gabrielle, Franz, Lukas, Tony, Philipp, Jonas, Alois, Sandra, Anton, Done als automatische Computer- oder Übungsnamen (Liste auch in ablauf.js `CPU_VERBOTEN`). Erlaubt bisher: Hans, Resi, Wastl, Vroni, „Handy“.
 
+## Code-Regeln (Aufräumen, Josef 21.12.2026)
+- Zuerst `LANDKARTE.md` lesen, dann nur die betroffenen Dateien. `firebase.js` nie komplett lesen.
+- Je Spiel getrennt: Regeln, Computergegner, Anzeige (Muster: `vier-gewinnt/`).
+- Code, den mehrere Spiele brauchen, gibt es nur einmal (gemeinsame Datei, nicht kopieren).
+- Eine Datei hat eine Aufgabe. Ab ca. 300 Zeilen Aufteilen prüfen.
+- Zeilen höchstens ca. 140 Zeichen.
+- Vor größeren Änderungen an einem Spiel muss ein Test da sein (`/home/claude/tools/spiele-test/tests/`).
+- Neue Dateien in `LANDKARTE.md` eintragen und in `sw.js` `FILES`.
+- Die App soll sich für Nutzer bei Aufräum-Aufträgen NICHT ändern (gleiches Verhalten, gleiche Texte).
+
 ## Tickets (Firestore `tickets/<Nr>`)
 - Nur lesen, zusammenfassen, Lösung vorschlagen (`admin/spiele-admin tickets`, `ticket <Nr>`).
 - Umsetzen erst nach Josefs OK je Ticket. Keine automatischen Läufe.
@@ -37,10 +47,10 @@ Gilt zusätzlich zu /home/claude/projekte/CLAUDE.md (Deutsch, duzen, Josef kann 
 
 ## Pflicht vor jedem Push
 1. Neue Dateien in sw.js `FILES` eintragen.
-2. `CACHE` in sw.js ('spiele-vNN') und `VER` in net.js um 1 erhöhen, beide gleich.
-3. `PATH=/home/claude/tools/node/bin:$PATH node admin/check.js` muss „CHECK OK“ melden.
+2. `CACHE` in sw.js ('spiele-vNN'), `VER` in net.js, `APP_VER` in auth.js und `version.json` um 1 erhöhen, alle gleich.
+3. `PATH=/home/claude/tools/node/bin:$PATH node admin/check.js` muss „CHECK OK“ melden. Läuft auch automatisch vor jedem `git push` (Hook `.git/hooks/pre-push`, nicht im Repo; schlägt er fehl, wird nicht gepusht).
 4. Betroffene Tests laufen lassen: /home/claude/tools/spiele-test (siehe README.txt dort; nicht im Repo).
-5. Stand-Doc aktualisieren (Spieletabelle, Verlauf mit Commit, Zeitstempel).
+5. Stand-Doc aktualisieren (Spieletabelle, Zeitstempel). Den Verlauf (Commit, Datum) nur ANHÄNGEN in „Spiele-App – Verlauf“, nicht komplett lesen.
 6. Josef in Alltagssprache sagen, was sich ändert und was er ausprobieren soll.
 
 ## Skills

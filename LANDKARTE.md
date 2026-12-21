@@ -1,0 +1,63 @@
+# Code-Landkarte der Spiele-App
+
+Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (gebündelt, ~400 KB) nie komplett lesen.
+
+## Seiten (HTML im Hauptordner)
+| Datei | Was ist das |
+|---|---|
+| `index.html` | Startseite (Spieleliste, Glocke, Tisch, Chat) |
+| `hilfe.html` | Hilfe-Seite |
+| `vier-gewinnt.html` | Vier gewinnt – Spielablauf (Seite bleibt hier, Teile in `vier-gewinnt/`) |
+| `kniffel.html`, `muehle.html`, `schiffe.html`, `drei-in-reih.html` | Brett- und Würfelspiele, je eine Seite |
+| `stiche.html`, `watten.html`, `kritisch.html`, `neunerln.html` | Kartenspiele, je eine Seite (Karten über `karten.js`, Tisch über `kartentisch.js`) |
+| `brezn-wurm.html`, `gams-flucht.html`, `alm-segler.html`, `kistl-packer.html` | Allein-Spiele (Rahmen `solo.js`) |
+| `spielebuch.html` | Spielebuch (Ergebnisse und Auswertung, `buch.js`) |
+
+## Gemeinsamer Code (wird von mehreren Seiten gebraucht)
+| Datei | Aufgabe |
+|---|---|
+| `spiele.js` | Liste aller Spiele. Neues Spiel = eine Zeile hier |
+| `ablauf.js` | Gemeinsamer Ablauf: Vorbereitung, Spieler, Computer, Spielende (`Ablauf.spiel({...})`) |
+| `live.js` | Anzeige „wer ist dran“, Ereignisse, Konfetti (`Live.zug`, `Live.ereignis`) |
+| `net.js` | Online-Verbindung zwischen Handys (Firebase Realtime Database). Enthält `VER` |
+| `tisch.js` | Tisch: Spieler am gemeinsamen Tisch, auf Startseite und in jedem Spiel |
+| `auth.js` | Zugang, Anmeldung, Versions-Hinweis (`APP_VER`) |
+| `konto.js` | Accounts (Name+Passwort oder Google) |
+| `info.js` | Kleines ℹ️ neben dem Titel (`I.knopf('Text')`) |
+| `zeit.js` | Spielzeit pro Spiel |
+| `buch.js` | Ergebnisse speichern und auswerten |
+| `chat.js` | Chat auf Startseite und in Spielen |
+| `ticket.js` | „Fehler melden / Idee“ |
+| `glocke.js` | Benachrichtigungs-Glocke auf der Startseite |
+| `push.js` | Push-Benachrichtigungen |
+| `mein.js` | „Mein Bereich“ (☰ auf der Startseite) |
+| `angeben.js` | „Mit Rekorden angeben“ |
+| `einfuehrung.js` | Einführung für neue Accounts |
+| `start.js` | Startseite (Spieleliste, Kacheln, Tisch) |
+| `karten.js` | Aussehen der Spielkarten (einzige Stelle) |
+| `kartentisch.js` | Gemeinsame Tisch-Ansicht für Kartenspiele |
+| `solo.js` | Rahmen für Allein-Spiele |
+| `geheim.js` | Verdeckte Karten am Tisch |
+| `qr.js` | QR-Code (gebündelt) |
+| `fb.js` | Gemeinsamer Firebase-Start aller Seiten |
+| `firebase-config.js` | Firebase-Web-Einstellungen (kein Geheimnis) |
+| `firebase.js` | Gebündelt aus `firebase/bundle-src.js` (nur mit `bash firebase/build.sh` neu bauen) |
+| `ui.css` | Gemeinsames Aussehen aller Seiten (360×640 beachten) |
+| `sw.js` | Offline-Speicher. `CACHE` und `FILES` (Liste aller App-Dateien) |
+| `version.json` | Versionsnummer für den Update-Hinweis (muss mit `VER` übereinstimmen) |
+| `manifest.webmanifest`, `*.png`, `*.svg` | App-Symbole und Installation |
+
+## Unterordner
+| Ordner | Aufgabe |
+|---|---|
+| `vier-gewinnt/` | Teile von Vier gewinnt: `regeln.js` (Brett), `computer.js` (Computergegner), `tipp.js` (Lernhilfe), `anzeige.js` (Zeichnen), `vier-gewinnt.css` (Aussehen) |
+| `admin/` | Werkzeuge für Josef (nicht ausgeliefert): `check.js` (Prüfung vor Push), `spiele-admin`, Push-Dienst |
+| `firebase/` | Firebase-Regeln, Bau-Skript, Quelle für `firebase.js` (nicht ausgeliefert) |
+| `vorschau/` | Entwürfe (nicht ausgeliefert) |
+| `.claude/skills/` | Anleitungen für Claude (`neues-spiel`, `ui-check`) |
+
+## Muster für Spiele mit Unterordner
+Ein Spiel mit mehreren Dateien hat im Unterordner `<id>/`: Regeln, Computer, Anzeige, Lernhilfe (je eine Datei).
+Die Seite `<id>.html` bleibt im Hauptordner, damit Links und installierte App weiter gehen.
+Alle Dateien dort gehören in `sw.js` `FILES`. `admin/check.js` meldet fehlende.
+Gemeinsamer Code aus mehreren Spielen kommt in eine gemeinsame Datei (siehe CLAUDE.md, Code-Regeln).

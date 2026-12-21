@@ -11,68 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#eef3fb,#08101d);--ink:light-dark(#0e1a2e,#e8eef8);--card:light-dark(#fff,#111d31);
---line:light-dark(#c9d6ea,#25385a);--board:#1650c2;--board2:#0f3d99;--red:#e5383b;--yel:#f7c600;--muted:light-dark(#4f6283,#93a6c6)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Fredoka,system-ui,sans-serif;overflow-x:clip}
-button,input{font:inherit;color:inherit}
-button{cursor:pointer}
-button:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
-header{background:var(--board);color:#fff;padding:16px}
-header div{max-width:1000px;margin:auto;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:end;justify-content:space-between}
-h1{margin:0;font-size:clamp(34px,7vw,50px);line-height:1.05;font-weight:700}
-header p{margin:0;opacity:.85}
-main{max-width:1000px;margin:auto;padding:16px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
-@media(min-width:860px){main{grid-template-columns:minmax(0,1fr) 300px;align-items:start}}
-#status{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:600;min-height:44px;margin-bottom:10px}
-.chip{width:28px;height:28px;border-radius:50%;flex:none;box-shadow:inset 0 -4px 0 #0003}
-.p1{background:var(--red)}.p2{background:var(--yel)}
-#board{--g:clamp(4px,1.4vw,9px);width:min(100%,560px,calc((100svh - 230px)*7/6));margin:auto;background:var(--board);border-radius:14px;padding:var(--g);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--g);box-shadow:0 10px 0 var(--board2)}
-.col{border:0;background:none;padding:0;display:flex;flex-direction:column;gap:var(--g);border-radius:10px;position:relative}
-.hole{width:100%}
-@media (orientation:landscape) and (max-height:600px){
-header,aside{display:none}
-main{display:block;padding:8px 16px}
-#play{display:flex;align-items:center;justify-content:center;gap:24px;height:calc(100svh - 16px)}
-#board{flex:none;width:min(calc((100svh - 40px)*7/6),calc(100vw - 260px));margin:0}
-#status{flex:0 1 180px;flex-direction:column;text-align:center;margin:0}
-#status .chip{width:44px;height:44px}
-.ctl{flex:0 1 180px;margin:0}
-#undo,#play:not(.over) #new{display:none}
-}
-.col:hover:not(:disabled),.col:focus-visible{background:#ffffff1f}
-.col:disabled{cursor:default}
-.hole{aspect-ratio:1;border-radius:50%;background:var(--bg);box-shadow:inset 0 4px 0 #0003;position:relative;overflow:visible}
-.hole i{position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 -5px 0 #0003}
-.hole i.drop{animation:drop .38s cubic-bezier(.4,0,1,1)}
-.hole i.zuletzt::after{content:'';position:absolute;inset:32%;border-radius:50%;border:3px solid #fff;opacity:.85}   /* Josef 20.12.: letzter Stein bleibt markiert */
-@keyframes drop{from{transform:translateY(var(--from))}}
-.hole i.win{outline:4px solid #fff;outline-offset:-4px;animation:pulse 1s ease-in-out infinite alternate;box-shadow:inset 0 -5px 0 #0003,0 0 14px 4px #fff}
-.hole i.drop.win{animation:drop .38s cubic-bezier(.4,0,1,1),pulse 1s ease-in-out .4s infinite alternate}
-.wenig .hole i.win{animation:none}
-@keyframes pulse{to{transform:scale(.86)}}
-@media(prefers-reduced-motion:reduce){.hole i.drop,.hole i.win{animation:none}}
-.ctl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:22px}
-.btn{min-height:44px;padding:0 18px;border-radius:22px;border:2px solid var(--board);background:var(--card);color:var(--board);font-weight:600}
-:root[data-theme=dark] .btn{color:#9cc0ff;border-color:#9cc0ff}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .btn{color:#9cc0ff;border-color:#9cc0ff}}
-.btn.main{background:var(--board);color:#fff;border-color:var(--board)}
-.btn:disabled{opacity:.4;cursor:default}
-aside section{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px;margin-bottom:16px}
-h2{margin:0 0 10px;font-size:22px}
-.score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
-.score b{display:block;font-size:38px;line-height:1.1}
-.score span{color:var(--muted);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
-.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
-.seg button{flex:1 1 90px;min-height:44px;border-radius:10px;border:2px solid var(--line);background:none;font-weight:600}
-.seg button[aria-pressed=true]{background:var(--board);border-color:var(--board);color:#fff}
-label{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-label input{flex:1;min-height:44px;font-size:16px;padding:0 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg)}
-.small{color:var(--muted);font-size:15px;margin:6px 0 0}
-#lvl[hidden]{display:none}
-</style>
+<link rel="stylesheet" href="vier-gewinnt/vier-gewinnt.css">
 <link rel="stylesheet" href="ui.css">
 </head>
 <body>
@@ -92,141 +31,76 @@ label input{flex:1;min-height:44px;font-size:16px;padding:0 10px;border:2px soli
 <script src="auth.js"></script>
 <script src="ablauf.js"></script>
 <script src="live.js"></script>
+<script src="vier-gewinnt/regeln.js"></script>
+<script src="vier-gewinnt/computer.js"></script>
+<script src="vier-gewinnt/tipp.js"></script>
+<script src="vier-gewinnt/anzeige.js"></script>
 <script type="module" src="tisch.js"></script>
 <script>
 {
-const R=6,C=7,$=s=>document.querySelector(s);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const {R,C}=VG,$=s=>document.querySelector(s);
 const KEY='vg-spiel';
-let gefeiert=-1,b=Array(R*C).fill(0),turn=1,hist=[],win=0,line=[],busy=false,last=-1,sc=[0,0,0],start=1,laeuft=false;
+// Spielstand: alles, was angezeigt und gespeichert wird
+const s={b:Array(R*C).fill(0),turn:1,hist:[],win:0,line:[],busy:false,last:-1,sc:[0,0,0],start:1,laeuft:false,gefeiert:-1};
 const A=Ablauf,G=()=>A.tisch&&!A.host;   // G = Gast am Tisch (zeigt nur an, was der Gastgeber schickt)
 const nm=p=>A.name(p-1)||(p===1?'Rot':'Gelb');
 const darf=p=>A.darf(p-1);
-const save=()=>{if(!G())try{localStorage.setItem(KEY,JSON.stringify({b,turn,hist,win,line,sc,start}))}catch(e){}};
-function sync(){if(A.tisch&&A.host)Net.send({t:'state',b,turn,hist,win,line,last,score:sc})}
-function rowFor(bd,c){for(let r=R-1;r>=0;r--)if(!bd[r*C+c])return r;return -1}
-function lineAt(bd,i){
-  const p=bd[i],r=i/C|0,c=i%C;
-  for(const[dr,dc]of[[0,1],[1,0],[1,1],[1,-1]]){
-    const cells=[i];
-    for(const s of[1,-1]){let rr=r+dr*s,cc=c+dc*s;while(rr>=0&&rr<R&&cc>=0&&cc<C&&bd[rr*C+cc]===p){cells.push(rr*C+cc);rr+=dr*s;cc+=dc*s}}
-    if(cells.length>=4)return cells;
-  }
-  return null;
-}
-function newGame(su){if(su.runde===1)sc=[0,0,0];start=su.start+1;b=Array(R*C).fill(0);hist=[];win=0;line=[];last=-1;turn=start;busy=false;laeuft=true;save();render();sync();cpuMaybe()}
-function fertig(){const i=win===3?[]:[win-1];A.ende(win===3?{}:{sieger:i,verlierer:[2-win],extra:{zuege:Math.ceil(hist.length/2)}})}
+const render=()=>VG.zeichne(s,{A,nm,darf});
+const save=()=>{if(!G())try{localStorage.setItem(KEY,JSON.stringify({b:s.b,turn:s.turn,hist:s.hist,win:s.win,line:s.line,sc:s.sc,start:s.start}))}catch(e){}};
+function sync(){if(A.tisch&&A.host)Net.send({t:'state',b:s.b,turn:s.turn,hist:s.hist,win:s.win,line:s.line,last:s.last,score:s.sc})}
+function newGame(su){if(su.runde===1)s.sc=[0,0,0];s.start=su.start+1;s.b=Array(R*C).fill(0);s.hist=[];s.win=0;s.line=[];s.last=-1;s.turn=s.start;s.busy=false;s.laeuft=true;save();render();sync();cpuMaybe()}
+function fertig(){const i=s.win===3?[]:[s.win-1];A.ende(s.win===3?{}:{sieger:i,verlierer:[2-s.win],extra:{zuege:Math.ceil(s.hist.length/2)}})}
 function play(c){
-  const r=rowFor(b,c);if(r<0||win)return false;
-  const i=r*C+c;b[i]=turn;hist.push(i);last=i;
-  Live.ereignis(`${nm(turn)} wirft in Spalte ${c+1}`);
-  const l=lineAt(b,i);
-  if(l){win=turn;line=l;sc[turn-1]++;Live.ereignis(`${nm(turn)} hat vier in einer Reihe!`)}
-  else if(hist.length===R*C){win=3;sc[2]++}
-  else turn=3-turn;
-  save();render();sync();if(win)fertig();return true;
+  const r=VG.reihe(s.b,c);if(r<0||s.win)return false;
+  const i=r*C+c;s.b[i]=s.turn;s.hist.push(i);s.last=i;
+  Live.ereignis(`${nm(s.turn)} wirft in Spalte ${c+1}`);
+  const l=VG.viererReihe(s.b,i);
+  if(l){s.win=s.turn;s.line=l;s.sc[s.turn-1]++;Live.ereignis(`${nm(s.turn)} hat vier in einer Reihe!`)}
+  else if(s.hist.length===R*C){s.win=3;s.sc[2]++}
+  else s.turn=3-s.turn;
+  save();render();sync();if(s.win)fertig();return true;
 }
 
-/* Gegner Computer */
-const ORDER=[3,2,4,1,5,0,6];
-function evalWin(a,p){let m=0,o=0;for(const v of a){if(v===p)m++;else if(v)o++}
-  if(m&&o)return 0;if(m===3)return 6;if(m===2)return 2;if(o===3)return -7;if(o===2)return -2;return 0}
-function evaluate(bd,p){
-  let s=0;for(let r=0;r<R;r++)if(bd[r*C+3]===p)s+=3;else if(bd[r*C+3])s-=3;
-  for(let r=0;r<R;r++)for(let c=0;c<C;c++)for(const[dr,dc]of[[0,1],[1,0],[1,1],[1,-1]]){
-    const er=r+3*dr,ec=c+3*dc;if(er<0||er>=R||ec<0||ec>=C)continue;
-    s+=evalWin([0,1,2,3].map(k=>bd[(r+k*dr)*C+c+k*dc]),p);
-  }return s}
-function negamax(bd,d,a,be,p,n){
-  if(n===R*C)return 0;
-  if(d===0)return evaluate(bd,p);
-  for(const c of ORDER){const r=rowFor(bd,c);if(r<0)continue;const i=r*C+c;bd[i]=p;const w=lineAt(bd,i);bd[i]=0;if(w)return 100000+d}
-  let best=-1e9;
-  for(const c of ORDER){const r=rowFor(bd,c);if(r<0)continue;const i=r*C+c;bd[i]=p;
-    const v=-negamax(bd,d-1,-be,-a,3-p,n+1);bd[i]=0;
-    if(v>best)best=v;if(v>a)a=v;if(a>=be)break}
-  return best}
-function cpuMove(lvl){
-  const depth=[0,2,5,7][lvl],bd=b.slice(),p=turn,free=ORDER.filter(c=>rowFor(bd,c)>=0);
-  if(lvl===1&&Math.random()<.35)return free[Math.random()*free.length|0];
-  let best=-1e9,pick=free[0];
-  for(const c of free){const r=rowFor(bd,c),i=r*C+c;bd[i]=p;
-    const v=lineAt(bd,i)?1e6:-negamax(bd,depth-1,-1e9,1e9,3-p,hist.length+1);bd[i]=0;
-    if(v>best){best=v;pick=c}}
-  return pick}
+/* Gegner Computer (Rechnen in computer.js) */
 function cpuMaybe(){
-  if(G()||!laeuft||busy||win||!A.cpu(turn-1)||A.pausiert)return;
-  busy=true;render();
-  setTimeout(()=>{busy=false;if(win||!A.cpu(turn-1)||A.pausiert)return render();play(cpuMove((A.setup.spieler[turn-1].stufe||0)+1));cpuMaybe()},450);
+  if(G()||!s.laeuft||s.busy||s.win||!A.cpu(s.turn-1)||A.pausiert)return;
+  s.busy=true;render();
+  setTimeout(()=>{s.busy=false;if(s.win||!A.cpu(s.turn-1)||A.pausiert)return render();play(VG.zugComputer(s.b,s.turn,(A.setup.spieler[s.turn-1].stufe||0)+1,s.hist.length));cpuMaybe()},450);
 }
 
-function render(){
-  Live.zug(laeuft&&!win?turn-1:-1);
-  const s=$('#status');
-  const ich=A.tisch?darf(turn):!A.cpu(turn-1);
-  if(!laeuft)s.innerHTML='Warte auf den Start …';
-  else if(win===3)s.innerHTML='Unentschieden – Brett voll.';
-  else if(win)s.innerHTML=`<span class="chip p${win}"></span>${esc(nm(win))} gewinnt!`;
-  else s.innerHTML=`<span class="chip p${turn}"></span>${A.tisch&&darf(turn)?'Du bist dran':esc(nm(turn))+' '+(busy||A.cpu(turn-1)?'überlegt …':'ist dran')}`;
-  $('#board').innerHTML=Array.from({length:C},(_,c)=>{
-    const full=rowFor(b,c)<0;
-    return`<button class="col" data-c="${c}" ${full||win||busy||!laeuft||!ich?'disabled':''} aria-label="Spalte ${c+1}">${Array.from({length:R},(_,r)=>{
-      const i=r*C+c,v=b[i];
-      return`<span class="hole">${v?`<i class="p${v}${i===last&&Live.viel?' drop':''}${i===last&&!win?' zuletzt':''}${line.includes(i)?' win':''}" style="--from:${-(r+1)*108}%"></i>`:''}</span>`}).join('')}</button>`}).join('');
-  $('#score').innerHTML=`<div><span>${esc(nm(1))}</span><b style="color:var(--red)">${sc[0]}</b></div><div><span>${esc(nm(2))}</span><b style="color:#d9a900">${sc[1]}</b></div><div><span>Unentsch.</span><b>${sc[2]}</b></div>`;
-  $('#undo').hidden=A.tisch;$('#undo').disabled=!hist.length||busy;
-  last=-1;
-  $('#play').classList.toggle('over',!!win);$('#board').classList.toggle('wenig',!Live.viel);
-  if(win&&win<3&&gefeiert!==hist.length){gefeiert=hist.length;if(laeuft)setTimeout(()=>Live.konfetti(),350)}else if(!win)gefeiert=-1;
-}
 /* Rückgängig (nur allein): bis wieder ein Mensch dran ist */
 function undo(){
-  if(!hist.length||busy||A.tisch)return;
-  if(win){sc[win===3?2:win-1]--}
-  do{const i=hist.pop();b[i]=0}while(hist.length&&A.cpu((hist.length%2===0?start:3-start)-1));
-  win=0;line=[];last=-1;turn=hist.length%2===0?start:3-start;save();render();cpuMaybe();
+  if(!s.hist.length||s.busy||A.tisch)return;
+  if(s.win){s.sc[s.win===3?2:s.win-1]--}
+  do{const i=s.hist.pop();s.b[i]=0}while(s.hist.length&&A.cpu((s.hist.length%2===0?s.start:3-s.start)-1));
+  s.win=0;s.line=[];s.last=-1;s.turn=s.hist.length%2===0?s.start:3-s.start;save();render();cpuMaybe();
 }
 
-$('#board').addEventListener('click',e=>{const t=e.target.closest('.col');if(!t||busy||win||!laeuft)return;const c=+t.dataset.c;
-  if(A.tisch){if(!darf(turn))return;if(!A.host)Net.send({t:'act',a:'play',c});else{play(c);cpuMaybe()}return}
-  if(A.cpu(turn-1)||A.pausiert)return;
+$('#board').addEventListener('click',e=>{const t=e.target.closest('.col');if(!t||s.busy||s.win||!s.laeuft)return;const c=+t.dataset.c;
+  if(A.tisch){if(!darf(s.turn))return;if(!A.host)Net.send({t:'act',a:'play',c});else{play(c);cpuMaybe()}return}
+  if(A.cpu(s.turn-1)||A.pausiert)return;
   if(play(c))cpuMaybe()});
 $('#board').addEventListener('keydown',e=>{const t=e.target.closest('.col');if(!t)return;const c=+t.dataset.c;
   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const cols=[...document.querySelectorAll('.col')];cols[(c+(e.key==='ArrowRight'?1:6))%7].focus()}});
 $('#undo').onclick=undo;
 
 /* Steckbrief */
-/* Lernhilfe ℹ️ (live.js): Tipp für Spieler i – Sieg, Blocken, Doppel-Drohung, Falle darüber, Mitte */
-function tipp(i){
-  const p=i+1,o=3-p;if(win||turn!==p)return null;
-  const bd=b.slice(),frei=()=>ORDER.filter(c=>rowFor(bd,c)>=0);
-  const siege=pl=>frei().filter(c=>{const k=rowFor(bd,c)*C+c;bd[k]=pl;const w=lineAt(bd,k);bd[k]=0;return !!w});
-  const sp=c=>'Spalte '+(c+1);
-  let w=siege(p);if(w.length)return{t:`Gewinne jetzt in ${sp(w[0])}!`,w:'Mit diesem Stein hast du sofort vier in einer Reihe.'};
-  w=siege(o);if(w.length)return{t:`Blocke ${sp(w[0])}!`,w:w.length>1?'Dein Gegner hat zwei Stellen zum Gewinnen – blocke wenigstens eine.':'Sonst hat dein Gegner im nächsten Zug vier in einer Reihe.'};
-  const falle=frei().filter(c=>{const r=rowFor(bd,c);if(r<1)return false;const k=r*C+c,ob=k-C;bd[k]=p;bd[ob]=o;const x=lineAt(bd,ob);bd[ob]=0;bd[k]=0;return !!x});
-  const gut=frei().filter(c=>!falle.includes(c));
-  for(const c of gut){const k=rowFor(bd,c)*C+c;bd[k]=p;const n=siege(p).length;bd[k]=0;if(n>=2)return{t:`Bau dir eine Doppel-Drohung in ${sp(c)}!`,w:'Danach kannst du an zwei Stellen gewinnen – dein Gegner kann nur eine zumachen.'}}
-  for(const c of gut){const k=rowFor(bd,c)*C+c;bd[k]=o;const n=siege(o).length;bd[k]=0;if(n>=2)return{t:`Besetz ${sp(c)} – sonst baut dein Gegner eine Doppel-Drohung!`,w:'Würde dein Gegner dort einwerfen, hätte er zwei Stellen zum Gewinnen.'}}
-  if(falle.length)return{t:`Vorsicht: nicht in ${falle.map(sp).join(' oder ')}!`,w:'Dein Stein dort macht das Feld darüber frei – genau dort würde dein Gegner gewinnen.'};
-  if(hist.length<=6&&gut.includes(3))return{t:'Nimm dir die Mitte (Spalte 4)!',w:'Durch die mittlere Spalte laufen die meisten Viererreihen.'};
-  return{t:'Spiel lieber in den mittleren Spalten.',w:'Steine in der Mitte passen in viel mehr Viererreihen als Steine am Rand.'};
-}
+function tipp(i){const p=i+1;if(s.win||s.turn!==p)return null;return VG.tipp(s.b,p,s.hist.length)}
 A.spiel({so:["Ihr werft abwechselnd einen Stein in eine Spalte – er fällt ganz nach unten.", "Wer zuerst 4 eigene Steine in einer Reihe hat, gewinnt: waagrecht, senkrecht oder schräg.", "Ist alles voll und keiner hat 4 in einer Reihe, ist es unentschieden.", "Zu zweit an einem Handy oder gegen den Computer. Wer anfängt, wechselt jedes Spiel."],
   id:'vier-gewinnt',tipp,net:'vier',name:'Vier gewinnt',min:2,max:2,einHandy:2,
   cpu:{stufen:['Leicht','Mittel','Schwer'],standard:1,namen:['Handy']},
   optionen:[],naechste:'reihum',rundenText:'Wer anfängt, wechselt jedes Spiel.',
   start:newGame,
-  gast(){laeuft=false;b=Array(R*C).fill(0);win=0;line=[];render()},
-  fortsetzen(){try{const d=JSON.parse(localStorage.getItem(KEY));if(!d||!d.b)return false;({b,turn,hist,win,line,sc,start}=d);laeuft=true;if(win)gefeiert=hist.length;render();sync();if(win)fertig();else cpuMaybe();return true}catch(e){return false}},
+  gast(){s.laeuft=false;s.b=Array(R*C).fill(0);s.win=0;s.line=[];render()},
+  fortsetzen(){try{const d=JSON.parse(localStorage.getItem(KEY));if(!d||!d.b)return false;Object.assign(s,{b:d.b,turn:d.turn,hist:d.hist,win:d.win,line:d.line,sc:d.sc,start:d.start});s.laeuft=true;if(s.win)s.gefeiert=s.hist.length;render();sync();if(s.win)fertig();else cpuMaybe();return true}catch(e){return false}},
   cpuUebernimmt(){render();cpuMaybe()},
   weiter(){render();sync();cpuMaybe()}});
 /* Online: Gastgeber hält den Spielstand */
 if(A.tisch){
-  Net.on('join',()=>{if(A.host&&laeuft)sync()});
+  Net.on('join',()=>{if(A.host&&s.laeuft)sync()});
   Net.on('msg',(d,from)=>{
-    if(A.host&&d.t==='act'&&d.a==='play'&&laeuft&&!win&&!A.pausiert&&from&&A.idx(from.cid)===turn-1){play(d.c);cpuMaybe()}
-    if(!A.host&&d.t==='state'){b=d.b;turn=d.turn;hist=d.hist;win=d.win;line=d.line;last=d.last;sc=d.score;laeuft=true;render()}
+    if(A.host&&d.t==='act'&&d.a==='play'&&s.laeuft&&!s.win&&!A.pausiert&&from&&A.idx(from.cid)===s.turn-1){play(d.c);cpuMaybe()}
+    if(!A.host&&d.t==='state'){s.b=d.b;s.turn=d.turn;s.hist=d.hist;s.win=d.win;s.line=d.line;s.last=d.last;s.sc=d.score;s.laeuft=true;render()}
   });
   Net.on('change',()=>render());
 }

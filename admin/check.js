@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// Prüfskript vor jedem Push:  node admin/check.js
-// Prüft: keine Schlüssel-Dateien, JavaScript ohne Syntaxfehler (auch <script> in den Seiten),
-// Version in sw.js und net.js gleich, alle App-Dateien im Offline-Speicher (sw.js FILES), Spieleliste passt.
+// Prüfskript vor jedem Push:  node admin/check.js   (läuft automatisch über .git/hooks/pre-push)
+// Prüft: keine Schlüssel-Dateien, JavaScript ohne Syntaxfehler (auch <script> in den Seiten, auch in Unterordnern),
+// Version in sw.js und net.js gleich, alle App-Dateien (auch in Unterordnern wie vier-gewinnt/) im Offline-Speicher
+// (sw.js FILES), Spieleliste passt.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -10,6 +11,20 @@ const { execFileSync } = require('child_process');
 const root = path.resolve(__dirname, '..');
 const fehler = [];
 const lies = f => fs.readFileSync(path.join(root, f), 'utf8');
+
+// Ordner, die NICHT zur App gehören (nicht ausgeliefert, nicht offline gespeichert)
+const NUR_TOOLS = new Set(['admin', 'firebase', 'vorschau', '.claude']);
+const IGNORIERT = new Set(['.git', 'node_modules']);
+// Alle Dateien unter `ordner` (rekursiv), ohne die Ordner in `aus`
+function alleIn(ordner = '', aus = IGNORIERT) {
+  const out = [];
+  for (const e of fs.readdirSync(path.join(root, ordner), { withFileTypes: true })) {
+    const r = ordner ? ordner + '/' + e.name : e.name;
+    if (e.isDirectory()) { if (!aus.has(e.name)) out.push(...alleIn(r, aus)); }
+    else out.push(r);
+  }
+  return out;
+}
 
 // 1. Geheimnisse: verdächtige Dateinamen und Inhalte (nur Dateien, die git kennt oder neu sind)
 let dateien = [];
@@ -26,7 +41,7 @@ for (const f of dateien) {
   }
 }
 
-// 2. Syntax: alle .js im Hauptordner und alle <script>-Blöcke der Seiten (als Modul geprüft)
+// 2. Syntax: alle .js (auch in Unterordnern) und alle <script>-Blöcke der Seiten (als Modul geprüft)
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'spiele-check-'));
 const pruefe = (name, code) => {
   const datei = path.join(tmp, name.replace(/[^\w.-]/g, '_') + '.mjs');
@@ -34,12 +49,9 @@ const pruefe = (name, code) => {
   try { execFileSync(process.execPath, ['--check', datei], { stdio: 'pipe' }); }
   catch (e) { fehler.push('Syntaxfehler in ' + name + ': ' + String(e.stderr).split('\n').find(z => /Error/.test(z))); }
 };
-const wurzel = fs.readdirSync(root);
-for (const f of wurzel.filter(f => f.endsWith('.js'))) {
-  if (f === 'sw.js') { try { execFileSync(process.execPath, ['--check', path.join(root, f)], { stdio: 'pipe' }); } catch { fehler.push('Syntaxfehler in sw.js'); } continue; }
-  pruefe(f, lies(f));
-}
-for (const f of wurzel.filter(f => f.endsWith('.html'))) {
+const alle = alleIn();
+for (const f of alle.filter(f => f.endsWith('.js'))) pruefe(f, lies(f));
+for (const f of alle.filter(f => f.endsWith('.html'))) {
   const html = lies(f);
   let i = 0;
   for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
@@ -59,11 +71,12 @@ else if (cache[1] !== ver[1]) fehler.push(`Version ungleich: sw.js ${cache[1]}, 
 { const av = lies('auth.js').match(/APP_VER\s*=\s*(\d+)/), vj = JSON.parse(lies('version.json')).v;   // v62: Update-Hinweis
   if (!av || String(vj) !== ver[1] || av[1] !== ver[1]) fehler.push(`Version ungleich: version.json ${vj}, auth.js APP_VER ${av && av[1]}, net.js ${ver && ver[1]}`); }
 
-// 4. Offline-Speicher: jede App-Datei steht in FILES, jeder FILES-Eintrag existiert
+// 4. Offline-Speicher: jede App-Datei (auch in Unterordnern) steht in FILES, jeder FILES-Eintrag existiert
 const files = (sw.match(/FILES\s*=\s*\[([\s\S]*?)\]/) || [])[1] || '';
 const liste = [...files.matchAll(/['"]([^'"]+)['"]/g)].map(m => m[1]).filter(f => f !== './');
 for (const f of liste) if (!fs.existsSync(path.join(root, f))) fehler.push('In sw.js FILES, aber Datei fehlt: ' + f);
-for (const f of wurzel.filter(f => /\.(js|html|css|png|webmanifest)$/.test(f) && f !== 'sw.js'))
+const app = alleIn('', new Set([...IGNORIERT, ...NUR_TOOLS]));
+for (const f of app.filter(f => /\.(js|html|css|png|webmanifest)$/.test(f) && f !== 'sw.js'))
   if (!liste.includes(f)) fehler.push('Fehlt in sw.js FILES (offline nicht da): ' + f);
 
 // 5. Spieleliste: jede datei aus spiele.js existiert, ids eindeutig
@@ -75,4 +88,4 @@ for (const m of sp.matchAll(/\bdatei:\s*"([^"]+)"/g))
   if (!fs.existsSync(path.join(root, m[1]))) fehler.push('spiele.js verweist auf fehlende Datei: ' + m[1]);
 
 if (fehler.length) { console.error('CHECK FEHLGESCHLAGEN:\n- ' + fehler.join('\n- ')); process.exit(1); }
-console.log(`CHECK OK (Version ${cache[1]}, ${liste.length} Dateien offline, ${ids.length} Spiele)`);
+console.log(`CHECK OK (Version ${cache[1]}, ${liste.length} Dateien offline, ${ids.length} Spiele, ${alle.length} Dateien geprüft)`);

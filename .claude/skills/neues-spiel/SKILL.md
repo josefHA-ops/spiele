@@ -7,8 +7,9 @@ description: Leitfaden, um der Spiele-App (josefHA-ops/spiele) ein neues Spiel h
 
 Vorher: Josef hat das Spiel freigegeben (Name, Regeln, Spielerzahl). Eigenes Spiel, kein Nachbau eines bekannten (Name, Figuren, Grafik eigen).
 
+0. **Landkarte**: `LANDKARTE.md` lesen (wo liegt was). Danach nur die betroffenen Dateien.
 1. **Vorbild suchen**: das ähnlichste vorhandene Spiel lesen (Kartenspiel → neunerln.html/kritisch.html, Brett → muehle.html/vier-gewinnt.html, Würfel → kniffel.html). Aufbau übernehmen, nicht neu erfinden.
-2. **Seite `<id>.html`** (bei viel Logik zusätzlich `<id>.js`). ui.css, net.js, ablauf.js, live.js wie im Vorbild einbinden.
+2. **Seite `<id>.html`** (bei viel Logik Unterordner `<id>/` mit Regeln, Computer, Anzeige – Muster `vier-gewinnt/`; die Seite bleibt im Hauptordner). ui.css, net.js, ablauf.js, live.js wie im Vorbild einbinden.
 3. **Steckbrief** `Ablauf.spiel({...})` – die gültige Feldliste steht als Kommentar ganz oben in ablauf.js. Nur diese Felder benutzen. Pflicht: `so:[…]` – 4–6 kurze Stichpunkte für „So geht das Spiel“ (Alltagssprache, keine Technik), Optionsnamen kurz halten (Erklärungen gehören in `so`).
    - Spieler-Abfragen: `Ablauf.darf(i)`, `Ablauf.cpu(i)`, `Ablauf.ich`, `Ablauf.host`, `Ablauf.tisch`, `Ablauf.pausiert` (nur lesen, nicht setzen). `Ablauf.istGast` gibt es nicht.
    - Computernamen (`cpu.namen`): nie Josef, Sepp, Elisabeth, Natalie, Steffi, Alex, Melanie, Ben, Gabrielle, Franz, Lukas, Tony, Philipp, Jonas, Alois, Sandra, Anton, Done (siehe CLAUDE.md).
@@ -17,7 +18,7 @@ Vorher: Josef hat das Spiel freigegeben (Name, Regeln, Spielerzahl). Eigenes Spi
 4. **Live-Anzeige**: `Live.zug(i)` bei jedem Zugwechsel, `Live.ereignis(text)` für Gegnerzüge, `Live.gross(text)` nur für Rundenende/Sieg.
 5. **Online**: `net`-Name eindeutig. Zustand vom Gastgeber an Gäste senden wie im Vorbild; Gäste setzen nur über Nachrichten.
 6. **Spieleliste** `spiele.js`: eine Zeile `{ id, datei, gruppe, net, max, name, info, farbe, svg }`. id nie mehr ändern. `gruppe` = Feld auf der Startseite: `karten`, `brett` oder `rekord` (Allein-Spiele). Kachelfarbe `farbe` als Klasse in index.html (Zeile mit `.k,.card .sw.k`) ergänzen.
-7. **Offline**: Datei(en) in sw.js `FILES`, `CACHE` und net.js `VER` +1.
+7. **Offline**: Datei(en) in sw.js `FILES`, `CACHE`, net.js `VER`, auth.js `APP_VER` und version.json +1. Neue Dateien in `LANDKARTE.md` eintragen.
 8. **Prüfen**: `PATH=/home/claude/tools/node/bin:$PATH node admin/check.js` → CHECK OK. Dann Skill `ui-check` (360×640). Ein Playwright-Test im Scratchpad: allein gegen Computer bis Spielende; bei Online-Spiel zwei Browser am Tisch.
 9. **Regeltext** „Regeln, wie die App spielt“ auf der Seite, kurz, Du-Form.
-10. **Abschluss**: commit + push, Stand-Doc (Spieletabelle, Verlauf, Zeitstempel), Josef kurz erklären, was er testen soll.
+10. **Abschluss**: commit + push, Stand-Doc (Spieletabelle, Zeitstempel) und Verlauf nur anhängen, Josef kurz erklären, was er testen soll.
