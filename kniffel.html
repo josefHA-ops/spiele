@@ -10,7 +10,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#e4eff5,#0b1826);--card:light-dark(#ffffff,#112438);--line:light-dark(#8db7d8,#2c5679);
@@ -45,14 +45,14 @@ th.lab .dice{display:flex;align-items:center;gap:8px}
 thead th{color:var(--blue);font-size:min(20px,calc(var(--rh)*.6));height:var(--rh)}
 thead th button{width:100%;height:var(--rh);border:0;background:none;font-weight:700;color:var(--blue);font-size:min(20px,calc(var(--rh)*.6));padding:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 thead th.lead button{box-shadow:inset 0 -5px 0 var(--acc)}
-td button{width:100%;height:calc(var(--rh) - 1px);border:0;background:none;font:700 min(30px,calc(var(--rh)*.82))/1 Caveat,cursive;color:var(--pen)}
+td button{width:100%;height:calc(var(--rh) - 1px);border:0;background:none;font:600 min(24px,calc(var(--rh)*.68))/1 Fredoka,system-ui,sans-serif;color:var(--pen)}
 td button:hover{background:var(--soft)}
 td button.x{color:var(--muted)}
 tr.sum th,tr.sum td{background:var(--soft);font-weight:700}
-tr.sum td{font:700 min(28px,calc(var(--rh)*.78))/1 Caveat,cursive;color:var(--pen)}
+tr.sum td{font:600 min(22px,calc(var(--rh)*.64))/1 Fredoka,system-ui,sans-serif;color:var(--pen)}
 tr.sum td small{display:block;font:500 14px "Barlow Condensed",sans-serif;color:var(--muted)}
 tr.end th,tr.end td{background:var(--band);color:#fff;font-size:20px}
-tr.end td{font:700 min(34px,calc(var(--rh)*.92))/1 Caveat,cursive;color:#fff}
+tr.end td{font:700 min(27px,calc(var(--rh)*.76))/1 Fredoka,system-ui,sans-serif;color:#fff}
 tr.gap td,tr.gap th{height:10px;background:var(--line);border:0}
 svg.die{flex:none;width:min(26px,calc(var(--rh)*.62));height:min(26px,calc(var(--rh)*.62))}
 .empty{padding:40px 20px;text-align:center}
@@ -60,7 +60,7 @@ svg.die{flex:none;width:min(26px,calc(var(--rh)*.62));height:min(26px,calc(var(-
 aside h2{margin:0 0 10px;font-size:26px;color:var(--blue)}
 .wins{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
 .wins div{flex:1 1 120px;background:var(--card);border:2px solid var(--line);border-radius:6px;padding:8px 12px}
-.wins b{display:block;font:700 40px/1 Caveat,cursive;color:var(--pen)}
+.wins b{display:block;font:700 32px/1 Fredoka,system-ui,sans-serif;color:var(--pen)}
 .list{display:grid;gap:8px}
 .list button{display:block;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:6px;padding:8px 12px;min-height:44px}
 .list button.on{border-color:var(--blue);box-shadow:inset 5px 0 0 var(--blue)}
@@ -92,7 +92,7 @@ input[type=text],input[type=number]{width:100%;min-height:52px;font:600 24px "Ba
 .dact{display:flex;justify-content:center;padding:22px 12px 6px}
 .dact .btn{min-width:200px;min-height:52px;font-size:20px}
 #dicebox .note{text-align:center;margin:4px 12px 12px}
-td button .g{font:600 min(22px,calc(var(--rh)*.62)) Caveat,cursive;color:var(--muted);opacity:.75}
+td button .g{font:500 min(18px,calc(var(--rh)*.52)) Fredoka,system-ui,sans-serif;color:var(--muted);opacity:.75}
 thead th.turn{background:light-dark(#fff4cc,#3a3000)}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 16px;border-radius:6px;display:none;z-index:10}
 @media(max-height:1000px){th.lab small{display:none}}
