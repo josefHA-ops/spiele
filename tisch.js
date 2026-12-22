@@ -336,7 +336,7 @@ async function invite(to) {
 
 /* ---------- U3: Allein spielen beim Warten ----------
    Wer im gemeinsamen Spiel auf jemanden wartet, kann solange ein Allein-Spiel spielen (warte-solo im Handy).
-   Am Tisch steht dann leute/<uid>/solo = Spielname („Steffi spielt Brezn-Wurm“). Kommt der Abwesende zurück (da wird wieder true),
+   Am Tisch steht dann leute/<uid>/solo = Spielname („Steffi spielt Wurm“). Kommt der Abwesende zurück (da wird wieder true),
    hält das Allein-Spiel an (Lauf gespeichert), kurz „<Name> ist zurück“, dann automatisch zurück ins gemeinsame Spiel. */
 const SOLO = SPIELE.filter(s => s.solo);
 const daVon = (n) => { const l = Object.values((data && data.leute) || {}).find(x => x && x.name === n); return !!(l && l.da) };

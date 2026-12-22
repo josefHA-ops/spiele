@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Wortraten</title>
-<meta name="claude:search" content="Wortraten: Wörter Buchstabe für Buchstabe erraten, bevor Wurm Lenz alle Brezn gefressen hat. Bestenliste für die Familie.">
+<meta name="claude:search" content="Wortraten: Wörter Buchstabe für Buchstabe erraten, bevor die Versuche aufgebraucht sind. Bestenliste für die Familie.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#7a4b1f">
 <link rel="icon" href="icon-192.png">
@@ -39,7 +39,7 @@ h1{margin:0;font-size:30px;line-height:1.05}
 <body>
 <header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Wortraten</h1></div></header>
 <div id="punkte"><span>Punkte: <b id="pk">0</b></span><span>Wörter: <b id="wn">0</b></span></div>
-<div id="leben" aria-label="Verbleibende Brezn"></div>
+<div id="leben" aria-label="Verbleibende Versuche"></div>
 <div id="wort" aria-live="polite"></div>
 <div id="hin"></div>
 <div id="tast"></div>
@@ -52,7 +52,7 @@ h1{margin:0;font-size:30px;line-height:1.05}
 <script>
 {
 
-/* Wortraten: Ein Wort wird buchstabenweise erraten. Jeder falsche Buchstabe: Wurm Lenz isst eine von 7 Brezn. Sind alle weg, ist der Lauf vorbei. */
+/* Wortraten: Ein Wort wird buchstabenweise erraten. Jeder falsche Buchstabe kostet einen von 7 Versuchen. Sind alle weg, ist der Lauf vorbei. */
 const WOERTER=["BREZN", "BERG", "ALM", "HÜTTE", "KUH", "GAMS", "SCHNEE", "WIESE", "BLUME", "BAUM", "WALD", "SEE", "FLUSS", "BRÜCKE", "DORF", "KIRCHE", "TURM", "SCHLOSS", "STRASSE", "AUTO", "ZUG", "SCHIFF", "FLUGZEUG", "RAKETE", "FAHRRAD", "TRAKTOR", "KATZE", "HUND", "PFERD", "SCHAF", "ZIEGE", "ESEL", "HASE", "IGEL", "FUCHS", "REH", "HIRSCH", "ADLER", "EULE", "SPECHT", "MAUS", "ELEFANT", "GIRAFFE", "KROKODIL", "PINGUIN", "DELFIN", "HAI", "WALROSS", "KÄFER", "BIENE", "SCHMETTERLING", "MARIENKÄFER", "SPINNE", "AMEISE", "REGEN", "GEWITTER", "SONNE", "MOND", "STERN", "WOLKE", "WIND", "NEBEL", "FRÜHLING", "SOMMER", "HERBST", "WINTER", "WEIHNACHTEN", "OSTERN", "GEBURTSTAG", "GESCHENK", "KUCHEN", "TORTE", "KEKS", "SEMMEL", "BUTTER", "KÄSE", "WURST", "SCHINKEN", "SALAT", "GURKE", "TOMATE", "KARTOFFEL", "NUDELN", "SUPPE", "APFEL", "BIRNE", "KIRSCHE", "ERDBEERE", "BANANE", "ZITRONE", "ORANGE", "TRAUBE", "LIMONADE", "MILCH", "KAFFEE", "SCHOKOLADE", "EISCREME", "KISSEN", "DECKE", "BETT", "TISCH", "STUHL", "SCHRANK", "LAMPE", "FENSTER", "TÜR", "TREPPE", "KÜCHE", "KELLER", "GARTEN", "BALKON", "SCHULE", "BUCH", "HEFT", "STIFT", "BRIEF", "TELEFON", "FERNSEHER", "COMPUTER", "GITARRE", "TROMMEL", "TRIANGEL", "HARMONIKA", "MUSIK", "TANZEN", "SPIELEN", "SCHWIMMEN", "WANDERN", "KLETTERN", "SKIFAHREN", "RODELN", "FUSSBALL", "TENNIS", "SCHATZ", "PIRAT", "ZAUBERER", "DRACHE", "RITTER", "PRINZESSIN", "GESPENST"];
 const $=s=>document.querySelector(s);
 const ZEILEN=['QWERTZUIOPÜ','ASDFGHJKLÖÄ','YXCVBNM'];
@@ -72,7 +72,7 @@ function zeichnen(){
 function tipp(c){
   if(!z||z.fertig||!Solo.laeuft||z.geraten.includes(c))return;
   z.geraten.push(c);
-  if(!z.wort.includes(c)){z.leben--;Solo.ereignis(`${c} gibt es nicht – Lenz isst eine Brezn`)}
+  if(!z.wort.includes(c)){z.leben--;Solo.ereignis(`${c} gibt es nicht – ein Versuch weg`)}
   if([...z.wort].every(x=>z.geraten.includes(x))){
     const p=10+z.wort.length+z.leben*5;z.pkt+=p;z.n++;z.fertig=true;zeichnen();Solo.ereignis(`${z.wort}! +${p} Punkte`);
     if(z.n%5===0){z.lv++;Solo.level(z.lv)}
@@ -87,8 +87,8 @@ $('#tast').addEventListener('click',e=>{const b=e.target.closest('.t');if(b)tipp
 addEventListener('keydown',e=>{const c=e.key.toUpperCase();if(c.length===1&&ZEILEN.join('').includes(c))tipp(c)});
 Solo.spiel({id:'wortraten',name:'Wortraten',einheit:'Punkte',
   regeln:`<p>Ein Wort ist versteckt, du siehst nur, wie viele Buchstaben es hat. Tippe Buchstaben an. Kommt er vor, erscheint er im Wort.</p>
-  <p>Jeder falsche Buchstabe kostet eine von sieben Brezn: Wurm Lenz isst sie auf. Sind alle weg, ist der Lauf vorbei.</p>
-  <p>Punkte je Wort: 10 plus die Buchstaben plus 5 für jede übrige Brezn. Alle 5 Wörter kommt ein neues Level mit längeren Wörtern.</p>`,
+  <p>Jeder falsche Buchstabe kostet einen von sieben Versuchen. Sind alle weg, ist der Lauf vorbei.</p>
+  <p>Punkte je Wort: 10 plus die Buchstaben plus 5 für jeden übrigen Versuch. Alle 5 Wörter kommt ein neues Level mit längeren Wörtern.</p>`,
   start,stand(){return z?{...z,fertig:false}:null},pause(){},weiter(){zeichnen()}});
 
 }

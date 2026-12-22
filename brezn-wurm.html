@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Brezn-Wurm</title>
-<meta name="claude:search" content="Brezn-Wurm: Lenz, der Holzwurm, kriecht über die Wiese, frisst Brezn und wird immer länger. Nicht an den Rand oder in den eigenen Körper stoßen. Drei Stufen, Bestenliste für die Familie.">
+<title>Wurm</title>
+<meta name="claude:search" content="Wurm: der Wurm kriecht über das Feld, frisst und wird immer länger. Nicht an den Rand oder in den eigenen Körper stoßen. Drei Stufen, Bestenliste für die Familie.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#5a3a1a">
 <link rel="icon" href="icon-192.png">
@@ -33,13 +33,14 @@ header p{margin:0;opacity:.85}
 <link rel="stylesheet" href="ui.css">
 </head>
 <body>
-<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Brezn-Wurm</h1></div></header>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Wurm</h1></div></header>
 
 <div id="punkte"><span>Punkte: <b id="pk">0</b></span><span>Länge: <b id="lg">3</b></span></div>
-<canvas id="feld" aria-label="Spielfeld: Wiese mit Wurm und Brezn"></canvas>
+<canvas id="feld" aria-label="Spielfeld: Wurm und Futter"></canvas>
 <div class="daumen pad" id="pad"><button data-d="o" aria-label="Hoch">▲</button><button data-d="l" aria-label="Links">◀</button><button data-d="u" aria-label="Runter">▼</button><button data-d="r" aria-label="Rechts">▶</button></div>
 
 <script src="themen.js"></script>
+<script src="welten/japan/wurm.js"></script>
 <script src="info.js"></script>
 <script src="auth.js"></script>
 <script src="solo.js"></script>
@@ -47,7 +48,7 @@ header p{margin:0;opacity:.85}
 <script>
 {
 
-/* Brezn-Wurm: Wurm Lenz frisst Brezn (+10), Radieschen (+30, nach jeder 5. Brezn für 30 Schritte).
+/* Wurm: Wurm Lenz frisst Brezn (+10), Radieschen (+30, nach jeder 5. Brezn für 30 Schritte).
    Ab Version 50 endlose Level (Punkt 4): alle 8 Brezn ein Level (Josef 21.12.). Rand nach Einstellung (Ticket 20), ab L3 vier Felsen,
    ab L5 zwei Querriegel. Tempo je Level: 300 ms − 12 ms je Level, nie schneller als 150 ms (ab Level 14).
    Vor einem Zusammenstoß 120 ms Gnadenfrist (ein Wisch zählt noch). Neue Felsen blinken eine Brezn vorher als Umriss und werden erst fest, wenn der Wurm nicht darauf liegt und der Kopf 4+ Felder entfernt ist (Ticket 30). Radieschen weiter alle 5 Brezn. Die Wiese bleibt immer offen genug zum Ausweichen. */
@@ -112,11 +113,11 @@ function schritt(){
   if(z.brezn&&x===z.brezn[0]&&y===z.brezn[1]){
     z.n++;z.punkte+=10;z.wachsen++;
     if(z.n%5===0){z.radi=platz();z.radiBis=z.schritte+30;
-      Solo.ereignis(`Lecker! ${z.n} Brezn – schnell, ein Radieschen!`)}else if(z.n===1)Solo.ereignis('Die erste Brezn!');
+      Solo.ereignis(`Lecker! ${z.n} gefressen – schnell, ein Leckerbissen!`)}else if(z.n===1)Solo.ereignis('Der erste Happen!');
     if(z.n%BREZN_LEVEL===0)setzLevel(z.n/BREZN_LEVEL+1);else if(z.n%BREZN_LEVEL===BREZN_LEVEL-1)vorschauSetzen();
-    z.brezn=platz();if(!z.brezn){Solo.ereignis('Die ganze Wiese voll – geschafft!');return ende()}
+    z.brezn=platz();if(!z.brezn){Solo.ereignis('Das ganze Feld voll – geschafft!');return ende()}
   }
-  if(z.radi&&x===z.radi[0]&&y===z.radi[1]){z.punkte+=30;z.radi=null;Solo.ereignis('Radieschen erwischt! +30 Punkte')}
+  if(z.radi&&x===z.radi[0]&&y===z.radi[1]){z.punkte+=30;z.radi=null;Solo.ereignis('Leckerbissen erwischt! +30 Punkte')}
   if(z.radi&&z.schritte>=z.radiBis)z.radi=null;
   anzeigen();
 }
@@ -128,28 +129,33 @@ function tick(t){
 function anzeigen(){Solo.punkte(z.punkte);document.getElementById('pk').textContent=z.punkte;
   document.getElementById('lg').textContent=z.wurm.length+z.wachsen}
 /* Zeichnen */
-function wiese(){for(let y=0;y<H;y++)for(let x=0;x<W;x++){cx.fillStyle=(x+y)%2?'#1e4620':'#255227';
+const J=window.Welt&&Welt.wurm;   // eigene Welt des Themas
+function wiese(){if(J)return J.feld(cx,W,H,zelle);for(let y=0;y<H;y++)for(let x=0;x<W;x++){cx.fillStyle=(x+y)%2?'#1e4620':'#255227';
   cx.fillRect(x*zelle,y*zelle,zelle,zelle)}}
 function malLeer(){wiese()}
-function brezn(x,y){const c=zelle,m=[x*c+c/2,y*c+c/2];if(window.Themen&&Themen.an){Themen.male(cx,'brezn',m[0],m[1],c*.95);return}cx.save();
+function brezn(x,y){const c=zelle,m=[x*c+c/2,y*c+c/2];if(J)return J.futter(cx,m[0],m[1],c);
+  if(window.Themen&&Themen.an){Themen.male(cx,'brezn',m[0],m[1],c*.95);return}cx.save();
   cx.translate(m[0],m[1]);cx.strokeStyle='#d9822b';cx.lineWidth=c*.16;cx.lineCap='round';
   cx.beginPath();cx.arc(-c*.15,-c*.02,c*.2,Math.PI*.2,Math.PI*1.9);cx.stroke();cx.beginPath();
     cx.arc(c*.15,-c*.02,c*.2,Math.PI*1.1,Math.PI*.8);cx.stroke();
   cx.beginPath();cx.moveTo(-c*.25,c*.28);cx.lineTo(c*.1,-c*.05);cx.moveTo(c*.25,c*.28);cx.lineTo(-c*.1,-c*.05);cx.stroke();
   cx.fillStyle='#fff';[[-.2,-.15],[.18,-.12],[0,.2]].forEach(([a,b])=>{cx.fillRect(a*c,b*c,c*.06,c*.06)});cx.restore()}
-function radi(x,y){const c=zelle;if(window.Themen&&Themen.an){Themen.male(cx,'radieschen',x*c+c/2,y*c+c/2,c*.95);
+function radi(x,y){const c=zelle;if(J)return J.extra(cx,x*c+c/2,y*c+c/2,c);
+  if(window.Themen&&Themen.an){Themen.male(cx,'radieschen',x*c+c/2,y*c+c/2,c*.95);
   return}cx.fillStyle='#3a9a3e';cx.beginPath();cx.ellipse(x*c+c*.38,y*c+c*.22,c*.09,c*.2,-.5,0,7);cx.ellipse(x*c+c*.62,y*c+c*.22,c*.09,c*.2,.5,0,7);cx.fill();
   cx.fillStyle='#d32f2f';cx.beginPath();cx.arc(x*c+c/2,y*c+c*.62,c*.3,0,7);cx.fill();cx.fillStyle='#fff8';cx.beginPath();
     cx.arc(x*c+c*.4,y*c+c*.55,c*.07,0,7);cx.fill()}
 function mal(){
   wiese();const c=zelle;
-  if(FELS.length){cx.fillStyle='#78909c';FELS.forEach(([x,y])=>{cx.fillRect(x*c+1,y*c+1,c-2,c-2)});cx.fillStyle='#607d8b';
+  if(FELS.length&&J)FELS.forEach(([x,y])=>J.fels(cx,x*c,y*c,c));
+  if(FELS.length&&!J){cx.fillStyle='#78909c';FELS.forEach(([x,y])=>{cx.fillRect(x*c+1,y*c+1,c-2,c-2)});cx.fillStyle='#607d8b';
     FELS.forEach(([x,y])=>{cx.beginPath();cx.arc(x*c+c/2,y*c+c/2,c*.25,0,7);cx.fill()})}
   {const v=[...(z.vor||[]),...(z.offen||[])];if(v.length){const a=.45+.35*Math.sin(performance.now()/160);
     cx.fillStyle=`rgba(144,164,174,${a*.35})`;cx.strokeStyle=`rgba(255,255,255,${a})`;cx.lineWidth=2;   // Vorschau neuer Felsen (Ticket 30)
     v.forEach(([x,y])=>{cx.fillRect(x*c+1,y*c+1,c-2,c-2);cx.strokeRect(x*c+2,y*c+2,c-4,c-4)})}}
   if(z.brezn)brezn(...z.brezn);
   if(z.radi&&((z.radiBis-z.schritte)>8||z.schritte%2===0))radi(...z.radi);
+  if(J)return J.drache(cx,z.wurm,c,DIR[z.dir]);
   for(let i=z.wurm.length-1;i>=0;i--){const [x,y]=z.wurm[i];cx.fillStyle=i%2?'#8d4925':'#9c5630';cx.beginPath();
     cx.arc(x*c+c/2,y*c+c/2,c*(i?.46:.5),0,7);cx.fill();
     if(i){cx.fillStyle='#f3d5b5';cx.beginPath();cx.arc(x*c+c/2,y*c+c/2,c*.16,0,7);cx.fill()}}
@@ -171,13 +177,13 @@ addEventListener('pointerup',()=>{wx=null});
 addEventListener('keydown',e=>{const d={ArrowUp:'o',ArrowDown:'u',ArrowLeft:'l',ArrowRight:'r'}[e.key];if(d){e.preventDefault();
   richtung(d)}});
 addEventListener('resize',groesse);
-Solo.spiel({id:'brezn-wurm',name:'Brezn-Wurm',einheit:'Punkte',varianten:{titel:'Rand',liste:[['tot','Wand = tot'],['durch','Durch die Wand']]},
-  regeln:`<p>Du lenkst Lenz, den Holzwurm, über die Wiese und frisst Brezn (+10 Punkte). Mit jeder Brezn wird er ein Stück länger.</p>
-  <p>Nach jeder 5. Brezn taucht kurz ein Radieschen auf: +30 Punkte, wenn du es rechtzeitig erwischst.</p>
-  <p>Nicht in den eigenen Körper oder gegen Felsen kriechen! Alle 8 Brezn kommt ein neues Level: Lenz wird schneller.</p>
+Solo.spiel({id:'brezn-wurm',name:'Wurm',einheit:'Punkte',varianten:{titel:'Rand',liste:[['tot','Wand = tot'],['durch','Durch die Wand']]},
+  regeln:`<p>Du lenkst den Wurm über das Feld und sammelst Futter (+10 Punkte). Mit jedem Happen wird er ein Stück länger.</p>
+  <p>Nach jedem 5. Happen taucht kurz ein Leckerbissen auf: +30 Punkte, wenn du es rechtzeitig erwischst.</p>
+  <p>Nicht in den eigenen Körper oder gegen Felsen kriechen! Alle 8 Happen kommt ein neues Level: Der Wurm wird schneller.</p>
   <p>Steuern: Pfeile unten antippen oder auf der Wiese wischen.</p>
   <p><b>Vor dem Start wählst du:</b> „Wand = tot“ (der Rand ist eine Wand) oder „Durch die Wand“ (am Rand kommst du gegenüber wieder heraus). Das gilt für alle Level, jede Spielart hat ihre eigene Bestenliste.</p>
-  <p><b>Ab Level 3:</b> vier Felsen. <b>Ab Level 5:</b> zwei Querriegel. Mit jedem Level wird Lenz schneller.</p>`,
+  <p><b>Ab Level 3:</b> vier Felsen. <b>Ab Level 5:</b> zwei Querriegel. Mit jedem Level wird der Wurm schneller.</p>`,
   start,stand(){if(!z||z.aus)return null;const {st,...rest}=z;return rest},pause(){},weiter(){if(z)z.t0=performance.now()}});
 groesse();setTimeout(groesse,300);
 

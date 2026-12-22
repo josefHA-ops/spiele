@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Alm-Paare</title>
-<meta name="claude:search" content="Alm-Paare: gleiche Bilder finden. Gegen den Computer, zu zweit am Handy oder am Tisch. Ohne Gegner allein um den Rekord.">
+<title>Paare</title>
+<meta name="claude:search" content="Paare: gleiche Bilder finden. Gegen den Computer, zu zweit am Handy oder am Tisch. Ohne Gegner allein um den Rekord.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1f5a78">
 <link rel="icon" href="icon-192.png">
@@ -37,7 +37,7 @@ h1{margin:0;font-size:30px;line-height:1.05}
 <link rel="stylesheet" href="ui.css">
 </head>
 <body>
-<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Alm-Paare</h1></div></header>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Paare</h1></div></header>
 <div id="status"></div>
 <div id="score"></div>
 <div id="brett" aria-label="Karten zum Aufdecken"></div>
@@ -55,7 +55,7 @@ const $=s=>document.querySelector(s),brett=$('#brett');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const KEY='pd-spiel',A=Ablauf,G=()=>A.tisch&&!A.host;
 /* Spieler 1 = Brezn (gold), Spieler 2 = Tannenzapfen (grün) – Bilder aus figuren.js */
-const STEIN=p=>Figuren.svg(p===1?'brezn':'zapfen'),SNAME=window.Themen&&Themen.an?['',Themen.zeichen('brezn'),Themen.zeichen('zapfen')]:['','Brezn','Tannenzapfen'];
+const STEIN=p=>Figuren.svg(p===1?'brezn':'zapfen'),SNAME=window.Themen&&Themen.an?['',Themen.zeichen('brezn'),Themen.zeichen('zapfen')]:['','Gelb','Grün'];
 const NAMEN=['brezn','zapfen','radieschen','wurm','gams','flieger','kisten','schiff','wuerfel','muehle','chips','zauberhut'];
 const mischen=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 /* k = Bilder, auf = gerade aufgedeckt, own[i] = 0 oder wem das Paar gehört, mem = was der Computer sich gemerkt hat */
@@ -125,7 +125,7 @@ brett.addEventListener('click',e=>{const bt=e.target.closest('.kard');if(!bt||bu
   deck(i)});
 addEventListener('resize',()=>render());
 A.spiel({so:["Ihr deckt abwechselnd zwei Karten auf.","Gleiche Bilder sind ein Paar: Wer es findet, behält es und darf nochmal.","Sind alle Paare verteilt, gewinnt, wer mehr hat.","Zu zweit an einem Handy, am Tisch mit zwei Handys oder gegen den Computer.","Ohne Gegner (Computer mit ✕ entfernen) spielst du allein Level für Level um den Rekord."],
-  id:'paare-duell',net:'paare-duell',name:'Alm-Paare',min:()=>Ablauf.tisch?2:1,max:2,einHandy:2,cpuStandard:1,
+  id:'paare-duell',net:'paare-duell',name:'Paare',min:()=>Ablauf.tisch?2:1,max:2,einHandy:2,cpuStandard:1,
   cpu:{stufen:['Leicht','Mittel','Schwer'],standard:1,namen:['Handy']},
   optionen:[{id:'paare',name:'Karten',werte:[[6,'12 Karten'],[8,'16 Karten'],[10,'20 Karten']],standard:8}],naechste:'reihum',rundenText:'Wer anfängt, wechselt jedes Spiel.',
   start(su){   // ohne Gegner: das Allein-Spiel mit Levels und Bestenliste

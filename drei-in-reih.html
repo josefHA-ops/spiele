@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Drei in Reih</title>
-<meta name="claude:search" content="Drei in Reih: zwei Spieler setzen abwechselnd Brezn und Tannenzapfen auf ein 3×3-Schieferbrett. Wer zuerst drei in einer Reihe hat, gewinnt. Zu zweit an einem Handy, am Tisch mit zwei Handys oder gegen den Computer in drei Stufen.">
+<meta name="claude:search" content="Drei in Reih: zwei Spieler setzen abwechselnd ihre Steine auf ein 3×3-Brett. Wer zuerst drei in einer Reihe hat, gewinnt. Zu zweit an einem Handy, am Tisch mit zwei Handys oder gegen den Computer in drei Stufen.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#17599f">
 <link rel="icon" href="icon-192.png">
@@ -62,7 +62,7 @@ details p{margin:6px 0}
 <aside>
 <section><h2>Spielstand</h2><div class="score" id="score"></div><p class="small">Wer anfängt, wechselt jedes Spiel. Neu einstellen: Menü ☰ oben rechts.</p></section>
 <section><h2>Regeln, wie die App spielt</h2><details><summary>Anzeigen</summary>
-<p>Zwei Spieler setzen abwechselnd einen Stein auf ein freies Feld: Brezn gegen Tannenzapfen.</p>
+<p>Zwei Spieler setzen abwechselnd einen Stein auf ein freies Feld.</p>
 <p>Wer zuerst drei eigene Steine waagerecht, senkrecht oder schräg in einer Reihe hat, gewinnt.</p>
 <p>Sind alle neun Felder voll und keiner hat drei in einer Reihe, ist es unentschieden.</p>
 <p>Zu zweit an einem Handy, am Tisch mit zwei Handys oder gegen den Computer (Leicht, Mittel, Schwer – Schwer verliert nie).</p>
@@ -129,7 +129,7 @@ function tipp(k){
   const p=k+1;if(win||turn!==p||!laeuft)return null;
   return DR.lernTipp(b,p,(i,r)=>{tippF=i;render();return r});
 }
-A.spiel({so:["Ihr setzt abwechselnd einen Stein auf ein freies Feld: Brezn gegen Tannenzapfen.", "Wer zuerst 3 eigene Steine in einer Reihe hat, gewinnt: waagrecht, senkrecht oder schräg.", "Sind alle 9 Felder voll und keiner hat 3 in einer Reihe, ist es unentschieden.", "Zu zweit an einem Handy oder gegen den Computer. Wer anfängt, wechselt jedes Spiel."],
+A.spiel({so:["Ihr setzt abwechselnd einen Stein auf ein freies Feld.", "Wer zuerst 3 eigene Steine in einer Reihe hat, gewinnt: waagrecht, senkrecht oder schräg.", "Sind alle 9 Felder voll und keiner hat 3 in einer Reihe, ist es unentschieden.", "Zu zweit an einem Handy oder gegen den Computer. Wer anfängt, wechselt jedes Spiel."],
   id:'drei-in-reih',tipp,net:'drei-in-reih',name:'Drei in Reih',min:2,max:2,einHandy:2,
   cpu:{stufen:['Leicht','Mittel','Schwer'],standard:1,namen:['Handy']},
   optionen:[],naechste:'reihum',rundenText:'Wer anfängt, wechselt jedes Spiel.',

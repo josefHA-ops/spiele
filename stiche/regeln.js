@@ -1,7 +1,7 @@
 // Stiche – Regeln (Karten, was erlaubt ist, wer den Stich macht, verbotene Ansage, Punkte)
 (function (ST) {
 const pts=(b,t)=>b===t?20+10*t:-10*Math.abs(b-t);
-const SU=['♣','♠','♥','♦'],SN=['Kreuz','Pik','Herz','Karo'],JS=4,SS=5;
+const SU=window.Welt&&Welt.karten?Karten.SU:['♣','♠','♥','♦'],SN=['Kreuz','Pik','Herz','Karo'],JS=4,SS=5;
 const isJ=c=>c.s===JS,isS=c=>c.s===SS,spec=c=>c.s>=JS;
 const rk=c=>isJ(c)?'N':isS(c)?'Z':String(c.r);
 const cname=c=>isJ(c)?'Narr':isS(c)?'Zauberer':`${SN[c.s]} ${c.r}`;

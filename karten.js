@@ -5,9 +5,10 @@
    Farben: 0 Eichel, 1 Gras, 2 Herz, 3 Schellen
    Werte:  0=7, 1=8, 2=9, 3=10, 4=Unter, 5=Ober, 6=König, 7=Ass (Sau) */
 (()=>{
-const SN=['Eichel','Gras','Herz','Schellen'];
+const WK=window.Welt&&Welt.karten;   // eigenes Blatt des Themas
+const SN=WK?WK.SN:['Eichel','Gras','Herz','Schellen'];
 const RL=['7','8','9','10','U','O','K','A'],RN=['Siebener','Achter','Neuner','Zehner','Unter','Ober','König','Sau'];
-const ICON=[
+const ICON=WK?WK.ICON:[
   // Eichel: brauner Hut mit Karos, helle Frucht (Änderungsliste Nr. 18: Farben sollen sich auf einen Blick unterscheiden)
   '<path d="M6.6 11.5c-.3 5.6 2.6 10.3 5.4 10.3s5.700-4.700 5.400-10.300z" fill="#d9952f" stroke="#4a2a0a" stroke-width="1.2"/><path d="M4.200 11.8c0-4.600 3.500-7 7.800-7s7.800 2.400 7.800 7z" fill="#6b3f12" stroke="#3a2006" stroke-width="1.2"/><path d="M7 10.500l4-4.500M11 11l4.500-5M15.500 11l2.500-3M17 10.500l-4-4.500M13 11l-4.500-5M8.500 11L6 8" stroke="#c9995a" stroke-width=".7"/><path d="M12 4.800c0-2 1-2.800 2.500-3" fill="none" stroke="#3a2006" stroke-width="1.700" stroke-linecap="round"/>',
   // Gras: breites grünes Blatt mit Stiel
@@ -23,7 +24,7 @@ function card(c,tag='div',attrs='',cls=''){
   return`<${tag} class="kc f${c.s}${cls}" ${attrs}><span class="kr">${RL[c.r]}</span>${svg(c.s,'ki')}${svg(c.s,'ks')}</${tag}>`;
 }
 /* Stiche-Blatt: Farben 0–3 = ♣♠♥♦ mit Wert 1–13, Farbe 4 = Narr (N, niedrigste), 5 = Zauberer (Z, höchste) */
-const SU=['♣','♠','♥','♦'];
+const SU=WK?WK.ICON.map((_,i)=>`<svg viewBox="0 0 24 24" width="1em" height="1em" style="vertical-align:-.15em">${WK.ICON[i]}</svg>`):['♣','♠','♥','♦'];
 function stich(c,tag='div',attrs='',cls=''){
   const j=c.s===4,sp=c.s===5,r=j?'N':sp?'Z':String(c.r);
   return`<${tag} class="pc${j?' jj':sp?' ss':' s'+c.s}${cls}" ${attrs}><span class="r">${r}</span>${j||sp?'':`<span class="i">${SU[c.s]}</span>`}<span class="s">${j?'Narr':sp?'Zauberer':SU[c.s]}</span></${tag}>`;

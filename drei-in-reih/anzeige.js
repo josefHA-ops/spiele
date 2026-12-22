@@ -7,7 +7,7 @@
 const STEIN=['',
  '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 33c-8 0-14-5-14-12 0-5 4-9 9-9 4 0 6 3 5 6-1 4-7 6-9 9M20 33c8 0 14-5 14-12 0-5-4-9-9-9-4 0-6 3-5 6 1 4 7 6 9 9" fill="none" stroke="#f4b41a" stroke-width="5" stroke-linecap="round"/><g fill="#fff"><circle cx="11" cy="15" r="1"/><circle cx="29" cy="16" r="1"/><circle cx="21" cy="30" r="1"/></g></svg>',
  '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4l3 4h-6z" fill="#2e6b30"/><ellipse cx="20" cy="22" rx="11" ry="15" fill="#388e3c"/><g fill="none" stroke="#1f5a22" stroke-width="1.6"><path d="M11 15q9 5 18 0M10 21q10 6 20 0M11 27q9 5 18 0M14 33q6 3 12 0M20 8v28"/></g></svg>'];
-let SNAME=['','Brezn','Tannenzapfen'];
+let SNAME=['','Gelb','Grün'];
 if(window.Themen&&Themen.an)['brezn','zapfen'].forEach((n,i)=>{SNAME[i+1]=Themen.zeichen(n);
   STEIN[i+1]=`<svg viewBox="0 0 40 40" aria-hidden="true"><text x="20" y="21.5" font-size="31" text-anchor="middle" dominant-baseline="central">${Themen.zeichen(n)}</text></svg>`});
 function zeichnen(z){   // z = Spielstand aus der Seite

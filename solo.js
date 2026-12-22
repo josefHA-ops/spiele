@@ -1,4 +1,4 @@
-/* Einzelspieler-Spiele: gemeinsamer Rahmen für Brezn-Wurm, Gams-Flucht, Alm-Segler, Kistl-Packer.
+/* Einzelspieler-Spiele: gemeinsamer Rahmen für Wurm, Flucht, Segler, Kisten-Packer.
    Ab Version 50 (Punkt 4, 20.12.): keine Stufen mehr – jedes Spiel startet leicht und wird mit jedem Level schwerer.
    Solo.spiel({id, name, einheit:'Punkte', regeln:'<p>…</p>', start(stand), stand(), pause(), weiter()})
      start(null) = neuer Lauf, start(stand) = gespeicherten Lauf fortsetzen (stand = was stand() geliefert hat).
@@ -68,7 +68,7 @@ const CSS=`
 `;
 let ziele=[],zNext=0,zEig=0,zBlink=0,zBand=0,markVon=null,S=null,ov=null,laeuft=false,pausiert=false,liste=null,ladeT=0,lvl=1,pkt=0,lauf=null,speicherT=0,cdT=0;
 const konto=()=>(window.Auth&&Auth.konto)||null;
-/* Ticket 20: Varianten (z. B. Brezn-Wurm „Wand = tot“ / „Durch die Wand“) mit getrennter Bestenliste und eigenem gespeicherten Lauf.
+/* Ticket 20: Varianten (z. B. Wurm „Wand = tot“ / „Durch die Wand“) mit getrennter Bestenliste und eigenem gespeicherten Lauf.
    Steckbrief: varianten:{titel, liste:[[id,'Text'],…]} – die erste Variante behält die bisherige Liste (Kennung = Spiel-Id). */
 const varIds=()=>S&&S.varianten?S.varianten.liste.map(x=>x[0]):[];
 const variante=()=>{if(!S||!S.varianten)return null;const v=ls.get('solo-var:'+S.id);return varIds().includes(v)?v:varIds()[0]};
@@ -265,7 +265,7 @@ function aufraeumen(id){
 /* U4: Spielzeit messen (zeit.js) – nur solange wirklich gespielt wird */
 function zeitAn(){const q=()=>window.Zeit&&Zeit.quelle(()=>S&&laeuft&&!pausiert?S.id:null);
   if(window.Zeit)return q();const s=document.createElement('script');s.src='zeit.js';s.onload=q;document.head.appendChild(s)}
-/* Josef 20.12.: Gams-Flucht wurde mit Ticket 21 neu abgestimmt → alte Rekorde einmalig zurücksetzen (Bestenliste online leert der Admin).
+/* Josef 20.12.: Flucht wurde mit Ticket 21 neu abgestimmt → alte Rekorde einmalig zurücksetzen (Bestenliste online leert der Admin).
    Auch nicht verschickte alte Rekorde (best-aus2) und ein gespeicherter Lauf mit den alten Regeln fallen weg. */
 const RESET={'gams-flucht':'2026-12-20'};
 function zuruecksetzen(id){

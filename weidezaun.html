@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Weidezaun</title>
-<meta name="claude:search" content="Weidezaun: zwei Spieler ziehen abwechselnd Zäune zwischen den Punkten. Wer eine Weide schließt, bekommt sie und darf nochmal. Wer mehr Weiden hat, gewinnt. Zu zweit am Handy, am Tisch oder gegen den Computer.">
+<title>Käsekästchen</title>
+<meta name="claude:search" content="Käsekästchen: zwei Spieler ziehen abwechselnd Striche zwischen den Punkten. Wer ein Kästchen schließt, bekommt es und darf nochmal. Wer mehr Kästchen hat, gewinnt. Zu zweit am Handy, am Tisch oder gegen den Computer.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#33691e">
 <link rel="icon" href="icon-192.png">
@@ -43,18 +43,18 @@ details p{margin:6px 0}
 <link rel="stylesheet" href="ui.css">
 </head>
 <body>
-<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Weidezaun</h1><p>Zäune ziehen, Weiden holen.</p></div></header>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Käsekästchen</h1><p>Striche ziehen, Kästchen holen.</p></div></header>
 <main>
 <section id="play">
 <div id="status"></div>
-<div id="brett" role="group" aria-label="Spielfeld mit Punkten und Zäunen"></div>
+<div id="brett" role="group" aria-label="Spielfeld mit Punkten und Strichen"></div>
 </section>
 <aside>
 <section><h2>Spielstand</h2><div class="score" id="score"></div><p class="small" id="weiden"></p></section>
 <section><h2>Regeln, wie die App spielt</h2><details><summary>Anzeigen</summary>
-<p>Zwischen den Punkten ziehst du abwechselnd einen Zaun (ein Strich zwischen zwei Nachbarpunkten).</p>
-<p>Wer den vierten Zaun um eine Weide zieht, bekommt die Weide und darf gleich nochmal ziehen.</p>
-<p>Sind alle Weiden vergeben, gewinnt, wer mehr hat. Gleich viele ist unentschieden.</p>
+<p>Zwischen den Punkten ziehst du abwechselnd einen Strich (ein Strich zwischen zwei Nachbarpunkten).</p>
+<p>Wer den vierten Strich um ein Kästchen zieht, bekommt das Kästchen und darf gleich nochmal ziehen.</p>
+<p>Sind alle Kästchen vergeben, gewinnt, wer mehr hat. Gleich viele ist unentschieden.</p>
 <p>Zu zweit an einem Handy, am Tisch mit zwei Handys oder gegen den Computer (Leicht, Mittel, Schwer).</p>
 </details></section>
 </aside>
@@ -73,7 +73,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const KEY='wz-spiel',A=Ablauf,G=()=>A.tisch&&!A.host;
 /* Spieler 1 = Brezn (gold), Spieler 2 = Tannenzapfen (grün) – Bilder aus figuren.js */
-const STEIN=p=>Figuren.svg(p===1?'brezn':'zapfen'),SNAME=window.Themen&&Themen.an?['',Themen.zeichen('brezn'),Themen.zeichen('zapfen')]:['','Brezn','Tannenzapfen'];
+const STEIN=p=>Figuren.svg(p===1?'brezn':'zapfen'),SNAME=window.Themen&&Themen.an?['',Themen.zeichen('brezn'),Themen.zeichen('zapfen')]:['','Gelb','Grün'];
 let N=4,h=[],v=[],box=[],turn=1,start=1,sc=[0,0,0],hist=[],win=0,laeuft=false,busy=false,last=-1,gefeiert=-1;
 /* Kanten: erst waagrechte (N+1 Reihen × N), dann senkrechte (N Reihen × N+1). id → {t,r,c} */
 const nH=()=>(N+1)*N,nE=()=>nH()+N*(N+1);
@@ -96,8 +96,8 @@ function ziehe(id){
   const k=kante(id);if(win||get(k))return false;
   setz(k,turn);hist.push(id);last=id;let n=0;
   for(const [r,c] of nachbarn(k).filter(inn))if(!box[r*N+c]&&seiten(r,c)===4){box[r*N+c]=turn;n++}
-  Live.ereignis(n?`${nm(turn)} holt ${n===1?'eine Weide':n+' Weiden'}`:`${nm(turn)} zieht einen Zaun`);
-  if(box.every(x=>x)){const a=punkte(1),b=punkte(2);win=a>b?1:b>a?2:3;sc[win===3?2:win-1]++;Live.ereignis(win===3?'Unentschieden – alle Weiden verteilt.':`${nm(win)} gewinnt mit ${Math.max(a,b)} Weiden!`)}
+  Live.ereignis(n?`${nm(turn)} holt ${n===1?'ein Kästchen':n+' Kästchen'}`:`${nm(turn)} zieht einen Strich`);
+  if(box.every(x=>x)){const a=punkte(1),b=punkte(2);win=a>b?1:b>a?2:3;sc[win===3?2:win-1]++;Live.ereignis(win===3?'Unentschieden – alle Kästchen verteilt.':`${nm(win)} gewinnt mit ${Math.max(a,b)} Weiden!`)}
   else if(!n)turn=3-turn;
   save();render();sync();if(win)fertig();return true;
 }
@@ -128,7 +128,7 @@ function render(){
   Live.zug(laeuft&&!win?turn-1:-1);
   const s=$('#status'),ich=A.tisch?darf(turn):!A.cpu(turn-1),S=N*20+20,P=i=>10+i*20;
   if(!laeuft)s.innerHTML='Warte auf den Start …';
-  else if(win===3)s.innerHTML='Unentschieden – alle Weiden verteilt.';
+  else if(win===3)s.innerHTML='Unentschieden – alle Kästchen verteilt.';
   else if(win)s.innerHTML=`<span class="chip">${STEIN(win)}</span>${esc(nm(win))} gewinnt!`;
   else s.innerHTML=`<span class="chip">${STEIN(turn)}</span>${A.tisch&&darf(turn)?'Du bist dran':esc(nm(turn))+' '+(busy||A.cpu(turn-1)?'überlegt …':'ist dran')}`;
   const zu=!laeuft||win||busy||!ich;
@@ -140,17 +140,17 @@ function render(){
   for(let r=0;r<=N;r++)for(let c=0;c<=N;c++)g+=`<circle class="pt" cx="${P(c)}" cy="${P(r)}" r="2.3"/>`;
   $('#brett').innerHTML=g+'</svg>';$('#brett').classList.toggle('wenig',!Live.viel);
   $('#score').innerHTML=`<div><span>${esc(nm(1))}</span><b style="color:#c98a00">${sc[0]}</b></div><div><span>${esc(nm(2))}</span><b style="color:var(--tanne)">${sc[1]}</b></div><div><span>Unentsch.</span><b>${sc[2]}</b></div>`;
-  $('#weiden').textContent=`Weiden in diesem Spiel: ${esc(nm(1))} ${punkte(1)} · ${esc(nm(2))} ${punkte(2)}`;
+  $('#weiden').textContent=`Kästchen in diesem Spiel: ${esc(nm(1))} ${punkte(1)} · ${esc(nm(2))} ${punkte(2)}`;
   if(win&&win<3&&gefeiert!==hist.length){gefeiert=hist.length;if(laeuft)setTimeout(()=>Live.konfetti(),350)}else if(!win)gefeiert=-1;
 }
 $('#brett').addEventListener('click',e=>{const t=e.target.closest('.e');if(!t||busy||win||!laeuft)return;const i=+t.dataset.i;
   if(A.tisch){if(!darf(turn))return;if(!A.host)Net.send({t:'act',a:'zug',i});else{ziehe(i);cpuMaybe()}return}
   if(A.cpu(turn-1)||A.pausiert)return;
   if(ziehe(i))cpuMaybe()});
-A.spiel({so:["Ihr zieht abwechselnd einen Zaun zwischen zwei Nachbarpunkten.","Wer den vierten Zaun um eine Weide zieht, bekommt die Weide und darf gleich nochmal.","Sind alle Weiden verteilt, gewinnt, wer mehr hat.","Zu zweit an einem Handy, am Tisch mit zwei Handys oder gegen den Computer."],
-  id:'weidezaun',net:'weidezaun',name:'Weidezaun',min:2,max:2,einHandy:2,
+A.spiel({so:["Ihr zieht abwechselnd einen Strich zwischen zwei Nachbarpunkten.","Wer den vierten Strich um ein Kästchen zieht, bekommt das Kästchen und darf gleich nochmal.","Sind alle Kästchen verteilt, gewinnt, wer mehr hat.","Zu zweit an einem Handy, am Tisch mit zwei Handys oder gegen den Computer."],
+  id:'weidezaun',net:'weidezaun',name:'Käsekästchen',min:2,max:2,einHandy:2,
   cpu:{stufen:['Leicht','Mittel','Schwer'],standard:1,namen:['Handy']},
-  optionen:[{id:'groesse',name:'Größe',werte:[[4,'4 × 4 Weiden'],[5,'5 × 5 Weiden']],standard:4}],naechste:'reihum',rundenText:'Wer anfängt, wechselt jedes Spiel.',
+  optionen:[{id:'groesse',name:'Größe',werte:[[4,'4 × 4 Kästchen'],[5,'5 × 5 Kästchen']],standard:4}],naechste:'reihum',rundenText:'Wer anfängt, wechselt jedes Spiel.',
   start:newGame,
   gast(){laeuft=false;neuBrett();render()},
   fortsetzen(){try{const d=JSON.parse(localStorage.getItem(KEY));if(!d||!d.h)return false;({N,h,v,box,turn,start,sc,hist,win}=d);laeuft=true;if(win)gefeiert=hist.length;render();sync();if(win)fertig();else cpuMaybe();return true}catch(e){return false}},

@@ -148,27 +148,27 @@ export const ABZEICHEN = [
   { id: 'echt', e: '🃏', name: 'Am echten Tisch', text: '10 echte Partien (ohne App) gespielt.' },
   /* A12 (20.12., Vorschläge Gemini Aufgabe 12): neue Spiele. Drei in Reih nur Partien gegen echte Mitspieler (nur die stehen im Spielebuch).
      Allein-Spiele aus der Bestenliste (bester Lauf je Account: Punkte + Level). „Schwer“-Abzeichen → „Level 5 erreicht“. */
-  { id: 'dr1', e: '🥨', name: 'Brezn-Meister', text: 'Drei in Reih: den ersten Sieg gegen einen echten Mitspieler.' },
+  { id: 'dr1', e: '🥨', name: 'Reihen-Meister', text: 'Drei in Reih: den ersten Sieg gegen einen echten Mitspieler.' },
   { id: 'dr10', e: '🏅', name: 'Unschlagbar', text: 'Drei in Reih: 10 Siege gegen echte Mitspieler.' },
   { id: 'drremis', e: '🦊', name: 'Taktik-Fuchs', text: 'Drei in Reih: 5-mal unentschieden.' },
   { id: 'dr20', e: '🎯', name: 'Stammspieler 3×3', text: 'Drei in Reih: 20 Partien gegen echte Mitspieler.' },
-  { id: 'bw100', e: '🐛', name: 'Erster Bissen', text: 'Brezn-Wurm: mindestens 100 Punkte in einem Lauf.', solo: ['brezn-wurm', 'punkte', 100] },
-  { id: 'bw300', e: '👑', name: 'Brezn-König', text: 'Brezn-Wurm: mindestens 300 Punkte in einem Lauf.', solo: ['brezn-wurm', 'punkte', 300] },
-  { id: 'bwl5', e: '🪨', name: 'Felsen-Schlängler', text: 'Brezn-Wurm: Level 5 erreicht.', solo: ['brezn-wurm', 'level', 5] },
-  { id: 'gf300', e: '🐐', name: 'Gipfelstürmer', text: 'Gams-Flucht: mindestens 300 Punkte in einem Lauf.', solo: ['gams-flucht', 'punkte', 300] },
-  { id: 'gf800', e: '⛰️', name: 'Berg-Sprinter', text: 'Gams-Flucht: mindestens 800 Punkte in einem Lauf.', solo: ['gams-flucht', 'punkte', 800] },
-  { id: 'gfl5', e: '🏔️', name: 'Gemsen-Ass', text: 'Gams-Flucht: Level 5 erreicht.', solo: ['gams-flucht', 'level', 5] },
-  { id: 'as5', e: '✈️', name: 'Erster Rundflug', text: 'Alm-Segler: mindestens 5 Tore in einem Flug.', solo: ['alm-segler', 'punkte', 5] },
-  { id: 'as15', e: '🌤️', name: 'Thermik-Profi', text: 'Alm-Segler: mindestens 15 Tore in einem Flug.', solo: ['alm-segler', 'punkte', 15] },
-  { id: 'as30', e: '🕊️', name: 'Gipfelflieger', text: 'Alm-Segler: mindestens 30 Tore in einem Flug.', solo: ['alm-segler', 'punkte', 30] },
-  { id: 'asl5', e: '💨', name: 'Föhn-Meister', text: 'Alm-Segler: Level 5 erreicht.', solo: ['alm-segler', 'level', 5] },
-  { id: 'kp1000', e: '📦', name: 'Sauber gestapelt', text: 'Kistl-Packer: mindestens 1.000 Punkte in einem Spiel.', solo: ['kistl-packer', 'punkte', 1000] },
-  { id: 'kp4000', e: '🏗️', name: 'Lager-Meister', text: 'Kistl-Packer: mindestens 4.000 Punkte in einem Spiel.', solo: ['kistl-packer', 'punkte', 4000] },
-  { id: 'kpl5', e: '🙈', name: 'Blind-Packer', text: 'Kistl-Packer: Level 5 erreicht (ohne Landeplatz-Vorschau).', solo: ['kistl-packer', 'level', 5] },
+  { id: 'bw100', e: '🐛', name: 'Erster Bissen', text: 'Wurm: mindestens 100 Punkte in einem Lauf.', solo: ['brezn-wurm', 'punkte', 100] },
+  { id: 'bw300', e: '👑', name: 'Wurm-König', text: 'Wurm: mindestens 300 Punkte in einem Lauf.', solo: ['brezn-wurm', 'punkte', 300] },
+  { id: 'bwl5', e: '🪨', name: 'Felsen-Schlängler', text: 'Wurm: Level 5 erreicht.', solo: ['brezn-wurm', 'level', 5] },
+  { id: 'gf300', e: '🐐', name: 'Dauerläufer', text: 'Flucht: mindestens 300 Punkte in einem Lauf.', solo: ['gams-flucht', 'punkte', 300] },
+  { id: 'gf800', e: '⛰️', name: 'Sprinter', text: 'Flucht: mindestens 800 Punkte in einem Lauf.', solo: ['gams-flucht', 'punkte', 800] },
+  { id: 'gfl5', e: '🏔️', name: 'Flucht-Ass', text: 'Flucht: Level 5 erreicht.', solo: ['gams-flucht', 'level', 5] },
+  { id: 'as5', e: '✈️', name: 'Erster Rundflug', text: 'Segler: mindestens 5 Tore in einem Flug.', solo: ['alm-segler', 'punkte', 5] },
+  { id: 'as15', e: '🌤️', name: 'Thermik-Profi', text: 'Segler: mindestens 15 Tore in einem Flug.', solo: ['alm-segler', 'punkte', 15] },
+  { id: 'as30', e: '🕊️', name: 'Überflieger', text: 'Segler: mindestens 30 Tore in einem Flug.', solo: ['alm-segler', 'punkte', 30] },
+  { id: 'asl5', e: '💨', name: 'Wind-Meister', text: 'Segler: Level 5 erreicht.', solo: ['alm-segler', 'level', 5] },
+  { id: 'kp1000', e: '📦', name: 'Sauber gestapelt', text: 'Kisten-Packer: mindestens 1.000 Punkte in einem Spiel.', solo: ['kistl-packer', 'punkte', 1000] },
+  { id: 'kp4000', e: '🏗️', name: 'Lager-Meister', text: 'Kisten-Packer: mindestens 4.000 Punkte in einem Spiel.', solo: ['kistl-packer', 'punkte', 4000] },
+  { id: 'kpl5', e: '🙈', name: 'Blind-Packer', text: 'Kisten-Packer: Level 5 erreicht (ohne Landeplatz-Vorschau).', solo: ['kistl-packer', 'level', 5] },
 ];
 export function abzeichen(eintraege, namen, best = []) {
   const z = new Map(), Z = k => { let r = z.get(k); if (!r) { r = { partien: 0, siege: 0, spieleGew: new Set(), kniffel: 0, k300: 0, vergessen: 0, zweiter: 0, letzter: 0, schiffe: 0, echt: 0, dr: 0, drSieg: 0, drRemis: 0, solo: {} }; z.set(k, r) } return r };
-  for (const b of best) if (b && b.uid && b.spiel) {   // Ticket 20: beide Brezn-Wurm-Listen zählen für dieselben Abzeichen (bester Wert)
+  for (const b of best) if (b && b.uid && b.spiel) {   // Ticket 20: beide Wurm-Listen zählen für dieselben Abzeichen (bester Wert)
     const id = String(b.spiel).replace(/-durch$/, ''), alt = Z(b.uid).solo[id] || { punkte: 0, level: 0 };
     Z(b.uid).solo[id] = { punkte: Math.max(alt.punkte, +b.punkte || 0), level: Math.max(alt.level, +b.level || 0) };
   }

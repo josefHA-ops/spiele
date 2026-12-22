@@ -57,11 +57,11 @@ section.regel{background:var(--card);border:2px solid var(--line);border-radius:
 <div id="tisch"></div>
 <div id="knoepfe"></div>
 <section class="regel"><details><summary>Regeln, wie die App spielt</summary>
-<p>Jeder hat 6 Brezn. Wer an der Reihe ist, würfelt mit zwei Würfeln unter dem Becher, schaut heimlich nach und sagt eine Zahl an – ehrlich oder geschwindelt. Die Ansage muss höher sein als die davor.</p>
+<p>Jeder hat 6 Leben. Wer an der Reihe ist, würfelt mit zwei Würfeln unter dem Becher, schaut heimlich nach und sagt eine Zahl an – ehrlich oder geschwindelt. Die Ansage muss höher sein als die davor.</p>
 <p>Der Nächste hat die Wahl: <b>Glaub ich</b> (dann würfelt er selbst und muss noch höher ansagen) oder <b>Glaub ich nicht</b> (dann wird aufgedeckt).</p>
-<p>Stimmt die Ansage (oder war der Wurf höher), verliert der Zweifler eine Brezn. Hat geschwindelt, verliert der Ansager eine. Beim Mäxle (21) sind es zwei.</p>
+<p>Stimmt die Ansage (oder war der Wurf höher), verliert der Zweifler ein Leben. Hat geschwindelt, verliert der Ansager eines. Beim Mäxle (21) sind es zwei.</p>
 <p>Reihenfolge von klein nach groß: 31, 32, 41, 42, 43, 51 … 65, dann die Päsche 11 bis 66, ganz oben das Mäxle (21). Immer die größere Zahl zuerst: 3 und 5 ist „53“.</p>
-<p>Wer keine Brezn mehr hat, scheidet aus. Wer zuletzt übrig ist, gewinnt.</p>
+<p>Wer keine Leben mehr hat, scheidet aus. Wer zuletzt übrig ist, gewinnt.</p>
 </details></section>
 </main>
 <script src="net.js"></script>
@@ -95,7 +95,7 @@ const pub=()=>({z,zeig});
 function sync(){if(A.tisch&&A.host)Net.send({t:'state',...pub()})}
 function neuStart(su){
   const n=su.spieler.length;z={n,leben:Array(n).fill(6),turn:su.start,phase:'wurf',ansage:null,seq:0,sieger:-1};W={};zeig=null;laeuft=true;gate=-1;busy=false;
-  Live.ereignis('Mäxle! Jeder hat 6 Brezn.');weiter();
+  Live.ereignis('Mäxle! Jeder hat 6 Leben.');weiter();
 }
 /* ---------- Ablauf (nur beim Gastgeber bzw. am Einzel-Handy) ---------- */
 function phase(p,extra){z.phase=p;z.seq++;Object.assign(z,extra||{});save();render();sync()}
@@ -118,7 +118,7 @@ function pruefen(){
 function aufdecken(w){
   const von=z.ansage.von,zw=z.turn,wahr=rang(code(w[0],w[1]))>=rang(z.ansage.v),v=z.ansage.v==='21'?2:1,verl=wahr?zw:von;
   zeig={w,von,wahr,verl,v,an:z.ansage.v};z.leben[verl]=Math.max(0,z.leben[verl]-v);
-  Live.ereignis(wahr?`${nm(von)} hat die Wahrheit gesagt – ${nm(zw)} verliert ${v===2?'2 Brezn':'eine Brezn'}`:`${nm(von)} hat geschwindelt! Verliert ${v===2?'2 Brezn':'eine Brezn'}`);
+  Live.ereignis(wahr?`${nm(von)} hat die Wahrheit gesagt – ${nm(zw)} verliert ${v===2?'2 Leben':'ein Leben'}`:`${nm(von)} hat geschwindelt! Verliert ${v===2?'2 Leben':'ein Leben'}`);
   W={};mein=null;
   const rest=lebend();
   if(rest.length===1){z.sieger=rest[0];phase('aus');fertig();return}
@@ -161,7 +161,7 @@ function render(){
   if(z.ansage)an=`Angesagt: <b>${text(z.ansage.v)}</b> von ${esc(nm(z.ansage.von))}`;else if(z.phase!=='auf'&&z.phase!=='aus')an='Noch keine Ansage in dieser Runde.';
   const wd=Live.viel;
   if(z.phase==='aus'||z.sieger>=0){st=`<span>${esc(nm(z.sieger))} gewinnt!</span>`}
-  else if(z.phase==='auf'&&zeig){st=`${zeig.wahr?'Wahr gesagt':'Geschwindelt'}! ${esc(nm(zeig.verl))} verliert ${zeig.v===2?'2 Brezn':'eine Brezn'}.`;
+  else if(z.phase==='auf'&&zeig){st=`${zeig.wahr?'Wahr gesagt':'Geschwindelt'}! ${esc(nm(zeig.verl))} verliert ${zeig.v===2?'2 Leben':'ein Leben'}.`;
     tisch=wuerfel(zeig.w[0],wd)+wuerfel(zeig.w[1],wd);an=`Angesagt war ${text(zeig.an)}, gewürfelt: ${text(code(zeig.w[0],zeig.w[1]))}`;
     kn=ich||A.host||!A.tisch?`<div class="zeile"><button class="btn gross" data-a="weiter">Nächste Runde</button></div>`:'';
     if(A.tisch&&!A.host)kn=lokal(t)?`<div class="zeile"><button class="btn gross" data-a="weiter">Nächste Runde</button></div>`:''}
@@ -206,7 +206,7 @@ function host(a,c,t){
   else if(a==='weiter'&&z.phase==='auf')nochmal();
   cpuMaybe();
 }
-A.spiel({so:["Jeder hat 6 Brezn. Wer dran ist, würfelt zwei Würfel unter dem Becher und schaut heimlich nach.","Dann sagt er eine Zahl an – ehrlich oder geschwindelt – die höher sein muss als die davor.","Der Nächste glaubt (und würfelt selbst) oder zweifelt (dann wird aufgedeckt).","Wer falsch lag, verliert eine Brezn. Beim Mäxle (21) zwei. Wer zuletzt noch Brezn hat, gewinnt."],
+A.spiel({so:["Jeder hat 6 Leben. Wer dran ist, würfelt zwei Würfel unter dem Becher und schaut heimlich nach.","Dann sagt er eine Zahl an – ehrlich oder geschwindelt – die höher sein muss als die davor.","Der Nächste glaubt (und würfelt selbst) oder zweifelt (dann wird aufgedeckt).","Wer falsch lag, verliert eine Brezn. Beim Mäxle (21) zwei. Wer zuletzt noch Brezn hat, gewinnt."],
   id:'maexle',net:'maexle',name:'Mäxle',min:2,max:4,einHandy:4,
   cpu:{stufen:['Leicht','Mittel'],standard:1,namen:['Hans','Resi','Wastl']},
   optionen:[],naechste:'reihum',rundenText:'Wer anfängt, wechselt jedes Spiel.',

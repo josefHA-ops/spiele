@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Kistl-Packer</title>
-<meta name="claude:search" content="Kistl-Packer: bunte Vorrats-Kistl in die Kammer packen, volle Reihen räumen sich ab. Drehen, schieben, absetzen. Drei Stufen, Bestenliste für die Familie.">
+<title>Kisten-Packer</title>
+<meta name="claude:search" content="Kisten-Packer: bunte Vorrats-Kistl in die Kammer packen, volle Reihen räumen sich ab. Drehen, schieben, absetzen. Drei Stufen, Bestenliste für die Familie.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#9e5a2a">
 <link rel="icon" href="icon-192.png">
@@ -32,7 +32,7 @@ header p{margin:0;opacity:.85}
 <link rel="stylesheet" href="ui.css">
 </head>
 <body>
-<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Kistl-Packer</h1></div></header>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Kisten-Packer</h1></div></header>
 
 <canvas id="feld" aria-label="Vorratskammer mit bunten Kistl"></canvas>
 <div class="daumen" id="pad"><div class="vier"><button data-k="l" aria-label="Links">◀</button><button data-k="d" aria-label="Drehen">↻</button><button data-k="s" aria-label="Schneller">▼</button><button data-k="r" aria-label="Rechts">▶</button></div><button data-k="ab" id="ab">⤓ Sofort absetzen</button></div>
@@ -45,8 +45,8 @@ header p{margin:0;opacity:.85}
 <script>
 {
 
-/* Kistl-Packer: bunte Vorrats-Kistl in die Kammer packen, volle Reihen werden abgeräumt. Werte nach Gemini Aufgabe 1/2. */
-/* Kistl-Packer Logik (Werte nach Gemini A1/A2): 10×20 Vorratskammer, 7 Kistl-Formen, Reihen abräumen */
+/* Kisten-Packer: bunte Vorrats-Kistl in die Kammer packen, volle Reihen werden abgeräumt. Werte nach Gemini Aufgabe 1/2. */
+/* Kisten-Packer Logik (Werte nach Gemini A1/A2): 10×20 Vorratskammer, 7 Kistl-Formen, Reihen abräumen */
 const KP={SP:10,RE:20,
  FORM:{I:[[0,1],[1,1],[2,1],[3,1]],J:[[0,0],[0,1],[1,1],[2,1]],L:[[2,0],[0,1],[1,1],[2,1]],O:[[1,0],[2,0],[1,1],[2,1]],S:[[1,0],[2,0],[0,1],[1,1]],T:[[1,0],[0,1],[1,1],[2,1]],Z:[[0,0],[1,0],[1,1],[2,1]]},
  FARBE:{I:'#fbc02d',J:'#1976d2',L:'#f57c00',O:'#fdd835',S:'#388e3c',T:'#7b1fa2',Z:'#d32f2f'},
@@ -94,7 +94,7 @@ function groesse(){
     cx.setTransform(d,0,0,d,0,0);mal();
 }
 function start(stand){z=stand||kpNeu(Math.random);z.gemeldet=false;schnell=false;cancelAnimationFrame(raf);
-  if(!stand)Solo.ereignis('Kistl-Packer gestartet.');Solo.punkte(z.score);t0=performance.now();raf=requestAnimationFrame(tick)}
+  if(!stand)Solo.ereignis('Kisten-Packer gestartet.');Solo.punkte(z.score);t0=performance.now();raf=requestAnimationFrame(tick)}
 const TXT=['','Reihe abgeräumt!','Doppelreihe abgeräumt!','Dreifachreihe abgeräumt!','4 Reihen auf einmal – Kistl-Wunder!'];
 function tick(t){
   if(!z||z.gemeldet)return;
@@ -152,7 +152,7 @@ addEventListener('keydown',e=>{const k={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'d'
   tu(k)}if(e.key==='ArrowDown'){e.preventDefault();schnell=true}});
 addEventListener('keyup',e=>{if(e.key==='ArrowDown')schnell=false});
 addEventListener('resize',groesse);
-Solo.spiel({id:'kistl-packer',name:'Kistl-Packer',einheit:'Punkte',
+Solo.spiel({id:'kistl-packer',name:'Kisten-Packer',einheit:'Punkte',
   regeln:`<p>Von oben sinken nacheinander bunte Vorrats-Kistl in die Kammer. Es gibt 7 verschiedene Formen aus je 4 Kistl.</p>
   <p>Schiebe ein Kistl mit ◀ ▶ nach links oder rechts, drehe es mit ↻, lass es mit ▼ (gedrückt halten) schneller fallen oder mit „Sofort absetzen“ gleich ganz nach unten.</p>
   <p>Auf dem Bild geht es auch: wischen nach links/rechts schiebt, kurz tippen dreht, schnell nach unten wischen setzt ab.</p>

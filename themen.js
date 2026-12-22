@@ -101,7 +101,7 @@ function faerben(){
 }
 /* Canvas-Spiele: jede Farbe, die gemalt wird, läuft durch ton() */
 function canvas(cx){
-  if(!an)return;const P=CanvasRenderingContext2D.prototype;
+  if(!an||window.Welt)return;const P=CanvasRenderingContext2D.prototype;   // eigene Welt malt ihre Farben selbst
   for(const k of ['fillStyle','strokeStyle']){const d=Object.getOwnPropertyDescriptor(P,k);
     Object.defineProperty(cx,k,{configurable:true,get(){return d.get.call(this)},set(v){d.set.call(this,typeof v==='string'?ton(v):v)}})}
   cx.createLinearGradient=function(...a){const g=P.createLinearGradient.apply(this,a),add=g.addColorStop.bind(g);g.addColorStop=(o,c)=>add(o,ton(c));return g};

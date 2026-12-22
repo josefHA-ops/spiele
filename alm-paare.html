@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Alm-Paare</title>
-<meta name="claude:search" content="Alm-Paare: Karten aufdecken und gleiche Bilder finden. Je Level mehr Karten, wenige Fehlversuche, Bestenliste für die Familie.">
+<title>Paare</title>
+<meta name="claude:search" content="Paare: Karten aufdecken und gleiche Bilder finden. Je Level mehr Karten, wenige Fehlversuche, Bestenliste für die Familie.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1f5a78">
 <link rel="icon" href="icon-192.png">
@@ -36,7 +36,7 @@ h1{margin:0;font-size:30px;line-height:1.05}
 <link rel="stylesheet" href="ui.css">
 </head>
 <body>
-<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Alm-Paare</h1></div></header>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Paare</h1></div></header>
 <div id="punkte"><span>Punkte: <b id="pk">0</b></span><span>Fehler übrig: <b id="fe">0</b></span></div>
 <div id="brett" aria-label="Karten zum Aufdecken"></div>
 <script src="themen.js"></script>
@@ -48,7 +48,7 @@ h1{margin:0;font-size:30px;line-height:1.05}
 <script>
 {
 
-/* Alm-Paare: gleiche Bilder finden. Figuren kommen aus figuren.js (gleiche wie in den anderen Spielen, später je Thema). */
+/* Paare: gleiche Bilder finden. Figuren kommen aus figuren.js (gleiche wie in den anderen Spielen, später je Thema). */
 const NAMEN=['brezn','zapfen','radieschen','wurm','gams','flieger','kisten','schiff','wuerfel','muehle','chips','zauberhut'];
 const $=s=>document.querySelector(s),brett=$('#brett');
 let z=null,sperre=false,tm=0;
@@ -89,7 +89,7 @@ function levelFertig(){
 function start(stand){clearTimeout(tm);sperre=false;if(stand){z=stand;z.auf=[]}else{z=null;neuLevel(1)}zeichnen();Solo.punkte(z.pkt)}
 brett.addEventListener('click',e=>{const b=e.target.closest(".kard");if(b)tipp(+b.dataset.i)});
 addEventListener('resize',()=>{if(z)zeichnen()});
-Solo.spiel({id:'alm-paare',name:'Alm-Paare',einheit:'Punkte',
+Solo.spiel({id:'alm-paare',name:'Paare',einheit:'Punkte',
   extra:'<a class="alt" href="paare-duell.html" style="display:flex;align-items:center;justify-content:center;color:#fff;text-decoration:none;min-height:48px;border-radius:24px;border:2px solid #ffffff80;margin:0 0 12px;font-weight:600">Gegen Computer oder zu zweit</a>',
   regeln:`<p>Die Karten liegen verdeckt. Tippe zwei Karten an: Zeigen sie dasselbe Bild, ist das ein Paar und bleibt offen.</p>
   <p>Jedes Paar bringt 10 Punkte, wer mehrere hintereinander findet, bekommt bis zu 25. Sind alle Paare gefunden, gibt es einen Bonus und das nächste Level mit mehr Karten.</p>

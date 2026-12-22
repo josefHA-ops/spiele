@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Alm-Segler</title>
-<meta name="claude:search" content="Alm-Segler: Seppi, der rote Papierflieger, segelt in der Abenddämmerung durch die Lücken der Maibaum-Tore. Tippen gibt Aufwind. Drei Stufen, Bestenliste für die Familie.">
+<title>Segler</title>
+<meta name="claude:search" content="Segler: Dein Flieger segelt durch die Lücken der Tore. Tippen gibt Aufwind. Drei Stufen, Bestenliste für die Familie.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2f7a9e">
 <link rel="icon" href="icon-192.png">
@@ -32,13 +32,14 @@ header p{margin:0;opacity:.85}
 <link rel="stylesheet" href="ui.css">
 </head>
 <body>
-<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Alm-Segler</h1></div></header>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Segler</h1></div></header>
 
 <div id="punkte"><span>Tore: <b id="pk">0</b></span><span id="rek"></span></div>
-<canvas id="feld" aria-label="Abendhimmel mit Papierflieger Seppi und Maibaum-Toren"></canvas>
+<canvas id="feld" aria-label="Himmel mit Flieger und Toren"></canvas>
 <div class="daumen" id="pad"><button aria-label="Aufwind geben"><i>⇧</i>Aufwind geben</button></div>
 
 <script src="themen.js"></script>
+<script src="welten/japan/segler.js"></script>
 <script src="info.js"></script>
 <script src="auth.js"></script>
 <script src="solo.js"></script>
@@ -46,8 +47,8 @@ header p{margin:0;opacity:.85}
 <script>
 {
 
-/* Alm-Segler: Papierflieger Seppi segelt durch die Lücken der Maibaum-Tore. Tippen = Aufwind. Werte nach Gemini Aufgabe 1/2. */
-/* Alm-Segler Logik (Werte nach Gemini A1/A2): Flieger sinkt, Tippen = Aufwind, durch Lücken in den Maibaum-Toren */
+/* Segler: Papierflieger Seppi segelt durch die Lücken der Maibaum-Tore. Tippen = Aufwind. Werte nach Gemini Aufgabe 1/2. */
+/* Segler Logik (Werte nach Gemini A1/A2): Flieger sinkt, Tippen = Aufwind, durch Lücken in den Maibaum-Toren */
 const AS={WB:360,FH:350,FX:85,FB:26,FHH:18,G:980,IMP:-310,AB:210,SB:48,MAXV:210,
  LVT:5};
 /* Endlose Level (Version 50): alle 5 Tore ein Level. Lücke 135 − 9 je Level, nie unter 90 (L5 = 99, L6 = 90 ≈ früher „Schwer“ 98).
@@ -95,22 +96,25 @@ function tick(t){
       else if(z.ev==='tor'&&z.score===1)Solo.ereignis('Das erste Tor!')}
     anzeigen()}else tipps=0;
   t0=t;mal();
-  if(z.tot){const w={stamm:'Am Maibaum gestreift',boden:'Bruchlandung in der Wiese',oben:'Zu hoch hinaus'}[z.wo]||'Abgestürzt';
+  if(z.tot){const w={stamm:'Am Tor gestreift',boden:'Bruchlandung',oben:'Zu hoch hinaus'}[z.wo]||'Abgestürzt';
     Solo.tot(z.score);Solo.ereignis(`${w} – ${z.score} ${z.score===1?'Tor':'Tore'} geschafft`);
       setTimeout(()=>Solo.ende(z.score),Solo.viel?600:100);return}
   raf=requestAnimationFrame(tick)}
 function anzeigen(){Solo.punkte(z.score);document.getElementById('pk').textContent=z.score}
 /* Zeichnen: Abenddämmerung über dem Wald, Maibaum-Tore, roter Papierflieger */
+const J=window.Welt&&Welt.segler;   // eigene Welt des Themas
 const WALD=[...Array(24)].map((_,i)=>({x:i*22,h:24+((i*37)%5)*7}));
-function stamm(x,y1,y2){if(y2<=y1)return;cx.fillStyle='#f5f5f5';cx.fillRect(x,y1,AS.SB,y2-y1);
+function stamm(x,y1,y2){if(y2<=y1)return;if(J)return J.tor(cx,x,y1,y2,AS.SB);cx.fillStyle='#f5f5f5';cx.fillRect(x,y1,AS.SB,y2-y1);
   cx.save();cx.beginPath();cx.rect(x,y1,AS.SB,y2-y1);cx.clip();cx.fillStyle='#1976d2';
   for(let y=y1-60-((y1)%28);y<y2+40;y+=28){cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+AS.SB,y+22);cx.lineTo(x+AS.SB,y+33);cx.lineTo(x,y+11);
     cx.fill()}
   cx.fillStyle='#0003';cx.fillRect(x+AS.SB-8,y1,8,y2-y1);cx.restore()}
-function kranz(x,y){cx.fillStyle='#2e7d32';cx.beginPath();cx.ellipse(x+AS.SB/2,y,AS.SB/2+6,6,0,0,7);cx.fill();cx.fillStyle='#d32f2f';
+function kranz(x,y,oben){if(J)return J.kranz(cx,x,y,AS.SB,oben);cx.fillStyle='#2e7d32';cx.beginPath();
+  cx.ellipse(x+AS.SB/2,y,AS.SB/2+6,6,0,0,7);cx.fill();cx.fillStyle='#d32f2f';
   for(let i=0;i<4;i++){cx.beginPath();cx.arc(x+6+i*12,y,2,0,7);cx.fill()}}
 function flieger(){const x=AS.FX,y=z.y,w=Math.max(-.6,Math.min(.8,z.vy/600));cx.save();cx.translate(x+AS.FB/2,y+AS.FHH/2);cx.rotate(w);
   cx.scale(1.25,1.25);
+  if(J){J.flieger(cx,z.t);cx.restore();return}
   if(window.Themen&&Themen.an){Themen.male(cx,'flieger',0,0,26,true);cx.restore();return}
   cx.fillStyle='#d32f2f';cx.beginPath();cx.moveTo(15,0);cx.lineTo(-13,-10);cx.lineTo(-7,0);cx.lineTo(-13,9);cx.closePath();cx.fill();
   cx.save();cx.clip();cx.strokeStyle='#ffffff40';cx.lineWidth=.6;for(let i=-12;i<16;i+=3.5){cx.beginPath();cx.moveTo(i,-10);cx.lineTo(i,10);
@@ -118,21 +122,24 @@ function flieger(){const x=AS.FX,y=z.y,w=Math.max(-.6,Math.min(.8,z.vy/600));cx.
   cx.fillStyle='#b71c1c';cx.beginPath();cx.moveTo(15,0);cx.lineTo(-7,0);cx.lineTo(-13,9);cx.closePath();cx.fill();
   cx.strokeStyle='#fff';cx.lineWidth=1.4;cx.beginPath();cx.moveTo(15,0);cx.lineTo(-7,0);cx.stroke();cx.restore()}
 /* Nr. 8: früher abgestürzte Papierflieger liegen vor dem Tor im Gras, an dem es schiefging */
-function bruch(x,y,a){cx.save();cx.translate(x,y);cx.rotate(a);cx.fillStyle='#d32f2f';cx.beginPath();cx.moveTo(10,0);cx.lineTo(-9,-6);
+function bruch(x,y,a){if(J)return J.bruch(cx,x,y,a);cx.save();cx.translate(x,y);cx.rotate(a);cx.fillStyle='#d32f2f';cx.beginPath();
+  cx.moveTo(10,0);cx.lineTo(-9,-6);
   cx.lineTo(-4,0);cx.lineTo(-9,5);cx.closePath();cx.fill();
   cx.strokeStyle='#fff';cx.lineWidth=1;cx.beginPath();cx.moveTo(10,0);cx.lineTo(-4,0);cx.stroke();cx.restore()}
 function absturz(t){const k=tote.filter(n=>n===t.nr-1).length;if(!k)return;
   for(let i=0;i<Math.min(k,4);i++)bruch(t.x-12-i*13,AS.FH+6+(i%2)*4,(i%2?.5:-.35)+i*.3);
   if(k>1){cx.fillStyle='#fff';cx.font='600 11px Fredoka,system-ui,sans-serif';cx.fillText('×'+k,t.x-14-Math.min(k,4)*13,AS.FH+22)}}
 function mal(){
+  if(J)J.hintergrund(cx,WB,WH,AS.FH,z?z.t:0);else{
   const g=cx.createLinearGradient(0,0,0,AS.FH);g.addColorStop(0,'#1a237e');g.addColorStop(.65,'#6a3d8f');g.addColorStop(1,'#ff8f00');
     cx.fillStyle=g;cx.fillRect(0,0,WB,WH);
   const off=z?(z.t*20)%22:0;cx.fillStyle='#1b2f25';
   for(const b of WALD){const x=b.x-off;cx.beginPath();cx.moveTo(x,AS.FH);cx.lineTo(x+11,AS.FH-b.h);cx.lineTo(x+22,AS.FH);cx.fill()}
   cx.fillStyle='#3a6642';cx.fillRect(0,AS.FH,WB,WH-AS.FH);cx.fillStyle='#2e5235';for(let x=-(z?(z.t*(z.v||0))%30:0);x<WB;
     x+=30)cx.fillRect(x,AS.FH+8,14,3);
+  }
   if(!z)return;
-  for(const t of z.tore){absturz(t);stamm(t.x,0,t.ly);stamm(t.x,t.ly+t.lh,AS.FH);kranz(t.x,t.ly);kranz(t.x,t.ly+t.lh)}
+  for(const t of z.tore){absturz(t);stamm(t.x,0,t.ly);stamm(t.x,t.ly+t.lh,AS.FH);kranz(t.x,t.ly,true);kranz(t.x,t.ly+t.lh)}
   flieger();
   if(!z.los){cx.fillStyle='#fff';cx.font='600 18px Fredoka,system-ui,sans-serif';cx.textAlign='center';
     cx.fillText('Tippen = Aufwind',WB/2,250);cx.textAlign='start'}
@@ -143,12 +150,12 @@ document.getElementById('pad').addEventListener('pointerdown',tipp);
 cv.addEventListener('pointerdown',tipp);
 addEventListener('keydown',e=>{if((e.key===' '||e.key==='ArrowUp')&&!e.repeat)tipp(e)});
 addEventListener('resize',groesse);
-Solo.spiel({id:'alm-segler',name:'Alm-Segler',einheit:'Tore',
-  regeln:`<p>Seppi, der rote Papierflieger, sinkt ständig nach unten. Jedes Tippen gibt ihm einen kleinen Aufwind-Stoß nach oben.</p>
-  <p>Lenke ihn durch die Lücken zwischen den blau-weißen Maibaum-Stämmen. Jedes durchflogene Tor zählt 1 Punkt.</p>
-  <p>Berührt Seppi einen Stamm, den oberen Rand oder die Wiese, ist der Flug vorbei. Alle 5 Tore kommt ein neues Level: etwas schneller, die Lücken etwas enger.</p>
-  <p>Seppi wartet am Anfang, bis du das erste Mal tippst. Tippen geht auf dem großen Knopf unten oder auf dem Bild.</p>
-  <p><b>Level 1:</b> große Lücken, langsam. <b>Ab Level 5:</b> manche Lücken wandern langsam auf und ab, <b>ab Level 8</b> alle. Die Lücken werden nie so eng, dass Seppi nicht mehr durchpasst.</p>`,
+Solo.spiel({id:'alm-segler',name:'Segler',einheit:'Tore',
+  regeln:`<p>Dein Flieger sinkt ständig nach unten. Jedes Tippen gibt ihm einen kleinen Aufwind-Stoß nach oben.</p>
+  <p>Lenke ihn durch die Lücken zwischen den Toren. Jedes durchflogene Tor zählt 1 Punkt.</p>
+  <p>Berührt er ein Tor, den oberen Rand oder den Boden, ist der Flug vorbei. Alle 5 Tore kommt ein neues Level: etwas schneller, die Lücken etwas enger.</p>
+  <p>Der Flieger wartet am Anfang, bis du das erste Mal tippst. Tippen geht auf dem großen Knopf unten oder auf dem Bild.</p>
+  <p><b>Level 1:</b> große Lücken, langsam. <b>Ab Level 5:</b> manche Lücken wandern langsam auf und ab, <b>ab Level 8</b> alle. Die Lücken werden nie so eng, dass er nicht mehr durchpasst.</p>`,
   start,stand(){return z&&!z.tot?z:null},pause(){tipps=0},weiter(){t0=performance.now()}});
 groesse();setTimeout(groesse,300);
 

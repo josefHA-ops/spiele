@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Brezn-Fang</title>
-<meta name="claude:search" content="Brezn-Fang: Gams Resi fängt mit dem Korb fallende Brezn und Radieschen, Tannenzapfen kosten Leben. Bestenliste für die Familie.">
+<title>Fang</title>
+<meta name="claude:search" content="Fang: Mit dem Korb fallende Sachen fangen, die falschen kosten Leben. Bestenliste für die Familie.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#5c8a47">
 <link rel="icon" href="icon-192.png">
@@ -30,9 +30,9 @@ h1{margin:0;font-size:30px;line-height:1.05}
 <link rel="stylesheet" href="ui.css">
 </head>
 <body>
-<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Brezn-Fang</h1></div></header>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Fang</h1></div></header>
 <div id="punkte"><span>Punkte: <b id="pk">0</b></span><span hidden><b id="le">3</b></span></div>
-<canvas id="feld" aria-label="Spielfeld: Brezn fangen"></canvas>
+<canvas id="feld" aria-label="Spielfeld: fangen"></canvas>
 <div class="daumen" id="pad"><button data-k="l" aria-label="Nach links">◀</button><button data-k="r" aria-label="Nach rechts">▶</button></div>
 <script src="themen.js"></script>
 <script src="info.js"></script>
@@ -43,7 +43,7 @@ h1{margin:0;font-size:30px;line-height:1.05}
 <script>
 {
 
-/* Brezn-Fang: Resi läuft hin und her und fängt fallende Brezn (+10) und Radieschen (+30). Tannenzapfen kosten ein Leben. */
+/* Fang: Resi läuft hin und her und fängt fallende Brezn (+10) und Radieschen (+30). Tannenzapfen kosten ein Leben. */
 const WB=360,WH=400,BOD=372,cv=document.getElementById('feld'),cx=cv.getContext('2d');
 if(window.Themen)Themen.canvas(cx);
 let z=null,raf=0,t0=0,sk=1,acc=0,ziel=null;
@@ -68,9 +68,9 @@ function schritt(dt){
   z.sp-=dt;if(z.sp<=0){neuesDing();z.sp=p.ab*(.7+Math.random()*.6)}
   for(const d of z.dinge){d.y+=d.v*dt;
     if(!d.weg&&d.y>BOD-46&&d.y<BOD-8&&Math.abs(d.x-z.x)<34){d.weg=true;
-      if(d.typ==='zapfen'){z.lebenN--;Solo.ereignis('Aua, ein Tannenzapfen!');if(z.lebenN<=0){z.tot=true}}
+      if(d.typ==='zapfen'){z.lebenN--;Solo.ereignis('Aua, das war der falsche!');if(z.lebenN<=0){z.tot=true}}
       else{z.pkt+=d.typ==='brezn'?10:30;z.n++;
-        if(d.typ==='radieschen')Solo.ereignis('Radieschen gefangen! +30');else if(z.n===1)Solo.ereignis('Die erste Brezn!');else if(z.n%10===0)Solo.ereignis(`${z.n} gefangen!`)}}
+        if(d.typ==='radieschen')Solo.ereignis('Leckerbissen gefangen! +30');else if(z.n===1)Solo.ereignis('Der erste Fang!');else if(z.n%10===0)Solo.ereignis(`${z.n} gefangen!`)}}
     else if(!d.weg&&d.y>WH+20){d.weg=true;if(d.typ==='brezn'){z.verpasst=(z.verpasst||0)+1}}}
   z.dinge=z.dinge.filter(d=>!d.weg&&d.y<WH+30);
 }
@@ -78,7 +78,7 @@ function tick(t){
   if(!z||z.tot)return;
   if(Solo.laeuft){acc+=Math.min(.25,(t-t0)/1000);while(acc>=1/120&&!z.tot){acc-=1/120;schritt(1/120)}anzeigen()}
   t0=t;mal();
-  if(z.tot){Solo.ereignis(`Drei Tannenzapfen – ${z.pkt} Punkte`);setTimeout(()=>Solo.ende(z.pkt),Solo.viel?500:100);return}
+  if(z.tot){Solo.ereignis(`Drei falsche gefangen – ${z.pkt} Punkte`);setTimeout(()=>Solo.ende(z.pkt),Solo.viel?500:100);return}
   raf=requestAnimationFrame(tick)}
 function anzeigen(){Solo.punkte(z.pkt);document.getElementById('pk').textContent=z.pkt;
   document.getElementById('le').textContent=Math.max(0,z.lebenN)}
@@ -113,10 +113,10 @@ cv.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='touch')ort(
 addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){taste.l=true;ziel=null}if(e.key==='ArrowRight'){taste.r=true;ziel=null}});
 addEventListener('keyup',e=>{if(e.key==='ArrowLeft')taste.l=false;if(e.key==='ArrowRight')taste.r=false});
 addEventListener('resize',groesse);
-Solo.spiel({id:'brezn-fang',name:'Brezn-Fang',einheit:'Punkte',
-  regeln:`<p>Resi trägt einen Korb. Schiebe sie mit den Pfeil-Knöpfen oder mit dem Finger auf dem Bild hin und her und fang die fallenden Brezn: 10 Punkte. Radieschen sind schneller und bringen 30.</p>
-  <p>Fang keine Tannenzapfen! Jeder Zapfen im Korb kostet ein Leben, nach drei Zapfen ist der Lauf vorbei. Verpasste Brezn kosten nichts.</p>
-  <p>Alle 15 Sekunden kommt ein neues Level: Es fällt schneller, mehr und mit mehr Zapfen dazwischen.</p>`,
+Solo.spiel({id:'brezn-fang',name:'Fang',einheit:'Punkte',
+  regeln:`<p>Schiebe die Figur mit dem Korb mit den Pfeil-Knöpfen oder mit dem Finger auf dem Bild hin und her und fang das fallende Futter: 10 Punkte. Die schnellen Leckerbissen bringen 30.</p>
+  <p>Fang nicht die falschen Sachen! Jede davon kostet ein Leben, nach drei ist der Lauf vorbei. Verpasstes kostet nichts.</p>
+  <p>Alle 15 Sekunden kommt ein neues Level: Es fällt schneller, mehr und mit mehr falschen Sachen dazwischen.</p>`,
   start,stand(){return z&&!z.tot?z:null},pause(){taste.l=taste.r=false;ziel=null},weiter(){t0=performance.now()}});
 groesse();setTimeout(groesse,300);
 

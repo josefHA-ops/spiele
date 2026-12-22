@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Gams-Flucht</title>
-<meta name="claude:search" content="Gams-Flucht: Resi, die flinke Berg-Gams, rennt über den Bergpfad. Springen über Felsbrocken, Baumstämme, Zäune und Murmeltiere, ducken unter Zapfenvögeln. Drei Stufen, Bestenliste für die Familie.">
+<title>Flucht</title>
+<meta name="claude:search" content="Flucht: Deine Figur rennt über den Weg. Springen über Felsbrocken, Baumstämme, Zäune und Tiere, ducken unter Vogelschwärmen. Drei Stufen, Bestenliste für die Familie.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#3b5e8c">
 <link rel="icon" href="icon-192.png">
@@ -34,13 +34,14 @@ html.links .zwei{flex-direction:row-reverse}
 <link rel="stylesheet" href="ui.css">
 </head>
 <body>
-<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Gams-Flucht</h1></div></header>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Flucht</h1></div></header>
 
 <div id="punkte"><span>Punkte: <b id="pk">0</b></span><span>Hindernisse: <b id="hz">0</b></span></div>
-<canvas id="feld" aria-label="Bergpfad mit der Gams Resi und Hindernissen"></canvas>
+<canvas id="feld" aria-label="Weg mit Figur und Hindernissen"></canvas>
 <div class="daumen zwei" id="pad"><button data-k="duck" aria-label="Ducken"><i>▼</i>Ducken</button><button data-k="sprung" aria-label="Springen"><i>▲</i>Springen</button></div>
 
 <script src="themen.js"></script>
+<script src="welten/japan/flucht.js"></script>
 <script src="info.js"></script>
 <script src="auth.js"></script>
 <script src="solo.js"></script>
@@ -48,8 +49,8 @@ html.links .zwei{flex-direction:row-reverse}
 <script>
 {
 
-/* Gams-Flucht: Resi die Gams rennt, springt (kurz = Hüpfer, halten = weiter Sprung) und duckt sich. Werte nach Gemini Aufgabe 1/2. */
-/* Gams-Flucht Logik (Werte nach Gemini A1/A2, Abstände mit Tempo mitwachsend, damit immer schaffbar) */
+/* Flucht: Resi die Gams rennt, springt (kurz = Hüpfer, halten = weiter Sprung) und duckt sich. Werte nach Gemini Aufgabe 1/2. */
+/* Flucht Logik (Werte nach Gemini A1/A2, Abstände mit Tempo mitwachsend, damit immer schaffbar) */
 const GF={BODEN:300,GX:64,GB:28,GH:44,GHD:22,G:1450,IMP:-520,MAXV:420,
  LVS:20};
 /* Endlose Level (Version 50): alle 20 s ein Level. Tempo 150 + 15 je Level (L5 = 210, L6 = 225 ≈ früher „Schwer“ 220), höchstens 420.
@@ -175,7 +176,8 @@ function vogel(h,t){const x=h.x,y=h.y,fl=Math.sin(t*18)*6;cx.fillStyle='#2e7d32'
   cx.fillStyle='#43a047';cx.beginPath();cx.moveTo(x+h.b*.5,y+h.h*.4);cx.lineTo(x+h.b*.8,y-6+fl);cx.lineTo(x+h.b*.9,y+h.h*.4);cx.fill();
   cx.fillStyle='#ffb300';cx.beginPath();cx.moveTo(x,y+h.h/2-3);cx.lineTo(x-7,y+h.h/2);cx.lineTo(x,y+h.h/2+3);cx.fill();cx.fillStyle='#fff';
     cx.beginPath();cx.arc(x+6,y+h.h/2-3,2.6,0,7);cx.fill();cx.fillStyle='#000';cx.beginPath();cx.arc(x+5.5,y+h.h/2-3,1.3,0,7);cx.fill()}
-function gams(z,t){const x=GF.GX,b=GF.GB,y=z.y,d=z.duck,bein=z.boden?Math.sin(z.weg/7):0.6,h=d?GF.GHD:GF.GH,kx=x+b+2,ky=d?y+6:y+8;
+function gams(z,t){if(window.Welt&&Welt.flucht)return Welt.flucht.held(cx,z,t,GF);
+  const x=GF.GX,b=GF.GB,y=z.y,d=z.duck,bein=z.boden?Math.sin(z.weg/7):0.6,h=d?GF.GHD:GF.GH,kx=x+b+2,ky=d?y+6:y+8;
   if(window.Themen&&Themen.an){const g=Math.max(b,GF.GH)*1.1,wipp=z.boden?Math.abs(bein)*2:0;cx.save();cx.translate(x+b/2,y+h/2-wipp);
     cx.scale(1,d?h/GF.GH*1.15:1);Themen.male(cx,'gams',0,0,g,true);cx.restore();return}
   cx.strokeStyle='#4e342e';cx.lineWidth=3;cx.lineCap='round';
@@ -201,7 +203,8 @@ let pal=null,vorBoden=true,lande=0,sturz=null,tote=[];
 const farbe=a=>`rgb(${a.map(Math.round)})`;
 function palStep(ziel,sofort){if(!pal||sofort)pal=JSON.parse(JSON.stringify(ziel));
   else for(const k in ziel){if(Array.isArray(ziel[k]))pal[k]=pal[k].map((v,i)=>v+(ziel[k][i]-v)*.04);else pal[k]+=(ziel[k]-pal[k])*.04}}
-function grab(x){cx.save();cx.globalAlpha=.9;cx.fillStyle='#9e9e9e';cx.beginPath();cx.moveTo(x-8,GF.BODEN);cx.lineTo(x-8,GF.BODEN-20);
+function grab(x){if(window.Welt&&Welt.flucht)return Welt.flucht.gedenkstein(cx,x,GF.BODEN);cx.save();cx.globalAlpha=.9;
+  cx.fillStyle='#9e9e9e';cx.beginPath();cx.moveTo(x-8,GF.BODEN);cx.lineTo(x-8,GF.BODEN-20);
   cx.arc(x,GF.BODEN-20,8,Math.PI,0);cx.lineTo(x+8,GF.BODEN);cx.fill();   // Gedenkstein: hier bist du schon gescheitert
   cx.strokeStyle='#424242';cx.lineWidth=2;cx.beginPath();cx.moveTo(x,GF.BODEN-26);cx.lineTo(x,GF.BODEN-12);cx.moveTo(x-4,GF.BODEN-21);
     cx.lineTo(x+4,GF.BODEN-21);cx.stroke();
@@ -216,11 +219,14 @@ function sturzZeichnen(t){const u=Math.min(1,sturz.t/.9),typ=sturz.typ,mx=GF.GX+
   for(let k=0;k<3;k++)cx.fillText('★',px-6+Math.cos(k*2.1+sturz.t*9)*20,py-30+Math.sin(k*2.1+sturz.t*9)*6);
   cx.fillStyle='#d32f2f';cx.font='700 22px Fredoka,system-ui,sans-serif';
     cx.fillText(RUFE[typ]||'Autsch!',Math.max(4,px-18),Math.max(22,py-48))}
+const J=window.Welt&&Welt.flucht;   // eigene Welt des Themas
 function mal(){
-  const th=PAL[thema(z?z.lv:1)];palStep(th,!z);const P=pal;
+  const off=z?z.weg:0,t=z?z.t:0;let P={sn:0};
+  if(J)J.hinten(cx,WB,WH,GF.BODEN,off,t,z?z.lv:1);else{
+  const th=PAL[thema(z?z.lv:1)];palStep(th,!z);P=pal;
   const g=cx.createLinearGradient(0,0,0,GF.BODEN);g.addColorStop(0,farbe(P.h0));g.addColorStop(1,farbe(P.h1));cx.fillStyle=g;
     cx.fillRect(0,0,WB,WH);
-  const off=z?z.weg:0,t=z?z.t:0;
+  
   if(P.st>.05){cx.fillStyle=`rgba(255,255,255,${P.st*.9})`;for(let i=0;i<34;
     i++)cx.fillRect((i*83)%WB,(i*47)%(GF.BODEN-90),1.6+(i%3)*.5,1.6+(i%3)*.5);
     cx.fillStyle=`rgba(255,248,200,${P.st})`;cx.beginPath();cx.arc(300,48,15,0,7);cx.fill();cx.fillStyle=farbe(P.h0);cx.beginPath();
@@ -230,10 +236,11 @@ function mal(){
   cx.fillStyle=farbe(P.kn);for(let x=-(off%40);x<WB;x+=40){cx.fillRect(x,GF.BODEN+10,6,3);cx.fillRect(x+22,GF.BODEN+20,4,3)}
   if(P.sn>.05){cx.fillStyle=`rgba(190,225,255,${P.sn*.7})`;for(let x=-(off%170);x<WB;x+=170){cx.beginPath();
     cx.ellipse(x+60,GF.BODEN+5,26,3,0,0,7);cx.fill()}}   // Eisflecken (nur Optik)
+  }
   if(!z)return;
   for(const d of tote){const x=GF.GX+14+d-z.weg;if(x>-20&&x<WB+20)grab(x)}
-  for(const h0 of z.hs)for(const h of h0.typ==='vogel'?[h0]:gfStuecke(h0)){if(h.typ==='stein')stein(h.x,h.y,h.b,h.h);else if(h.typ==='doppel')geroell(h);else if(h.typ==='stamm')stamm(h);else if(h.typ==='zaun'||h.typ==='holz')zaun(h);else if(h.typ==='murmel')murmel(h,t);else if(h.h>40)schwarm(h,t);else vogel(h,t)}
-  if(P.sn>.05&&Solo.viel){cx.fillStyle=`rgba(255,255,255,${P.sn*.85})`;for(let i=0;i<36;
+  for(const h0 of z.hs)for(const h of h0.typ==='vogel'?[h0]:gfStuecke(h0)){if(J)J.hindernis(cx,h,t);else if(h.typ==='stein')stein(h.x,h.y,h.b,h.h);else if(h.typ==='doppel')geroell(h);else if(h.typ==='stamm')stamm(h);else if(h.typ==='zaun'||h.typ==='holz')zaun(h);else if(h.typ==='murmel')murmel(h,t);else if(h.h>40)schwarm(h,t);else vogel(h,t)}
+  if(!J&&P.sn>.05&&Solo.viel){cx.fillStyle=`rgba(255,255,255,${P.sn*.85})`;for(let i=0;i<36;
     i++){const fx=((i*71-off*.12+Math.sin(t*1.3+i)*9)%WB+WB)%WB,fy=((i*37+t*(26+i%4*8))%(GF.BODEN-6));cx.beginPath();
     cx.arc(fx,fy,1.4+i%3*.5,0,7);cx.fill()}}
   if(sturz){sturzZeichnen(t);return}
@@ -260,12 +267,12 @@ const TASTE={' ':'sprung',ArrowUp:'sprung',ArrowDown:'duck'};
 addEventListener('keydown',e=>{const k=TASTE[e.key];if(k){e.preventDefault();druck[k].add('t'+e.key);setz()}});
 addEventListener('keyup',e=>{const k=TASTE[e.key];if(k){druck[k].delete('t'+e.key);setz()}});
 addEventListener('resize',groesse);
-Solo.spiel({id:'gams-flucht',name:'Gams-Flucht',einheit:'Punkte',
-  regeln:`<p>Resi, die flinke Gams, rennt von selbst den Bergpfad entlang. Du sorgst dafür, dass sie über die Hindernisse kommt.</p>
+Solo.spiel({id:'gams-flucht',name:'Flucht',einheit:'Punkte',
+  regeln:`<p>Deine Figur rennt von selbst den Weg entlang. Du sorgst dafür, dass sie über die Hindernisse kommt.</p>
   <p><b>Springen</b> kurz antippen = kleiner Hüpfer. <b>Springen</b> gedrückt halten = hoher, weiter Sprung. Auf das Bild tippen springt auch.</p>
-  <p>Je schneller Resi rennt, desto breiter werden Felsen, Baumstämme, Zäune und Geröll – der richtige Moment zum Absprung bleibt aber immer gleich knapp.</p>
-  <p><b>Ducken</b> gedrückt halten = Resi macht sich klein und rennt unter einem Schwarm Zapfenvögel durch. Drüberspringen geht nicht, die fliegen zu hoch. In der Luft gedrückt: schneller landen.</p>
-  <p>Punkte: je gelaufenem Stück 1 Punkt, je geschafftem Hindernis 15 Punkte. Alle 20 Sekunden kommt ein neues Level: Resi wird schneller, die Hindernisse kommen dichter. Ein Zusammenstoß beendet den Lauf.</p>
+  <p>Je schneller du rennst, desto breiter werden Felsen, Baumstämme, Zäune und Geröll – der richtige Moment zum Absprung bleibt aber immer gleich knapp.</p>
+  <p><b>Ducken</b> gedrückt halten = klein machen und unter einem Vogelschwarm durchrennen. Drüberspringen geht nicht, die fliegen zu hoch. In der Luft gedrückt: schneller landen.</p>
+  <p>Punkte: je gelaufenem Stück 1 Punkt, je geschafftem Hindernis 15 Punkte. Alle 20 Sekunden kommt ein neues Level: du wirst schneller, die Hindernisse kommen dichter. Ein Zusammenstoß beendet den Lauf.</p>
   <p><b>Level 1:</b> langsam, Felsen und Baumstämme. <b>Ab Level 2:</b> dazu Zapfenvögel. <b>Ab Level 3:</b> Zäune. <b>Ab Level 4:</b> auch breite Geröllfelder. <b>Ab Level 5:</b> Murmeltiere. <b>Ab Level 6:</b> manchmal zwei Hindernisse kurz hintereinander. Alle 2 Level wechselt die Landschaft (Tag, Abend, Nacht, Schnee). Kleine Grabsteine zeigen, wo du in den letzten 20 Läufen hängengeblieben bist. Jedes Hindernis ist immer schaffbar.</p>`,
   start,stand(){return z&&!z.tot?z:null},pause(){druck.sprung.clear();druck.duck.clear();setz()},weiter(){t0=performance.now()}});
 groesse();setTimeout(groesse,300);
