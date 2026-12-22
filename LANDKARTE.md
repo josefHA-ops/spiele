@@ -44,6 +44,7 @@ Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (
 | `karten.js` | Aussehen der Spielkarten (einzige Stelle) |
 | `kartentisch.js` | Gemeinsame Tisch-Ansicht für Kartenspiele |
 | `solo.js` | Rahmen für Allein-Spiele |
+| `tages.js` | Rätsel des Tages (Sudoku, Wortraten): gleiches Rätsel für alle, Tagesserie, Teilen |
 | `party.js`, `party.css` | Rahmen und Aussehen der Partyspiele (am Tisch mit eigenen Handys oder an einem Handy; Geheimes je Spieler verschlüsselt) |
 | `knobel.css` | Gemeinsames Aussehen der Knobelspiele |
 | `geheim.js` | Verdeckte Karten am Tisch |

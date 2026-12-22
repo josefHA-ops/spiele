@@ -49,6 +49,7 @@ h1{margin:0;font-size:30px;line-height:1.05}
 <script src="info.js"></script>
 <script src="auth.js"></script>
 <script src="figuren.js"></script>
+<script src="tages.js"></script>
 <script src="solo.js"></script>
 <script type="module" src="tisch.js"></script>
 <script>
@@ -63,7 +64,9 @@ const laenge=L=>5+L*2;   // Level L: Wörter bis zu dieser Länge
 function neuesWort(){
   const max=laenge(z.lv);let pool=WOERTER.filter(w=>w.length<=max&&!z.benutzt.includes(w));
   if(!pool.length){z.benutzt=[];pool=WOERTER.filter(w=>w.length<=max)}
-  z.wort=pool[Math.floor(Math.random()*pool.length)];z.benutzt.push(z.wort);z.geraten=[];z.leben=7;
+  z.wort=pool[Math.floor(Math.random()*pool.length)];
+  if(z.tag)z.wort=WOERTER[Tages.nummer(z.tag)*37%WOERTER.length];   // Rätsel des Tages: der Reihe nach durch alle Wörter
+  z.benutzt.push(z.wort);z.geraten=[];z.leben=7;
 }
 function zeichnen(){
   $('#wort').innerHTML=[...z.wort].map(c=>`<span class="${z.fertig&&!z.geraten.includes(c)?'f':''}">${z.geraten.includes(c)||z.fertig?c:''}</span>`).join('');
@@ -76,18 +79,22 @@ function tipp(c){
   z.geraten.push(c);
   if(!z.wort.includes(c)){z.leben--;Solo.ereignis(`${c} gibt es nicht – ein Versuch weg`)}
   if([...z.wort].every(x=>z.geraten.includes(x))){
+    if(z.tag){z.fertig=true;zeichnen();return Solo.tagEnde(true,brezn())}
     const p=10+z.wort.length+z.leben*5;z.pkt+=p;z.n++;z.fertig=true;zeichnen();Solo.ereignis(`${z.wort}! +${p} Punkte`);
     if(z.n%5===0){z.lv++;Solo.level(z.lv)}
     tm=setTimeout(()=>{z.fertig=false;neuesWort();zeichnen()},Solo.viel?1100:600);return}
-  if(z.leben<=0){z.fertig=true;zeichnen();Solo.ereignis(`Das Wort war ${z.wort} – ${z.pkt} Punkte`);
+  if(z.leben<=0){z.fertig=true;zeichnen();
+    if(z.tag){Solo.ereignis(`Das Wort war ${z.wort}`);return Solo.tagEnde(false,brezn())}
+    Solo.ereignis(`Das Wort war ${z.wort} – ${z.pkt} Punkte`);
     tm=setTimeout(()=>Solo.ende(z.pkt),Solo.viel?1500:600);return}
-  zeichnen();
+  zeichnen();Solo.speichern();
 }
-function start(stand){clearTimeout(tm);if(stand){z=stand;z.fertig=false}else{z={lv:1,n:0,pkt:0,benutzt:[],fertig:false};
+const brezn=()=>'🥨'.repeat(z.leben)+'▫️'.repeat(7-z.leben);   // zum Teilen, ohne das Wort zu verraten
+function start(stand,datum){clearTimeout(tm);if(stand){z=stand;z.fertig=false}else{z={lv:1,n:0,pkt:0,benutzt:[],fertig:false,tag:datum||null};
   neuesWort()}zeichnen()}
 $('#tast').addEventListener('click',e=>{const b=e.target.closest('.t');if(b)tipp(b.dataset.c)});
 addEventListener('keydown',e=>{const c=e.key.toUpperCase();if(c.length===1&&ZEILEN.join('').includes(c))tipp(c)});
-Solo.spiel({id:'wortraten',name:'Wortraten',einheit:'Punkte',
+Solo.spiel({id:'wortraten',name:'Wortraten',einheit:'Punkte',tages:true,
   regeln:`<p>Ein Wort ist versteckt, du siehst nur, wie viele Buchstaben es hat. Tippe Buchstaben an. Kommt er vor, erscheint er im Wort.</p>
   <p>Jeder falsche Buchstabe kostet einen von sieben Versuchen. Sind alle weg, ist der Lauf vorbei.</p>
   <p>Punkte je Wort: 10 plus die Buchstaben plus 5 für jeden übrigen Versuch. Alle 5 Wörter kommt ein neues Level mit längeren Wörtern.</p>`,

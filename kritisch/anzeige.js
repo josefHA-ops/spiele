@@ -37,6 +37,8 @@ function render(){
     const c=KR.g.gezeigt.c,k=istKrit(c);
     h+=`<div class="ende"><div class="zeig">${kc(c)}</div><div>${k?`Eine Kritische: <b>${KRIT[kritIdx(c)].n}</b>!`:'Keine Kritische.'}</div><div class="acts">${k?`<button class="btn" data-cut="behalten">Behalten</button><button class="btn ghost" data-cut="zurueck">Zurücklegen</button>`:`<button class="btn" data-cut="weiter">Weiter</button>`}</div></div>`;
   }else h+=`<div class="kt-stich">${KR.g.trick.map(x=>`<figure class="${x.p===KR.g.lastWin?'win':''}">${kc(x.c)}<figcaption>${esc(KR.g.names[x.p])}</figcaption></figure>`).join('')}</div>`;
+  if(KR.g.letzter&&(KR.g.phase!=='trickdone')&&(KR.g.trick.length||!['handend','roundend','over'].includes(KR.g.phase)))
+    h+=KT.letzter(KR.g.letzter.t.map(x=>`<figure class="${x.p===KR.g.letzter.p?'win':''}">${kc(x.c)}<figcaption>${esc(KR.g.names[x.p])}</figcaption></figure>`).join(''));
   h+=`</div></div>`;
   let msg=KR.g.msg;const wer=i=>esc(KR.g.names[i]);
   if(!msg){

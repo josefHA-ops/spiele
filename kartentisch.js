@@ -20,6 +20,10 @@ const CSS=`.kt{display:flex;flex-direction:column;padding:8px 8px 6px!important;
 .kt-stich{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:6px;max-width:100%}
 .kt-stich figure{margin:0;text-align:center;font-size:12px;line-height:1.2}
 .kt-stich figure.win>:first-child{box-shadow:0 0 0 4px var(--gold,#e0b12f),0 0 16px var(--gold,#e0b12f)}
+.kt-letzter{position:absolute;right:0;top:0;z-index:5;min-height:44px;padding:0 10px;border:2px solid #fff6;border-radius:22px;background:#0006;color:#fff;font:600 13px Fredoka,system-ui,sans-serif;cursor:pointer}
+#kt-alt{position:fixed;inset:0;z-index:90;background:#000c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px;color:#fff;font:600 18px Fredoka,system-ui,sans-serif}
+#kt-alt .kt-stich figure{font-size:14px}
+#kt-alt>button{min-height:48px;min-width:160px;border:2px solid #fff;border-radius:24px;background:none;color:#fff;font:600 18px Fredoka,system-ui,sans-serif;cursor:pointer}
 .kt-zeile{text-align:center;font-weight:600;font-size:16px;min-height:24px;color:var(--gold,#e0b12f);margin:2px 0}
 .kt-ich{display:flex;justify-content:center;gap:10px;font-size:14px;opacity:.95;margin-top:2px;flex-wrap:wrap}
 .kt-fan{display:flex;justify-content:center;align-items:flex-end;height:118px;padding-top:16px;flex:none}
@@ -103,5 +107,16 @@ function kreis(o){
       return`<i class="kt-pf" style="position:absolute;left:${mx.toFixed(1)}%;top:${my.toFixed(0)}px;transform:translate(-50%,-50%) rotate(${wink.toFixed(0)}deg);font-style:normal;font-size:14px;opacity:.6;pointer-events:none">➤</i>`}).join('')}
     ${opp.map((i,j)=>`<div class="kt-sitz kt-opp${o.dran===i?' dran':''}" data-seat="${i}" style="left:${pos[j].x.toFixed(1)}%;top:${pos[j].y}px;width:${w}px;--f:${o.farbe(i)}">${o.chip&&o.chip(i)?`<span class="chip">${o.chip(i)}</span>`:''}<div class="n">${o.name(i)}</div><b class="g">${o.gross(i)}</b><div class="k">${o.klein(i)}</div></div>`).join('')}</div>`;
 }
-window.KT={gegner,kreis,faecher,fit,vor,nach,css};
+/* Letzter Stich (Josef 22.12.): Knopf oben rechts in der Tischmitte, zeigt nur den zuletzt genommenen Stich.
+   KT.letzter(figurenHtml) → HTML des Knopfs; Antippen öffnet das Fenster, nochmal Antippen schließt. */
+const letzter=figuren=>`<button type="button" class="kt-letzter">↩ Letzter Stich<template>${figuren}</template></button>`;
+document.addEventListener('click',e=>{
+  const zu=e.target.closest&&e.target.closest('#kt-alt');if(zu){e.stopPropagation();zu.remove();return}
+  const b=e.target.closest&&e.target.closest('.kt-letzter');if(!b)return;
+  e.stopPropagation();document.getElementById('kt-alt')?.remove();
+  const d=document.createElement('div');d.id='kt-alt';d.setAttribute('role','dialog');
+  d.innerHTML=`<div>Letzter Stich</div><div class="kt-stich">${b.querySelector('template').innerHTML}</div><button type="button">Schließen</button>`;
+  document.body.appendChild(d);
+},true);
+window.KT={gegner,kreis,faecher,fit,vor,nach,css,letzter};
 })();

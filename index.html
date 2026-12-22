@@ -34,6 +34,10 @@ main{max-width:900px;margin:auto;padding:14px}
 .tile.lift{transform:scale(1.04);box-shadow:0 8px 24px #0006}
 .tile.platz{opacity:.25}
 .tile.drop{outline:4px solid #ffb400;outline-offset:2px;transform:scale(1.05)}
+.zuletzt{margin:0 0 14px}.zuletzt h2{margin:0 0 6px 4px;font-size:18px}
+.zuletzt>div{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.zuletzt .tile{min-height:84px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center}
+.zuletzt .tile>svg{width:36px;height:36px;position:static}.zuletzt .tile b{font-size:14px;line-height:1.1;margin:0;overflow-wrap:anywhere}
 /* Spielegruppen (Plan X8): 3 große Felder + Spielebuch, Antippen = Feld wird groß */
 .gruppen{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .gfeld{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;height:82px;padding:8px 10px;border:0;border-radius:22px;color:#fff;font:inherit;text-align:left;cursor:pointer;overflow:hidden;text-decoration:none;-webkit-tap-highlight-color:transparent}

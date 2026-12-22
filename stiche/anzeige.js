@@ -33,6 +33,8 @@ function renderSpiel(){
     h+=`</div>`;
   }
   else h+=`<div class="kt-stich">${ST.g.trick.map(x=>`<figure class="${x.p===ST.g.lastWin?'win':''}">${cardHTML(x.c)}<figcaption>${esc(ST.g.names[x.p])}</figcaption></figure>`).join('')}</div>`;
+  if(ST.g.letzter&&(ST.g.phase!=='trickdone')&&(ST.g.trick.length||!['handend','roundend','over'].includes(ST.g.phase)))
+    h+=KT.letzter(ST.g.letzter.t.map(x=>`<figure class="${x.p===ST.g.letzter.p?'win':''}">${cardHTML(x.c)}<figcaption>${esc(ST.g.names[x.p])}</figcaption></figure>`).join(''));
   h+=`</div></div>`;
   const msg=ST.g.msg||(ph==='trump'?(ST.g.dealer===me?'Zauberer aufgedeckt – du bestimmst Trumpf':`${ST.g.names[ST.g.dealer]} bestimmt Trumpf …`):ph==='bid'?(ST.g.turn===me?'Deine Ansage: wie viele Stiche machst du?':`${ST.g.names[ST.g.turn]} sagt an …`):ph==='play'?(ST.g.turn===me?(ST.g.trick.length?(led()>=0?'Du bist dran – Farbe bedienen (Zauberer und Narr gehen immer)':'Du bist dran – alles erlaubt'):'Du spielst aus'):`${ST.g.names[ST.g.turn]} spielt …`):'');
   h+=`<div class="kt-zeile">${esc(msg)}</div>`;

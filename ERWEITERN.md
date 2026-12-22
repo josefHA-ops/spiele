@@ -14,8 +14,8 @@ Regel (Josef, 22.12.2026): Bei jedem neuen Spiel / jeder neuen App hier gleich I
 | Wortverbot | viel mehr Karten (jetzt 60) · Karten zu Bayern/Familie · Schwierigkeitsstufen |
 | Schnellzeichner | mehr Begriffe · Stufen leicht/schwer · Bildergalerie am Ende · dickere/dünnere Stifte |
 | Schätzmeister | mehr Fragen (immer im Netz nachprüfen) · Kategorien wählbar (Bayern, Natur, Sport, Jahreszahlen) |
-| Sudoku | Schwierigkeit wählbar · Tipp-Knopf · Rätsel des Tages für alle gleich |
-| Minenfeld | größere Felder zum Zoomen · Feld des Tages · Zeitwertung als Spielart |
+| Sudoku | Schwierigkeit wählbar · Rätsel des Tages: Rangliste der Familie |
+| Minenfeld | größere Felder zum Zoomen · Feld des Tages (wie Sudoku/Wortraten, tages.js) · Zeitwertung als Spielart |
 | Zahlenschieben | ein Zug zurück · Spielart 5×5 |
 | Bilderrätsel | mehr Bilder (jetzt 12, danach Zufallsmuster) · Bilder passend zum Thema |
 | Farben sortieren | Zusatzglas als Hilfe · Muster auf den Farben (bei Farbschwäche) |

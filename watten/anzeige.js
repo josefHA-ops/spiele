@@ -27,6 +27,8 @@ function render(){
     else h+=`<button class="btn" id="next" ${me<0?'disabled':''}>Nächstes Spiel</button>`;
     h+=`</div>`;
   }else h+=`<div class="kt-stich">${WA.g.trick.map(x=>`<figure class="${x.p===WA.g.lastWin?'win':''}">${kc(x.c)}<figcaption>${esc(WA.g.names[x.p])}</figcaption></figure>`).join('')}</div>`;
+  if(WA.g.letzter&&(WA.g.phase!=='trickdone')&&(WA.g.trick.length||!['handend','roundend','over'].includes(WA.g.phase)))
+    h+=KT.letzter(WA.g.letzter.t.map(x=>`<figure class="${x.p===WA.g.letzter.p?'win':''}">${kc(x.c)}<figcaption>${esc(WA.g.names[x.p])}</figcaption></figure>`).join(''));
   h+=`</div></div>`;
   let msg=WA.g.msg;
   if(!msg){

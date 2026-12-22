@@ -1,6 +1,7 @@
 /* Sudoku: Rätsel erzeugen. Immer genau eine Lösung. */
 (()=>{
-const misch=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let rnd=Math.random;
+const misch=a=>{for(let i=a.length-1;i>0;i--){const j=rnd()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const gruppe=()=>misch([0,1,2]).flatMap(g=>misch([0,1,2]).map(x=>g*3+x));
 function loesung(){const r=gruppe(),c=gruppe(),z=misch([1,2,3,4,5,6,7,8,9]);return r.flatMap(y=>c.map(x=>z[(y*3+(y/3|0)+x)%9]))}
 function erlaubt(g,i){
@@ -17,7 +18,8 @@ function anzahl(g,max=2){   // Lösungen zählen (höchstens max)
 }
 /* Level 1: 44 Zahlen vorgegeben, je Level 2 weniger, mindestens 28 */
 const vorgaben=level=>Math.max(28,46-level*2);
-function neu(level){
+function neu(level,zufall){   // zufall (Rätsel des Tages): fester Startwert → gleiches Rätsel für alle
+  rnd=zufall||Math.random;
   const l=loesung(),g=l.slice();let voll=81;
   for(const i of misch([...Array(81).keys()])){if(voll<=vorgaben(level))break;const w=g[i];g[i]=0;if(anzahl(g)!==1)g[i]=w;else voll--}
   return{loesung:l,feld:g};

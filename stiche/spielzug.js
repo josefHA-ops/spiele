@@ -14,7 +14,7 @@ function deal(){
   ST.g.hands=Array.from({length:n},(_,p)=>deck.slice(p*r,p*r+r).sort((a,b)=>a.s-b.s||a.r-b.r));
   ST.g.trump=deck[n*r]||null;                       // letzte Runde: keine Karte übrig = kein Trumpf
   ST.g.ts=!ST.g.trump||isJ(ST.g.trump)?-1:isS(ST.g.trump)?-1:ST.g.trump.s;
-  ST.g.bids=Array(n).fill(null);ST.g.won=Array(n).fill(0);ST.g.trick=[];ST.g.turn=(ST.g.dealer+1)%n;ST.g.leader=ST.g.turn;ST.g.msg='';ST.g.lastWin=-1;
+  ST.g.bids=Array(n).fill(null);ST.g.won=Array(n).fill(0);ST.g.trick=[];ST.g.letzter=null;ST.g.turn=(ST.g.dealer+1)%n;ST.g.leader=ST.g.turn;ST.g.msg='';ST.g.lastWin=-1;
   ST.g.phase=ST.g.trump&&isS(ST.g.trump)?'trump':'bid';   // S aufgedeckt: Geber bestimmt Trumpf
 }
 function newGame(su){
@@ -33,6 +33,7 @@ function doPlay(p,c){
   const w=trickWinner(ST.g.trick).p;ST.g.lastWin=w;ST.g.phase='trickdone';ST.g.msg=`${ST.g.names[w]} macht den Stich`;
 }
 function collect(){
+  ST.g.letzter={t:ST.g.trick,p:ST.g.lastWin};
   ST.g.won[ST.g.lastWin]++;ST.g.leader=ST.g.lastWin;ST.g.turn=ST.g.lastWin;ST.g.trick=[];ST.g.lastWin=-1;ST.g.msg='';
   if(ST.g.hands[0].length){ST.g.phase='play';return}
   ST.g.hist.push(ST.g.bids.map((b,i)=>({b,t:ST.g.won[i],p:pts(b,ST.g.won[i])})));

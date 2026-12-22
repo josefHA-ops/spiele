@@ -22,6 +22,7 @@
 #gitter button.fest{color:var(--ink);font-weight:700}#gitter button.nah{background:#8884}#gitter button.gleich{background:#f4b41a66}#gitter button.an{background:#f4b41a;color:#2a1d00}
 #gitter button.falsch{background:#e5383b;color:#fff}#gitter small{font-size:9px;font-weight:500;color:var(--muted);word-break:break-all;display:block;padding:0 1px}
 #zahlen{gap:3px}#zahlen .knopf{font-size:22px;padding:0;min-width:0}
+#notiz,#radier,#hilfe{font-size:16px;padding-left:4px;padding-right:4px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -30,7 +31,7 @@
 <div class="stand"><span>Punkte: <b id="pk">0</b></span><span id="fe"></span></div>
 <div id="gitter" aria-label="Sudoku-Feld"></div>
 <div id="zahlen" class="leiste"></div>
-<div class="leiste"><button class="knopf" id="notiz">✏️ Notiz</button><button class="knopf" id="radier">Notiz weg</button></div>
+<div class="leiste"><button class="knopf" id="notiz">✏️ Notiz</button><button class="knopf" id="radier">Notiz weg</button><button class="knopf" id="hilfe">💡 Hilfe (3)</button></div>
 </main>
 <script src="themen.js"></script>
 <script src="welten/daten.js"></script>
@@ -38,6 +39,7 @@
 <script src="info.js"></script>
 <script src="auth.js"></script>
 <script src="figuren.js"></script>
+<script src="tages.js"></script>
 <script src="solo.js"></script>
 <script type="module" src="tisch.js"></script>
 <script src="sudoku/regeln.js"></script>

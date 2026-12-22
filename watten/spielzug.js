@@ -20,7 +20,7 @@ function deal(){
   for(const p of order)WA.g.hands[p].push(d.pop(),d.pop());
   WA.g.up=WA.g.hands[WA.g.dealer][3];WA.g.ts=WA.g.up.s;WA.g.upBeimGeber=true;   // 4. Karte des Gebers = Trumpf, er behält sie
   WA.g.stock=d;WA.g.folded=Array(n).fill(false);WA.g.decided=Array(n).fill(false);WA.g.won=Array(n).fill(0);WA.g.swapped=Array(n).fill(0);
-  WA.g.trick=[];WA.g.lastWin=-1;WA.g.phase='decide';WA.g.turn=(WA.g.dealer+1)%n;WA.g.msg='';WA.g.aussetzer=-1;
+  WA.g.trick=[];WA.g.letzter=null;WA.g.lastWin=-1;WA.g.phase='decide';WA.g.turn=(WA.g.dealer+1)%n;WA.g.msg='';WA.g.aussetzer=-1;
   WA.g.hands.forEach(sortHand);
 }
 function doExchange(p,idx){
@@ -55,6 +55,7 @@ function doPlay(p,c){
   const w=winner(WA.g.trick).p;WA.g.lastWin=w;WA.g.phase='trickdone';WA.g.msg=`${WA.g.names[w]} macht den Stich`;
 }
 function collect(){
+  WA.g.letzter={t:WA.g.trick,p:WA.g.lastWin};   // zum Nachschauen
   WA.g.won[WA.g.lastWin]++;WA.g.turn=WA.g.lastWin;WA.g.trick=[];WA.g.lastWin=-1;WA.g.msg='';
   if(WA.g.hands[WA.g.turn].length){WA.g.phase='play';return}
   const m=mult();

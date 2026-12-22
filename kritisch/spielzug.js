@@ -19,7 +19,7 @@ function deal(){
   const n=KR.g.n;KR.g.handNo++;
   KR.g.deck=K.shuffle(K.deck());KR.g.hands=Array.from({length:n},()=>[]);
   KR.g.cutter=(KR.g.dealer+n-1)%n;KR.g.behalten=[null,null];KR.g.gezeigt=null;KR.g.geschaut=false;
-  KR.g.schlag=null;KR.g.trumpf=null;KR.g.trick=[];KR.g.lastWin=-1;KR.g.tricks=[0,0];KR.g.msg='';
+  KR.g.schlag=null;KR.g.trumpf=null;KR.g.trick=[];KR.g.letzter=null;KR.g.lastWin=-1;KR.g.tricks=[0,0];KR.g.msg='';
   KR.g.wert=(gespannt(0)||gespannt(1))?3:2;KR.g.lastRaise=-1;KR.g.frage=null;KR.g.ergebnis=null;
   KR.g.phase='abheben';KR.g.turn=KR.g.cutter;
 }
@@ -65,7 +65,8 @@ function doPlay(p,c){
   const w=winner(KR.g.trick).p;KR.g.lastWin=w;KR.g.phase='trickdone';KR.g.msg=`${KR.g.names[w]} macht den Stich`;
 }
 function collect(){
-  const w=KR.g.lastWin,t=KR.g.team[w];KR.g.tricks[t]++;KR.g.turn=w;KR.g.trick=[];KR.g.lastWin=-1;KR.g.msg='';
+  const w=KR.g.lastWin,t=KR.g.team[w];KR.g.letzter={t:KR.g.trick,p:w};
+  KR.g.tricks[t]++;KR.g.turn=w;KR.g.trick=[];KR.g.lastWin=-1;KR.g.msg='';
   if(KR.g.tricks[t]>=3)return rundeEnde(t,KR.g.wert,'Stiche');
   KR.g.phase='play';
 }

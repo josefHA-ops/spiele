@@ -21,7 +21,7 @@ const rid = () => Math.random().toString(36).slice(2, 9);
 const ZURUECK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
 
 /* ================= gemerkte Einstellungen im Account ================= */
-const EINST = [...['kniffel', 'vier-gewinnt', 'muehle', 'schiffe', 'stiche', 'watten', 'kritisch', 'neunerln', 'drei-in-reih', 'maexle', 'weidezaun', 'paare-duell', 'schwindler', 'wortverbot', 'schnellzeichner', 'schaetzmeister'].map(i => 'regeln-' + i), 'kniffel-dice', 'nn-cfg', 'wa-cfg', 'kr-cfg', 'animationen', 'karten-gross', 'linkshaender', 'wach', 'profil', 'lernhilfe', 'themenwahl', 'glocke-spiele', 'glocke-gelesen', 'meine-rekorde', 'meine-serien', 'angeben-gesendet', 'angeben-zuletzt'];   // gemerkte Regeln je Spiel, Kniffel-Würfel, Siege Neunerln/Watten
+const EINST = [...['kniffel', 'vier-gewinnt', 'muehle', 'schiffe', 'stiche', 'watten', 'kritisch', 'neunerln', 'drei-in-reih', 'maexle', 'weidezaun', 'paare-duell', 'schwindler', 'wortverbot', 'schnellzeichner', 'schaetzmeister'].map(i => 'regeln-' + i), 'kniffel-dice', 'nn-cfg', 'wa-cfg', 'kr-cfg', 'animationen', 'karten-gross', 'linkshaender', 'wach', 'profil', 'lernhilfe', 'themenwahl', 'glocke-spiele', 'glocke-gelesen', 'meine-rekorde', 'meine-serien', 'angeben-gesendet', 'angeben-zuletzt', 'tag-sudoku', 'tag-wortraten'];   // gemerkte Regeln je Spiel, Kniffel-Würfel, Siege Neunerln/Watten
 const fp = d => JSON.stringify(EINST.map(k => [k, d[k] ?? null]));
 let syncLauf = false;
 async function syncEinst() {
@@ -147,11 +147,18 @@ function gruppeKlick(e) {
   }
 }
 
+/* Zuletzt gespielt (Josef 22.12.): bis zu 3 Spiele, ein Tipp statt zwei (gemerkt in auth.js) */
+function zuletztReihe() {
+  const ids = (ls.get('zuletzt') || []).map(n => n === 'alm-paare' ? 'paare-duell' : n);
+  const l = [...new Set(ids)].map(n => KACHELN.find(x => x.datei === n + '.html')).filter(Boolean).slice(0, 3);
+  if (!l.length) return '';
+  return `<nav class="zuletzt" aria-label="Zuletzt gespielt"><h2>Zuletzt gespielt</h2><div>${l.map(s => `<a class="tile ${s.farbe}" href="${s.datei}">${s.svg}<b>${esc(s.name)}</b></a>`).join('')}</div></nav>`;
+}
 function startseite() {
   if (!ladeLayout()) return '';
-  if (modus() === 'auto') return autoSeite();
+  if (modus() === 'auto') return zuletztReihe() + autoSeite();
   const { namen } = aktListe(), items = zeigeListe();
-  return `${namen.length ? `<div class="pfad"><button class="hoch" data-act="hoch" aria-label="Zurück">${ZURUECK}</button><b>${esc(namen[namen.length - 1])}</b></div>` : ''}
+  return `${namen.length ? '' : zuletztReihe()}${namen.length ? `<div class="pfad"><button class="hoch" data-act="hoch" aria-label="Zurück">${ZURUECK}</button><b>${esc(namen[namen.length - 1])}</b></div>` : ''}
   <div class="grid" id="grid" data-izeile>${items.map(kachel).join('')}<button class="tile neuord" data-act="neuordner"><b>+ Ordner ${I.knopf('Spiel lange drücken und ziehen = verschieben, auf einen Ordner ziehen = hineinlegen. Lange drücken ohne Ziehen zeigt mehr.')}</b><span>${pfad.length ? 'Unterordner anlegen' : 'Spiele sortieren'}</span></button></div>`;
 }
 
