@@ -4,9 +4,10 @@ const alle=z=>[...Array(z.punkte.length).keys()];
 const ZEIT=8000;   // Josef 22.12.: wer in 8 Sekunden nicht tippt, hat die Frage verloren
 const zahl=x=>x.toLocaleString('de-DE');
 const mitEinheit=(x,e)=>e?zahl(x)+' '+e:String(x);   // Jahreszahlen ohne Punkt
+const THEMEN=window.SCHAETZ_THEMEN,ALLE=THEMEN.flatMap(t=>t.fragen.map(f=>[...f,t.name]));   // „Alles gemischt“ = Shuffle über alle Themen
 function runde(z,api){
-  const [frage,antwort,einheit]=api.zieh('schaetz',window.SCHAETZ_FRAGEN),n=z.punkte.length;
-  Object.assign(z,{phase:'tipp',frage,einheit,da:Array(n).fill(0),aus:null,g:{antwort,tipps:Array(n).fill(null)}});
+  const t=THEMEN.find(x=>x.id===z.wahl),f=api.zieh('schaetz:'+(t?t.id:'alle'),t?t.fragen:ALLE),[frage,antwort,einheit]=f,n=z.punkte.length;
+  Object.assign(z,{phase:'tipp',thema:t?t.name:f[3],frage,einheit,da:Array(n).fill(0),aus:null,g:{antwort,tipps:Array(n).fill(null)}});
   api.uhr(api.tisch?ZEIT:0);   // an einem Handy läuft die Zeit erst ab „Ich bin …“
 }
 function auswerten(z,api){
@@ -27,8 +28,9 @@ function weiterKnopf(z,ich,api){
 function sieger(z,nm){const best=Math.max(...z.punkte),g=alle(z).filter(i=>z.punkte[i]===best);return g.length===z.punkte.length?'Unentschieden!':`🎉 ${g.map(nm).join(' und ')} ${g.length>1?'gewinnen':'gewinnt'}!`}
 Party.spiel({id:'schaetzmeister',name:'Schätzmeister',min:2,max:8,feier:6000,
   so:['Es kommt eine Frage mit einer Zahl als Antwort.','Jeder tippt geheim seine Schätzung ein – in 8 Sekunden, sonst ist die Frage verloren.','Wer am nächsten dran ist, bekommt 1 Punkt. Genau getroffen gibt 2 Punkte.','Nach der letzten Frage gewinnt, wer die meisten Punkte hat.'],
-  optionen:[{id:'runden',name:'Fragen',werte:[[5,'5'],[10,'10'],[15,'15']],standard:10}],
-  neu(r,n,start,api){const z={punkte:Array(n).fill(0),runde:1,runden:r.runden||10};runde(z,api);delete z.punkte;return z},
+  optionen:[{id:'thema',name:'Thema',werte:[['alle','🔀 Alles gemischt'],...THEMEN.map(t=>[t.id,t.name])],standard:'alle'},
+    {id:'runden',name:'Fragen',werte:[[5,'5'],[10,'10'],[15,'15']],standard:10}],
+  neu(r,n,start,api){const z={punkte:Array(n).fill(0),runde:1,runden:r.runden||10,wahl:r.thema||'alle'};runde(z,api);delete z.punkte;return z},
   neustartRunde(z,api){runde(z,api)},
   uhrStart(z,api){if(z.phase==='tipp')api.uhr(api.tisch?ZEIT:0)},
   bereit(z,api){if(z.phase==='tipp')api.uhr(ZEIT)},
@@ -50,7 +52,7 @@ Party.spiel({id:'schaetzmeister',name:'Schätzmeister',min:2,max:8,feier:6000,
     return false},
   ansicht(z,ich,p,api){
     const {esc,nm}=api,kopf=`<div class="kopf"><span>Frage ${z.runde} von ${z.runden}</span>${z.phase==='tipp'&&api.rest?`<span class="uhr"><span id="uhr">${api.rest}</span> s</span>`:'<span></span>'}</div>
-      <div class="karte">${z.phase==='tipp'?`<div class="fig">${Figuren.svg('zauberhut')}</div>`:''}<p class="gross">${esc(z.frage)}</p>${z.einheit&&z.phase==='tipp'?`<p class="klein">in ${esc(z.einheit)}</p>`:''}</div>`;
+      <div class="karte">${z.phase==='tipp'?`<div class="fig">${Figuren.svg('zauberhut')}</div>`:''}<p class="klein">${esc(z.thema||'')}</p><p class="gross">${esc(z.frage)}</p>${z.einheit&&z.phase==='tipp'?`<p class="klein">in ${esc(z.einheit)}</p>`:''}</div>`;
     if(z.phase==='tipp'){
       if(ich>=0&&!z.da[ich])return kopf+`<div class="eingabe"><input data-k="zahl" inputmode="decimal" maxlength="12" placeholder="Deine Zahl" aria-label="Deine Schätzung"><button class="knopf voll" data-a="tipp" data-lies="zahl">OK</button></div>`;
       return kopf+`<p class="gross">${ich>=0&&p.tipp!=null?'Dein Tipp: '+esc(String(p.tipp))+' · ':''}${z.da.filter(x=>x).length} von ${z.punkte.length} haben getippt</p>`}

@@ -10,10 +10,10 @@ Regel (Josef, 22.12.2026): Bei jedem neuen Spiel / jeder neuen App hier gleich I
 ## Ideen zu den 9 Spielen vom 22.12.2026
 | Spiel | Ideen |
 |---|---|
-| Schwindler | mehr Wörter und Themen · eigene Wörter der Familie · zwei Schwindler ab 6 Spielern |
-| Wortverbot | viel mehr Karten (jetzt 60) · Karten zu Bayern/Familie · Schwierigkeitsstufen |
+| Schwindler | eigene Wörter der Familie · Thema wählbar · zwei Schwindler ab 6 Spielern |
+| Wortverbot | Karten zu Bayern/Familie · Schwierigkeitsstufen |
 | Schnellzeichner | mehr Begriffe · Stufen leicht/schwer · Bildergalerie am Ende · dickere/dünnere Stifte |
-| Schätzmeister | mehr Fragen (immer im Netz nachprüfen) · Kategorien wählbar (Bayern, Natur, Sport, Jahreszahlen) |
+| Schätzmeister | Fragen jährlich neu erzeugen und prüfen (fragen/) · mehr Themen · Schwierigkeitsstufe (nur sehr Bekanntes) |
 | Sudoku | Schwierigkeit wählbar · Rätsel des Tages: Rangliste der Familie |
 | Minenfeld | größere Felder zum Zoomen · Feld des Tages (wie Sudoku/Wortraten, tages.js) · Zeitwertung als Spielart |
 | Zahlenschieben | ein Zug zurück · Spielart 5×5 |
