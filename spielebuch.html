@@ -151,7 +151,7 @@ function rekordeHTML() {
   const titel = B.TITEL.map(t => { const v = T[t.id], da = v && !B.versteckt.has(v.uid);
     return `<div class="titel"><i>${t.e}</i><div><strong>${t.name}</strong><small>${t.text}</small></div><span class="${da && v.uid === D.ich ? 'ich' : ''}">${da ? `<b>${esc(v.name)}</b><small>${esc(zusatz(t, v))}</small>` : '<small>noch frei</small>'}</span></div>` }).join('');
   return `<div class="card">${titel}</div><div class="card"><h3>Rekorde</h3>${L.length ? `<table><tr><th>Spiel</th><th>Name</th><th class="z">Rekord</th></tr>
-    ${L.map(r => `<tr class="${r.uid === D.ich ? 'ich' : ''}"><td>${esc(r.name)}${r.zusatz ? `<small>${esc(r.zusatz.slice(3))}</small>` : ''}</td><td>${esc(r.wer)}</td><td class="z">${r.w}<small>${esc(r.einheit)}</small></td></tr>`).join('')}</table>`
+    ${L.map(r => `<tr class="${r.uid === D.ich ? 'ich' : ''}"><td>${esc(r.name)}${r.zusatz ? `<small>${esc(r.zusatz.slice(3))}</small>` : ''}</td><td>${esc(r.wer)}</td><td class="z">${esc(r.w)}<small>${esc(r.einheit)}</small></td></tr>`).join('')}</table>`
     : '<p class="note">Noch keine Rekorde.</p>'}</div>`;
 }
 function zeichne() {
@@ -193,7 +193,7 @@ function zeichne() {
   if (st.tab === 'partien') {
     const L = gefiltert().filter(e => !st.spiel || e.spiel === st.spiel);
     h += filterHTML() + (L.length ? L.slice(0, 200).map(e => { const o = e.sp.map((s, i) => ({ s, i })).sort((x, y) => (x.s.p || 99) - (y.s.p || 99));
-      return `<button class="partie" data-p="${esc(e.id)}"><span class="q">${e.quelle === 'app' ? 'App' : 'Echt'}</span><b>${esc(e.name)}</b> <small>${datum(e.datum)}</small><br>${o.map(({ s, i }) => `${B.gewonnen(e, i) ? '🏆 ' : ''}${esc(s.n)}${s.pt != null ? ' (' + s.pt + ')' : ''}`).join(' · ')}</button>` }).join('') + (L.length > 200 ? `<p class="note">Nur die neuesten 200 werden gezeigt.</p>` : '')
+      return `<button class="partie" data-p="${esc(e.id)}"><span class="q">${e.quelle === 'app' ? 'App' : 'Echt'}</span><b>${esc(e.name)}</b> <small>${datum(e.datum)}</small><br>${o.map(({ s, i }) => `${B.gewonnen(e, i) ? '🏆 ' : ''}${esc(s.n)}${s.pt != null ? ' (' + esc(s.pt) + ')' : ''}`).join(' · ')}</button>` }).join('') + (L.length > 200 ? `<p class="note">Nur die neuesten 200 werden gezeigt.</p>` : '')
       : '<p class="leer">Keine Partien in diesem Zeitraum.</p>');
   }
   a.innerHTML = h;
@@ -206,7 +206,7 @@ function details(id) {
   const e = D.eintraege.find(x => x.id === id); if (!e) return;
   const o = e.sp.map((s, i) => ({ s, i })).sort((x, y) => (x.s.p || 99) - (y.s.p || 99));
   sheet(`<h3>${esc(e.name)} · ${datum(e.datum)}</h3><p class="note">${e.quelle === 'app' ? 'Automatisch aus der App eingetragen' : 'Echtes Spiel, von Hand eingetragen'}</p>
-  <table><tr><th>Platz</th><th>Name</th><th class="z">Punkte</th></tr>${o.map(({ s, i }) => `<tr><td>${s.p || '–'}.${B.gewonnen(e, i) ? ' 🏆' : ''}</td><td>${esc(s.n)}</td><td class="z">${s.pt ?? '–'}</td></tr>`).join('')}</table>
+  <table><tr><th>Platz</th><th>Name</th><th class="z">Punkte</th></tr>${o.map(({ s, i }) => `<tr><td>${esc(s.p || '–')}.${B.gewonnen(e, i) ? ' 🏆' : ''}</td><td>${esc(s.n)}</td><td class="z">${esc(s.pt ?? '–')}</td></tr>`).join('')}</table>
   <div class="row">${darfAendern(e) ? `<button class="btn" data-x="bearbeiten" data-id="${esc(e.id)}">Bearbeiten</button><button class="btn weg" data-x="loeschen" data-id="${esc(e.id)}">Löschen</button>` : ''}<button class="btn" data-x="zu">Schließen</button></div>`);
 }
 /* Formular für echte Spiele (nur Josef) und zum Bearbeiten */
