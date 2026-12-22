@@ -6,6 +6,7 @@
    Was er tut (kostenlos: Firebase Cloud Messaging, Spark-Tarif):
      1. Einladung an einen Tisch   Realtime DB einladungen/<an>/<von>   → „Steffi lädt dich an den Tisch ein“
      2. „Du bist dran“             Realtime DB wecken/<an>/<von>        → „Du bist dran – Kniffel: Steffi hat gewürfelt …“ (Auftrag wird danach gelöscht)
+     4. Leere Tische (1 Stunde nichts passiert) auflösen: tische.js
      3. Ticket: Status/Antwort     Firestore tickets/<nr>               → EINE Meldung „Dein Ticket Nr. 4 ist erledigt ✅“ + Antwort
    Glocke (Auftrag A, 21.12.2026) – Einträge in Realtime DB glocke/<uid>/<id> (Startseite, glocke.js):
      - „Du bist dran“ nur, wenn die Person auf KEINEM Gerät Push an hat; der Eintrag verschwindet nach ihrem Zug
@@ -235,6 +236,9 @@ const angebenPruefen = sicher(async s => {
   }
 }, 'Angeben');
 rt.ref('chats').on('child_added', angebenPruefen, tot('Chats')); rt.ref('chats').on('child_changed', angebenPruefen, tot('Chats'));
+
+/* 7. Tische ohne Bewegung nach 1 Stunde auflösen (Josef 22.12.) */
+require('./tische.js')({ rt, stand, merke, log, sicher, tot });
 
 log('Push-Dienst läuft' + (EMU ? ' (Emulator, trocken)' : ''));
 process.on('SIGTERM', () => { merke(); process.exit(0) });
