@@ -1,13 +1,13 @@
 /* Accounts der Spiele-App (Firebase): Anmelden mit Name+Passwort oder Google,
    Einladungslinks, erstes Anmelden (Anzeigename, danach „Mit Google verbinden“), "Account erstellen" für Josef,
-   Plan Spiele-Optimierung H: neue Name-Accounts haben kein eigenes Passwort (bleiben bei 1234, Flag ohnePw);
-   sobald Google verbunden ist, wird Name + 1234 für sie abgeschaltet. Nur Admins wählen ein eigenes Passwort.
+   Plan Spiele-Optimierung H: neue Name-Accounts haben kein eigenes Passwort (bleiben beim Startcode, Flag ohnePw);
+   sobald Google verbunden ist, wird Name + Code für sie abgeschaltet. Nur Admins wählen ein eigenes Passwort.
    Account-Speicher (Konto.store). Läuft auf der Startseite (index.html).
    Spielseiten prüfen nur den gemerkten Account (auth.js), damit sie offline sofort starten. */
 import { F, CFG, EMU, auth, db, R, mailKey } from './fb.js';
 
 const DOMAIN = 'spiele.invalid';            // interne Login-Adresse: name@spiele.invalid (es werden nie Mails verschickt)
-const START = '1234';                        // Startpasswort (Plan Abschnitt 11)
+const START = '1234';                        // nur noch im Test-Modus; sonst bekommt jeder Account einen Zufallscode (startCode)
 const PW = p => 'Sp-' + p;                   // Firebase verlangt mind. 6 Zeichen – intern wird immer "Sp-" davorgesetzt
 const DAYS = 7;                              // Einladungslink gilt 7 Tage
 
@@ -253,13 +253,13 @@ async function verbinden(b, first) {
     const mail = (c.user.providerData.find(x => x.providerId === 'google.com') || {}).email || '';
     let ohne = false;
     try { const s = await F.getDoc(userDoc(c.user.uid)), d = s.exists() ? s.data() : {}; ohne = d.ohnePw === true && d.admin !== true } catch (x) { }
-    if (ohne) {   // ab jetzt nur noch Google: Anmelden mit Name + 1234 abschalten
+    if (ohne) {   // ab jetzt nur noch Google: Anmelden mit Name + Code abschalten
       try { await F.unlink(c.user, 'password') } catch (x) { if (!/no-such-provider/.test(x.code || '')) console.warn('unlink', x) }
     }
     F.update(R('members/' + c.user.uid), { g: true }).catch(() => { });   // Ticket 9: ab jetzt für alle sichtbar
     bar();
     if (first) return done(true, '', mail);
-    show(`<h1>Verbunden!</h1><div class="box"><p>Ab jetzt meldest du dich mit „Mit Google anmelden“ an${mail ? ` und wählst <b>${esc(mail)}</b>` : ''}.${ohne ? ' Name und 1234 gehen ab jetzt nicht mehr.' : ''}</p></div><button data-close>Fertig</button>`);
+    show(`<h1>Verbunden!</h1><div class="box"><p>Ab jetzt meldest du dich mit „Mit Google anmelden“ an${mail ? ` und wählst <b>${esc(mail)}</b>` : ''}.${ohne ? ' Name und Code gehen ab jetzt nicht mehr.' : ''}</p></div><button data-close>Fertig</button>`);
     ov.querySelector('[data-close]').onclick = hide;
   } catch (x) { busy(b, false); err(say(x)) }
 }
@@ -326,9 +326,9 @@ async function inviteFlow(code) {
     ov.querySelector('[data-google]').onclick = () => googleLogin(inv);
     return;
   }
-  // Einladung mit Namen: Startpasswort 1234 steckt im Link-Ablauf, die Person muss es nie eintippen
+  // Einladung mit Namen: der Startcode steckt in der Einladung, die Person muss ihn nie eintippen
   let c;
-  try { c = await F.signInWithEmailAndPassword(auth, inv.email, PW(START)) }
+  try { c = await F.signInWithEmailAndPassword(auth, inv.email, PW(inv.pw || START)) }
   catch (x) {
     history.replaceState(null, '', location.pathname);
     if (/invalid-credential|wrong-password|user-not-found/.test(x.code || '')) return loginScreen('Du hast deinen Account schon eingerichtet. Melde dich hier an – mit Google, falls du es verbunden hast.', inv.fullName);
@@ -340,6 +340,7 @@ async function inviteFlow(code) {
 
 /* ---------- Josef: Account erstellen ---------- */
 function randCode() { const A = 'abcdefghjkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(14)); return Array.from(r, x => A[x % A.length]).join('') }
+const startCode = () => EMU ? START : randCode().slice(0, 6);
 function inviteUrl(code) { return location.origin + location.pathname.replace(/[^/]*$/, '') + '?einladung=' + code }
 function createScreen(kind = 'name', einf = true) {   // einf = false: Josef erklärt selbst, keine Einführung
   show(`<h1>Account erstellen</h1>
@@ -351,7 +352,7 @@ function createScreen(kind = 'name', einf = true) {   // einf = false: Josef erk
     </div>
     <form data-create>
       ${kind === 'name'
-      ? `<label>Vollständiger Name ${I.knopf('Mit dem Link gibt die Person nur ihren Anzeigenamen ein und verbindet dann Google. Ohne Google meldet sie sich mit Name und 1234 an.')}<input data-full autocomplete="off" autocapitalize="words" data-focus></label>`
+      ? `<label>Vollständiger Name ${I.knopf('Mit dem Link gibt die Person nur ihren Anzeigenamen ein und verbindet dann Google. Ohne Google meldet sie sich mit Name und Startcode an.')}<input data-full autocomplete="off" autocapitalize="words" data-focus></label>`
       : `<label>Gmail-Adresse ${I.knopf('Nur genau diese Google-Adresse kann sich dann anmelden.')}<input data-mail type="email" autocomplete="off" autocapitalize="none" data-focus></label>`}
       <label class="chk"><input type="checkbox" data-einf ${einf ? 'checked' : ''}> Einführung ${I.knopf('Aus, wenn du der Person die App selbst zeigst.')}</label>
       <p class="err" role="alert"></p>
@@ -371,18 +372,19 @@ function createScreen(kind = 'name', einf = true) {   // einf = false: Josef erk
       if (!full) return err('Bitte den vollständigen Namen eingeben.');
       if (!nameKey(full)) return err('Bitte einen Namen mit Buchstaben eingeben.');
       busy(b, true, 'Erstelle …');
+      const pw = startCode();
       try {
         // eigene, zweite Firebase-Instanz: so wird Josef beim Anlegen nicht abgemeldet
         const app2 = F.initializeApp(CFG, 'neu-' + Date.now());
         const a2 = F.initializeAuth(app2, { persistence: F.inMemoryPersistence });
         if (EMU) F.connectAuthEmulator(a2, 'http://localhost:9099', { disableWarnings: true });
         let uid;
-        try { uid = (await F.createUserWithEmailAndPassword(a2, mailOf(full), PW(START))).user.uid; await F.signOut(a2) }
+        try { uid = (await F.createUserWithEmailAndPassword(a2, mailOf(full), PW(pw))).user.uid; await F.signOut(a2) }
         finally { F.deleteApp(app2).catch(() => { }) }
         await F.setDoc(userDoc(uid), { kind: 'name', fullName: full, nameKey: nameKey(full), display: '', mustSetup: true, status: 'active', admin: false, ...(mitEinf ? {} : { einf: false }), created: F.serverTimestamp(), by: me.uid });
-        await F.setDoc(F.doc(db, 'invites', code), { ...base, uid, email: mailOf(full), fullName: full });
+        await F.setDoc(F.doc(db, 'invites', code), { ...base, uid, email: mailOf(full), fullName: full, pw });
         await F.set(R('members/' + uid), { name: full.split(' ')[0].slice(0, 20) }).catch(x => console.warn('members', x));
-        createdScreen(code, full);
+        createdScreen(code, full, pw);
       } catch (x) { busy(b, false); err(say(x)) }
     } else {
       const mail = ov.querySelector('[data-mail]').value.trim().toLowerCase();
@@ -397,11 +399,12 @@ function createScreen(kind = 'name', einf = true) {   // einf = false: Josef erk
     }
   };
 }
-function createdScreen(code, who) {
+function createdScreen(code, who, pw) {
   const url = inviteUrl(code);
   show(`<h1>Account erstellt</h1>
   <div class="box"><p>Der Account für <b>${esc(who)}</b> ist fertig. Schick ihr/ihm jetzt diesen Link: ${I.knopf('Der Link gilt ' + DAYS + ' Tage, bis die Person mit Google verbunden ist.')}</p>
     <div class="link">${esc(url)}</div>
+    ${pw ? `<p>Startcode (nur nötig ohne Google): <b>${esc(pw)}</b></p>` : ''}
     ${navigator.share ? '<button data-share>Link teilen (z. B. WhatsApp)</button>' : ''}
     <button class="alt" data-copy>Link kopieren</button>
   </div>
@@ -424,7 +427,7 @@ const kannGoogle = () => { const u = auth.currentUser; return !!(me && u && u.ui
 function linkGoogle() {
   const ohne = !!(me && me.ohnePw && !me.admin);
   show(`<h1>Mit Google verbinden</h1><div class="box">
-    <p>${ohne ? 'Danach meldest du dich nur noch mit deinem Google-Konto an (ein Tipp, kein Passwort). Name und 1234 gehen dann nicht mehr.' : 'Danach kannst du dich auch mit deinem Google-Konto anmelden. Name und Passwort gehen weiterhin.'}</p>
+    <p>${ohne ? 'Danach meldest du dich nur noch mit deinem Google-Konto an (ein Tipp, kein Passwort). Name und Code gehen dann nicht mehr.' : 'Danach kannst du dich auch mit deinem Google-Konto anmelden. Name und Passwort gehen weiterhin.'}</p>
     <button data-google>${G} Google-Konto wählen</button><p class="err" role="alert"></p></div>
     <button class="alt" data-close>Zurück</button>`);
   ov.querySelector('[data-close]').onclick = hide;

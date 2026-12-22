@@ -5,14 +5,14 @@
 
    Aufruf:  admin/spiele-admin <befehl> ...
      liste                               alle Accounts anzeigen
-     anlegen "Voller Name" [--admin] [--ohne-einf]   Account mit Namen + Startpasswort 1234, gibt Einladungslink aus
+     anlegen "Voller Name" [--admin] [--ohne-einf]   Account mit Namen + Startcode, gibt Einladungslink aus
      google  adresse@gmail.com [--ohne-einf]         Google-Adresse freischalten, gibt Einladungslink aus
                                          --ohne-einf: keine Einführung (Josef erklärt selbst)
-     link    "Name"                      neuen Einladungslink (Name + 1234 geht wieder, siehe reset)
-     reset   "Name"                      „Passwort zurücksetzen“: Name + 1234 geht wieder.
+     link    "Name"                      neuen Einladungslink (Name + neuer Code, siehe reset)
+     reset   "Name"                      „Passwort zurücksetzen“: Name + neuer Code geht wieder.
                                          Accounts ohne eigenes Passwort (alle außer Admins): Google-Verbindung wird gelöst,
                                          beim nächsten Anmelden kommt wieder die Frage „Mit Google verbinden“.
-                                         Admins: Passwort 1234, beim nächsten Anmelden neu wählen.
+                                         Admins: Zufallscode, beim nächsten Anmelden neu wählen.
      sperren "Name" | entsperren "Name"
      loeschen "Name"
      name    "Name" "Neuer Anzeigename"
@@ -65,6 +65,8 @@ function nameKey(n) {
     .replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '');
 }
 const mailOf = n => nameKey(n) + '@' + DOMAIN;
+/* Startcode je Account (22.12.: nicht mehr 1234 – der Code der App ist öffentlich). Im Emulator fest, für die Tests. */
+const startCode = () => process.env.FIRESTORE_EMULATOR_HOST ? START : code().slice(0, 6);
 function code() { const A = 'abcdefghjkmnpqrstuvwxyz23456789'; return Array.from(crypto.randomBytes(14), x => A[x % A.length]).join('') }
 const ts = () => FieldValue.serverTimestamp();
 const exp = () => Timestamp.fromMillis(Date.now() + DAYS * 864e5);
@@ -78,9 +80,9 @@ async function find(q) {
   return { uid: hit[0].id, ...hit[0].data() };
 }
 const OHNE = process.argv.includes('--ohne-einf') ? { einf: false } : {};
-async function newInvite(u) {
+async function newInvite(u, pw) {
   const c = code();
-  const d = u.kind === 'google' ? { kind: 'google', email: u.email } : { kind: 'name', uid: u.uid, email: mailOf(u.fullName), fullName: u.fullName };
+  const d = u.kind === 'google' ? { kind: 'google', email: u.email } : { kind: 'name', uid: u.uid, email: mailOf(u.fullName), fullName: u.fullName, ...(pw ? { pw } : {}) };
   await db.doc('invites/' + c).set({ ...d, ...OHNE, used: false, by: 'admin-skript', created: ts(), expires: exp() });
   return SITE + '?einladung=' + c;
 }
@@ -97,7 +99,7 @@ const datum = t => t && t.toDate ? t.toDate().toLocaleString('de-DE', { timeZone
       for (const d of all.docs) {
         const x = d.data(); let dis = false, pv = [];
         try { const au = await auth.getUser(d.id); dis = au.disabled; pv = au.providerData.map(p => p.providerId) } catch (e) { }
-        const art = x.kind === 'google' ? 'Google' : pv.includes('password') ? (x.ohnePw ? 'Name+1234' : 'Name+Passwort') + (pv.includes('google.com') ? ' + Google' : '') : 'nur Google';
+        const art = x.kind === 'google' ? 'Google' : pv.includes('password') ? (x.ohnePw ? 'Name+Code' : 'Name+Passwort') + (pv.includes('google.com') ? ' + Google' : '') : 'nur Google';
         console.log(`- ${who(x)} | Anzeigename: ${x.display || '(noch keiner)'} | ${art}${x.admin ? ' | ADMIN' : ''}${x.status !== 'active' || dis ? ' | GESPERRT' : ''}${x.mustSetup ? ' | Einrichtung offen' : ''}`);
       }
       break;
@@ -106,10 +108,11 @@ const datum = t => t && t.toDate ? t.toDate().toLocaleString('de-DE', { timeZone
       if (!a1) die('Name fehlt: anlegen "Voller Name"');
       const full = a1.trim().replace(/\s+/g, ' ');
       if (!nameKey(full)) die('Name braucht Buchstaben.');
-      const u = await auth.createUser({ email: mailOf(full), password: PW(START), displayName: full }).catch(e => die(e.code === 'auth/email-already-exists' ? 'Diesen Namen gibt es schon.' : e.message));
+      const pw = startCode();
+      const u = await auth.createUser({ email: mailOf(full), password: PW(pw), displayName: full }).catch(e => die(e.code === 'auth/email-already-exists' ? 'Diesen Namen gibt es schon.' : e.message));
       const isAdmin = process.argv.includes('--admin');
       await db.doc('users/' + u.uid).set({ kind: 'name', fullName: full, nameKey: nameKey(full), display: '', mustSetup: true, status: 'active', admin: isAdmin, ...OHNE, created: ts(), by: 'admin-skript' });
-      console.log(`Account „${full}“ angelegt${isAdmin ? ' (Admin)' : ''}. Startpasswort 1234.\nEinladungslink (7 Tage, bis Google verbunden): ${await newInvite({ uid: u.uid, kind: 'name', fullName: full })}`);
+      console.log(`Account „${full}“ angelegt${isAdmin ? ' (Admin)' : ''}. Startcode ${pw}.\nEinladungslink (7 Tage, bis Google verbunden): ${await newInvite({ uid: u.uid, kind: 'name', fullName: full }, pw)}`);
       break;
     }
     case 'google': {
@@ -122,23 +125,23 @@ const datum = t => t && t.toDate ? t.toDate().toLocaleString('de-DE', { timeZone
     case 'link':
     case 'reset': {
       if (!a1) die('Name fehlt.');
-      const u = await find(a1);
+      const u = await find(a1), pw = u.kind === 'google' ? '' : startCode();
       if (u.kind === 'google') {
         if (cmd === 'reset') die(`${who(u)} meldet sich mit Google an – da gibt es kein Passwort zum Zurücksetzen.`);
       } else if (u.admin) {
-        await auth.updateUser(u.uid, { password: PW(START), disabled: false });
+        await auth.updateUser(u.uid, { password: PW(pw), disabled: false });
         await db.doc('users/' + u.uid).update({ mustSetup: true, status: 'active' });
         await auth.revokeRefreshTokens(u.uid);
       } else {
-        // Plan Spiele-Optimierung H: Name + 1234 wieder einschalten (z. B. Google-Konto weg)
+        // Plan Spiele-Optimierung H: Name + Code wieder einschalten (z. B. Google-Konto weg)
         const au = await auth.getUser(u.uid), g = au.providerData.some(p => p.providerId === 'google.com');
-        await auth.updateUser(u.uid, { email: mailOf(u.fullName), password: PW(START), disabled: false, ...(g ? { providersToUnlink: ['google.com'] } : {}) });
+        await auth.updateUser(u.uid, { email: mailOf(u.fullName), password: PW(pw), disabled: false, ...(g ? { providersToUnlink: ['google.com'] } : {}) });
         await db.doc('users/' + u.uid).update({ status: 'active', ...(u.mustSetup ? {} : { ohnePw: true }) });
         await auth.revokeRefreshTokens(u.uid);
       }
-      const txt = u.kind === 'google' ? '' : u.admin ? 'Passwort ist jetzt 1234 und muss beim nächsten Anmelden neu gewählt werden.\n'
-        : 'Anmelden mit Name + 1234 geht wieder (Google-Verbindung gelöst). Beim Anmelden kommt wieder „Mit Google verbinden“.\n';
-      console.log(`${who(u)}: ${txt}Einladungslink (7 Tage, bis Google verbunden): ${await newInvite(u)}`);
+      const txt = u.kind === 'google' ? '' : u.admin ? `Passwort ist jetzt ${pw} und muss beim nächsten Anmelden neu gewählt werden.\n`
+        : `Anmelden mit Name + Code ${pw} geht wieder (Google-Verbindung gelöst). Beim Anmelden kommt wieder „Mit Google verbinden“.\n`;
+      console.log(`${who(u)}: ${txt}Einladungslink (7 Tage, bis Google verbunden): ${await newInvite(u, pw)}`);
       break;
     }
     case 'sperren':
