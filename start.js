@@ -328,12 +328,13 @@ function tischZeile() {
 let wahlGruppe = null;
 const tischZuletzt = () => { try { return JSON.parse(localStorage.getItem('tisch-zuletzt')) || [] } catch (e) { return [] } };
 const merkeZuletzt = id => { try { localStorage.setItem('tisch-zuletzt', JSON.stringify([id, ...tischZuletzt().filter(x => x !== id)].slice(0, 3))) } catch (e) { } };
-function spielwahl(n) {
-  const knopf = s => `<button class="sw ${s.farbe}" data-act="spiel" data-g="${s.id}">${s.svg}<b>${esc(s.name)}</b>${n > s.max ? `<small>nur ${s.max} spielen mit</small>` : ''}</button>`;
+function spielwahl(n, wahl) {   // wahl = angetippte Spiele bei der Abstimmung; ohne = der Gastgeber startet direkt
+  const knopf = s => `<button class="sw ${s.farbe}${wahl && wahl.includes(s.id) ? ' an' : ''}" data-act="${wahl ? 'waehle' : 'spiel'}" data-g="${s.id}">${s.svg}<b>${esc(s.name)}</b>${!wahl && n > s.max ? `<small>nur ${s.max} spielen mit</small>` : ''}</button>`;
+  const gew = l => wahl ? l.filter(s => wahl.includes(s.id)).length : 0;
   const zuletzt = tischZuletzt().map(id => TISCHSPIELE.find(s => s.id === id)).filter(Boolean);
   const gruppen = GRUPPEN.map(g => ({ ...g, l: TISCHSPIELE.filter(s => s.gruppe === g.id) })).filter(g => g.l.length);
   return `${zuletzt.length ? `<h3 class="tw-h">Zuletzt am Tisch</h3><div class="wahl drei">${zuletzt.map(knopf).join('')}</div>` : ''}
-    ${gruppen.map(g => `<button class="tw-g" data-act="gruppe" data-g="${g.id}" aria-expanded="${wahlGruppe === g.id}"><span>${esc(g.name)}<small>${g.l.length} Spiele</small></span><span class="mini">${g.l.slice(0, 4).map(s => `<i class="${s.farbe}">${s.svg}</i>`).join('')}</span></button>
+    ${gruppen.map(g => `<button class="tw-g" data-act="gruppe" data-g="${g.id}" aria-expanded="${wahlGruppe === g.id}"><span>${esc(g.name)}<small>${g.l.length} Spiele${gew(g.l) ? ` · <b class="tw-n">${gew(g.l)} ✓</b>` : ''}</small></span><span class="mini">${g.l.slice(0, 4).map(s => `<i class="${s.farbe}">${s.svg}</i>`).join('')}</span></button>
       ${wahlGruppe === g.id ? `<div class="wahl">${g.l.map(knopf).join('')}</div>` : ''}`).join('')}`;
 }
 function leuteKarte() { return `<section class="card"><h2>Online</h2><ul class="leute" id="onl">${onlineHtml()}</ul></section>` }
@@ -350,7 +351,7 @@ function tischSeite() {
     spiel = `<h2>Abstimmung</h2>
       ${meine ? `<p>Deine Stimme ist abgegeben: <b>${meine.map(id => esc(SPIEL[id] ? SPIEL[id].name : id)).join(', ')}</b></p>`
         : `<p>Tippe 2 oder 3 Spiele an, die du spielen willst.</p>
-      <div class="wahl">${TISCHSPIELE.map(s => `<button class="sw ${s.farbe}${wahl.includes(s.id) ? ' an' : ''}" data-act="waehle" data-g="${s.id}">${s.svg}<b>${esc(s.name)}</b></button>`).join('')}</div>
+      ${spielwahl(leute.length, wahl)}
       <button class="big" data-act="stimme" ${wahl.length < 2 ? 'disabled' : ''}>Abstimmen${wahl.length ? ` (${wahl.length})` : ''}</button>`}
       <p class="klein">${fehlt.length ? 'Warten auf: ' + fehlt.map(esc).join(', ') : 'Alle haben abgestimmt.'}</p>
       ${host ? `<button class="alt" data-act="auszaehlen">Abstimmung jetzt beenden</button><button class="alt" data-act="abbrechen">Abstimmung abbrechen</button>` : ''}`;
