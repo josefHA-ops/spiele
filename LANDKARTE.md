@@ -64,7 +64,7 @@ Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (
 | `muehle/` | Teile von Mühle (Spielstand in `MU.s`, Zustand `MU.hist/over/last/sc…`): `regeln.js` (Brett, Mühlen, Setzen/Ziehen/Springen, Zugliste, Ergebnis), `computer.js` (Bewertung und Suche), `spielzug.js` (neues Spiel, Zug, Antippen, Zurück, Speichern), `tipp.js` (Lernhilfe), `anzeige.js` (Brett zeichnen), `online.js` (Tisch) |
 | `kniffel/` | Teile von Kniffel (Zustand in `KN.parts/cur/akt/…`, Partie `p`): `regeln.js` (Felder, Punkte zählen, Würfelwerte, Tipp-Feld, Sieger), `spielzug.js` (Partie anlegen, Würfeln, Halten, Eintragen, Abstimmen, Speichern), `computer.js` (Computergegner in 3 Stufen), `tipp.js` (Lernhilfe), `anzeige.js` (Würfel, Block, Siege/Partien), `eingabe.js` (Antippen, Eingabe-Fenster), `online.js` (Tisch) |
 | `schiffe/` | Teile von Schiffe versenken (Spielstand in `SV.G`, Stand `SV.sc`): `regeln.js` (Flotte, Felder, Platzieren, Versenkt), `computer.js` (wohin der Computer schießt), `spielzug.js` (Aufstellen, Schießen, Wechsel, Spielende, Speichern, Weitermachen), `tipp.js` (Lernhilfe), `anzeige.js` (Meer zeichnen, Effekte), `eingabe.js` (Antippen), `online.js` (Tisch) |
-| `admin/` | Werkzeuge für Josef (nicht ausgeliefert): `check.js` (Prüfung vor Push), `spiele-admin`, Push-Dienst |
+| `admin/` | Werkzeuge für Josef (nicht ausgeliefert): `check.js` (Prüfung vor Push), `spiele-admin`, Push-Dienst, `sicherung.sh` (jede Nacht 03:15, nach `~/sicherung-spiele/`, 30 Tage) |
 | `firebase/` | Firebase-Regeln, Bau-Skript, Quelle für `firebase.js` (nicht ausgeliefert) |
 | `vorschau/` | Entwürfe (nicht ausgeliefert) |
 | `.claude/skills/` | Anleitungen für Claude (`neues-spiel`, `ui-check`) |
