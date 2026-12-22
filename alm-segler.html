@@ -115,15 +115,26 @@ function stamm(x,y1,y2){if(y2<=y1)return;if(J)return J.tor(cx,x,y1,y2,AS.SB);cx.
 function kranz(x,y,oben){if(J)return J.kranz(cx,x,y,AS.SB,oben);cx.fillStyle='#2e7d32';cx.beginPath();
   cx.ellipse(x+AS.SB/2,y,AS.SB/2+6,6,0,0,7);cx.fill();cx.fillStyle='#d32f2f';
   for(let i=0;i<4;i++){cx.beginPath();cx.arc(x+6+i*12,y,2,0,7);cx.fill()}}
+/* Die Figur jedes Themas (Josef/Steffi 22.12.: alle etwa gleich groß und mittig auf der Trefferfläche, die ist immer 22×14) */
+function figur(g,t){
+  if(J)return J.flieger(g,t);
+  if(window.Themen&&Themen.an)return Themen.male(g,'flieger',0,0,26,true);
+  g.fillStyle='#d32f2f';g.beginPath();g.moveTo(15,0);g.lineTo(-13,-10);g.lineTo(-7,0);g.lineTo(-13,9);g.closePath();g.fill();
+  g.save();g.clip();g.strokeStyle='#ffffff40';g.lineWidth=.6;for(let i=-12;i<16;i+=3.5){g.beginPath();g.moveTo(i,-10);g.lineTo(i,10);
+    g.moveTo(-14,i*.7);g.lineTo(16,i*.7);g.stroke()}g.restore();
+  g.fillStyle='#b71c1c';g.beginPath();g.moveTo(15,0);g.lineTo(-7,0);g.lineTo(-13,9);g.closePath();g.fill();
+  g.strokeStyle='#fff';g.lineWidth=1.4;g.beginPath();g.moveTo(15,0);g.lineTo(-7,0);g.stroke();
+}
+function messen(){   // wie groß zeichnet das Thema wirklich? → Verkleinerung/Vergrößerung und Versatz zur Mitte
+  const k=document.createElement('canvas');k.width=k.height=160;const g=k.getContext('2d');g.translate(80,80);figur(g,0);
+  const d=g.getImageData(0,0,160,160).data;let x0=160,y0=160,x1=-1,y1=-1;
+  for(let y=0;y<160;y++)for(let x=0;x<160;x++)if(d[(y*160+x)*4+3]>60){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+  if(x1<0)return{s:1,x:0,y:0};
+  const w=x1-x0+1,h=y1-y0+1;return{s:Math.min(23/Math.sqrt(w*h),32/w,26/h),x:(x0+x1+1)/2-80,y:(y0+y1+1)/2-80};
+}
+const MASS=window.seglerMass=messen();
 function flieger(){const x=AS.FX,y=z.y,w=Math.max(-.6,Math.min(.8,z.vy/600));cx.save();cx.translate(x+AS.FB/2,y+AS.FHH/2);cx.rotate(w);
-  cx.scale(1.25,1.25);
-  if(J){J.flieger(cx,z.t);cx.restore();return}
-  if(window.Themen&&Themen.an){Themen.male(cx,'flieger',0,0,26,true);cx.restore();return}
-  cx.fillStyle='#d32f2f';cx.beginPath();cx.moveTo(15,0);cx.lineTo(-13,-10);cx.lineTo(-7,0);cx.lineTo(-13,9);cx.closePath();cx.fill();
-  cx.save();cx.clip();cx.strokeStyle='#ffffff40';cx.lineWidth=.6;for(let i=-12;i<16;i+=3.5){cx.beginPath();cx.moveTo(i,-10);cx.lineTo(i,10);
-    cx.moveTo(-14,i*.7);cx.lineTo(16,i*.7);cx.stroke()}cx.restore();
-  cx.fillStyle='#b71c1c';cx.beginPath();cx.moveTo(15,0);cx.lineTo(-7,0);cx.lineTo(-13,9);cx.closePath();cx.fill();
-  cx.strokeStyle='#fff';cx.lineWidth=1.4;cx.beginPath();cx.moveTo(15,0);cx.lineTo(-7,0);cx.stroke();cx.restore()}
+  cx.scale(1.25*MASS.s,1.25*MASS.s);cx.translate(-MASS.x,-MASS.y);figur(cx,z.t);cx.restore()}
 /* Nr. 8: früher abgestürzte Papierflieger liegen vor dem Tor im Gras, an dem es schiefging */
 function bruch(x,y,a){if(J)return J.bruch(cx,x,y,a);cx.save();cx.translate(x,y);cx.rotate(a);cx.fillStyle='#d32f2f';cx.beginPath();
   cx.moveTo(10,0);cx.lineTo(-9,-6);
