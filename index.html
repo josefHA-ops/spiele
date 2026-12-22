@@ -109,6 +109,7 @@ main{max-width:900px;margin:auto;padding:14px}
 .k,.card .sw.k,.mini .k{background:#17599f}.v,.card .sw.v,.mini .v{background:#1650c2}.m,.card .sw.m,.mini .m{background:#6b3f17}.s,.card .sw.s,.mini .s{background:#0b3a5b}.w,.card .sw.w,.mini .w{background:#0d4a35}.wa,.card .sw.wa,.mini .wa{background:#7a1f1f}.nn,.card .sw.nn,.mini .nn{background:#1f4e7a}.kr,.card .sw.kr,.mini .kr{background:#4a2a6b}.bu,.card .sw.bu,.mini .bu{background:#7a4b1f}.dr,.card .sw.dr,.mini .dr{background:#2f353b}.bw,.card .sw.bw,.mini .bw{background:#5a3a1a}.gf,.card .sw.gf,.mini .gf{background:#2c4a70}.as,.card .sw.as,.mini .as{background:#1f5a78}.kp,.card .sw.kp,.mini .kp{background:#7a4520}.ap,.card .sw.ap,.mini .ap{background:#1f5a78}.mf,.card .sw.mf,.mini .mf{background:#2e6b30}.bf,.card .sw.bf,.mini .bf{background:#4f7a3c}.wr,.card .sw.wr,.mini .wr{background:#7a4b1f}.mx,.card .sw.mx,.mini .mx{background:#7a1f1f}.wz,.card .sw.wz,.mini .wz{background:#33691e}.pd,.card .sw.pd,.mini .pd{background:#1f5a78}
 footer{max-width:900px;margin:auto;padding:0 16px 24px;color:var(--muted);font-size:14px}
 footer a{color:inherit}
+.titelz{white-space:nowrap}
 .guest main,.guest footer{visibility:hidden}
 /* Kopf: Titel links, ☰ Mein Bereich rechts */
 header{padding:10px 14px}
@@ -171,9 +172,10 @@ h1{font-size:30px}
 <a class="tile kr" href="kritisch.html"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2" fill="#fffdf7"/><text x="6.6" y="10.5" font-size="7" font-weight="700" fill="#d42a2a" font-family="sans-serif">K</text><text x="11" y="18.5" font-size="7" font-weight="700" fill="#4a2a6b" font-family="sans-serif">7</text></svg><b>Kritisch Watten</b><span>2 gegen 2 mit Kritischen</span></a>
 <a class="tile nn" href="neunerln.html"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2" fill="#fffdf7"/><text x="8.2" y="15.5" font-size="9" font-weight="700" fill="#2f8f3a" font-family="sans-serif">9</text></svg><b>Neunerln</b><span>Die Neuner passt immer</span></a>
 </div></main>
-<footer>Laufende Spielstände bleiben auf diesem Gerät. Startseite, Bild und Einstellungen hängen an deinem Account. Zusammen spielen braucht Internet.</footer>
+<footer id="fuss"></footer>
 <script src="themen.js"></script>
 <script src="info.js"></script>
+<script>document.getElementById('fuss').innerHTML=I.knopf('Laufende Spielstände bleiben auf diesem Gerät, Einstellungen hängen an deinem Account. Zusammen spielen braucht Internet.')</script>
 <script src="auth.js"></script>
 <script type="module" src="konto.js"></script>
 <script type="module" src="tisch.js"></script>

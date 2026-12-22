@@ -178,10 +178,17 @@ async function titelPruefen(R) {
     const t = titel(R, stand.rekorde, stand.titel, uid => !!(m[uid] && m[uid].g));
     const sauber = Object.fromEntries(Object.entries(t).map(([k, v]) => [k, { ...v, name: String(v.name || '').slice(0, 30) }]));
     if (JSON.stringify(sauber) !== JSON.stringify(stand.titel || {})) log('Titel', Object.entries(sauber).map(([k, v]) => k + ':' + v.uid.slice(0, 6)).join(' '));
+    /* Josef 22.12.: wem ein Titel abgenommen wird, der bekommt eine Glocken-Meldung (nicht beim ersten Lauf) */
+    for (const [k, v] of Object.entries(sauber)) {
+      const alt = stand.titel && stand.titel[k]; if (!alt || alt.uid === v.uid) continue;
+      const n = String(v.name || 'Jemand').slice(0, 20), t = TITELNAME[k];
+      await glocke(alt.uid, 'titel_' + k, { a: 'info', k: `${n} hat dir den Titel „${t}“ abgenommen`, l: `${n} ist jetzt ${t}. Hol ihn dir zurück! Alle Titel stehen im Spielebuch unter „Rekorde“.`, z: '', g: 'titel:' + k });
+    }
     stand.titel = sauber;
     await rt.ref('rekorde/titel').set(sauber);
   } catch (e) { log('Titel', e.message) }
 }
+const TITELNAME = { koenig: 'Rekordkönig', jaeger: 'Rekordjäger', serie: 'Unaufhaltsam' };
 const WAS = { punkte: ['', 'Punkte'], serie: [' (Siegesserie)', 'Siege in Folge'], zuege: [' (schnellster Sieg)', 'Züge'] };
 /* Top 3 je Rekord (Josef 21.12.): wer durch einen neuen Wert einen Platz verliert, bekommt eine Glocken-Meldung. Alter Stand ohne Liste = nur Platz 1. */
 async function rekordePruefen() {

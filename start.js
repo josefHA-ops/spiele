@@ -292,6 +292,16 @@ function online(on) {
   if (on && !offOnline && T()) offOnline = T().onOnline(l => { onlineListe = l; const el = document.getElementById('onl'); if (el) el.innerHTML = onlineHtml() });
   if (!on && offOnline) { offOnline(); offOnline = null }
 }
+/* Titel aus dem Spielebuch (👑 🎯 🔥) neben dem Namen (Josef 22.12.) */
+const TITELZ = { koenig: '👑', jaeger: '🎯', serie: '🔥' };
+let titelHalter = {};
+const zeichen = uid => { const z = Object.entries(TITELZ).filter(([k]) => uid && titelHalter[k] && titelHalter[k].uid === uid).map(x => x[1]).join(''); return z ? ` <span class="titelz">${z}</span>` : '' };
+async function titelLaden() {
+  try {
+    const { F, R, auth } = await import('./fb.js'); await auth.authStateReady(); if (!auth.currentUser || auth.currentUser.isAnonymous) return;
+    F.onValue(R('rekorde/titel'), s => { titelHalter = s.val() || {}; render(); kopf() }, () => { });
+  } catch (e) { }
+}
 function onlineHtml() {
   if (!onlineListe.length) return '<li class="leer">Noch niemand sonst hat einen Account.</li>';
   const d = T().data, host = T().host, an = onlineListe.filter(p => p.on), aus = onlineListe.length - an.length;
@@ -308,7 +318,7 @@ function onlineHtml() {
       const a = T().angeklopft;
       knopf = a && a.code === p.tisch ? '<span class="eing">angeklopft</span>' : `<button class="klopf" data-act="anklopfen" data-c="${esc(p.tisch)}" aria-label="Bei ${esc(p.name)} am Tisch anklopfen">Anklopfen</button>`;
     } else if (!T().code && who()) knopf = `<button class="plus" data-act="einladen-neu" data-u="${esc(p.uid)}" aria-label="${esc(p.name)} einladen (öffnet einen Tisch)">+</button>`;   // direkt einladen: Tisch geht automatisch auf
-    return `<li><span class="avw">${M.bild(p.av, p.name)}<i class="dot ${p.on ? 'on' : ''}"></i></span><span><b>${esc(p.name)}</b><small>${esc(st)}</small></span>${knopf}</li>`;
+    return `<li><span class="avw">${M.bild(p.av, p.name)}<i class="dot ${p.on ? 'on' : ''}"></i></span><span><b>${esc(p.name)}${zeichen(p.uid)}</b><small>${esc(st)}</small></span>${knopf}</li>`;
   }).join('') + (aus ? `<li class="mehr"><button class="alt" data-act="alle-leute">${alleLeute ? 'Nur wer online ist' : `Alle zeigen (${aus} offline)`}</button></li>` : '');
 }
 function qrSvg(text) {
@@ -396,7 +406,7 @@ function kopf() {   // ☰ oben rechts: Mein Bereich (Bild, Name; beim Verwalter
   const name = u ? (u.display || u.name) : ((ls.get('tisch') || {}).name || 'Gast');
   if (u && u.admin && offeneTickets == null) { offeneTickets = 0; import('./ticket.js').then(m => m.offeneAnzahl()).then(n => { offeneTickets = n || 0; kopf() }).catch(() => { }) }
   const gn = u ? GL.anzahl() : 0;
-  el.innerHTML = `${u ? `<button id="gl-btn" aria-label="Meldungen${gn ? ': ' + gn + ' neu' : ''}">🔔${gn ? `<em>${gn > 99 ? '99+' : gn}</em>` : ''}</button>` : ''}<button id="mein-btn" aria-label="Mein Bereich">${M.bild(M.profil(), name)}<span>${esc(String(name).split(' ')[0])}</span><b aria-hidden="true">☰</b></button>${offeneTickets ? `<button id="tk-btn" aria-label="${offeneTickets} offene Tickets ansehen">${offeneTickets}</button>` : ''}`;
+  el.innerHTML = `${u ? `<button id="gl-btn" aria-label="Meldungen${gn ? ': ' + gn + ' neu' : ''}">🔔${gn ? `<em>${gn > 99 ? '99+' : gn}</em>` : ''}</button>` : ''}<button id="mein-btn" aria-label="Mein Bereich">${M.bild(M.profil(), name)}<span>${esc(String(name).split(' ')[0])}${u ? zeichen(T().uid || u.uid) : ''}</span><b aria-hidden="true">☰</b></button>${offeneTickets ? `<button id="tk-btn" aria-label="${offeneTickets} offene Tickets ansehen">${offeneTickets}</button>` : ''}`;
   el.querySelector('#mein-btn').onclick = meinBereich;
   const gb = el.querySelector('#gl-btn'); if (gb) gb.onclick = () => { if (GL.istOffen()) return; rein('glocke'); GL.oeffnen(() => raus('glocke')) };
   const tk = el.querySelector('#tk-btn'); if (tk) tk.onclick = () => import('./ticket.js').then(m => m.alleOeffnen());   // rote Zahl = direkt zu den Tickets (Josef 20.12.)
@@ -544,3 +554,4 @@ document.addEventListener('konto', () => {
 });
 T() && T().on(() => { if (!P && !document.getElementById('sheet')) render() });
 render();
+titelLaden();
