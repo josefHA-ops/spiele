@@ -15,7 +15,7 @@ const tisch=()=>A()&&A().tisch;
 let log=[],bar=null,rand=null,altZug=null,key='';
 const CSS=`
 #live-bar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:8px;min-height:42px;padding:4px 10px;background:#0c2340;color:#fff;font:600 16px/1.2 Fredoka,system-ui,sans-serif}
-#live-bar .zug{flex:none;max-width:45%;padding:4px 10px;border-radius:16px;background:#ffffff26;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#live-bar .zug{flex:none;max-width:56%;padding:4px 10px;border-radius:16px;background:#ffffff26;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #live-bar .ev{flex:1;min-width:0;border:0;background:none;color:#fff;font:500 15px/1.25 Fredoka,system-ui,sans-serif;text-align:left;padding:4px 0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.92}
 #live-bar .tipp{flex:none;border:0;background:#ffb400;color:#10233a;border-radius:17px;min-width:40px;min-height:34px;font-size:18px;cursor:pointer}
 #live-tipp{position:fixed;inset:0;z-index:96;background:#0008;display:flex;align-items:flex-end;justify-content:center;font:17px/1.4 Fredoka,system-ui,sans-serif}
