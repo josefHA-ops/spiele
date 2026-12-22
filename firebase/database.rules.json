@@ -100,7 +100,7 @@
       "$pair": {
         ".read": "auth != null && ($pair.beginsWith(auth.uid + '_') || $pair.endsWith('_' + auth.uid))",
         "$m": {
-          ".write": "auth != null && !data.exists() && ($pair.beginsWith(auth.uid + '_') || $pair.endsWith('_' + auth.uid))",
+          ".write": "auth != null && root.child('members').child(auth.uid).exists() && !data.exists() && ($pair.beginsWith(auth.uid + '_') || $pair.endsWith('_' + auth.uid))",
           ".validate": "newData.hasChildren(['von','n','x','t']) && newData.child('von').val() === auth.uid && newData.child('x').isString() && newData.child('x').val().length > 0 && newData.child('x').val().length <= 200 && newData.child('n').isString() && newData.child('n').val().length <= 20 && newData.child('t').isNumber() && (!newData.child('r').exists() || newData.child('r').hasChildren())",
           "r": {
             "$k": {
@@ -140,7 +140,7 @@
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
         "$other": {
-          ".write": "auth != null && (auth.uid === $uid || auth.uid === $other)",
+          ".write": "auth != null && root.child('members').child(auth.uid).exists() && (auth.uid === $uid || auth.uid === $other)",
           ".validate": "!newData.exists() || (newData.child('n').isString() && newData.child('n').val().length <= 20 && newData.child('t').isNumber() && (!newData.child('x').exists() || (newData.child('x').isString() && newData.child('x').val().length <= 60)))"
         }
       }
@@ -148,10 +148,11 @@
     "spielnetz": {
       "$tc": {
         ".read": "auth != null && root.child('tische').child($tc).child('leute').child(auth.uid).exists()",
-        ".write": "auth != null && root.child('tische').child($tc).child('leute').child(auth.uid).exists()",
+        ".write": "auth != null && root.child('tische').child($tc).child('host').val() === auth.uid",
         "$g": {
           ".validate": "$g.length <= 8",
           "$kanal": {
+            ".write": "auth != null && $kanal === 'h' && root.child('tische').child($tc).child('leute').child(auth.uid).exists()",
             ".validate": "$kanal.matches(/^(h|g|p_[a-z0-9]{1,12})$/)",
             "$m": {
               ".validate": "newData.isString() && newData.val().length <= 100000"
