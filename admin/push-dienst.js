@@ -16,6 +16,7 @@
    Empfänger-Adressen: Firestore users/<uid>/daten/push → tokens { kurz: { tok, ton } } (legt push.js an).
    Ungültige Adressen werden gelöscht. Gleiche Meldung an dieselbe Person höchstens alle 45 s (dran) bzw. einmal (Einladung).
    Test:  PUSH_EMU=1 → Emulator (localhost), schickt nichts an Google, schreibt nur ins Protokoll („TROCKEN …“). */
+const { titel } = require('./titel.js');
 const { initializeApp, cert } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { getDatabase } = require('firebase-admin/database');
@@ -169,10 +170,22 @@ function rekordeRechnen() {
   for (const k of Object.values(R)) k.top = [...k.nutzer.values()].filter(x => k.klein || x.w > 0).sort((x, y) => k.klein ? x.w - y.w : y.w - x.w).slice(0, 3);   // Gleichstand: wer zuerst war, bleibt vorn
   return R;
 }
+/* Die drei Titel im Spielebuch → rekorde/titel (Regeln dazu in titel.js). Nur Accounts mit Google-Anmeldung, wie in den Ranglisten. */
+async function titelPruefen(R) {
+  try {
+    const m = (await rt.ref('members').get()).val() || {};
+    const t = titel(R, stand.rekorde, stand.titel, uid => !!(m[uid] && m[uid].g));
+    const sauber = Object.fromEntries(Object.entries(t).map(([k, v]) => [k, { ...v, name: String(v.name || '').slice(0, 30) }]));
+    if (JSON.stringify(sauber) !== JSON.stringify(stand.titel || {})) log('Titel', Object.entries(sauber).map(([k, v]) => k + ':' + v.uid.slice(0, 6)).join(' '));
+    stand.titel = sauber;
+    await rt.ref('rekorde/titel').set(sauber);
+  } catch (e) { log('Titel', e.message) }
+}
 const WAS = { punkte: ['', 'Punkte'], serie: [' (Siegesserie)', 'Siege in Folge'], zuege: [' (schnellster Sieg)', 'Züge'] };
 /* Top 3 je Rekord (Josef 21.12.): wer durch einen neuen Wert einen Platz verliert, bekommt eine Glocken-Meldung. Alter Stand ohne Liste = nur Platz 1. */
 async function rekordePruefen() {
   const R = rekordeRechnen(), erst = !stand.rekorde; stand.rekorde ||= {};
+  await titelPruefen(R);   // VOR dem Überschreiben von stand.rekorde: braucht die bisherigen Halter
   for (const [key, k] of Object.entries(R)) {
     const top = k.top, r = top[0]; if (!r || (r.w <= 0 && !k.klein)) continue;
     const alt = stand.rekorde[key], [sp, art] = key.split('|');

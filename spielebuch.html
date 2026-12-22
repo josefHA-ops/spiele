@@ -45,10 +45,13 @@ tr.ich td{font-weight:700;color:var(--band)}
 .vs{display:flex;align-items:center;justify-content:center;gap:14px;font-size:22px;font-weight:700;margin:8px 0}
 .vs b{font-size:40px}
 .revanche{background:light-dark(#fff3cd,#3d3112);border-radius:12px;padding:10px 12px;margin-top:8px}
-.abz{display:flex;flex-wrap:wrap;gap:6px}
-.abz span{display:inline-flex;align-items:center;gap:4px;background:light-dark(#f5ecd9,#2e271e);border-radius:14px;padding:3px 10px;font-size:15px}
-.abz span i{font-style:normal;font-size:20px}
-.abz span.aus{opacity:.35}
+.titel{display:flex;gap:10px;align-items:center;min-height:56px}
+.titel+.titel{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+.titel i{font-style:normal;font-size:32px;width:40px;text-align:center}
+.titel div{flex:1}.titel small{display:block;color:var(--muted);font-size:14px;line-height:1.2}
+.titel b{display:block;text-align:right;font-size:18px}.titel .ich{color:var(--band)}
+@media(prefers-color-scheme:dark){.titel .ich{color:var(--acc)}}
+td small{display:block;color:var(--muted);font-size:13px}
 .partie{display:block;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:6px}
 .partie small{color:var(--muted)}
 .partie .q{float:right;font-size:13px;border-radius:8px;padding:0 6px;background:var(--line)}
@@ -85,6 +88,7 @@ const datum = ms => new Date(ms).toLocaleDateString('de-DE', { day: '2-digit', m
 const APP = SPIELE.filter(s => !s.buch && !s.solo);
 let D = null, fehler = '';
 let st = Object.assign({ tab: 'rang', zeit: 'alle', spiel: '', a: '', b: '' }, ss.get('buch-ansicht') || {});
+if (st.tab === 'abz') st.tab = 'rek';
 const merk = () => ss.set('buch-ansicht', st);
 
 async function laden() {
@@ -138,15 +142,28 @@ function filterHTML(mitSpiel = true) {
   ${mitSpiel ? `<select data-f="spiel" aria-label="Spiel"><option value="">Alle Spiele</option>${spielOptionen().map(([v, t]) => `<option value="${esc(v)}" ${st.spiel === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : ''}</div>`;
 }
 
+/* Rekorde: oben die drei Titel (je genau eine Person), darunter der Halter je Spiel */
+function rekordeHTML() {
+  const T = (D.rek && D.rek.titel) || {}, L = B.rekordListe(D.rek, SPIELE);
+  const zusatz = (t, v) => { if (t.id === 'koenig') return `${v.w} Rekord${v.w === 1 ? '' : 'e'}`;
+    const n = B.rekordName(String(v.key || '').replace('|', '_'), SPIELE);
+    return t.id === 'serie' ? `${v.w} Siege${n ? ' · ' + n.name : ''}` : n ? n.name : '' };
+  const titel = B.TITEL.map(t => { const v = T[t.id], da = v && !B.versteckt.has(v.uid);
+    return `<div class="titel"><i>${t.e}</i><div><strong>${t.name}</strong><small>${t.text}</small></div><span class="${da && v.uid === D.ich ? 'ich' : ''}">${da ? `<b>${esc(v.name)}</b><small>${esc(zusatz(t, v))}</small>` : '<small>noch frei</small>'}</span></div>` }).join('');
+  return `<div class="card">${titel}</div><div class="card"><h3>Rekorde</h3>${L.length ? `<table><tr><th>Spiel</th><th>Name</th><th class="z">Rekord</th></tr>
+    ${L.map(r => `<tr class="${r.uid === D.ich ? 'ich' : ''}"><td>${esc(r.name)}${r.zusatz ? `<small>${esc(r.zusatz.slice(3))}</small>` : ''}</td><td>${esc(r.wer)}</td><td class="z">${r.w}<small>${esc(r.einheit)}</small></td></tr>`).join('')}</table>`
+    : '<p class="note">Noch keine Rekorde.</p>'}</div>`;
+}
 function zeichne() {
   const a = $('#app');
   if (fehler) { a.innerHTML = `<p class="leer">${esc(fehler)}</p><div class="row" style="justify-content:center"><button class="btn" data-x="neu">Nochmal versuchen</button></div>`; return }
   if (!D) return;
-  const tabs = [['rang', 'Rangliste'], ['vgl', 'Vergleich'], ['abz', 'Abzeichen'], ['zeit', 'Spielzeit'], ['partien', 'Partien']];
+  const tabs = [['rang', 'Rangliste'], ['vgl', 'Vergleich'], ['rek', 'Rekorde'], ['zeit', 'Spielzeit'], ['partien', 'Partien']];
   let h = `<div class="tabs">${tabs.map(([v, t]) => `<button data-tab="${v}" class="${st.tab === v ? 'an' : ''}">${t}</button>`).join('')}</div>`;
   if (st.tab === 'zeit') { a.innerHTML = h + zeitHTML(); if (Z === null) ladeZeit(); return }
   if (admin()) h += `<div class="row"><button class="btn main" data-x="eintragen">+ Echtes Spiel eintragen</button>${Object.values(D.namen).some(n => n) ? '<button class="btn" data-x="namen">Namen zuordnen</button>' : ''}</div>`;
-  if (!D.eintraege.length && !(st.tab === 'abz' && (D.best || []).length)) { a.innerHTML = h + `<p class="leer">Noch keine Partien im Spielebuch. ${I.knopf('Spiele in der App tragen sich am Ende selbst ein, nicht gegen den Computer.')}</p>`; return }
+  if (st.tab === 'rek') { a.innerHTML = h + rekordeHTML(); return }
+  if (!D.eintraege.length) { a.innerHTML = h + `<p class="leer">Noch keine Partien im Spielebuch. ${I.knopf('Spiele in der App tragen sich am Ende selbst ein, nicht gegen den Computer.')}</p>`; return }
   const N = namenVon();
   if (st.tab === 'rang') {
     const R = B.rangliste(gefiltert(), D.namen, st.spiel);
@@ -172,12 +189,6 @@ function zeichne() {
         h += `<div class="revanche">${gew ? `Letztes Duell: <b>${esc(gew)}</b> hat gewonnen (${esc(L.e.name)}, ${datum(L.e.datum)}).<br>👉 <b>${esc(verl)}</b> hat noch eine Revanche gut!` : `Letztes Duell (${esc(L.e.name)}, ${datum(L.e.datum)}) ging unentschieden aus – Zeit für die Entscheidung!`}</div>` }
       h += `</div>`;
     }
-  }
-  if (st.tab === 'abz') {
-    const Z = B.abzeichen(D.eintraege, D.namen, D.best), P = B.spielerListe(D.eintraege, D.namen);
-    for (const b of D.best || []) if (!P.some(p => p.key === b.uid) && !B.versteckt.has(b.uid)) P.push({ key: b.uid, name: b.name || '?', account: true });   // nur Allein-Spiele gespielt
-    h += P.map(p => { const l = Z.get(p.key) || []; return `<div class="card"><h3>${esc(p.name)}${p.key === D.ich ? ' (du)' : ''}</h3>${l.length ? `<div class="abz">${l.map(a => `<span title="${esc(a.text)}"><i>${a.e}</i>${esc(a.name)}</span>`).join('')}</div>` : '<p class="note">Noch keine Abzeichen.</p>'}</div>` }).join('');
-    h += `<div class="card"><h3>Alle Abzeichen</h3>${B.ABZEICHEN.map(a => `<p style="margin:4px 0"><span style="font-size:20px">${a.e}</span> <b>${esc(a.name)}</b> – ${esc(a.text)}</p>`).join('')}</div>`;
   }
   if (st.tab === 'partien') {
     const L = gefiltert().filter(e => !st.spiel || e.spiel === st.spiel);

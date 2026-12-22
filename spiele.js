@@ -60,7 +60,7 @@ export const SPIELE = [
     svg: "<svg viewBox=\"0 0 24 24\" fill=\"none\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\" fill=\"#fffdf7\"/><path d=\"M6 6h4v4H6zM14 6h4v4h-4zM6 14h4v4H6zM10 10h4v4h-4zM14 14h4v4h-4z\" fill=\"#0f6a73\"/></svg>" },
   { id: "farbensortieren", datei: "farbensortieren.html", gruppe: "knobel", net: "farbensortieren", max: 1, solo: true, name: "Farben sortieren", info: "Allein: umschütten", farbe: "fs",
     svg: "<svg viewBox=\"0 0 24 24\" fill=\"none\"><g stroke=\"#fffdf7\" stroke-width=\"1.4\"><path d=\"M4 3h6v15a3 3 0 0 1-6 0z\" fill=\"#e5383b\"/><path d=\"M14 3h6v15a3 3 0 0 1-6 0z\" fill=\"#1e88e5\"/></g><path d=\"M4.7 8h4.6v4H4.7z\" fill=\"#f7c600\"/><path d=\"M14.7 12h4.6v4h-4.6z\" fill=\"#2e9d4a\"/></svg>" },
-  { id: "spielebuch", datei: "spielebuch.html", net: "spielebuch", max: 0, buch: true, name: "Spielebuch", info: "Rangliste, Vergleich, Abzeichen", farbe: "bu",
+  { id: "spielebuch", datei: "spielebuch.html", net: "spielebuch", max: 0, buch: true, name: "Spielebuch", info: "Rangliste, Vergleich, Rekorde", farbe: "bu",
     svg: "<svg viewBox=\"0 0 24 24\"><path d=\"M5 3h11a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3z\" fill=\"#fff8ea\"/><path d=\"M5 18a3 3 0 0 1 3-3h11\" stroke=\"#7a4b1f\" stroke-width=\"1.3\" fill=\"none\"/><path d=\"M10 6h5v2.5a2.5 2.5 0 0 1-5 0z\" fill=\"#e0a100\"/><path d=\"M12.5 11v2M11 13h3\" stroke=\"#e0a100\" stroke-width=\"1.2\"/></svg>" },
 ];
 /* Spiele, die man am Tisch zusammen spielen kann (ohne Spielebuch und Allein-Spiele) */

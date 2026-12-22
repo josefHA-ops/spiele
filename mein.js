@@ -63,7 +63,7 @@ function zeichne(msg) {
     ${SCHALTER.map(([key, t, info]) => `<button class="sch" data-k="${key}" role="switch" aria-checked="${an(key)}"><span><b>${t}${info ? ' ' + I.knopf(info) : ''}</b></span><i></i></button>`).join('')}
     ${gast || !window.Startseite ? '' : `<h3>Startseite ${I.knopf('Automatisch: Spiele liegen in 3 Gruppen. Selbst sortieren: eigene Ordner und Reihenfolge.')}</h3><div class="seg2">${[['auto', 'Automatisch'], ['selbst', 'Selbst sortieren']].map(([m, t]) => `<button data-sm="${m}" aria-pressed="${Startseite.modus() === m}">${t}</button>`).join('')}</div>`}
     ${gast ? '' : '<h3>Benachrichtigungen</h3><div id="m-push"><p class="hinweis">…</p></div>'}
-    ${gast ? '' : `<h3>Spielebuch</h3><a class="knopf" href="spielebuch.html">🏆 Ranglisten &amp; Abzeichen</a>`}
+    ${gast ? '' : `<h3>Spielebuch</h3><a class="knopf" href="spielebuch.html">🏆 Ranglisten &amp; Rekorde</a>`}
     <h3>Hilfe</h3><a class="knopf alt" href="hilfe.html">❓ Anleitung &amp; häufige Fragen</a>
     ${k && k.admin ? `<button class="knopf alt" data-m="einf-neu">🧭 Einführung testen</button><button class="knopf alt" data-m="einf-zweit">🧭 Einführung testen (zweites Handy)</button>` : ''}
     ${gast ? '' : `<h3>Fehler &amp; Ideen</h3>${k.admin ? '<button class="knopf" data-m="tickets">📋 Tickets ansehen <span id="m-offen"></span></button>' : ''}<button class="knopf${k.admin ? ' alt' : ''}" data-m="ticket">Fehler melden / Idee</button>`}

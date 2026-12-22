@@ -53,7 +53,7 @@ export function app(e) {
 addEventListener('online', () => senden());
 setTimeout(senden, 1500);
 
-/* Ticket 9 (Josef 20.12.): Accounts ohne Google-Anmeldung (members/<uid> ohne g) tauchen in Ranglisten, Vergleich und Abzeichen nicht auf */
+/* Ticket 9 (Josef 20.12.): Accounts ohne Google-Anmeldung (members/<uid> ohne g) tauchen in Ranglisten, Vergleich und Rekorden nicht auf */
 export const versteckt = new Set();
 export async function versteckteLaden() {
   try { const m = (await fb.F.get(fb.R('members'))).val() || {}; versteckt.clear(); for (const [id, p] of Object.entries(m)) if (!(p && p.g)) versteckt.add(id) } catch (e) { }
@@ -67,9 +67,9 @@ export async function laden() {
   const eintraege = b.docs.map(d => Object.assign({ id: d.id }, d.data())).filter(e => Array.isArray(e.sp)).sort((a, b) => b.datum - a.datum);
   const namen = Object.fromEntries(n.docs.map(d => [d.id, d.data()]));
   await versteckteLaden();
-  let best = [];   // A12: Allein-Spiele-Abzeichen aus der Bestenliste
-  try { best = (await F.getDocs(F.collection(db, 'bestenliste'))).docs.map(d => d.data()).filter(b => b && b.uid && !('stufe' in b)) } catch (e) { }
-  return { eintraege, namen, ich: u.uid, best };
+  let rek = {};   // Rekorde und Titel: führt der NUC-Dienst (rekorde/<spiel_art>, rekorde/titel)
+  try { rek = (await fb.F.get(fb.R('rekorde'))).val() || {} } catch (e) { console.warn('Rekorde', e) }
+  return { eintraege, namen, ich: u.uid, rek };
 }
 export async function speichern(e, id) {
   const u = await boot(); if (!u) throw new Error('nicht angemeldet');
@@ -131,69 +131,27 @@ export function vergleich(eintraege, namen, a, b) {
   }
   return r;
 }
-/* Abzeichen (B3) – über alle Einträge, unabhängig vom Zeitraum */
-export const ABZEICHEN = [
-  { id: 'erster', e: '🥇', name: 'Erster Sieg', text: 'Die erste Partie gewonnen.' },
-  { id: 'zehn', e: '🏆', name: 'Zehnfach-Sieger', text: '10 Partien gewonnen.' },
-  { id: 'stamm', e: '🪑', name: 'Stammgast', text: '25 Partien gespielt.' },
-  { id: 'hundert', e: '💯', name: 'Hundert Partien', text: '100 Partien gespielt.' },
-  { id: 'allround', e: '🎯', name: 'Allrounder', text: 'In 4 verschiedenen Spielen gewonnen.' },
-  { id: 'kniffel', e: '🎲', name: 'Kniffel!', text: 'Einen Kniffel gewürfelt (in der App).' },
-  { id: 'kniffel10', e: '🎰', name: 'Kniffel-Sammler', text: '10 Kniffel gewürfelt (in der App).' },
-  { id: 'k300', e: '🚀', name: '300er', text: 'Kniffel mit mindestens 300 Punkten beendet.' },
-  { id: 'klopf', e: '🙈', name: 'Klopf-Vergesser', text: 'Beim Neunerln das Klopfen vergessen und erwischt worden.' },
-  { id: 'zweiter', e: '🥈', name: 'Ewiger Zweiter', text: '10-mal Platz 2.' },
-  { id: 'pech', e: '🌧️', name: 'Pechvogel', text: '10-mal Letzter (bei mindestens 3 Spielern).' },
-  { id: 'admiral', e: '⚓', name: 'Admiral', text: '5-mal Schiffe versenken gewonnen.' },
-  { id: 'echt', e: '🃏', name: 'Am echten Tisch', text: '10 echte Partien (ohne App) gespielt.' },
-  /* A12 (20.12., Vorschläge Gemini Aufgabe 12): neue Spiele. Drei in Reih nur Partien gegen echte Mitspieler (nur die stehen im Spielebuch).
-     Allein-Spiele aus der Bestenliste (bester Lauf je Account: Punkte + Level). „Schwer“-Abzeichen → „Level 5 erreicht“. */
-  { id: 'dr1', e: '🥨', name: 'Reihen-Meister', text: 'Drei in Reih: den ersten Sieg gegen einen echten Mitspieler.' },
-  { id: 'dr10', e: '🏅', name: 'Unschlagbar', text: 'Drei in Reih: 10 Siege gegen echte Mitspieler.' },
-  { id: 'drremis', e: '🦊', name: 'Taktik-Fuchs', text: 'Drei in Reih: 5-mal unentschieden.' },
-  { id: 'dr20', e: '🎯', name: 'Stammspieler 3×3', text: 'Drei in Reih: 20 Partien gegen echte Mitspieler.' },
-  { id: 'bw100', e: '🐛', name: 'Erster Bissen', text: 'Wurm: mindestens 100 Punkte in einem Lauf.', solo: ['brezn-wurm', 'punkte', 100] },
-  { id: 'bw300', e: '👑', name: 'Wurm-König', text: 'Wurm: mindestens 300 Punkte in einem Lauf.', solo: ['brezn-wurm', 'punkte', 300] },
-  { id: 'bwl5', e: '🪨', name: 'Felsen-Schlängler', text: 'Wurm: Level 5 erreicht.', solo: ['brezn-wurm', 'level', 5] },
-  { id: 'gf300', e: '🐐', name: 'Dauerläufer', text: 'Flucht: mindestens 300 Punkte in einem Lauf.', solo: ['gams-flucht', 'punkte', 300] },
-  { id: 'gf800', e: '⛰️', name: 'Sprinter', text: 'Flucht: mindestens 800 Punkte in einem Lauf.', solo: ['gams-flucht', 'punkte', 800] },
-  { id: 'gfl5', e: '🏔️', name: 'Flucht-Ass', text: 'Flucht: Level 5 erreicht.', solo: ['gams-flucht', 'level', 5] },
-  { id: 'as5', e: '✈️', name: 'Erster Rundflug', text: 'Segler: mindestens 5 Tore in einem Flug.', solo: ['alm-segler', 'punkte', 5] },
-  { id: 'as15', e: '🌤️', name: 'Thermik-Profi', text: 'Segler: mindestens 15 Tore in einem Flug.', solo: ['alm-segler', 'punkte', 15] },
-  { id: 'as30', e: '🕊️', name: 'Überflieger', text: 'Segler: mindestens 30 Tore in einem Flug.', solo: ['alm-segler', 'punkte', 30] },
-  { id: 'asl5', e: '💨', name: 'Wind-Meister', text: 'Segler: Level 5 erreicht.', solo: ['alm-segler', 'level', 5] },
-  { id: 'kp1000', e: '📦', name: 'Sauber gestapelt', text: 'Kisten-Packer: mindestens 1.000 Punkte in einem Spiel.', solo: ['kistl-packer', 'punkte', 1000] },
-  { id: 'kp4000', e: '🏗️', name: 'Lager-Meister', text: 'Kisten-Packer: mindestens 4.000 Punkte in einem Spiel.', solo: ['kistl-packer', 'punkte', 4000] },
-  { id: 'kpl5', e: '🙈', name: 'Blind-Packer', text: 'Kisten-Packer: Level 5 erreicht (ohne Landeplatz-Vorschau).', solo: ['kistl-packer', 'level', 5] },
+/* ---------- Rekorde + Titel (ersetzt die Abzeichen, Josef 22.12.2026) ---------- */
+export const TITEL = [
+  { id: 'koenig', e: '👑', name: 'Rekordkönig', text: 'hält die meisten Rekorde' },
+  { id: 'jaeger', e: '🎯', name: 'Rekordjäger', text: 'hat zuletzt jemandem einen Rekord abgenommen' },
+  { id: 'serie', e: '🔥', name: 'Unaufhaltsam', text: 'längste Siegesserie' },
 ];
-export function abzeichen(eintraege, namen, best = []) {
-  const z = new Map(), Z = k => { let r = z.get(k); if (!r) { r = { partien: 0, siege: 0, spieleGew: new Set(), kniffel: 0, k300: 0, vergessen: 0, zweiter: 0, letzter: 0, schiffe: 0, echt: 0, dr: 0, drSieg: 0, drRemis: 0, solo: {} }; z.set(k, r) } return r };
-  for (const b of best) if (b && b.uid && b.spiel) {   // Ticket 20: beide Wurm-Listen zählen für dieselben Abzeichen (bester Wert)
-    const id = String(b.spiel).replace(/-durch$/, ''), alt = Z(b.uid).solo[id] || { punkte: 0, level: 0 };
-    Z(b.uid).solo[id] = { punkte: Math.max(alt.punkte, +b.punkte || 0), level: Math.max(alt.level, +b.level || 0) };
-  }
-  for (const e of eintraege) {
-    const n = e.sp.length, x = e.x || {};
-    e.sp.forEach((s, i) => {
-      const r = Z(schluessel(s, namen)); r.partien++;
-      if (gewonnen(e, i)) { r.siege++; r.spieleGew.add(e.name); if (e.spiel === 'schiffe') r.schiffe++ }
-      if (e.spiel === 'drei-in-reih') { r.dr++; if (gewonnen(e, i)) r.drSieg++; if (!(e.s || []).length) r.drRemis++ }
-      if (s.p === 2) r.zweiter++;
-      if (n >= 3 && s.p === n && !gewonnen(e, i)) r.letzter++;
-      if (e.quelle === 'echt') r.echt++;
-      if (x.kniffel && x.kniffel[i]) r.kniffel += x.kniffel[i];
-      if (e.spiel === 'kniffel' && (s.pt || 0) >= 300) r.k300++;
-      if (x.vergessen && x.vergessen[i]) r.vergessen += x.vergessen[i];
-    });
-  }
-  const erg = new Map();
-  for (const [k, r] of z) {
-    if (!sichtbar(k)) continue;
-    const hat = { erster: r.siege >= 1, zehn: r.siege >= 10, stamm: r.partien >= 25, hundert: r.partien >= 100, allround: r.spieleGew.size >= 4, kniffel: r.kniffel >= 1, kniffel10: r.kniffel >= 10, k300: r.k300 >= 1, klopf: r.vergessen >= 1, zweiter: r.zweiter >= 10, pech: r.letzter >= 10, admiral: r.schiffe >= 5, echt: r.echt >= 10, dr1: r.drSieg >= 1, dr10: r.drSieg >= 10, drremis: r.drRemis >= 5, dr20: r.dr >= 20 };
-    for (const a of ABZEICHEN) if (a.solo) { const b = r.solo[a.solo[0]]; hat[a.id] = !!b && b[a.solo[1]] >= a.solo[2] }
-    erg.set(k, ABZEICHEN.filter(a => hat[a.id]));
-  }
-  return erg;
+const ART = { punkte: 'Punkte', serie: 'Siege in Folge', zuege: 'Züge' };
+const SOLO_EINHEIT = { 'alm-segler': 'Tore', merkfolge: 'Runden' };
+const ZUSATZ = { serie: ' · Serie', zuege: ' · schnellster Sieg' };
+/* rk wie in der Datenbank: <spiel>_<art> bzw. solo_<bestenlisten-id>. spiele = SPIELE aus spiele.js */
+export function rekordName(rk, spiele) {
+  const i = rk.indexOf('_'), erst = rk.slice(0, i), rest = rk.slice(i + 1), solo = erst === 'solo', id = solo ? rest : erst;
+  const s = spiele.filter(x => id === x.id || id.startsWith(x.id + '-')).sort((a, b) => b.id.length - a.id.length)[0];
+  if (!s) return null;
+  const variante = id === 'brezn-wurm-durch' ? ' · durch die Wand' : '';
+  return { name: s.name.replace(/\u00ad/g, ''), zusatz: solo ? variante : ZUSATZ[rest] || '', einheit: solo ? SOLO_EINHEIT[s.id] || 'Punkte' : ART[rest] || '' };
+}
+export function rekordListe(rek, spiele) {
+  return Object.entries(rek || {}).filter(([k, v]) => k !== 'titel' && v && v.uid && sichtbar(v.uid))
+    .map(([k, v]) => { const n = rekordName(k, spiele); return n && Object.assign(n, { key: k, uid: v.uid, wer: v.name || '?', w: v.w }) })
+    .filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, 'de') || a.zusatz.localeCompare(b.zusatz, 'de'));
 }
 /* Platz aus Punkten (mehr = besser, außer mehrBesser=false); Gleichstand = gleicher Platz */
 export function plaetzeAusPunkten(pt, mehrBesser = true) {

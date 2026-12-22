@@ -4,8 +4,8 @@ Regel (Josef, 22.12.2026): Bei jedem neuen Spiel / jeder neuen App hier gleich I
 
 ## Offen für den nächsten freien Termin
 - [ ] Einmal alle **älteren** Spiele und Apps durchgehen und hier Ideen sammeln.
-- [ ] Abzeichen umbauen (Josefs Idee, noch zu besprechen): alte Abzeichen raus, nur Spielerekorde zeigen, dazu wenige
-      einzigartige Titel zu den Rekorden – jeder Titel gehört immer nur einer Person und wandert, wenn der Rekord fällt.
+- [x] Abzeichen durch Rekorde + 3 Titel ersetzt (22.12.2026).
+- [ ] Titel: Glocken-Meldung, wenn man einen Titel verliert · Titel-Zeichen neben dem Namen auf der Startseite.
 
 ## Ideen zu den 9 Spielen vom 22.12.2026
 | Spiel | Ideen |
