@@ -1,12 +1,13 @@
-/* Schätzmeister: [Frage, Antwort, Einheit]. Nur feste, nachprüfbare Werte (keine Bevölkerungszahlen o. Ä., die sich ändern). */
+/* Schätzmeister: [Frage, Antwort, Einheit]. Nur feste, nachprüfbare Werte (keine Bevölkerungszahlen o. Ä., die sich ändern). 
+   Regel (Josef 22.12.2026): JEDE neue oder geänderte Frage vor dem Live-Gang im Netz nachprüfen. Zuletzt alle geprüft: 22.12.2026. */
 window.SCHAETZ_FRAGEN=[
 ['Wie hoch ist die Zugspitze?',2962,'Meter'],['Wie hoch ist der Watzmann (Mittelspitze)?',2713,'Meter'],['Wie hoch ist der Große Arber?',1456,'Meter'],
 ['Wie hoch ist der Großglockner?',3798,'Meter'],['Wie hoch ist der Mount Everest?',8849,'Meter'],['Wie hoch ist der Kilimandscharo?',5895,'Meter'],
 ['Wie lang ist die Donau ungefähr?',2850,'km'],['Wie lang ist der Rhein ungefähr?',1233,'km'],['Wie tief ist der Königssee an der tiefsten Stelle?',190,'Meter'],
 ['Wie groß ist die Fläche des Bodensees ungefähr?',536,'km²'],['Wie groß ist die Fläche des Chiemsees ungefähr?',80,'km²'],
-['Wie viele Knochen hat ein erwachsener Mensch?',206,'Knochen'],['Wie viele Zähne hat ein vollständiges Erwachsenengebiss?',32,'Zähne'],
+['Wie viele Knochen hat ein erwachsener Mensch?',206,'Knochen'],['Wie viele Zähne hat ein Erwachsener mit allen Weisheitszähnen?',32,'Zähne'],
 ['Wie viele Chromosomen hat eine normale Körperzelle des Menschen?',46,'Chromosomen'],['Wie viele Halswirbel hat eine Giraffe?',7,'Wirbel'],
-['Wie viele Monate ist eine Elefantenkuh ungefähr trächtig?',22,'Monate'],['Wie viele Beine hat eine Spinne?',8,'Beine'],['Wie viele Flügel hat eine Biene?',4,'Flügel'],
+['Wie viele Monate ist eine afrikanische Elefantenkuh ungefähr trächtig?',22,'Monate'],['Wie viele Beine hat eine Spinne?',8,'Beine'],['Wie viele Flügel hat eine Biene?',4,'Flügel'],
 ['Wie viele Tasten hat ein normales Klavier?',88,'Tasten'],['Wie viele Felder hat ein Schachbrett?',64,'Felder'],['Wie viele Karten hat ein Schafkopfblatt?',32,'Karten'],
 ['Wie viele Augen sind beim Skat insgesamt im Spiel?',120,'Augen'],['Wie viele Augen haben alle Seiten eines Würfels zusammen?',21,'Augen'],
 ['Wie viele kleine Farbflächen hat ein 3×3-Zauberwürfel?',54,'Flächen'],['Wie viele Kästchen hat ein Sudoku?',81,'Kästchen'],
@@ -18,7 +19,7 @@ window.SCHAETZ_FRAGEN=[
 ['In welchem Jahr betraten Menschen zum ersten Mal den Mond?',1969,''],['In welchem Jahr fiel die Berliner Mauer?',1989,''],
 ['In welchem Jahr kamen die Euro-Münzen und -Scheine?',2002,''],['In welchem Jahr sank die Titanic?',1912,''],['In welchem Jahr erreichte Kolumbus Amerika?',1492,''],
 ['In welchem Jahr fand das erste Münchner Oktoberfest statt?',1810,''],['In welchem Jahr waren die Olympischen Sommerspiele in München?',1972,''],
-['Aus welchem Jahr stammt das bayerische Reinheitsgebot für Bier?',1516,''],['In welchem Jahr begann der Bau von Schloss Neuschwanstein?',1869,''],
+['Aus welchem Jahr stammt das bayerische Reinheitsgebot für Bier?',1516,''],['In welchem Jahr wurde der Grundstein für Schloss Neuschwanstein gelegt?',1869,''],
 ['In welchem Jahr wurde der Kölner Dom fertig?',1880,''],['In welchem Jahr wurde der Eiffelturm eröffnet?',1889,''],['In welchem Jahr wurde das erste iPhone vorgestellt?',2007,''],
 ['Wie oft wurde Deutschland Fußball-Weltmeister der Männer?',4,'Mal'],
 ['Wie hoch ist der Eiffelturm mit Antenne?',330,'Meter'],['Wie hoch ist der Berliner Fernsehturm?',368,'Meter'],['Wie hoch ist der Kölner Dom?',157,'Meter'],
