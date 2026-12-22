@@ -64,6 +64,8 @@ async function senden(uid, m) {
   return tokens.length;
 }
 const glocke = (uid, id, e) => rt.ref(`glocke/${uid}/${id}`).set({ ...e, t: Date.now() });
+/* Bricht Firebase einen Lauscher ab, kommt er nicht von selbst wieder (22.12. passiert) → Dienst beenden, crontab startet ihn binnen 5 Minuten neu */
+const tot = wo => e => { log(wo + ' gestoppt – Neustart', e.message); merke(); process.exit(1) };
 const sicher = (f, wo) => (...a) => Promise.resolve().then(() => f(...a)).catch(e => log('Fehler', wo, e.message));
 
 /* 1. Einladungen: nur neue (nach dem Start) melden */
@@ -77,7 +79,7 @@ rt.ref('einladungen').on('value', sicher(async s => {
     await senden(an, { titel: `Einladung von ${String(e.von || 'jemandem').slice(0, 20)} 🎲`, text: `${String(e.von || 'Jemand').slice(0, 20)} lädt dich an den Tisch ein – spielst du mit?`, tag: 'einladung', url: './', ttl: 600 });
   }
   einlBereit = true;
-}, 'Einladungen'), e => log('Einladungen gestoppt', e.message));
+}, 'Einladungen'), tot('Einladungen'));
 
 /* A11 (20.12., Texte nach Gemini Aufgabe 11, mit Namen dessen, der gerade gezogen hat): Spielname = Seitentitel */
 const DRAN = [
@@ -110,7 +112,7 @@ rt.ref('wecken').on('value', sicher(async s => {
     const n = frei(`dran/${an}/${w.tisch}`, 45000) ? await senden(an, { ...dranText(sp, zug), tag: 'dran', url: './', ttl: 900 }) : (pushN.get(an) || 0);
     if (!n && tisch) { await glocke(an, 'dran_' + tisch, { a: 'dran', k: sp ? `Du bist dran bei ${sp}` : 'Du bist dran', l: zug ? `${zug} hat gezogen – die anderen warten auf dich.` : '', z: 'tisch:' + tisch, g: 'dran' }); dranBei.set(tisch, an) }
   }
-}, 'Wecken'), e => log('Wecken gestoppt', e.message));
+}, 'Wecken'), tot('Wecken'));
 
 /* 3. Ticket-Antworten: neue oder geänderte Antwort → Meldung an den Ticket-Schreiber */
 let ticketsBereit = !!Object.keys(stand.tickets).length;
@@ -131,7 +133,7 @@ db.collection('tickets').onSnapshot(sicher(async q => {
     if (ticketsBereit && t.uid) await senden(t.uid, { titel, text: (a || 'Schau unter Mein Bereich → Fehler melden / Idee → Meine Tickets.').slice(0, 120), tag: 'ticket-' + d.id, url: './', ttl: 7 * 24 * 3600 });
   }
   ticketsBereit = true; merke();
-}, 'Tickets'), e => log('Tickets gestoppt', e.message));
+}, 'Tickets'), tot('Tickets'));
 
 async function istAdmin(uid) { try { return (await rt.ref('admins/' + uid).get()).exists() } catch (e) { return false } }
 
@@ -196,8 +198,8 @@ async function rekordePruefen() {
 }
 const rekordeBald = () => { clearTimeout(rekTimer); rekTimer = setTimeout(sicher(rekordePruefen, 'Rekorde'), EMU ? 500 : 5000) };
 let bestDa = false, buchDa = false;
-db.collection('bestenliste').onSnapshot(q => { best = q.docs.map(d => d.data()); bestDa = true; if (buchDa) rekordeBald() }, e => log('Bestenliste gestoppt', e.message));
-db.collection('buch').where('quelle', '==', 'app').onSnapshot(q => { buch = q.docs.map(d => d.data()); buchDa = true; if (bestDa) rekordeBald() }, e => log('Spielebuch gestoppt', e.message));
+db.collection('bestenliste').onSnapshot(q => { best = q.docs.map(d => d.data()); bestDa = true; if (buchDa) rekordeBald() }, tot('Bestenliste'));
+db.collection('buch').where('quelle', '==', 'app').onSnapshot(q => { buch = q.docs.map(d => d.data()); buchDa = true; if (bestDa) rekordeBald() }, tot('Spielebuch'));
 
 /* 5. Aufräumen: gelesene Glocken-Einträge älter als 30 Tage löschen (alle 6 Stunden) */
 async function aufraeumen() {
@@ -219,7 +221,7 @@ const angebenPruefen = sicher(async s => {
     log('Angeben', von.slice(0, 6), '→', an.slice(0, 6));
   }
 }, 'Angeben');
-rt.ref('chats').on('child_added', angebenPruefen); rt.ref('chats').on('child_changed', angebenPruefen);
+rt.ref('chats').on('child_added', angebenPruefen, tot('Chats')); rt.ref('chats').on('child_changed', angebenPruefen, tot('Chats'));
 
 log('Push-Dienst läuft' + (EMU ? ' (Emulator, trocken)' : ''));
 process.on('SIGTERM', () => { merke(); process.exit(0) });
