@@ -28,6 +28,7 @@ function spiel(S){
   const A=Ablauf,KEY='party-'+S.id,G=()=>A.tisch&&!A.host;
   let z=null,laeuft=false,ende=0,offen='',mein=null,hk=null,seq=0,letzte=0,syncNr=0;
   const keys={};
+  let feiert=null;
   const nm=i=>A.name(i)||('Spieler '+(i+1));
   const api={nm,esc,zieh,misch,get tisch(){return A.tisch},get n(){return z?z.punkte.length:0},
     darf:(i,k)=>A.tisch?i===k:(i===-1||i===k),uhr:ms=>{ende=ms?Date.now()+ms:0},sag:t=>Live.ereignis(t),
@@ -44,7 +45,12 @@ function spiel(S){
   }
   function update(){save();render();sync();melden()}
   function melden(){
-    if(!z||z.phase!=='schluss'||z.gemeldet||G())return;z.gemeldet=1;save();
+    if(!z||z.phase!=='schluss'||z.gemeldet||G()||feiert===z)return;
+    if(S.feier&&!z.gefeiert){   // erst Auflösung + Sieger zeigen und feiern, dann „Nochmal“
+      feiert=z;const best=Math.max(...z.punkte),g=z.punkte.map((p,i)=>p===best?i:-1).filter(i=>i>=0);
+      if(g.length<z.punkte.length)Live.gross(`${g.map(nm).join(' und ')} ${g.length>1?'gewinnen':'gewinnt'}!`,{emoji:'🏆',konfetti:true});
+      const x=z;setTimeout(()=>{feiert=null;if(z===x){z.gefeiert=1;melden()}},S.feier);return}
+    z.gemeldet=1;save();
     const best=Math.max(...z.punkte),sieger=z.punkte.map((p,i)=>p===best?i:-1).filter(i=>i>=0);
     A.ende({sieger:sieger.length<z.punkte.length?sieger:[],verlierer:z.punkte.map((p,i)=>p===best?-1:i).filter(i=>i>=0),punkte:z.punkte.slice()});
     if(sieger.length<z.punkte.length)setTimeout(()=>Live.konfetti(),300);
@@ -78,6 +84,7 @@ function spiel(S){
     if(tor){box.innerHTML=`<div class="karte"><p class="gross">Handy an <b>${esc(nm(h.i))}</b> geben</p><p class="klein">Die anderen schauen weg.</p><button class="knopf voll" data-tor="${esc(h.k)}">Ich bin ${esc(nm(h.i))}</button></div>`}
     else box.innerHTML=S.ansicht(z,ich,p,api);
     box.querySelectorAll('input[data-k]').forEach(x=>{if(alt[x.dataset.k]!=null)x.value=alt[x.dataset.k];if(fokus===x.dataset.k)x.focus()});
+    if(!tor&&['aus','zugende'].includes(z.phase))box.insertAdjacentHTML('beforeend',A.andersKnopf('knopf'));
     if(S.nach)S.nach(tor?null:z,ich,p,api);
   }
   $('#inhalt').addEventListener('click',e=>{

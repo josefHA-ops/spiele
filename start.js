@@ -324,6 +324,18 @@ function tischZeile() {
     <form class="reihe" data-act="beitreten"><input data-code maxlength="4" placeholder="Code" autocomplete="off" autocapitalize="characters" aria-label="Tisch-Code"><button aria-label="Mit Code beitreten">Los</button></form></div>
     <p class="err" id="zerr"></p></section>`;
 }
+/* Spielwahl am Tisch (Josef 22.12., Entwurf A): oben die zuletzt am Tisch gespielten, darunter die Gruppen zum Aufklappen */
+let wahlGruppe = null;
+const tischZuletzt = () => { try { return JSON.parse(localStorage.getItem('tisch-zuletzt')) || [] } catch (e) { return [] } };
+const merkeZuletzt = id => { try { localStorage.setItem('tisch-zuletzt', JSON.stringify([id, ...tischZuletzt().filter(x => x !== id)].slice(0, 3))) } catch (e) { } };
+function spielwahl(n) {
+  const knopf = s => `<button class="sw ${s.farbe}" data-act="spiel" data-g="${s.id}">${s.svg}<b>${esc(s.name)}</b>${n > s.max ? `<small>nur ${s.max} spielen mit</small>` : ''}</button>`;
+  const zuletzt = tischZuletzt().map(id => TISCHSPIELE.find(s => s.id === id)).filter(Boolean);
+  const gruppen = GRUPPEN.map(g => ({ ...g, l: TISCHSPIELE.filter(s => s.gruppe === g.id) })).filter(g => g.l.length);
+  return `${zuletzt.length ? `<h3 class="tw-h">Zuletzt am Tisch</h3><div class="wahl drei">${zuletzt.map(knopf).join('')}</div>` : ''}
+    ${gruppen.map(g => `<button class="tw-g" data-act="gruppe" data-g="${g.id}" aria-expanded="${wahlGruppe === g.id}"><span>${esc(g.name)}<small>${g.l.length} Spiele</small></span><span class="mini">${g.l.slice(0, 4).map(s => `<i class="${s.farbe}">${s.svg}</i>`).join('')}</span></button>
+      ${wahlGruppe === g.id ? `<div class="wahl">${g.l.map(knopf).join('')}</div>` : ''}`).join('')}`;
+}
 function leuteKarte() { return `<section class="card"><h2>Online</h2><ul class="leute" id="onl">${onlineHtml()}</ul></section>` }
 function tischSeite() {
   const t = T(), d = t.data, code = t.code, host = t.host, u = who();
@@ -353,7 +365,7 @@ function tischSeite() {
       <div class="wahl">${t.SOLO.map(s => `<button class="sw ${s.farbe}" data-act="allein" data-g="${s.id}">${s.svg}<b>${esc(s.name)}</b></button>`).join('')}</div>` : ''}
       ${host ? '' : (d.leute && d.leute[d.host] && d.leute[d.host].da) ? `<p class="klein">🟢 ${esc(d.hostName)} (Gastgeber) ist da.</p>` : `<p class="klein">⚪ ${esc(d.hostName)} (Gastgeber) ist gerade weg – das Spiel wartet, bis er zurück ist.</p>`}`;   /* U2 C */
     if (host) spiel += `<h2>${g ? 'Anderes Spiel wählen' : 'Spiel wählen'} ${I.knopf('Alle Handys am Tisch springen dann automatisch ins Spiel.')}</h2>
-      <div class="wahl">${TISCHSPIELE.map(s => `<button class="sw ${s.farbe}" data-act="spiel" data-g="${s.id}">${s.svg}<b>${esc(s.name)}</b>${leute.length > s.max ? `<small>nur ${s.max} spielen mit</small>` : ''}</button>`).join('')}</div>
+      ${spielwahl(leute.length)}
       <button class="alt" data-act="abstimmung">Abstimmung starten</button>`;
     else if (!g) spiel += `<h2>Gleich geht's los ${I.knopf('Dein Handy springt automatisch ins Spiel.')}</h2><p>${esc(d.hostName)} wählt das Spiel.</p>`;
   }
@@ -469,11 +481,12 @@ app.addEventListener('click', async e => {
   }
   if (a === 'anklopfen') { b.disabled = true; const r = await t.anklopfen(b.dataset.c); t.hinweis(r || 'Angeklopft – du bekommst Bescheid.'); render(); return }
   if (a === 'einladen') { b.disabled = true; try { await t.invite(b.dataset.u) } catch (x) { t.hinweis('Einladen hat nicht geklappt.'); b.disabled = false } return }
+  if (a === 'gruppe') { const g = b.dataset.g; wahlGruppe = wahlGruppe === g ? null : g; return render() }
   if (a === 'spiel') {
     const g = SPIEL[b.dataset.g], alt = t.data && t.data.spiel && SPIEL[t.data.spiel.spiel];
     if (alt) return sheet(`<h2>${esc(g.name)} starten?</h2><p>Gerade läuft ${esc(alt.name)}. Alle am Tisch springen ins neue Spiel.</p>
-      <button data-s="ja">Ja, ${esc(g.name)} starten</button><button data-s="x" class="alt">Abbrechen</button>`, async s => { sheet(null); if (s === 'ja') await t.choose(g.id) });
-    return t.choose(g.id);
+      <button data-s="ja">Ja, ${esc(g.name)} starten</button><button data-s="x" class="alt">Abbrechen</button>`, async s => { sheet(null); if (s === 'ja') { merkeZuletzt(g.id); await t.choose(g.id) } });
+    merkeZuletzt(g.id); return t.choose(g.id);
   }
   if (a === 'abstimmung') { ss.set('wahl', null); return t.startVote() }
   if (a === 'waehle') {

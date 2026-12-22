@@ -31,7 +31,7 @@ function render(){
     const E=KR.g.ergebnis;
     h+=`<div class="ende"><b>${ph==='over'?'Spiel vorbei!':'Runde '+KR.g.handNo+' vorbei'}</b><div>${esc(tName(E.t))} +${E.pt}${E.wie==='Maschine'?' (Maschine)':E.wie==='Gehen'?' (Gegner ist gegangen)':''}</div>${E.straf?`<div>Strafe: ${esc(KR.g.names[E.straf.p])} hat die behaltene Kritische nicht gespielt → ${esc(tName(E.straf.t))} +2</div>`:''}<div>Stand ${KR.g.score[0]} : ${KR.g.score[1]}</div>`;
     if(ph==='over')h+=`<div class="sieg">${esc(tName(KR.g.siegTeam))} ${KR.g.n===4?'gewinnen':'gewinnt'}!</div>`;
-    else h+=`<button class="btn" id="next" ${me<0?'disabled':''}>Nächste Runde</button>`;
+    else h+=`<button class="btn" id="next" ${me<0?'disabled':''}>Nächste Runde</button>${window.Ablauf&&Ablauf.andersKnopf?Ablauf.andersKnopf('btn'):''}`;
     h+=`</div>`;
   }else if((ph==='abheben'||ph==='geber')&&KR.g.gezeigt&&KR.g.gezeigt.p===me){
     const c=KR.g.gezeigt.c,k=istKrit(c);

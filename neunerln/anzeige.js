@@ -37,7 +37,7 @@ function render(){
   }
   let acts='';
   const giving=myTurn&&NN.g.sub&&NN.g.sub.k==='give';
-  if(NN.g.phase==='roundend')acts=`<div class="banner">${esc(NN.g.names[NN.g.winner])} gewinnt die Runde!</div><div class="acts"><button class="btn" id="next" ${me<0?'disabled':''}>Nächste Runde</button></div>`;
+  if(NN.g.phase==='roundend')acts=`<div class="banner">${esc(NN.g.names[NN.g.winner])} gewinnt die Runde!</div><div class="acts"><button class="btn" id="next" ${me<0?'disabled':''}>Nächste Runde</button>${window.Ablauf&&Ablauf.andersKnopf?Ablauf.andersKnopf('btn'):''}</div>`;
   else if(myTurn&&pending9>=0)acts=`<div class="acts">${[0,1,2,3].map(s=>`<button class="suit" data-wish="${s}" aria-label="${K.SN[s]}">${K.svg(s)}</button>`).join('')}<button class="btn" id="cancel9">Zurück</button></div>`;
   else{
     let b='';

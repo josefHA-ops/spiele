@@ -29,7 +29,7 @@ function renderSpiel(){
     const last=ST.g.hist[ST.g.hist.length-1];
     h+=`<div class="ende"><b>${ph==='over'?'Spiel vorbei!':'Runde vorbei'}</b>${ST.g.names.map((nm,i)=>`<div class="${last[i].p>0?'hit':'miss'}">${esc(nm)}: ${last[i].b}/${last[i].t} → ${last[i].p>0?'+':''}${last[i].p}</div>`).join('')}`;
     if(ph==='over'){const best=Math.max(...T);h+=`<div class="sieg">${ST.g.names.filter((_,i)=>T[i]===best).map(esc).join(' & ')} gewinnt mit ${best} Punkten</div>`}
-    if(ph!=='over')h+=`<button class="btn main" id="snext" ${me<0?'disabled':''}>Nächste Runde</button>`;
+    if(ph!=='over')h+=`<button class="btn main" id="snext" ${me<0?'disabled':''}>Nächste Runde</button>${window.Ablauf&&Ablauf.andersKnopf?Ablauf.andersKnopf('btn'):''}`;
     h+=`</div>`;
   }
   else h+=`<div class="kt-stich">${ST.g.trick.map(x=>`<figure class="${x.p===ST.g.lastWin?'win':''}">${cardHTML(x.c)}<figcaption>${esc(ST.g.names[x.p])}</figcaption></figure>`).join('')}</div>`;

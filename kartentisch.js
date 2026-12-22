@@ -26,7 +26,7 @@ const CSS=`.kt{display:flex;flex-direction:column;padding:8px 8px 6px!important;
 #kt-alt>button{min-height:48px;min-width:160px;border:2px solid #fff;border-radius:24px;background:none;color:#fff;font:600 18px Fredoka,system-ui,sans-serif;cursor:pointer}
 .kt-zeile{text-align:center;font-weight:600;font-size:16px;min-height:24px;color:var(--gold,#e0b12f);margin:2px 0}
 .kt-ich{display:flex;justify-content:center;gap:10px;font-size:14px;opacity:.95;margin-top:2px;flex-wrap:wrap}
-.kt-fan{display:flex;justify-content:center;align-items:flex-end;height:118px;padding-top:16px;flex:none;position:relative;z-index:0}.kt-fan+.kt-fan{z-index:1}
+.kt-fan{display:flex;justify-content:center;align-items:flex-end;height:118px;padding-top:16px;flex:none;position:relative;z-index:0}.kt-fan+.kt-fan{z-index:1}.kt-fan{pointer-events:none}.kt-fan>*{pointer-events:auto}
 .kt-fan>*{transform-origin:50% 100%;transform:translateY(var(--y,0)) rotate(var(--r,0deg));transition:transform .15s}
 .kt-fan>.can{transform:translateY(calc(var(--y,0px) - 14px)) rotate(var(--r,0deg))!important}
 .kt-fan>.sel{transform:translateY(calc(var(--y,0px) - 22px)) rotate(var(--r,0deg))!important}

@@ -13,18 +13,19 @@ function auswerten(z,api){
   const a=z.g.antwort,d=z.g.tipps.map(t=>t==null?Infinity:Math.abs(t-a)),min=Math.min(...d),gew=alle(z).filter(i=>min<Infinity&&d[i]===min);
   api.uhr(0);
   gew.forEach(i=>z.punkte[i]+=min===0?2:1);
-  z.aus={antwort:a,tipps:z.g.tipps.slice(),gew};z.phase='aus';z.bereit=Array(z.punkte.length).fill(0);
+  z.aus={antwort:a,tipps:z.g.tipps.slice(),gew};z.phase=z.runde>=z.runden?'schluss':'aus';z.bereit=Array(z.punkte.length).fill(0);   // letzte Frage: gleich Schluss
   api.sag(gew.length?`${gew.map(api.nm).join(' und ')} ${gew.length>1?'sind':'ist'} ${min===0?'genau richtig':'am nächsten dran'}`:'Alle zu spät – kein Punkt');
 }
 function weiterKnopf(z,ich,api){
-  const text=z.runde>=z.runden?'Endstand':'Nächste Frage';
+  const text='Nächste Frage';
   if(!api.tisch)return`<button class="knopf voll" data-a="weiter">${text}</button>`;
   const stand=`${(z.bereit||[]).filter(x=>x).length} von ${z.punkte.length} bereit`;
   if(ich<0)return`<p class="klein">${stand}</p>`;
   if(z.bereit&&z.bereit[ich])return`<button class="knopf voll" disabled>Warte auf die anderen (${stand})</button>`;
   return`<button class="knopf voll" data-a="weiter">${text}</button><p class="klein">${stand}</p>`;
 }
-Party.spiel({id:'schaetzmeister',name:'Schätzmeister',min:2,max:8,
+function sieger(z,nm){const best=Math.max(...z.punkte),g=alle(z).filter(i=>z.punkte[i]===best);return g.length===z.punkte.length?'Unentschieden!':`🎉 ${g.map(nm).join(' und ')} ${g.length>1?'gewinnen':'gewinnt'}!`}
+Party.spiel({id:'schaetzmeister',name:'Schätzmeister',min:2,max:8,feier:6000,
   so:['Es kommt eine Frage mit einer Zahl als Antwort.','Jeder tippt geheim seine Schätzung ein – in 8 Sekunden, sonst ist die Frage verloren.','Wer am nächsten dran ist, bekommt 1 Punkt. Genau getroffen gibt 2 Punkte.','Nach der letzten Frage gewinnt, wer die meisten Punkte hat.'],
   optionen:[{id:'runden',name:'Fragen',werte:[[5,'5'],[10,'10'],[15,'15']],standard:10}],
   neu(r,n,start,api){const z={punkte:Array(n).fill(0),runde:1,runden:r.runden||10};runde(z,api);delete z.punkte;return z},
@@ -45,7 +46,7 @@ Party.spiel({id:'schaetzmeister',name:'Schätzmeister',min:2,max:8,
       z.g.tipps[i]=x;z.da[i]=1;if(!api.tisch)api.uhr(0);if(z.da.every(y=>y))auswerten(z,api);return true}
     if(a==='weiter'&&z.phase==='aus'){
       if(api.tisch){if(i<0||!z.bereit||z.bereit[i])return false;z.bereit[i]=1;if(!z.bereit.every(y=>y))return true}   // am Tisch: erst wenn alle bereit sind
-      if(z.runde>=z.runden)z.phase='schluss';else{z.runde++;runde(z,api);window.Themen&&Themen.neueRunde()}return true}
+      z.runde++;runde(z,api);window.Themen&&Themen.neueRunde();return true}
     return false},
   ansicht(z,ich,p,api){
     const {esc,nm}=api,kopf=`<div class="kopf"><span>Frage ${z.runde} von ${z.runden}</span>${z.phase==='tipp'&&api.rest?`<span class="uhr"><span id="uhr">${api.rest}</span> s</span>`:'<span></span>'}</div>
@@ -54,7 +55,7 @@ Party.spiel({id:'schaetzmeister',name:'Schätzmeister',min:2,max:8,
       if(ich>=0&&!z.da[ich])return kopf+`<div class="eingabe"><input data-k="zahl" inputmode="decimal" maxlength="12" placeholder="Deine Zahl" aria-label="Deine Schätzung"><button class="knopf voll" data-a="tipp" data-lies="zahl">OK</button></div>`;
       return kopf+`<p class="gross">${ich>=0&&p.tipp!=null?'Dein Tipp: '+esc(String(p.tipp))+' · ':''}${z.da.filter(x=>x).length} von ${z.punkte.length} haben getippt</p>`}
     const e=z.aus,weit=i=>e.tipps[i]==null?Infinity:Math.abs(e.tipps[i]-e.antwort),reihe=alle(z).sort((a,b)=>(weit(a)-weit(b))||0);
-    return kopf+`<p class="gross">Richtig ist <b>${esc(mitEinheit(e.antwort,z.einheit))}</b></p>
+    return kopf+(z.phase==='schluss'?`<div class="karte"><span class="wort">${esc(sieger(z,nm))}</span></div>`:'')+`<p class="gross">Richtig ist <b>${esc(mitEinheit(e.antwort,z.einheit))}</b></p>
       <div class="liste">${reihe.map(i=>`<div class="zeile${e.gew.includes(i)?' gut':''}"><b>${esc(nm(i))}: ${e.tipps[i]==null?'zu spät':esc(z.einheit?zahl(e.tipps[i]):String(e.tipps[i]))}</b><span>${z.punkte[i]} P</span></div>`).join('')}</div>
       ${z.phase==='schluss'?'':weiterKnopf(z,ich,api)}`}
 });

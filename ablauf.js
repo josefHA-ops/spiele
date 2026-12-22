@@ -631,7 +631,10 @@ function spiel(steck){
     ov.hidden=false;ov.innerHTML=`<div class="in"><h2>${esc(S.name)}</h2><div class="box"><p>Verbinde mit dem Gastgeber …</p></div></div>`;
   }
 }
-window.Ablauf={spiel,ende,ergebnis,
+/* Rundenende (Josef 22.12.): am Tisch kann der Gastgeber von hier das Spiel wechseln – das laufende macht Pause */
+const andersKnopf=cls=>tisch&&Net.role==='host'?`<button class="${cls}" data-anders>Anderes Spiel</button>`:'';
+document.addEventListener('click',e=>{if(e.target.closest('[data-anders]'))zumTisch()});
+window.Ablauf={spiel,ende,ergebnis,andersKnopf,
   get tippen(){return S&&S.tipp?i=>S.tipp(i):null},
   get setup(){return setup},get tisch(){return !!tisch},get host(){return isHost()},get pausiert(){return pause.length>0||hostWeg},get phase(){return phase},
   get ich(){return setup&&tisch?setup.spieler.findIndex(x=>x.cid===Net.cid):-1},

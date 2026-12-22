@@ -34,3 +34,6 @@ html.links #chat-btn{right:auto!important;left:12px!important}
 html.links #tisch-pill{right:auto!important;left:10px!important}
 html.links #live-emos{right:auto!important;left:8px!important}
 html.links .acts{flex-direction:row-reverse}
+
+/* Knöpfe auf dem Kartentisch: weiß mit dunkler Schrift – auch im dunklen Modus (22.12.: war kaum lesbar) */
+body .felt .acts .btn{background:#fff;border-color:#fff;color:var(--band,#10233a)}

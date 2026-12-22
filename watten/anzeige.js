@@ -24,7 +24,7 @@ function render(){
     const platz=i=>1+WA.g.score.filter(x=>x<WA.g.score[i]).length;   // wenig Punkte = vorne (Ziel 0)
     h+=`<div class="ende"><b>${ph==='over'?'Spiel vorbei!':'Spiel '+WA.g.handNo+' vorbei'}</b>${L.aus>=0?`<div>${esc(WA.g.names[L.aus])} hat ausgesetzt</div>`:''}<div class="rangl">${ord.map(i=>`<div class="rang${platz(i)===1?' erst':''}" data-p="${i}"><span>${platz(i)}.</span><span class="nm">${esc(WA.g.names[i])}${i===me?' (du)':''}</span><span class="df">${L.res[i]===null?(L.aus===i?'setzt aus':WA.g.n===2?'±0':'ausgestiegen'):(L.res[i]>0?'+':'')+L.res[i]}</span><b class="sc" data-von="${alt[i]}">${WA.g.score[i]}</b></div>`).join('')}</div>`;
     if(ph==='over')h+=`<div class="sieg">${WA.g.winners.map(p=>esc(WA.g.names[p])).join(' & ')} ${WA.g.winners.length>1?'gewinnen':'gewinnt'}!</div>`;
-    else h+=`<button class="btn" id="next" ${me<0?'disabled':''}>Nächstes Spiel</button>`;
+    else h+=`<button class="btn" id="next" ${me<0?'disabled':''}>Nächstes Spiel</button>${window.Ablauf&&Ablauf.andersKnopf?Ablauf.andersKnopf('btn'):''}`;
     h+=`</div>`;
   }else h+=`<div class="kt-stich">${WA.g.trick.map(x=>`<figure class="${x.p===WA.g.lastWin?'win':''}">${kc(x.c)}<figcaption>${esc(WA.g.names[x.p])}</figcaption></figure>`).join('')}</div>`;
   if(WA.g.letzter&&(WA.g.phase!=='trickdone')&&(WA.g.trick.length||!['handend','roundend','over'].includes(WA.g.phase)))
