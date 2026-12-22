@@ -92,7 +92,8 @@ service cloud.firestore {
     function bestOk(d, id) {
       return d.keys().hasOnly(['spiel', 'uid', 'name', 'punkte', 'level', 't'])
         && d.uid == request.auth.uid
-        && d.spiel in ['brezn-wurm', 'brezn-wurm-durch', 'gams-flucht', 'alm-segler', 'kistl-packer', 'alm-paare', 'merkfolge', 'brezn-fang', 'wortraten']
+        && d.spiel in ['brezn-wurm', 'brezn-wurm-durch', 'gams-flucht', 'alm-segler', 'kistl-packer', 'alm-paare', 'merkfolge', 'brezn-fang', 'wortraten',
+            'sudoku', 'minenfeld', 'zahlenschieben', 'bilderraetsel', 'farbensortieren']
         && d.level is int && d.level >= 1 && d.level <= 999
         && id == d.spiel + '_' + d.uid
         && d.punkte is int && d.punkte >= 0 && d.punkte <= 10000000

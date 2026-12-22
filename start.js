@@ -21,7 +21,7 @@ const rid = () => Math.random().toString(36).slice(2, 9);
 const ZURUECK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
 
 /* ================= gemerkte Einstellungen im Account ================= */
-const EINST = [...['kniffel', 'vier-gewinnt', 'muehle', 'schiffe', 'stiche', 'watten', 'kritisch', 'neunerln', 'drei-in-reih', 'maexle', 'weidezaun', 'paare-duell'].map(i => 'regeln-' + i), 'kniffel-dice', 'nn-cfg', 'wa-cfg', 'kr-cfg', 'animationen', 'karten-gross', 'linkshaender', 'wach', 'profil', 'lernhilfe', 'themenwahl', 'glocke-spiele', 'glocke-gelesen', 'meine-rekorde', 'meine-serien', 'angeben-gesendet', 'angeben-zuletzt'];   // gemerkte Regeln je Spiel, Kniffel-Würfel, Siege Neunerln/Watten
+const EINST = [...['kniffel', 'vier-gewinnt', 'muehle', 'schiffe', 'stiche', 'watten', 'kritisch', 'neunerln', 'drei-in-reih', 'maexle', 'weidezaun', 'paare-duell', 'schwindler', 'wortverbot', 'schnellzeichner', 'schaetzmeister'].map(i => 'regeln-' + i), 'kniffel-dice', 'nn-cfg', 'wa-cfg', 'kr-cfg', 'animationen', 'karten-gross', 'linkshaender', 'wach', 'profil', 'lernhilfe', 'themenwahl', 'glocke-spiele', 'glocke-gelesen', 'meine-rekorde', 'meine-serien', 'angeben-gesendet', 'angeben-zuletzt'];   // gemerkte Regeln je Spiel, Kniffel-Würfel, Siege Neunerln/Watten
 const fp = d => JSON.stringify(EINST.map(k => [k, d[k] ?? null]));
 let syncLauf = false;
 async function syncEinst() {
@@ -94,7 +94,7 @@ function kachel(it, i) {
   return `<a class="tile ${s.farbe}" href="${s.datei}" data-i="${i}" draggable="false">${s.svg}<b>${esc(s.name)}</b><span>${esc(s.info)}</span>${it.neu ? '<em class="neu">Neu</em>' : ''}</a>`;
 }
 /* ================= Spielegruppen (Plan X8, Josef 21.12.2026) =================
-   „Automatisch“ (Standard): 3 große Felder Karten / Brett & Würfel / Rekordjagd (Gruppe steht je Spiel in spiele.js), darunter Spielebuch.
+   „Automatisch“ (Standard): große Felder Karten / Brett & Würfel / Partyspiele / Knobeln / Rekordjagd (Gruppe steht je Spiel in spiele.js), darunter Spielebuch.
    Antippen = Feld wird groß (Fenster #gruppe), schließen mit Zurückwischen, Tippen daneben oder ✕.
    „Selbst sortieren“ = eigene Startseite wie bisher. Wer schon eigene Ordner/Reihenfolge hat, bleibt dort (nichts geht verloren).
    Gespeichert im Startseiten-Layout des Accounts (lay.modus); ohne Eintrag wird aus dem Layout abgeleitet. */

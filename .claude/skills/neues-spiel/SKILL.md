@@ -17,7 +17,7 @@ Vorher: Josef hat das Spiel freigegeben (Name, Regeln, Spielerzahl). Eigenes Spi
    - Gemerkte Regeln landen in `regeln-<id>`. Damit sie mit dem Konto wandern: `regeln-<id>` in `EINST` (start.js) ergänzen.
 4. **Live-Anzeige**: `Live.zug(i)` bei jedem Zugwechsel, `Live.ereignis(text)` für Gegnerzüge, `Live.gross(text)` nur für Rundenende/Sieg.
 5. **Online**: `net`-Name eindeutig. Zustand vom Gastgeber an Gäste senden wie im Vorbild; Gäste setzen nur über Nachrichten.
-6. **Spieleliste** `spiele.js`: eine Zeile `{ id, datei, gruppe, net, max, name, info, farbe, svg }`. id nie mehr ändern. `gruppe` = Feld auf der Startseite: `karten`, `brett` oder `rekord` (Allein-Spiele). Kachelfarbe `farbe` als Klasse in index.html (Zeile mit `.k,.card .sw.k`) ergänzen.
+6. **Spieleliste** `spiele.js`: eine Zeile `{ id, datei, gruppe, net, max, name, info, farbe, svg }`. id nie mehr ändern. `gruppe` = Feld auf der Startseite: `karten`, `brett`, `party`, `knobel` oder `rekord`. Partyspiel → Rahmen `party.js` (Kopfkommentar dort, Vorbild `schaetzmeister/`), Knobeln → `solo.js` + `knobel.css` (Vorbild `sudoku/`). Kachelfarbe `farbe` als Klasse in index.html (Zeile mit `.k,.card .sw.k`) ergänzen.
 6b. **Themen** (37 Stück, Pflicht): `themen.js` einbinden, Figuren nur über `figuren.js`. Zeichnet das Spiel selbst oder hat es Karten,
    zusätzlich die Dateien aus `welten/` (siehe LANDKARTE.md, Vorbild brezn-fang.html bzw. watten.html). Spielname ohne Bayern-/Alm-Bezug.
    Test: `tests/welten.js` (alle Themen) und `tests/bogen.js` (Übersichtsbild).

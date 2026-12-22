@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Bilderrätsel</title>
+<meta name="claude:search" content="Bilderrätsel allein spielen: Zahlen am Rand zeigen, was ausgemalt wird – am Ende entsteht ein Bild.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f6a73">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="knobel.css">
+<link rel="stylesheet" href="ui.css">
+<style>
+:root{--hf:#0f6a73}
+#bild{display:grid;grid-template-columns:auto repeat(var(--w,5),1fr);width:min(100%,calc(100svh - 270px));min-width:300px;margin:auto;touch-action:none}
+#bild .hs{display:flex;align-items:flex-end;justify-content:center;text-align:center;font:600 14px/1.15 Fredoka,system-ui,sans-serif;padding-bottom:3px;min-height:48px}
+#bild .hz{display:flex;align-items:center;justify-content:flex-end;font:600 14px Fredoka,system-ui,sans-serif;padding-right:5px;min-width:44px;white-space:nowrap}
+#bild .ok{opacity:.3}
+#bild button{aspect-ratio:1;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--card);padding:0;font-size:18px;color:var(--muted);line-height:1;touch-action:none}
+#bild button.r{border-right:2px solid var(--ink)}#bild button.u{border-bottom:2px solid var(--ink)}
+#bild button.f1{background:var(--hf)}#bild button.f2::after{content:'✕'}#bild button.falsch{background:#e5383b;color:#fff}
+#bild.geloest button{border-color:transparent}#bild.geloest button.f2::after{content:''}
+</style>
+</head>
+<body>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Bilderrätsel</h1></div></header>
+<main>
+<div class="stand"><span>Punkte: <b id="pk">0</b></span><span id="fe"></span></div>
+<div id="bild" aria-label="Rätselfeld"></div>
+<div class="leiste"><button class="knopf" id="modus-m">⬛ Ausmalen</button><button class="knopf" id="modus-k">✖ Kreuz</button></div>
+</main>
+<script src="themen.js"></script>
+<script src="welten/daten.js"></script>
+<script src="welten/szene.js"></script>
+<script src="info.js"></script>
+<script src="auth.js"></script>
+<script src="figuren.js"></script>
+<script src="solo.js"></script>
+<script type="module" src="tisch.js"></script>
+<script src="bilderraetsel/bilder.js"></script>
+<script src="bilderraetsel/regeln.js"></script>
+<script src="bilderraetsel/spiel.js"></script>
+<script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */
+if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let done=false;
+navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!done){done=true;location.reload()}});
+navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{const u=()=>r.update().catch(()=>{});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")u()});setInterval(u,30*60*1000)}).catch(()=>{})}</script>
+</body>
+</html>

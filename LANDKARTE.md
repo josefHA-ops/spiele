@@ -13,6 +13,8 @@ Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (
 | `brezn-wurm.html`, `gams-flucht.html`, `alm-segler.html`, `kistl-packer.html`, `alm-paare.html`, `merkfolge.html`, `brezn-fang.html`, `wortraten.html` | Allein-Spiele (Rahmen `solo.js`) |
 | `maexle.html`, `weidezaun.html` | Würfel-Bluffspiel (2–4) und Zäune-Ziehen (2), beide mit Ablauf-Rahmen, Tisch und Computer |
 | `paare-duell.html` | Kachel „Alm-Paare“ unter Brett & Würfel: Ablauf-Rahmen, Tisch, Computer; ohne Gegner weiter zu `alm-paare.html` (Levels, Bestenliste, in `spiele.js` `versteckt`) |
+| `schwindler.html`, `wortverbot.html`, `schnellzeichner.html`, `schaetzmeister.html` | Partyspiele (2/3/4–8, Rahmen `party.js`), Teile je in `<id>/`: `spiel.js` (Ablauf, Anzeige), `woerter.js` (Wörter/Fragen) |
+| `sudoku.html`, `minenfeld.html`, `zahlenschieben.html`, `bilderraetsel.html`, `farbensortieren.html` | Knobelspiele allein (Rahmen `solo.js`), Teile je in `<id>/`: `regeln.js` (ohne Anzeige, testbar), `spiel.js` (Anzeige, Bedienung); `bilderraetsel/bilder.js` = Bilder |
 | `spielebuch.html` | Spielebuch (Ergebnisse und Auswertung, `buch.js`) |
 
 ## Gemeinsamer Code (wird von mehreren Seiten gebraucht)
@@ -42,6 +44,8 @@ Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (
 | `karten.js` | Aussehen der Spielkarten (einzige Stelle) |
 | `kartentisch.js` | Gemeinsame Tisch-Ansicht für Kartenspiele |
 | `solo.js` | Rahmen für Allein-Spiele |
+| `party.js`, `party.css` | Rahmen und Aussehen der Partyspiele (am Tisch mit eigenen Handys oder an einem Handy; Geheimes je Spieler verschlüsselt) |
+| `knobel.css` | Gemeinsames Aussehen der Knobelspiele |
 | `geheim.js` | Verdeckte Karten am Tisch |
 | `qr.js` | QR-Code (gebündelt) |
 | `fb.js` | Gemeinsamer Firebase-Start aller Seiten |

@@ -1,0 +1,15 @@
+/* Gemeinsames Aussehen der Knobelspiele (Rahmen: solo.js). Wird von themen.js mit umgefärbt. */
+:root{color-scheme:light dark;--bg:light-dark(#eef3fb,#08101d);--ink:light-dark(#0e1a2e,#e8eef8);--card:light-dark(#fff,#111d31);--line:light-dark(#c9d6ea,#25385a);--hf:#0f6a73;--muted:light-dark(#4f6283,#93a6c6)}
+*{box-sizing:border-box;min-width:0}
+html,body{overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 Fredoka,system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+header{background:var(--hf);color:#fff;padding:16px}
+header div{max-width:600px;margin:auto}
+h1{margin:0;font-size:30px;line-height:1.05}
+main{max-width:460px;margin:auto;padding:6px 8px 20px}
+.stand{display:flex;justify-content:space-between;font-weight:600;padding:0 4px 4px;min-height:26px}
+.leiste{display:flex;gap:6px;margin-top:8px}
+.knopf{flex:1;min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-weight:600}
+.knopf.an{background:var(--hf);border-color:var(--hf);color:#fff}
+.knopf:disabled{opacity:.35}
