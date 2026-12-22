@@ -44,6 +44,7 @@ const CSS=`
 #solo .erg{text-align:center;font-size:20px}#solo .erg b{display:block;font-size:56px;line-height:1.1}
 #solo .rekord{color:#ffd54a;font-weight:700;font-size:22px;text-align:center;margin:0 0 6px}
 #solo details p{margin:6px 0}
+#solo .trang{list-style:none;margin:0;padding:0;text-align:left}#solo .trang li{display:flex;justify-content:space-between;gap:8px;padding:6px 4px;border-bottom:1px solid #fff2}#solo .trang li.ich{color:#ffd54a}#solo .trang small{font-size:14px;text-align:right}
 #solo .alt.tag{border-color:#ffd54a;color:#ffd54a}#solo .alt.tag small{display:block;font:500 14px Fredoka,system-ui,sans-serif;color:#fff}
 #solo .seg{display:flex;gap:8px}#solo .seg button{flex:1;min-height:52px;border-radius:14px;border:2px solid #ffffff60;background:none;color:#fff;font:600 17px Fredoka,system-ui,sans-serif;cursor:pointer}
 #solo .seg button.an{background:#ffd54a;border-color:#ffd54a;color:#2a1d00}
@@ -102,7 +103,7 @@ function listeHtml(){
   const platz=e=>1+liste.filter(x=>x.punkte>e.punkte).length;   // Josef 20.12.: gleiche Punkte = gleicher Platz
   return`<ol>${liste.map(e=>`<li class="${e.uid===k.uid?'ich':markVon&&e.uid!==k.uid&&e.punkte<markVon.bis&&e.punkte>=markVon.von?'ueb':''}"><b>${platz(e)}.</b><span>${esc(e.name)}</span>${e.level?`<small>Level ${e.level}</small>`:''}<i>${e.punkte}</i>${e.uid===k.uid?`<button class="an-mini" data-x="angeben" data-w="${e.punkte}" data-p="${platz(e)}" aria-label="Mit diesem Rekord angeben">Angeben</button>`:''}</li>`).join('')}</ol>`;
 }
-const listeBox=()=>`<div class="box"><h3>Bestenliste${konto()?'':' '+I.knopf('Mit Account erscheinst du in der Bestenliste der Familie.')}</h3><div id="solo-liste">${listeHtml()}</div></div>`;
+const listeBox=()=>`<div class="box"><h3>Bestenliste${konto()?'':' '+I.knopf('Mit Account erscheinst du in der Bestenliste.')}</h3><div id="solo-liste">${listeHtml()}</div></div>`;
 function varHtml(){
   if(!S.varianten)return'';const v=variante();
   return`<div class="box var"><h3>${esc(S.varianten.titel||'Spielart')} ${I.knopf('Jede Spielart hat ihre eigene Bestenliste.')}</h3><div class="seg">${S.varianten.liste.map(([id,t])=>`<button data-v="${esc(id)}" class="${id===v?'an':''}" aria-pressed="${id===v}">${esc(t)}</button>`).join('')}</div></div>`;
@@ -138,12 +139,21 @@ function tagZeigen(){
   ov.hidden=false;
   ov.innerHTML=`<div class="in"><div class="kopf"><a href="./" aria-label="Alle Spiele">‹</a><h2>${esc(S.name)}</h2></div>
   <div class="box erg"><p class="rekord">${e.geschafft?'Geschafft!':'Heute nicht geschafft'}</p><p>${esc(e.zeile)}</p>${e.serie?`<p>🔥 ${e.serie} ${e.serie===1?'Tag':'Tage'} in Folge</p>`:''}</div>
+  ${konto()?'<div class="box"><h3>Rangliste heute</h3><div id="tag-rang">Lädt …</div></div>':''}
   <button class="los" data-x="teilen">Ergebnis teilen</button><button class="alt" data-x="zurueck">Zurück</button></div>`;
+  if(konto())tagRang();
 }
-function tagEnde(geschafft,zeile){
+async function tagRang(){
+  let t;
+  try{const M=await import('./tagesrang.js');await M.senden(S.id);const L=await M.liste(S.id);
+    t=!L?'Mit Account erscheinst du in der Rangliste.':!L.length?'Noch kein Ergebnis.':`<ol class="trang">${L.map(x=>`<li class="${x.ich?'ich':''}"><b>${x.aus?'–':x.platz+'.'} ${esc(x.name)}</b><small>${x.aus?'nicht geschafft':esc(x.z)}</small></li>`).join('')}</ol>`;
+  }catch(e){console.warn('Rangliste',e);t='Die Rangliste braucht Internet.'}
+  const el=document.getElementById('tag-rang');if(el)el.innerHTML=t;
+}
+function tagEnde(geschafft,zeile,p){   // p = Wertung für die Rangliste (kleiner ist besser)
   if(!tag)return;
   laeuft=false;pausiert=false;psKnopf();clearInterval(speicherT);clearTimeout(cdT);document.getElementById('solo-pause')?.remove();
-  Tages.fertig(S.id,tag,geschafft,zeile);ls.set(tagKey(),null);tag=null;
+  Tages.fertig(S.id,tag,geschafft,zeile,p);ls.set(tagKey(),null);tag=null;
   setTimeout(()=>{tagZeigen();if(geschafft&&window.Live&&Live.konfetti&&viel())Live.konfetti()},viel()?900:200);
 }
 function zeigeStart(){ui();tag=null;laeuft=false;markVon=null;zielAus();psKnopf();ov.hidden=false;ov.innerHTML=startHtml();ladeListe()}

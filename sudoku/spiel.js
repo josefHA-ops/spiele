@@ -31,7 +31,7 @@ function setze(n){
 function trage(n,punkte){
   z.feld[wahl]=n;delete z.notizen[wahl];z.p+=punkte;
   if(z.feld.every(x=>x)){
-    if(z.tag){render();const s=z.sek,zeile=`${s/60|0}:${String(s%60).padStart(2,'0')} Min · ${'❤️'.repeat(z.herzen)} · ${HILFEN-z.hilfen}× Hilfe`;z=null;return Solo.tagEnde(true,zeile)}
+    if(z.tag){render();const s=z.sek,zeile=`${s/60|0}:${String(s%60).padStart(2,'0')} Min · ${'❤️'.repeat(z.herzen)} · ${HILFEN-z.hilfen}× Hilfe`;const w=(HILFEN-z.hilfen)*100000+s*10+(HERZEN-z.herzen);z=null;return Solo.tagEnde(true,zeile,w)}
     z.p+=100+z.lv*20;Solo.punkte(z.p);z.lv++;neuesRaetsel();Solo.level(z.lv);Solo.ereignis(`Gelöst! Weiter mit Level ${z.lv}`);if(window.Live&&Solo.viel)Live.konfetti()}
   else Solo.punkte(z.p);
   render();Solo.speichern();

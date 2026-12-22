@@ -17,9 +17,9 @@ const lesen=id=>{try{return JSON.parse(localStorage.getItem('tag-'+id))}catch(e)
 /* laufende Serie: zählt nur, wenn zuletzt heute oder gestern geschafft */
 function serie(id){const e=lesen(id);return e&&(e.tag===heute()||e.tag===davor(heute()))?e.serie:0}
 const erledigt=id=>{const e=lesen(id);return e&&e.tag===heute()?e:null};
-function fertig(id,tag,geschafft,zeile){
+function fertig(id,tag,geschafft,zeile,p){
   const e=lesen(id);if(e&&e.tag>=tag)return e;
-  const neu={tag,geschafft,zeile,serie:geschafft?(e&&e.tag===davor(tag)?e.serie:0)+1:0};
+  const neu={tag,geschafft,zeile,p:p??null,serie:geschafft?(e&&e.tag===davor(tag)?e.serie:0)+1:0};
   try{localStorage.setItem('tag-'+id,JSON.stringify(neu))}catch(x){}
   return neu;
 }

@@ -7,6 +7,17 @@
         ".validate": "newData.hasChildren(['name']) && newData.child('name').isString() && newData.child('name').val().length <= 20"
       }
     },
+    "tagesrang": {
+      ".read": "auth != null && root.child('members').child(auth.uid).exists()",
+      "$spiel": {
+        "$tag": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('members').child(auth.uid).exists()",
+            ".validate": "$spiel.length <= 20 && $tag.length === 10 && newData.hasChildren(['name','p','z','t']) && newData.child('name').isString() && newData.child('name').val().length <= 20 && newData.child('p').isNumber() && newData.child('p').val() >= 0 && newData.child('z').isString() && newData.child('z').val().length <= 60 && newData.child('t').isNumber()"
+          }
+        }
+      }
+    },
     "zeit": {
       ".read": "auth != null && root.child('members').child(auth.uid).exists()",
       "$uid": {

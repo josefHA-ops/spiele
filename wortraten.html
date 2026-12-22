@@ -79,7 +79,7 @@ function tipp(c){
   z.geraten.push(c);
   if(!z.wort.includes(c)){z.leben--;Solo.ereignis(`${c} gibt es nicht – ein Versuch weg`)}
   if([...z.wort].every(x=>z.geraten.includes(x))){
-    if(z.tag){z.fertig=true;zeichnen();return Solo.tagEnde(true,brezn())}
+    if(z.tag){z.fertig=true;zeichnen();return Solo.tagEnde(true,brezn(),7-z.leben)}
     const p=10+z.wort.length+z.leben*5;z.pkt+=p;z.n++;z.fertig=true;zeichnen();Solo.ereignis(`${z.wort}! +${p} Punkte`);
     if(z.n%5===0){z.lv++;Solo.level(z.lv)}
     tm=setTimeout(()=>{z.fertig=false;neuesWort();zeichnen()},Solo.viel?1100:600);return}
