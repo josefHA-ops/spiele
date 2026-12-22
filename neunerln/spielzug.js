@@ -16,6 +16,7 @@ function newGame(su){
 }
 function deal(){
   const d=K.shuffle(K.deck());NN.g.round++;
+  if(NN.g.round>1&&window.Themen)Themen.neueRunde();
   NN.g.hands=Array.from({length:NN.g.n},()=>d.splice(0,5));
   NN.g.pile=[d.pop()];NN.g.stock=d;NN.g.wish=null;NN.g.pen=0;NN.g.penK=false;NN.g.chain=false;NN.g.sub=null;NN.g.drew=false;
     NN.g.phase='play';
@@ -43,7 +44,6 @@ function doPlay(p,c,wish){
     NN.g.msg=`${NN.g.names[p]} wehrt mit ${K.name(c)} ab und schiebt weiter`;return}
   if(!h.length&&!NN.g.extrem&&c.r!==ACE)return win(p);
   if(!h.length&&c.r!==ACE)msg+=` – ${NN.g.names[p]} hat keine Karten mehr (gewinnt, wenn ihn keiner zurückholt)`;
-  if(NN.g.extrem&&c.r===TEN&&!h.length){NN.g.msg=msg;return nextTurn(false)}
   if(NN.g.extrem&&c.r===TEN){NN.g.sub={k:'give',p,pack:[],after:p};NN.g.drew=false;NN.g.drawn=null;
     NN.g.msg=msg+' – darf eine Karte verdeckt zuschieben';return}
   if(c.r===SEVEN){NN.g.pen+=2;NN.g.penK=false;msg+=` – ${NN.g.names[(p+1)%NN.g.n]} muss ${NN.g.pen} ziehen`}

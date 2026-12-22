@@ -371,6 +371,7 @@ function nochmal(mitNeuen){
   if(regel==='gewinner'&&ei.sieger&&ei.sieger.length)st=ei.sieger[0];
   if(regel==='verlierer'&&ei.verlierer&&ei.verlierer.length)st=ei.verlierer[0];
   starte(Object.assign({},setup,{start:st,runde:(setup.runde||1)+1}));
+  if(window.Themen)Themen.neueRunde();
 }
 function neuStarten(){   // mitten im Spiel: gleiche Leute, gleiche Regeln, von vorne (Spielstand der Serie bleibt)
   if(!setup)return;wunsch={};

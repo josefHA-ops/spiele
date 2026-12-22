@@ -39,7 +39,7 @@ function collect(){
   ST.g.hist.push(ST.g.bids.map((b,i)=>({b,t:ST.g.won[i],p:pts(b,ST.g.won[i])})));
   ST.g.phase=ST.g.round>=ST.g.max?'over':'roundend';
 }
-function nextRound(){ST.g.round++;ST.g.dealer=(ST.g.dealer+1)%ST.g.n;deal()}
+function nextRound(){if(window.Themen)Themen.neueRunde();ST.g.round++;ST.g.dealer=(ST.g.dealer+1)%ST.g.n;deal()}
 function step(){
   clearTimeout(ST.timer);if(!ST.g||GAST()||A.pausiert)return;
   if(ST.g.phase==='trickdone'){ST.timer=setTimeout(()=>{if(A.pausiert)return;collect();gSave();ST.renderSpiel();step()},1300);return}

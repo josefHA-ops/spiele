@@ -17,6 +17,7 @@ function newGame(su){
 }
 function deal(){
   const n=KR.g.n;KR.g.handNo++;
+  if(KR.g.handNo>1&&window.Themen)Themen.neueRunde();
   KR.g.deck=K.shuffle(K.deck());KR.g.hands=Array.from({length:n},()=>[]);
   KR.g.cutter=(KR.g.dealer+n-1)%n;KR.g.behalten=[null,null];KR.g.gezeigt=null;KR.g.geschaut=false;
   KR.g.schlag=null;KR.g.trumpf=null;KR.g.trick=[];KR.g.letzter=null;KR.g.lastWin=-1;KR.g.tricks=[0,0];KR.g.msg='';

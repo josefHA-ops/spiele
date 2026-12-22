@@ -14,6 +14,7 @@ function newGame(su){
 }
 function deal(){
   const d=K.shuffle(K.deck()),n=WA.g.n;WA.g.handNo++;
+  if(WA.g.handNo>1&&window.Themen)Themen.neueRunde();
   WA.g.hands=Array.from({length:n},()=>[]);
   const order=Array.from({length:n},(_,k)=>(WA.g.dealer+1+k)%n);
   for(const p of order)WA.g.hands[p].push(d.pop(),d.pop(),d.pop());

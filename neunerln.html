@@ -86,11 +86,12 @@ details li{font-size:15px}
 .tisch .acts .btn.klopf{background:var(--gold);border-color:var(--gold);color:#1d1600}
 .tisch .acts .btn.vergessen{background:#e5383b;border-color:#e5383b;color:#fff}
 .ich{display:flex;justify-content:center;gap:10px;font-size:14px;opacity:.9;margin-top:2px}
-.fan{display:flex;justify-content:center;align-items:flex-end;height:128px;padding-top:16px;flex:none}
+.fan{display:flex;justify-content:center;align-items:flex-end;height:128px;padding-top:16px;flex:none;position:relative;z-index:0}
 .fan .kc{width:64px;height:96px;transform-origin:50% 100%;transform:translateY(var(--y,0)) rotate(var(--r,0deg));transition:transform .15s}
 .fan .kc .ks{width:38px;height:38px}
 .fan button.kc:disabled{opacity:1;filter:brightness(.72)}
-.fan.f2{margin-top:-66px}.fan .kc .kr{font-size:25px}.fan .kc .ki{top:29px;width:22px;height:22px}
+.fan.f2{margin-top:-40px;z-index:1}   /* untere Reihe liegt immer obenauf (Josef 22.12.) */
+.fan .kc .kr{font-size:25px}.fan .kc .ki{top:29px;width:22px;height:22px}
 .fan button.kc.can{transform:translateY(calc(var(--y,0px) - 14px)) rotate(var(--r,0deg));box-shadow:0 0 0 3px #ffd54a,0 3px 8px #0006}
 .tisch.zwei .mitte{min-height:108px}.tisch.zwei .mitte .stock{width:62px;height:92px}.tisch.zwei .fan.f2{margin-bottom:16px}   /* Ticket 8: untere Reihe ganz sichtbar */
 .stock.gew{border-color:#ffd54a;box-shadow:0 0 0 4px #ffd54a,0 0 16px #ffd54a;transform:translateY(-6px)}.stock.gew::after{content:'wird geschoben';position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);font-size:13px;color:#ffd54a;white-space:nowrap}

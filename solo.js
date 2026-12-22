@@ -194,7 +194,7 @@ function ende(punkte){
     ov.hidden=false;
     ov.innerHTML=`<div class="in"><div class="kopf"><a href="./" aria-label="Alle Spiele">‹</a><h2>${esc(S.name)}</h2></div>
     <div class="box erg">${rekord&&alt?'<p class="rekord">Neuer Rekord!</p>':''}<b>${punkte}</b>${esc(S.einheit)} · Level ${lvl}${!rekord&&alt?`<p class="k">Dein Rekord: ${alt}</p>`:''}</div>
-    <button class="los" data-x="los">Nochmal</button><div id="an-platz"></div>
+    <button class="los" data-x="los" data-nochmal>Nochmal</button><div id="an-platz"></div>
     ${listeBox()}</div>`;
     ladeListe();
     if(konto())import('./angeben.js').then(async A=>{const r=await A.pruefen({spiel:S.id,art:'solo',sid:listId(),w:punkte,eigenAlt:alt||null,einheit:S.einheit});const p=document.getElementById('an-platz');if(p&&r){p.innerHTML=A.banner(r);A.verbinden(p,r)}}).catch(e=>console.warn('Angeben',e));   /* Plan Y */
@@ -220,7 +220,10 @@ function klick(e){
   if(x==='tag')return tagBeginnen();
   if(x==='zurueck')return zeigeStart();
   if(x==='teilen')return Tages.teilen(S.name,Tages.erledigt(S.id)).then(m=>{if(m)b.textContent=m});
-  if(x==='los')return beginne(null,neueId(),1,0);
+  if(x==='los'){
+    if('nochmal' in b.dataset&&window.Themen&&Themen.neueRunde()){try{sessionStorage.setItem('solo-gleich',S.id)}catch(e){}return}   // neues Thema: lädt neu, startet dann gleich
+    return beginne(null,neueId(),1,0);
+  }
   if(x==='weiter'){const g=ls.get(laufKey());if(!g||!g.stand)return zeigeStart();return beginne(g.stand,g.id,g.level,g.punkte)}
   if(x==='neu'){   // alten Lauf verwerfen – er zählt (einmal) mit seinem Stand für die Bestenliste
     const g=ls.get(laufKey());ls.set(laufKey(),null);
@@ -313,7 +316,8 @@ function zuruecksetzen(id){
   const aus=(ls.get('best-aus2')||[]).filter(e=>e&&e.spiel!==id);ls.set('best-aus2',aus.length?aus:null);
   ls.set('solo-reset:'+id,r);
 }
-function spiel(s){S=s;aufraeumen(s.id);zuruecksetzen(s.id);zeigeStart();zeitAn();if(konto())nachsenden().catch(()=>{})}
+function gleich(){try{if(sessionStorage.getItem('solo-gleich')!==S.id)return;sessionStorage.removeItem('solo-gleich')}catch(e){return}beginne(null,neueId(),1,0)}
+function spiel(s){S=s;aufraeumen(s.id);zuruecksetzen(s.id);zeigeStart();zeitAn();setTimeout(gleich,0);if(konto())nachsenden().catch(()=>{})}
 window.Solo={spiel,ende,ereignis,pause,level,speichern,tagEnde,get variante(){return variante()},punkte(n){pkt=Math.max(0,Math.round(+n||0));zielPruefen()},tote,tot,
   get laeuft(){return laeuft&&!pausiert},get viel(){return viel()},get lv(){return lvl}};   // Level abfragen: Solo.lv (Solo.level(n) setzt es)
 })();

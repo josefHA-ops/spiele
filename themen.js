@@ -110,7 +110,20 @@ const zeichen=n=>th.f[NAMEN.indexOf(n)]||'';
 /* Figur als Emoji mittig auf eine Zeichenfläche (g = Größe in Pixel, spiegeln = nach rechts schauen) */
 function male(cx,n,x,y,g,spiegeln){cx.save();cx.translate(x,y);if(spiegeln)cx.scale(-1,1);cx.font=`${g}px system-ui,sans-serif`;cx.textAlign='center';cx.textBaseline='middle';
   cx.fillStyle='#000';cx.fillText(zeichen(n),0,g*.06);cx.restore()}
-window.Themen={LISTE:THEMEN,NAMEN,id,an,name:th.name,ziehen,ton,canvas,zeichen,male};
+/* Neue Runde beim selben Spiel → anderes Thema (Josef 22.12.). Nur bei „Zufällig“. Die Farben werden beim Laden gesetzt,
+   darum lädt die Seite kurz neu. Am Tisch ruft das nur der Gastgeber; die anderen folgen dem Tisch (tisch.js). */
+let wechselt=false;
+function neueRunde(){
+  if(!spielseite||wechselt)return wechselt;
+  if(BY[ls.get('themenwahl')])return false;
+  wechselt=true;
+  let neu;do neu=zufall();while(neu===id);
+  const amTisch=!!(window.Ablauf&&Ablauf.tisch&&window.Tisch);
+  try{sessionStorage.setItem('thema:'+seite,neu);if(!amTisch)localStorage.removeItem('thema-tisch')}catch(x){}
+  setTimeout(async()=>{try{if(amTisch)await Tisch.thema(neu)}catch(x){}location.reload()},700);
+  return true;
+}
+window.Themen={LISTE:THEMEN,NAMEN,id,an,name:th.name,ziehen,neueRunde,ton,canvas,zeichen,male};
 
 if(an){
   const R=document.documentElement;R.dataset.thema=id;

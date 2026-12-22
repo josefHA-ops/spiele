@@ -51,7 +51,7 @@ function spiel(S){
   }
   function neuStart(su){
     const n=su.spieler.length;z=Object.assign({punkte:Array(n).fill(0)},S.neu(su.regeln||{},n,su.start,api));
-    laeuft=true;offen='';mein=null;ende=0;Live.ereignis(S.name+' geht los!');update();
+    laeuft=true;offen='';mein=null;ende=0;if(S.uhrStart)S.uhrStart(z,api);Live.ereignis(S.name+' geht los!');update();
   }
   function tipp(a,v){
     if(!z||!laeuft||A.pausiert)return;
@@ -82,7 +82,7 @@ function spiel(S){
   }
   $('#inhalt').addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b||b.disabled||A.pausiert)return;
-    if(b.dataset.tor!=null){offen=b.dataset.tor;return render()}
+    if(b.dataset.tor!=null){offen=b.dataset.tor;if(S.bereit){S.bereit(z,api);save()}return render()}
     if(!b.dataset.a)return;
     let v=b.dataset.v;if(b.dataset.lies){const f=$(`#inhalt input[data-k="${b.dataset.lies}"]`);v=f?f.value.trim():'';if(!v)return;f.value=''}
     tipp(b.dataset.a,v);
@@ -100,7 +100,7 @@ function spiel(S){
     start:neuStart,
     gast(){laeuft=true;z=null;mein=null;ende=0;render();Geheim.schluessel().then(k=>Net.send({t:'key',k}))},
     fortsetzen(){try{const d=JSON.parse(localStorage.getItem(KEY));if(!d||!d.z||d.z.punkte.length!==A.setup.spieler.length)return false;
-      z=d.z;laeuft=true;ende=d.rest>0?Date.now()+d.rest:0;offen='';render();sync();melden();return true}catch(e){return false}},
+      z=d.z;laeuft=true;ende=d.rest>0?Date.now()+d.rest:0;offen='';if(S.uhrStart)S.uhrStart(z,api);render();sync();melden();return true}catch(e){return false}},
     entfernen(i){if(!z)return;z.punkte.splice(i,1);api.uhr(0);offen='';S.neustartRunde(z,api);update()},
     weiter(){render();sync()}});
   if(A.tisch){
