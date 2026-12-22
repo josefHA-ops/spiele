@@ -38,6 +38,8 @@ header p{margin:0;opacity:.85}
 <div class="daumen" id="pad"><div class="vier"><button data-k="l" aria-label="Links">◀</button><button data-k="d" aria-label="Drehen">↻</button><button data-k="s" aria-label="Schneller">▼</button><button data-k="r" aria-label="Rechts">▶</button></div><button data-k="ab" id="ab">⤓ Sofort absetzen</button></div>
 
 <script src="themen.js"></script>
+<script src="welten/daten.js"></script>
+<script src="welten/szene.js"></script>
 <script src="info.js"></script>
 <script src="auth.js"></script>
 <script src="solo.js"></script>
@@ -109,10 +111,12 @@ function tick(t){
 function kistl(x,y,typ,alpha){const X=x*c,Y=y*c;cx.globalAlpha=alpha||1;cx.fillStyle=KP.FARBE[typ];cx.fillRect(X+1,Y+1,c-2,c-2);
   cx.strokeStyle='#ffffffb0';cx.lineWidth=Math.max(1.5,c*.1);cx.strokeRect(X+2,Y+2,c-4,c-4);
   cx.strokeStyle='#00000040';cx.lineWidth=1;cx.beginPath();cx.moveTo(X+c*.25,Y+c*.32);cx.lineTo(X+c*.75,Y+c*.32);cx.moveTo(X+c*.25,Y+c*.68);
-    cx.lineTo(X+c*.75,Y+c*.68);cx.stroke();cx.globalAlpha=1}
+    cx.lineTo(X+c*.75,Y+c*.68);cx.stroke();
+  if(window.Themen&&Themen.an)Themen.male(cx,'brezn',X+c/2,Y+c/2,c*.62);cx.globalAlpha=1}
 const ton=f=>window.Themen?Themen.ton(f,'h'):f;
 function mal(){
   const W=KP.SP*c,H=KP.RE*c;cx.fillStyle=ton('#263238');cx.fillRect(0,0,W,H);
+  if(window.Welt&&Welt.szene){Welt.szene.malen(cx,W,H,H*.9,0,0);cx.fillStyle='#000b';cx.fillRect(0,0,W,H)}   // Landschaft des Themas, abgedunkelt
   cx.strokeStyle=ton('#37474f');cx.lineWidth=1;cx.beginPath();for(let x=1;x<KP.SP;x++){cx.moveTo(x*c+.5,0);cx.lineTo(x*c+.5,H)}for(let y=1;
     y<KP.RE;y++){cx.moveTo(0,y*c+.5);cx.lineTo(W,y*c+.5)}cx.stroke();
   cx.fillStyle=ton('#1c262b');cx.fillRect(W,0,PW*c,H);

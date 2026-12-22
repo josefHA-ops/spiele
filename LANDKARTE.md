@@ -57,6 +57,7 @@ Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (
 |---|---|
 | `drei-in-reih/` | Teile von Drei in Reih: `regeln.js` (Reihen), `computer.js` (Computergegner), `tipp.js` (Lernhilfe), `anzeige.js` (Steine, Brett, Stand); Spielstand und Ablauf bleiben in `drei-in-reih.html` |
 | `kritisch/` | Teile von Kritisch Watten (Spielstand in `KR.g`): `regeln.js`, `computer.js`, `tipp.js`, `spielzug.js` (Geben, Abheben, Ansagen, Stich, Ausschaffen), `anzeige.js`, `online.js` (Tisch) |
+| `welten/` | Baukasten für alle anderen Themen: `daten.js` (eine Zeile je Thema), `szene.js` (Landschaft + Kopfzeile), `held.js`, `flug.js` (Segler), `kriech.js` (Wurm), `rennen.js` (Flucht), `fang.js`, `zeichen.js` (Kartenzeichen), `blatt.js` (Kartenfarben, Rücken, Namen) |
 | `welten/japan/` | Eigene Zeichnungen eines Themas (Muster Japan): `segler.js`, `wurm.js` (Drache), `flucht.js` (Ninja-Fuchs), `karten.js` (eigenes Blatt). Meldet sich als `Welt.*`; die Spiele fragen nur dort nach |
 | `vier-gewinnt/` | Teile von Vier gewinnt: `regeln.js` (Brett), `computer.js` (Computergegner), `tipp.js` (Lernhilfe), `anzeige.js` (Zeichnen), `vier-gewinnt.css` (Aussehen) |
 | `watten/` | Teile von Watten (Spielstand liegt in `WA.g`): `regeln.js` (was erlaubt ist, Punkte), `spielzug.js` (Geben, Tauschen, Aussteigen, Stich, Schrittsteuerung), `computer.js` (Computergegner), `tipp.js` (Lernhilfe), `anzeige.js` (Zeichnen, Animationen, Tippen), `online.js` (Tisch: verschlüsselte Hände) |

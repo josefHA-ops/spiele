@@ -2,7 +2,7 @@
 (()=>{
 if(!window.Themen||Themen.id!=='japan')return;
 const W=window.Welt=window.Welt||{};
-const SN=['Welle','Bambus','Sakura','Fächer'],FARBE=['#12509c','#1c7a35','#cc1f45','#a86a00'];
+const SN=['Welle','Bambus','Sakura','Fächer'];
 const blatt=a=>`<path transform="rotate(${a} 12 13)" d="M12 11.5C8.6 9 7.8 4.6 9.6 2.2L12 4l2.4-1.8c1.8 2.4 1 6.800-2.400 9.300z" fill="#e8385c" stroke="#8a0f2c" stroke-width=".9" stroke-linejoin="round"/>`;
 const ICON=[
   // Welle
@@ -14,17 +14,6 @@ const ICON=[
   // Fächer
   '<path d="M12 20.500L1.500 9.500C4 5 8 3 12 3s8 2 10.500 6.500z" fill="#ffbf1f" stroke="#6e4500" stroke-width="1.300" stroke-linejoin="round"/><path d="M12 20.500V3.500M12 20.500L6 5M12 20.500L18 5M12 20.500L2.500 8.500M12 20.500l9.500-12" stroke="#6e4500" stroke-width=".8"/><circle cx="12" cy="20.500" r="2" fill="#c4121d"/>'
 ];
-W.karten={SN,ICON};
-const st=document.createElement('style');   // feste Kartenfarbe je Zeichen + japanische Rückseite (Wellen auf Indigo)
-st.textContent=FARBE.map((f,i)=>`html[data-thema] .kc.f${i}{--kf:${f}}html[data-thema] .pc.s${i}{color:${f}}`).join('')+
-  `.pc .i svg{width:19px;height:19px;display:block}.pc .s svg{width:32px;height:32px;display:block}
-html[data-thema] .kc.rueck,html[data-thema] .kt-mfan i{background:radial-gradient(circle at 50% 100%,#1d3461 0 3px,#f3ead8 3px 4px,#1d3461 4px 7px,#f3ead8 7px 8px,#1d3461 8px) 0 0/14px 9px;border-color:#f2b63c}
-html[data-thema] .kc.rueck::after{content:"⛩️"}`;
-document.addEventListener('DOMContentLoaded',()=>document.head.appendChild(st));
-/* Die Zeichen heißen überall so wie auf den Karten (Regeln, Ansagen, Tipps) */
-const ALT={Eichel:0,Gras:1,Herz:2,Schellen:3,Kreuz:0,Pik:1,Karo:3},RE=/Eichel|Gras(?![a-zäöü])|Herz(?!en)|Schellen|Kreuz(?!ung)|Pik(?![a-zäöü])|Karo/g;
-const um=n=>{if(n.nodeType===3){const v=n.nodeValue.replace(RE,m=>SN[ALT[m]]);if(v!==n.nodeValue)n.nodeValue=v}
-  else if(n.nodeType===1&&n.tagName!=='SCRIPT'&&n.tagName!=='STYLE'){const a=n.getAttribute('aria-label');if(a){const v=a.replace(RE,m=>SN[ALT[m]]);if(v!==a)n.setAttribute('aria-label',v)}n.childNodes.forEach(um)}};
-document.addEventListener('DOMContentLoaded',()=>{um(document.body);
-  new MutationObserver(l=>l.forEach(m=>{if(m.type==='characterData')um(m.target);else m.addedNodes.forEach(um)})).observe(document.body,{childList:true,subtree:true,characterData:true})});
+W.karten={SN,ICON,zeichen:'⛩️',   // Rückseite: Wellen auf Indigo; Farben, Namen und Texte macht ../blatt.js
+  rueck:'html[data-thema] .kc.rueck,html[data-thema] .kt-mfan i{background:radial-gradient(circle at 50% 100%,#1d3461 0 3px,#f3ead8 3px 4px,#1d3461 4px 7px,#f3ead8 7px 8px,#1d3461 8px) 0 0/14px 9px;border-color:#f2b63c}'};
 })();
