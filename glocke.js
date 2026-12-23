@@ -32,7 +32,7 @@ function lokalLesen(ids) { const s = lokalGelesen(); ids.forEach(i => s.add(i));
 const INFOS = [
   { id: 'kniffel-cpu', k: 'Neu: Kniffel gegen den Computer', l: 'Bei Kniffel kannst du jetzt gegen den Computer spielen: „+ Mitspieler“ → Computer. Es gibt Leicht, Mittel und Schwer.' },
   { id: 'gruppen', k: 'Neu: Spielegruppen auf der Startseite', l: 'Deine Spiele liegen in Feldern: Karten, Brett & Würfel, Partyspiele, Knobeln, Rekordjagd. Feld antippen = Spiele zeigen.\n\nLieber selbst sortieren? ☰ Mein Bereich → Startseite.' },
-  { id: 'spielzeit', k: 'Neu: Deine Spielzeit ist privat', l: 'Deine Spielzeit sehen jetzt nur noch du und Josef.\n\nAndere freigeben: ☰ Mein Bereich → „Wer sieht meine Spielzeit?“' },
+  { id: 'spielzeit', k: 'Neu: Deine Spielzeit ist privat', l: 'Wer deine Spielzeit sieht, kannst du selbst freigeben: ☰ Mein Bereich → „Wer sieht meine Spielzeit?“' },
 ];
 /* ---------- neue Spiele: beim ersten Mal alles als bekannt merken (keine Meldung), danach nur Neues ---------- */
 function neueSpiele() {
