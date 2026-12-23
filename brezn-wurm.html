@@ -151,6 +151,8 @@ function radi(x,y){const c=zelle;if(J)return J.extra(cx,x*c+c/2,y*c+c/2,c);
     cx.arc(x*c+c*.4,y*c+c*.55,c*.07,0,7);cx.fill()}
 function mal(){
   wiese();const c=zelle;
+  /* Hindernisse in jedem Thema gleich deutlich (Josef 24.12.): dunkle Kachel mit hellem Rand unter dem Stein des Themas */
+  FELS.forEach(([x,y])=>{cx.fillStyle='#14090c';cx.fillRect(x*c,y*c,c,c);cx.strokeStyle='#ffe9b0';cx.lineWidth=2;cx.strokeRect(x*c+1,y*c+1,c-2,c-2)});
   if(FELS.length&&J)FELS.forEach(([x,y])=>J.fels(cx,x*c,y*c,c));
   if(FELS.length&&!J){cx.fillStyle='#78909c';FELS.forEach(([x,y])=>{cx.fillRect(x*c+1,y*c+1,c-2,c-2)});cx.fillStyle='#607d8b';
     FELS.forEach(([x,y])=>{cx.beginPath();cx.arc(x*c+c/2,y*c+c/2,c*.25,0,7);cx.fill()})}
