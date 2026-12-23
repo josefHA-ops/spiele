@@ -144,7 +144,7 @@ function cpuMaybe(){
     else if(z.phase==='ent'){const c=z.ansage.v,p=wahrscheinlich(c);
       const zweifel=c==='21'||(stufe===0?Math.random()<.25+(1-p)*.4:Math.random()<Math.max(0,Math.min(.95,(0.55-p)*2.2+.1)));
       zweifel?zweifeln(i):glauben(i)}
-    cpuMaybe()},Live.viel?800:300);
+    cpuMaybe()},A.takt(Live.viel?800:300));
 }
 function cpuSage(i,stufe){
   const w=W[i],ist=code(w[0],w[1]),min=z.ansage?rang(z.ansage.v):-1;

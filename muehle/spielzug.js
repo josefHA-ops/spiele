@@ -22,7 +22,7 @@ function commit(m){
 function cpuMaybe(){
   if(G()||!MU.laeuft||MU.busy||MU.over||!A.cpu(MU.s.turn-1)||A.pausiert)return;
   MU.busy=true;MU.render();
-  setTimeout(()=>{MU.busy=false;if(MU.over||!A.cpu(MU.s.turn-1)||A.pausiert)return MU.render();commit(cpuMove((A.setup.spieler[MU.s.turn-1].stufe||0)+1))},500);
+  setTimeout(()=>{MU.busy=false;if(MU.over||!A.cpu(MU.s.turn-1)||A.pausiert)return MU.render();commit(cpuMove((A.setup.spieler[MU.s.turn-1].stufe||0)+1))},A.takt(500));
 }
 function tap(i){
   if(!meinZug())return;

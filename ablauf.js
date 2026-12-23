@@ -41,6 +41,7 @@ const wertText=(o,v)=>o.werte==='janein'?(v?'ja':'nein'):((o.werte.find(w=>w[0]=
    dabei: ids der mitspielenden Menschen · cpus: [{name,stufe}] · reihe: Reihenfolge (ids, Computer = 'c0','c1',…)
    teams: {zu:{id:0|1}} (nur Teamspiel) · start: 'zufall' oder id · Computer mit auto:true hat der Tisch selbst dazugenommen */
 function neuPrep(){
+  if(AUFGABE!=null&&!tisch)return aufgabePrep();
   const g=G(gemerkt()),cpuN=g.cpu?Math.max(S.cpuStandard||0,g.min-1):0;   // cpuStandard: Computer gleich dabei, auch wenn man allein spielen kann
   const p={leute:[],dabei:[],cpus:[],reihe:[],regeln:gemerkt(),start:'zufall'};
   const alt=ls.get('ablauf-allein:'+S.id);
@@ -51,6 +52,16 @@ function neuPrep(){
   }
   if(!tisch)auffuellen(p);
   return p;
+}
+/* Tagesaufgabe (Josef 23.12.): Link „…html#aufgabe<Stärke>“ → Aufstellung gegen den Computer fertig vorbelegt, Kartenspiele stark gekürzt.
+   Die gemerkten Regeln und Mitspieler bleiben unverändert (regeln.aufgabe = kurzes Spiel). */
+const AUFGABE=(()=>{const m=/^#aufgabe(\d)$/.exec(location.hash);return m?+m[1]:null})();
+const KURZ={kritisch:{ziel:3},watten:{start:5,ziel:'null'},neunerln:{karten:3},kniffel:{modus:'digital'}};
+function aufgabePrep(){
+  const regeln={...gemerkt(),...KURZ[S.id],aufgabe:1},g=G(regeln);
+  const p={leute:[{id:'L0',name:meinName()}],dabei:['L0'],cpus:[],reihe:[],regeln,start:'zufall'};
+  for(let i=0;i<Math.max(1,g.min-1);i++)p.cpus.push({...cpuNeu(p,i),stufe:AUFGABE});
+  cpuNamenPruefen(p);return p;
 }
 /* Josef 21.12.2026: diese Namen nie als automatische Computernamen (auch nicht aus alten gespeicherten Aufstellungen) */
 const CPU_VERBOTEN=/^(josef|sepp|elisabeth|natalie|steffi|alex|melanie|ben|gabrielle|franz|lukas|tony|philipp|jonas|alois|sandra|anton|done)( \d+)?$/i;
@@ -161,6 +172,10 @@ const CSS=`
 #ablauf .ab-chip:disabled{opacity:1;background:#ffffffd0}
 #ablauf .opt>div:first-child{font-size:18px}
 #ab-menu{position:absolute;top:12px;right:12px;z-index:5;min-width:44px;min-height:40px;border-radius:20px;border:2px solid #ffffffb0;background:none;color:#fff;font:600 20px Fredoka,system-ui,sans-serif;cursor:pointer;padding:0 12px}
+#ab-hilfe{position:absolute;top:50%;transform:translateY(-50%);right:62px;z-index:5;width:60px;height:46px;padding:0;border-radius:14px;border:0;background:#ffd54a;color:#2a1d00;font:700 13px/1.25 Fredoka,system-ui,sans-serif;white-space:pre-line;cursor:pointer}
+header.ab-mit h1{font-size:19px!important;line-height:1.1!important;white-space:normal!important;padding-right:112px}
+#ablauf .ab-kopf h2{flex:1}#ablauf .ab-hilfe{flex:none;min-height:44px;padding:0 14px;border:0;border-radius:22px;background:#ffd54a;color:#2a1d00;font:700 17px Fredoka,system-ui,sans-serif;cursor:pointer}
+#ab-sheet .in{max-height:86vh;overflow:auto}#ab-sheet .ab-rt{font-size:17px;margin:0 0 12px}#ab-sheet .ab-rt ul{padding-left:22px}#ab-sheet .ab-rt li{margin:0 0 6px}
 #ab-sheet{position:fixed;inset:0;z-index:95;background:#0008;display:flex;align-items:flex-end;justify-content:center;font:17px/1.4 Fredoka,system-ui,sans-serif}
 #ab-sheet .in{background:#0c2340;color:#fff;width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom))}
 #ab-sheet h3{margin:0 0 10px;font-size:22px}#ab-sheet p{margin:0 0 10px}
@@ -186,7 +201,8 @@ function ui(){
   ov=document.createElement('div');ov.id='ablauf';ov.hidden=true;document.body.appendChild(ov);
   ov.addEventListener('click',klick);ov.addEventListener('pointerdown',wischStart);ov.addEventListener('pointerup',wischEnde);ov.addEventListener('input',eingabe);ov.addEventListener('change',eingabe);
   const hd=document.querySelector('header');
-  if(hd){hd.style.position='relative';const b=document.createElement('button');b.id='ab-menu';b.setAttribute('aria-label','Menü');b.textContent='☰';b.onclick=menue;hd.appendChild(b)}
+  if(hd){hd.style.position='relative';const b=document.createElement('button');b.id='ab-menu';b.setAttribute('aria-label','Menü');b.textContent='☰';b.onclick=menue;hd.appendChild(b);
+    const r=document.createElement('button');r.id='ab-hilfe';r.textContent='📖\nRegeln';r.onclick=spielregeln;hd.appendChild(r);hd.classList.add('ab-mit')}
 }
 function sheet(html,onB){
   let s=document.getElementById('ab-sheet');
@@ -196,18 +212,26 @@ function sheet(html,onB){
   s.onclick=e=>{if(e.target===s)return sheet(null);const b=e.target.closest('[data-s]');if(b)onB(b.dataset.s)};
 }
 
+/* Spielregeln (Josef 23.12.: gut sichtbarer Knopf): ausführlicher Text der Seite, sonst die Kurzfassung */
+function spielregeln(){
+  const lang=[...document.querySelectorAll('details')].find(d=>/^Regeln/.test((d.querySelector('summary')||{}).textContent||''));
+  let t=lang?[...lang.children].filter(x=>x.tagName!=='SUMMARY').map(x=>x.outerHTML).join(''):'';
+  if(!t&&S.so)t=`<ul>${S.so.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+  sheet(`<h3>📖 ${esc(S.name)} – Regeln</h3><div class="ab-rt">${t}</div><button data-s="x">Zurück</button>`,()=>sheet(null));
+}
+
 /* ---------- Vorbereitung anzeigen (Josef 21.12., Auftrag B: einfacher Spielstart) ----------
    Startseite: Spielname + Zurück · „Wer spielt mit?“ · großer „Los!“ · graue Regel-Zeile „ändern ›“ · zugeklappt „So geht das Spiel“.
    Regel-Seite (hinter „ändern ›“): alle Einstellungen, Reihenfolge, „Wer fängt an?“, „Fertig“ und „Auf Standard zurücksetzen“.
    Geänderte Regeln merkt sich die App sofort pro Spiel (regeln-<id>, im Account gesichert). */
-let seite='start',soOffen=false,wisch=null,wischSperre=0;
+let seite='start',wisch=null,wischSperre=0;
 const istStandard=r=>sichtbar(r).every(o=>JSON.stringify(r[o.id])===JSON.stringify(standard()[o.id]));
 const hostName=p=>(p.leute[0]&&p.leute[0].name)||'Der Gastgeber';
 function zeigePrep(){
   ui();ov.hidden=false;document.body.classList.add('ab-prep');
   if(seite==='regeln')return zeigeRegeln();
   const p=prep,host=isHost(),darf=host,r=p.regeln,g=G(r),sp=spielerVon(p),fehler=pruefe(p),team=teamSpiel(p);
-  let h=`<div class="in"><div class="ab-kopf"><button class="ab-zur" data-a="heim" aria-label="Zurück">‹</button><h2>${esc(S.name)}</h2></div>`;
+  let h=`<div class="in"><div class="ab-kopf"><button class="ab-zur" data-a="heim" aria-label="Zurück">‹</button><h2>${esc(S.name)}</h2><button class="ab-hilfe" data-a="hilfe">📖 Regeln</button></div>`;
   h+=`<h3 class="ab-wer">Wer spielt mit?${team?' '+I.knopf('Namen antippen oder rüberschieben = Seite wechseln.'):''}</h3>`;
   if(team){
     const t=teamsVon(p);
@@ -226,10 +250,8 @@ function zeigePrep(){
   }
   h+=darf?`<button class="los" data-a="los" ${fehler?'disabled':''}>Los!</button>${fehler?`<p class="err">${esc(fehler)}</p>`:''}`:`<p class="ab-warte">${esc(hostName(p))} startet gleich.</p>`;
   if(sichtbar(r).length||sp.length>1)h+=`<button class="ab-regelz" data-a="regeln"><span>${tisch&&!host?(istStandard(r)?'Standard-Regeln':'Regeln von '+esc(hostName(p))):(ls.get('regeln-'+S.id)&&!istStandard(r)?'Regeln wie letztes Mal':'Standard-Regeln')}</span><span>${darf?'ändern ›':'ansehen ›'}</span></button>`;
-  if(S.so&&S.so.length)h+=`<details class="ab-so"${soOffen?' open':''}><summary>So geht das Spiel</summary><ul>${S.so.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`;
   h+=`</div>`;
   const y=ov.scrollTop;ov.innerHTML=h;ov.scrollTop=y;
-  const d=ov.querySelector('.ab-so');if(d)d.addEventListener('toggle',()=>{soOffen=d.open});
 }
 function personZeile(p,x,darf){   // am Tisch: Gastgeber tippt an, wer mitspielt und wer zuschaut
   const ja=p.dabei.includes(x.id),me=x.id===Net.cid;
@@ -256,7 +278,7 @@ function optHtml(o,v,a){
   return `<div class="opt"><div>${esc(o.name)}</div><div class="seg">${a?o.werte.map(([w,t])=>`<button data-a="${a}" data-o="${o.id}" data-v="${esc(JSON.stringify(w))}" class="${v===w?'an':''}">${esc(t)}</button>`).join(''):`<b>${esc(wertText(o,v))}</b>`}</div></div>`;
 }
 function optWert(o,raw){return o.werte==='janein'?raw==='true':JSON.parse(raw)}
-function merkeAllein(){if(!tisch)ls.set('ablauf-allein:'+S.id,{leute:prep.leute,cpus:prep.cpus,reihe:prep.reihe,start:prep.start})}
+function merkeAllein(){if(!tisch&&!prep.regeln.aufgabe)ls.set('ablauf-allein:'+S.id,{leute:prep.leute,cpus:prep.cpus,reihe:prep.reihe,start:prep.start})}
 function aendern(f){f(prep);auffuellen(prep);if(tisch)Net.send({t:'_prep',prep});else merkeAllein();zeigePrep()}
 function seiteWechseln(id){
   const p=prep,x=spielerVon(p).find(y=>y.id===id);if(!x)return;
@@ -290,6 +312,7 @@ function klick(e){
   if(a==='hoch'||a==='runter')return aendern(p=>{const ids=spielerVon(p).map(x=>x.id),i=ids.indexOf(b.dataset.id),j=a==='hoch'?i-1:i+1;if(j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];p.reihe=ids});
   if(a==='start')return aendern(p=>{p.start=b.dataset.v});
   if(a==='los')return los();
+  if(a==='hilfe')return spielregeln();
 }
 /* Rüberschieben eines Namens (Teamspiel): waagrecht wischen = Seite wechseln */
 function wischStart(e){const c=e.target.closest('.ab-chip');wisch=c&&!c.disabled?{id:c.dataset.id,x:e.clientX}:null}
@@ -306,7 +329,7 @@ function los(){
   let sp=spielerVon(p);const team=teamSpiel(p),gewechselt=team?teamsAusgleichen(p):[];
   if(team)sp=teamReihe(p,sp);
   let start=p.start==='zufall'?rnd(sp.length):Math.max(0,sp.findIndex(x=>x.id===p.start));
-  ls.set('regeln-'+S.id,p.regeln);   // „Gemerkt“ = letzte Einstellung dieses Spiels
+  if(!p.regeln.aufgabe)ls.set('regeln-'+S.id,p.regeln);   // „Gemerkt“ = letzte Einstellung dieses Spiels
   if(tisch&&Net.role==='host')ls.set('ablauf-reihe:'+tisch,sp.map(x=>x.id));
   seite='start';
   starte(Object.assign({spieler:sp,regeln:p.regeln,start,tisch:!!tisch,runde:1},team?{teams:sp.map(x=>teamsVon(p).zu[x.id])}:{}));
@@ -393,7 +416,7 @@ function ende(info){
   if(!setup)return;endeInfo=info||{};
   if(phase!=='ende'){ergebnis(endeInfo);rekordPruefen(endeInfo)}
   phase='ende';
-  ls.set(KEY(),{setup,phase:'spiel',tisch});
+  ls.set(KEY(),{setup,phase:'spiel',tisch,fertig:true});
   if(tisch)Net.send({t:'_ende',info:endeInfo});
   zeigeEnde();
 }
@@ -630,7 +653,12 @@ function spiel(steck){
   if(window.Live)Live.start();
   const sv=ls.get(KEY());
   if(isHost()){
-    if(sv&&sv.phase==='spiel'&&sv.setup&&(sv.tisch||null)===(tisch||null)&&S.fortsetzen){   // Spielstand übersteht Neuladen
+    /* Tagesaufgabe: ein fertiges oder anderes Spiel nicht einfach fortsetzen */
+    const kurzNeu=AUFGABE!=null&&!tisch&&sv&&sv.setup&&!(sv.setup.regeln||{}).aufgabe;
+    if(kurzNeu&&!sv.fertig&&sv.phase==='spiel')sheet(`<h3>Du hast ein angefangenes Spiel</h3><button data-s="neu">🎯 Kurze Aufgabe starten (altes Spiel weg)</button><button class="alt" data-s="alt">Altes Spiel weiterspielen</button>`,
+      s=>{sheet(null);if(s==='alt'){history.replaceState(history.state,'',location.pathname);location.reload()}else{ls.set(KEY(),null);location.reload()}});
+    if(AUFGABE!=null&&!tisch&&sv&&sv.fertig)ls.set(KEY(),null);
+    else if(!kurzNeu&&sv&&sv.phase==='spiel'&&sv.setup&&(sv.tisch||null)===(tisch||null)&&S.fortsetzen){   // Spielstand übersteht Neuladen
       setup=sv.setup;phase='spiel';farbenAn(setup);
       if(S.fortsetzen(setup))return;
       setup=null;phase='prep';
@@ -643,7 +671,7 @@ function spiel(steck){
 /* Rundenende (Josef 22.12.): am Tisch kann der Gastgeber von hier das Spiel wechseln – das laufende macht Pause */
 const andersKnopf=cls=>tisch&&Net.role==='host'?`<button class="${cls}" data-anders>Anderes Spiel</button>`:'';
 document.addEventListener('click',e=>{if(e.target.closest('[data-anders]'))zumTisch()});
-window.Ablauf={spiel,ende,ergebnis,andersKnopf,
+window.Ablauf={spiel,ende,ergebnis,andersKnopf,takt:ms=>ms*2,   // Josef 23.12.: Züge des Computers halb so schnell
   get tippen(){return S&&S.tipp?i=>S.tipp(i):null},
   get setup(){return setup},get tisch(){return !!tisch},get host(){return isHost()},get pausiert(){return pause.length>0||hostWeg},get phase(){return phase},
   get ich(){return setup&&tisch?setup.spieler.findIndex(x=>x.cid===Net.cid):-1},

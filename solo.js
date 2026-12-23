@@ -31,6 +31,8 @@ const CSS=`
 #solo h2{margin:0;font-size:28px}
 #solo .box{background:#ffffff14;border-radius:16px;padding:12px;margin:0 0 12px}
 #solo h3{margin:0 0 8px;font-size:19px}
+#solo .regel summary{display:flex;align-items:center;justify-content:center;min-height:48px;margin:0 0 12px;border-radius:24px;background:#ffd54a;color:#2a1d00;font-weight:700;font-size:19px;list-style:none;cursor:pointer}
+#solo .regel summary::-webkit-details-marker{display:none}
 #solo .los{display:block;width:100%;min-height:60px;margin:4px 0 12px;border-radius:30px;border:0;background:#2fb35a;color:#fff;font:700 24px Fredoka,system-ui,sans-serif;cursor:pointer}
 #solo .los small{display:block;font:500 15px Fredoka,system-ui,sans-serif;opacity:.9;margin-top:-4px}
 #solo .alt{display:block;width:100%;min-height:48px;margin:0 0 12px;border-radius:24px;border:2px solid #ffffff80;background:none;color:#fff;font:600 18px Fredoka,system-ui,sans-serif;cursor:pointer}
@@ -114,10 +116,11 @@ function startHtml(){
   ${varHtml()}
   ${g&&g.stand?`<button class="los" data-x="weiter">Weiterspielen<small>Level ${g.level||1} · ${g.punkte||0} ${esc(S.einheit)}</small></button><button class="alt" data-x="neu">Neues Spiel</button>`
     :`<button class="los" data-x="los">Los!</button>`}
+  <details class="regel"><summary>📖 Regeln</summary><div class="box">${S.regeln||''}</div></details>
   ${tagKnopf()}
 
   ${listeBox()}${S.extra||''}
-  <div class="box"><details><summary>Regeln, wie die App spielt</summary>${S.regeln||''}</details></div></div>`;
+  </div>`;
 }
 /* ---- Rätsel des Tages ---- */
 function tagKnopf(){

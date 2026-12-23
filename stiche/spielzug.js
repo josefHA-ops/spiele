@@ -42,10 +42,10 @@ function collect(){
 function nextRound(){if(window.Themen)Themen.neueRunde();ST.g.round++;ST.g.dealer=(ST.g.dealer+1)%ST.g.n;deal()}
 function step(){
   clearTimeout(ST.timer);if(!ST.g||GAST()||A.pausiert)return;
-  if(ST.g.phase==='trickdone'){ST.timer=setTimeout(()=>{if(A.pausiert)return;collect();gSave();ST.renderSpiel();step()},1300);return}
-  if(ST.g.phase==='trump'&&!hum(ST.g.dealer)){ST.timer=setTimeout(()=>{doTrump(ST.g.dealer,botTrump(ST.g.dealer));gSave();ST.renderSpiel();step()},700);return}
+  if(ST.g.phase==='trickdone'){ST.timer=setTimeout(()=>{if(A.pausiert)return;collect();gSave();ST.renderSpiel();step()},2200);return}
+  if(ST.g.phase==='trump'&&!hum(ST.g.dealer)){ST.timer=setTimeout(()=>{doTrump(ST.g.dealer,botTrump(ST.g.dealer));gSave();ST.renderSpiel();step()},A.takt(700));return}
   if((ST.g.phase==='bid'||ST.g.phase==='play')&&!hum(ST.g.turn)){
-    ST.timer=setTimeout(()=>{const p=ST.g.turn;if(ST.g.phase==='bid')doBid(p,botBid(p));else doPlay(p,botCard(p));gSave();ST.renderSpiel();step()},ST.g.phase==='bid'?500:750);
+    ST.timer=setTimeout(()=>{const p=ST.g.turn;if(ST.g.phase==='bid')doBid(p,botBid(p));else doPlay(p,botCard(p));gSave();ST.renderSpiel();step()},A.takt(ST.g.phase==='bid'?500:750));
   }
 }
 function totals(){return ST.g.names.map((_,i)=>ST.g.hist.reduce((a,r)=>a+r[i].p,0))}

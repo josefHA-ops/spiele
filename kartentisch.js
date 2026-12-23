@@ -77,7 +77,7 @@ function nach(o){
   if(neu.length===vorher.length+1&&vorher.every((p,i)=>p===neu[i])){
     const f=figs[figs.length-1],von=quelle(neu[neu.length-1],o.me,o.klick);
     if(f&&von){const z=f.getBoundingClientRect(),dx=von.left+von.width/2-(z.left+z.width/2),dy=von.top+von.height/2-(z.top+z.height/2);
-      f.animate([{transform:`translate(${dx}px,${dy}px) scale(.55) rotate(-15deg)`},{transform:'none'}],{duration:450,easing:'cubic-bezier(.2,.8,.3,1)'})}
+      f.animate([{transform:`translate(${dx}px,${dy}px) scale(.55) rotate(-15deg)`},{transform:'none'}],{duration:800,easing:'cubic-bezier(.2,.8,.3,1)'})}
   }
   /* Stich fertig und eingesammelt: Karten fliegen zum Gewinner */
   else if(!neu.length&&vorher.length&&alt&&alt.length&&o.gewinner!=null&&o.gewinner>=0){
@@ -86,7 +86,7 @@ function nach(o){
       alt.forEach(({r,h},k)=>{const d=document.createElement('div');d.innerHTML=h;const f=d.firstElementChild;f.classList.add('kt-flug');
         f.style.left=r.left+'px';f.style.top=r.top+'px';f.style.width=r.width+'px';document.body.appendChild(f);
         const dx=z.left+z.width/2-(r.left+r.width/2),dy=z.top+z.height/2-(r.top+r.height/2);
-        f.animate([{transform:'none',opacity:1},{transform:`translate(${dx}px,${dy}px) scale(.35)`,opacity:.2}],{duration:600,delay:k*40,easing:'ease-in',fill:'forwards'}).onfinish=()=>f.remove();
+        f.animate([{transform:'none',opacity:1},{transform:`translate(${dx}px,${dy}px) scale(.35)`,opacity:.2}],{duration:900,delay:k*60,easing:'ease-in',fill:'forwards'}).onfinish=()=>f.remove();
         setTimeout(()=>f.remove(),1200)})}
   }
   alt=null;

@@ -44,7 +44,7 @@ function render(){
   if(SV.G.sn!==snAlt){snAlt=SV.G.sn;snZeit=Date.now()}
   const frisch=SV.G.sn&&SV.G.sn!==gesehenSn&&SV.G.lsh!=null;
   let big=over?opp:1-SV.G.cur;
-  if(!over&&SV.G.lsh!=null&&SV.G.lsh!==SV.G.cur&&Date.now()-snZeit<1100){big=1-SV.G.lsh;clearTimeout(render.t);render.t=setTimeout(render,1150-(Date.now()-snZeit))}
+  if(!over&&SV.G.lsh!=null&&SV.G.lsh!==SV.G.cur&&Date.now()-snZeit<2000){big=1-SV.G.lsh;clearTimeout(render.t);render.t=setTimeout(render,2050-(Date.now()-snZeit))}
   const shooter=1-big,f=Live.farbe(SV.G.map?SV.G.map[shooter]:shooter),mini=1-big;
   const zu=ZU();   /* Ticket 15: Zuschauer sieht immer die Sicht des Schützen, aber ohne Boote */
   const bigTitel=over?`Meer von ${esc(nm(big))}`:zu?`<b>${esc(nm(shooter))}</b> schießt auf <b>${esc(nm(big))}</b>`:big===me&&SV.G.mode!=='2p'?`<b>${esc(nm(shooter))}</b> schießt auf dein Meer`:`${SV.G.mode==='2p'||shooter===me?'Du schießt':`<b>${esc(nm(shooter))}</b> schießt`} auf das Meer von ${esc(nm(big))}`;

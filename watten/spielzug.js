@@ -8,7 +8,7 @@ function newGame(su){
   const n=su.spieler.length,r=su.regeln||{};
   WA.g={v:3,n,names:su.spieler.map(x=>x.name),human:su.spieler.map(x=>x.art==='mensch'),
      rules:{tausch:r.tausch!=='nein',ziel:r.ziel==='null'?'null':'genau',drueber:r.drueber==='bleibt'?'bleibt':'drauf'},
-     score:Array(n).fill(20),outRow:Array(n).fill(0),
+     score:Array(n).fill(+su.regeln.start||20),outRow:Array(n).fill(0),
      dealer:(su.start+n-1)%n,handNo:0,log:[]};   // wer anfängt, ist im 1. Spiel als Erster dran
   deal();WA.gSave();WA.render();step();
 }
@@ -76,10 +76,10 @@ function handEnde(res){
 function nextHand(){WA.g.dealer=(WA.g.dealer+1)%WA.g.n;deal()}
 function step(){
   clearTimeout(WA.timer);if(!WA.g||WA.GAST()||A.pausiert)return;
-  if(WA.g.phase==='trickdone'){WA.timer=setTimeout(()=>{if(A.pausiert)return;collect();WA.gSave();WA.render();step()},1300);return}
+  if(WA.g.phase==='trickdone'){WA.timer=setTimeout(()=>{if(A.pausiert)return;collect();WA.gSave();WA.render();step()},2200);return}
   if((WA.g.phase==='decide'||WA.g.phase==='play')&&!WA.hum(WA.g.turn)){
     WA.timer=setTimeout(()=>{const p=WA.g.turn;if(WA.g.phase==='decide')botDecide(p);else doPlay(p,botCard(p));WA.gSave();WA.render();
-      step()},WA.g.phase==='decide'?700:800);
+      step()},A.takt(WA.g.phase==='decide'?700:800));
   }
 }
 function act(a,p,d){

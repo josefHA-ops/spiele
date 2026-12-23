@@ -11,13 +11,13 @@ function newGame(su){
   const n=su.spieler.length;
   NN.g={n,names:su.spieler.map(x=>x.name),human:su.spieler.map(x=>x.art==='mensch'),
      konter:su.regeln.konter!==false,extrem:!!su.regeln.extrem,
-     strafe:+su.regeln.strafe||2,dealer:(su.start+n-1)%n,round:0,wins:Array(n).fill(0)};   // wer anfängt, legt in Runde 1 zuerst
+     strafe:+su.regeln.strafe||2,karten:+su.regeln.karten||5,dealer:(su.start+n-1)%n,round:0,wins:Array(n).fill(0)};   // wer anfängt, legt in Runde 1 zuerst
   deal();NN.gSave();NN.render();step();
 }
 function deal(){
   const d=K.shuffle(K.deck());NN.g.round++;
   if(NN.g.round>1&&window.Themen)Themen.neueRunde();
-  NN.g.hands=Array.from({length:NN.g.n},()=>d.splice(0,5));
+  NN.g.hands=Array.from({length:NN.g.n},()=>d.splice(0,NN.g.karten||5));
   NN.g.pile=[d.pop()];NN.g.stock=d;NN.g.wish=null;NN.g.pen=0;NN.g.penK=false;NN.g.chain=false;NN.g.sub=null;NN.g.drew=false;
     NN.g.phase='play';
   NN.g.turn=(NN.g.dealer+1)%NN.g.n;NN.g.msg='';NN.g.last=null;NN.g.klopf=Array(NN.g.n).fill(false);NN.g.vg=null;
@@ -101,7 +101,7 @@ function nextRound(){
 }
 function step(){
   clearTimeout(NN.timer);if(!NN.g||NN.GAST()||A.pausiert)return;
-  if(NN.g.phase==='play'&&!NN.g.human[NN.g.turn]){NN.timer=setTimeout(()=>{botTurn(NN.g.turn);NN.gSave();NN.render();step()},800)}
+  if(NN.g.phase==='play'&&!NN.g.human[NN.g.turn]){NN.timer=setTimeout(()=>{botTurn(NN.g.turn);NN.gSave();NN.render();step()},A.takt(800))}
 }
 function act(a,p,d){
   if(NN.g.phase!=='play'&&a!=='next')return;

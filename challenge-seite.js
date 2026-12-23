@@ -45,8 +45,8 @@ function zeichne() {
   const alt = el.querySelector('#ta-rang');
   const zeile = (a, i) => {
     const s = SPIEL[a.id];
-    const was = a.art === 'allein' ? `Erreiche Level ${a.ziel}` : `Gewinne gegen den Computer${a.ohne ? '' : ' (' + C.STAERKE[a.ziel] + (a.ziel < 2 ? ' oder höher' : '') + ')'}`;
-    return `<a class="auf${ok[i] ? ' ok' : ''}" href="${s.datei}">${s.svg}<span><b>${esc(s.name)}</b>${was}</span><i>${ok[i] ? '✅' : '›'}</i></a>`;
+    const was = a.art === 'allein' ? `Erreiche Level ${a.ziel}` : `${['watten', 'kritisch', 'neunerln'].includes(a.id) ? 'Kurzes Spiel: g' : 'G'}ewinne gegen den Computer${a.ohne ? '' : ' (' + C.STAERKE[a.ziel] + (a.ziel < 2 ? ' oder höher' : '') + ')'}`;
+    return `<a class="auf${ok[i] ? ' ok' : ''}" href="${s.datei}${a.art==='computer'?'#aufgabe'+a.ziel:''}">${s.svg}<span><b>${esc(s.name)}</b>${was}</span><i>${ok[i] ? '✅' : '›'}</i></a>`;
   };
   el.innerHTML = `<div><div class="in"><h3>🎯 Tagesaufgabe · Tag ${st} ${window.I ? I.knopf('Beide am selben Tag schaffen; Level zählen nur in heute neu begonnenen Spielen. 2 verpasste Tage pro Woche sind frei.') : ''}</h3>
     <p class="st">🔥 ${serie} in Folge · 🏆 ${z.b || 0} beste · 🛟 ${C.jokerFrei(z, d)} frei</p>

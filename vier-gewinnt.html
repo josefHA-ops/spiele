@@ -68,7 +68,7 @@ function play(c){
 function cpuMaybe(){
   if(G()||!s.laeuft||s.busy||s.win||!A.cpu(s.turn-1)||A.pausiert)return;
   s.busy=true;render();
-  setTimeout(()=>{s.busy=false;if(s.win||!A.cpu(s.turn-1)||A.pausiert)return render();play(VG.zugComputer(s.b,s.turn,(A.setup.spieler[s.turn-1].stufe||0)+1,s.hist.length));cpuMaybe()},450);
+  setTimeout(()=>{s.busy=false;if(s.win||!A.cpu(s.turn-1)||A.pausiert)return render();play(VG.zugComputer(s.b,s.turn,(A.setup.spieler[s.turn-1].stufe||0)+1,s.hist.length));cpuMaybe()},A.takt(450));
 }
 
 /* Rückgängig (nur allein): bis wieder ein Mensch dran ist */

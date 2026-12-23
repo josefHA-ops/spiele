@@ -5,7 +5,7 @@ const gleich=(a,b)=>a&&b&&a.s===b.s&&a.r===b.r;
 const TN=()=>KR.g.n===2?KR.g.names.map(x=>x):[0,1].map(t=>KR.g.names.filter((_,p)=>KR.g.team[p]===t).join(' + '));
 const tName=t=>TN()[t];
 const ziel=()=>KR.g.ziel;
-const gespannt=t=>KR.g.score[t]>=ziel()-2;
+const gespannt=t=>ziel()>=5&&KR.g.score[t]>=ziel()-2;   // kurze Tagesaufgabe (Ziel 3): kein Gespannt
 function power(c,led){
   const k=kritIdx(c);if(k>=0)return 300-k;
   const schlag=KR.g.schlag!=null&&c.r===KR.g.schlag,trumpf=KR.g.trumpf!=null&&c.s===KR.g.trumpf;

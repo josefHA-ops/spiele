@@ -109,7 +109,7 @@ function cpuMaybe(){
   if(G()||!laeuft||busy||win||!A.cpu(turn-1)||A.pausiert)return;
   busy=true;render();
   setTimeout(()=>{busy=false;if(win||!A.cpu(turn-1)||A.pausiert)return render();play(DR.cpuMove(b,turn,A.setup.spieler[turn-1].stufe||0));
-    cpuMaybe()},500);
+    cpuMaybe()},A.takt(500));
 }
 function render(){
   DR.zeichnen({b,turn,hist,win,line,last,sc,laeuft,busy,tippF,nm,darf});

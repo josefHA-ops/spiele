@@ -108,11 +108,11 @@ function nextHand(){KR.g.dealer=(KR.g.dealer+1)%KR.g.n;deal()}
 
 function step(){
   clearTimeout(KR.timer);if(!KR.g||GAST()||A.pausiert)return;
-  if(KR.g.phase==='trickdone'){KR.timer=setTimeout(()=>{if(A.pausiert)return;collect();KR.gSave();KR.render();step()},1300);return}
+  if(KR.g.phase==='trickdone'){KR.timer=setTimeout(()=>{if(A.pausiert)return;collect();KR.gSave();KR.render();step()},2200);return}
   if(['abheben','geber','schlag','trumpf','play','antwort'].includes(KR.g.phase)&&!KR.hum(KR.g.turn)){
     KR.timer=setTimeout(()=>{const p=KR.g.turn,ph=KR.g.phase;
       if(ph==='abheben'||ph==='geber')botCut(p);else if(ph==='schlag')botSchlag(p);else if(ph==='trumpf')botTrumpf(p);else if(ph==='antwort')botAntwort(p);else botZug(p);
-      KR.gSave();KR.render();step()},ph0()?650:800);
+      KR.gSave();KR.render();step()},A.takt(ph0()?650:800));
   }
 }
 const ph0=()=>KR.g.phase!=='play';

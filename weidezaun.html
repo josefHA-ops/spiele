@@ -124,7 +124,7 @@ function cpuMove(stufe){
 function cpuMaybe(){
   if(G()||!laeuft||busy||win||!A.cpu(turn-1)||A.pausiert)return;
   busy=true;render();
-  setTimeout(()=>{busy=false;if(win||!A.cpu(turn-1)||A.pausiert)return render();ziehe(cpuMove(A.setup.spieler[turn-1].stufe||0));cpuMaybe()},Live.viel?550:250);
+  setTimeout(()=>{busy=false;if(win||!A.cpu(turn-1)||A.pausiert)return render();ziehe(cpuMove(A.setup.spieler[turn-1].stufe||0));cpuMaybe()},A.takt(Live.viel?550:250));
 }
 function render(){
   Live.zug(laeuft&&!win?turn-1:-1);

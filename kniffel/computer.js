@@ -53,7 +53,7 @@ function cpuMaybe(){
     if(z.feld)return KN.act('pick',c,{k:z.feld});
     if(z.halten.some((h,x)=>h!==(w.held[x]?1:0)))return KN.act('halten',c,{h:z.halten});   // alle auf einmal, dann würfeln
     KN.act('roll',c);
-  },Live.viel?750:350);
+  },A.takt(Live.viel?750:350));
 }
   Object.assign(KN, { cpuZug, cpuDran, cpuMaybe });
 })(window.KN = window.KN || {});

@@ -23,7 +23,7 @@ function hostShot(sh,i){
 }
 function cpuOnline(){   // Computer-Mitspieler am Tisch (z. B. wenn der Gastgeber ihn dazunimmt)
   if(!ON()||!A.host||SV.G.phase!=='play'||!A.cpu(SV.G.cur)||SV.G.cpuT)return;
-  SV.G.cpuT=1;setTimeout(()=>{delete SV.G.cpuT;if(SV.G.phase==='play'&&A.cpu(SV.G.cur)&&!A.pausiert)hostShot(SV.G.cur,cpuPick(SV.G.P[1-SV.G.cur]))},900);
+  SV.G.cpuT=1;setTimeout(()=>{delete SV.G.cpuT;if(SV.G.phase==='play'&&A.cpu(SV.G.cur)&&!A.pausiert)hostShot(SV.G.cur,cpuPick(SV.G.P[1-SV.G.cur]))},A.takt(900));
 }
 function begin(su){
   if(su.runde===1)SV.sc=[0,0];
@@ -42,7 +42,7 @@ function setupDone(){
   if(SV.G.mode==='2p'&&SV.G.who===0){SV.G.who=1;SV.G.sel=0;SV.cover(`Handy an ${esc(nm(1))} geben`,`${esc(nm(0))} bitte nicht hinschauen – ${esc(nm(1))} verteilt jetzt die Flotte.`,`Ich bin ${esc(nm(1))}`,SV.render);return}
   SV.G.phase='play';SV.G.cur=SV.G.first||0;SV.G.msg='Tippe auf ein Feld im gegnerischen Meer.';save();
   if(SV.G.mode==='2p')SV.cover(`Handy an ${esc(nm(SV.G.cur))} geben`,'Die Schlacht beginnt.',`Ich bin ${esc(nm(SV.G.cur))}`,SV.render);
-  else if(SV.G.cur===1){SV.G.msg=nm(1)+' fängt an …';SV.G.busy=true;SV.render();setTimeout(cpuTurn,900)}else SV.render();
+  else if(SV.G.cur===1){SV.G.msg=nm(1)+' fängt an …';SV.G.busy=true;SV.render();setTimeout(cpuTurn,A.takt(900))}else SV.render();
 }
 function shoot(target,i){
   const si=target.at[i];target.shots[i]=si>=0?2:1;SV.G.last=i;SV.G.lsh=1-SV.G.P.indexOf(target);SV.G.sn=(SV.G.sn||0)+1;
@@ -57,7 +57,7 @@ function playerShot(i){
   if(r==='win')return finish(me);
   if(r==='miss'){SV.G.msg=`${coord(i)}: Wasser.`;SV.G.waiting=true}
   else SV.G.msg=r==='hit'?`${coord(i)}: Treffer! Nochmal.`:`${coord(i)}: ${r.slice(5)} versenkt! Nochmal.`;
-  if(r==='miss'&&SV.G.mode==='cpu'){SV.G.busy=true;SV.G.waiting=false;SV.G.cur=1;setTimeout(cpuTurn,800)}
+  if(r==='miss'&&SV.G.mode==='cpu'){SV.G.busy=true;SV.G.waiting=false;SV.G.cur=1;setTimeout(cpuTurn,A.takt(800))}
   save();SV.render();
 }
 function nextPlayer(){
@@ -71,14 +71,14 @@ function cpuTurn(){
   const h=esc(nm(1));
   SV.G.msg=r==='miss'?`${h} schießt ${coord(i)}: Wasser. Du bist dran.`:r==='hit'?`${h} schießt ${coord(i)}: Treffer …`:`${h} versenkt dein ${r.slice(5)} …`;
   save();SV.render();
-  if(r==='miss'){save();setTimeout(()=>{SV.G.busy=false;SV.G.cur=0;save();SV.render()},1000)}else setTimeout(cpuTurn,900);
+  if(r==='miss'){save();setTimeout(()=>{SV.G.busy=false;SV.G.cur=0;save();SV.render()},A.takt(1000))}else setTimeout(cpuTurn,A.takt(900));
 }
 function finish(w){
   SV.G.phase='over';SV.G.win=w;SV.G.busy=false;SV.sc[w]++;save();SV.render();sync();
   A.ende({sieger:[SV.G.map[w]],verlierer:[SV.G.map[1-w]],extra:{zuege:schuesse(w)}});
 }
 function fortsetzen(){try{const d=JSON.parse(localStorage.getItem(KEY));if(!d||!d.G||!d.G.P)return false;SV.G=d.G;SV.sc=d.sc||[0,0];SV.G.waiting=false;
-    if(SV.G.mode==='cpu'&&SV.G.phase==='play'&&SV.G.cur===1){SV.G.busy=true;setTimeout(cpuTurn,900)}else SV.G.busy=false;
+    if(SV.G.mode==='cpu'&&SV.G.phase==='play'&&SV.G.cur===1){SV.G.busy=true;setTimeout(cpuTurn,A.takt(900))}else SV.G.busy=false;
     SV.render();sync();if(SV.G.phase==='over')A.ende({sieger:[SV.G.map[SV.G.win]],verlierer:[SV.G.map[1-SV.G.win]],extra:{zuege:schuesse(SV.G.win)}});return true}catch(e){return false}}
   Object.assign(SV, { KEY, save, ON, ME, ZU, nm, sync, schuesse, beginOnline, maybeStart, hostShot, cpuOnline, begin, setupDone, shoot, playerShot, nextPlayer, cpuTurn, finish, fortsetzen });
 })(window.SV = window.SV || {});

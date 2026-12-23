@@ -85,7 +85,7 @@ function deck(i){
     const treffer=own[a]&&own[a]===own[b];auf=[];busy=false;
     if(own.every(x=>x)){const x=punkte(1),y=punkte(2);win=x>y?1:y>x?2:3;sc[win===3?2:win-1]++;Live.ereignis(win===3?'Unentschieden – alle Paare verteilt.':`${nm(win)} gewinnt mit ${Math.max(x,y)} Paaren!`)}
     else if(!treffer)turn=3-turn;
-    save();render();sync();if(win)fertig();else cpuMaybe()},Live.viel?(treffer0(a,b)?600:1100):(treffer0(a,b)?300:700));
+    save();render();sync();if(win)fertig();else cpuMaybe()},A.cpu(turn-1)?A.takt(Live.viel?(treffer0(a,b)?600:1100):(treffer0(a,b)?300:700)):Live.viel?(treffer0(a,b)?600:1100):(treffer0(a,b)?300:700));
   return true;
 }
 const treffer0=(a,b)=>k[a]===k[b];
@@ -103,7 +103,7 @@ function cpuZug(){
 function cpuMaybe(){
   if(G()||!laeuft||win||busy||!A.cpu(turn-1)||A.pausiert)return;
   render();
-  setTimeout(()=>{if(win||busy||!A.cpu(turn-1)||A.pausiert)return;deck(cpuZug());},Live.viel?700:300);
+  setTimeout(()=>{if(win||busy||!A.cpu(turn-1)||A.pausiert)return;deck(cpuZug());},A.takt(Live.viel?700:300));
 }
 function render(){
   Live.zug(laeuft&&!win?turn-1:-1);
