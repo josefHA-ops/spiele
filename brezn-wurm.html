@@ -135,9 +135,8 @@ function anzeigen(){Solo.punkte(z.punkte);document.getElementById('pk').textCont
   document.getElementById('lg').textContent=z.wurm.length+z.wachsen}
 /* Zeichnen */
 const J=window.Welt&&Welt.wurm;   // eigene Welt des Themas
-/* Josef 24.12.: ein ruhiger dunkler Boden in jedem Thema; Wurm grün, Futter pink, Bonus gold, Steine grau – klarer Kontrast */
-function wiese(){for(let y=0;y<H;y++)for(let x=0;x<W;x++){cx.fillStyle=(x+y)%2?'#161c2c':'#1a2133';cx.fillRect(x*zelle,y*zelle,zelle,zelle)}
-  cx.strokeStyle='#8a93ad';cx.lineWidth=3;cx.strokeRect(1.5,1.5,W*zelle-3,H*zelle-3)}
+function wiese(){if(J)return J.feld(cx,W,H,zelle);for(let y=0;y<H;y++)for(let x=0;x<W;x++){cx.fillStyle=(x+y)%2?'#1e4620':'#255227';
+  cx.fillRect(x*zelle,y*zelle,zelle,zelle)}}
 function malLeer(){wiese()}
 function brezn(x,y){const c=zelle,m=[x*c+c/2,y*c+c/2];if(J)return J.futter(cx,m[0],m[1],c);
   if(window.Themen&&Themen.an){Themen.male(cx,'brezn',m[0],m[1],c*.95);return}cx.save();
@@ -153,21 +152,22 @@ function radi(x,y){const c=zelle;if(J)return J.extra(cx,x*c+c/2,y*c+c/2,c);
     cx.arc(x*c+c*.4,y*c+c*.55,c*.07,0,7);cx.fill()}
 function mal(){
   wiese();const c=zelle;
-  if(FELS.length&&J)FELS.forEach(([x,y])=>J.fels(cx,x*c,y*c,c));
+  cx.fillStyle='rgba(0,0,0,.2)';cx.fillRect(3,3,W*c-6,H*c-6);   // Boden des Themas leicht dunkler (Josef 24.12.)
+  if(FELS.length&&J)Umriss.schatten(cx,c*.35,()=>FELS.forEach(([x,y])=>J.fels(cx,x*c,y*c,c)));
   if(FELS.length&&!J){cx.fillStyle='#78909c';FELS.forEach(([x,y])=>{cx.fillRect(x*c+1,y*c+1,c-2,c-2)});cx.fillStyle='#607d8b';
     FELS.forEach(([x,y])=>{cx.beginPath();cx.arc(x*c+c/2,y*c+c/2,c*.25,0,7);cx.fill()})}
   {const v=[...(z.vor||[]),...(z.offen||[])];if(v.length){const a=.45+.35*Math.sin(performance.now()/160);
     cx.fillStyle=`rgba(144,164,174,${a*.35})`;cx.strokeStyle=`rgba(255,255,255,${a})`;cx.lineWidth=2;   // Vorschau neuer Felsen (Ticket 30)
     v.forEach(([x,y])=>{cx.fillRect(x*c+1,y*c+1,c-2,c-2);cx.strokeRect(x*c+2,y*c+2,c-4,c-4)})}}
-  const schein=([x,y],r,farbe)=>Umriss.schein(cx,x*c+c/2,y*c+c/2,c*r,farbe);
-  if(z.brezn){schein(z.brezn,.95,'#ff3f8e');brezn(...z.brezn)}
-  if(z.radi&&((z.radiBis-z.schritte)>8||z.schritte%2===0)){schein(z.radi,1.15,'#ffc21a');radi(...z.radi)}
+  if(z.brezn)Umriss.schatten(cx,c*.45,()=>brezn(...z.brezn));
+  if(z.radi&&((z.radiBis-z.schritte)>8||z.schritte%2===0))Umriss.schatten(cx,c*.45,()=>radi(...z.radi));
+  Umriss.spur(cx,z.wurm.map(([x,y])=>[x*c+c/2,y*c+c/2]),c);
   if(J)return J.drache(cx,z.wurm,c,DIR[z.dir]);
-  for(let i=z.wurm.length-1;i>=0;i--){const [x,y]=z.wurm[i];cx.fillStyle=i%2?'#5cc224':'#72d82e';cx.beginPath();
+  for(let i=z.wurm.length-1;i>=0;i--){const [x,y]=z.wurm[i];cx.fillStyle=i%2?'#8d4925':'#9c5630';cx.beginPath();
     cx.arc(x*c+c/2,y*c+c/2,c*(i?.46:.5),0,7);cx.fill();
-    if(i){cx.fillStyle='#e4ff8a';cx.beginPath();cx.arc(x*c+c/2,y*c+c/2,c*.16,0,7);cx.fill()}}
+    if(i){cx.fillStyle='#f3d5b5';cx.beginPath();cx.arc(x*c+c/2,y*c+c/2,c*.16,0,7);cx.fill()}}
   const [hx,hy]=z.wurm[0],[dx,dy]=DIR[z.dir],mx=hx*c+c/2,my=hy*c+c/2,qx=-dy,qy=dx;
-  cx.strokeStyle='#ff5a7a';cx.lineWidth=2;cx.beginPath();cx.moveTo(mx+qx*c*.2,my+qy*c*.2);
+  cx.strokeStyle='#4caf50';cx.lineWidth=2;cx.beginPath();cx.moveTo(mx+qx*c*.2,my+qy*c*.2);
     cx.lineTo(mx+(qx*.35+dx*.55)*c,my+(qy*.35+dy*.55)*c);cx.moveTo(mx-qx*c*.2,my-qy*c*.2);
     cx.lineTo(mx+(-qx*.35+dx*.55)*c,my+(-qy*.35+dy*.55)*c);cx.stroke();
   [1,-1].forEach(s=>{const ax=mx+(qx*s*.18+dx*.12)*c,ay=my+(qy*s*.18+dy*.12)*c;cx.fillStyle='#fff';cx.beginPath();cx.arc(ax,ay,c*.12,0,7);
