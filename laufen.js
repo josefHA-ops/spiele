@@ -6,6 +6,7 @@ function fuss(p){p%=1;
   if(p<.5)return{dx:1-p*4,hub:0};                                  // am Boden: von vorn nach hinten
   const u=(p-.5)*2;return{dx:-Math.cos(u*Math.PI),hub:Math.sin(u*Math.PI)}}   // in der Luft wieder nach vorn
 function stand(z){
+  if(z.steht)return{a:{dx:.3,hub:0},b:{dx:-.3,hub:0},wipp:0};
   if(!z.boden){const steigt=(z.vy||0)<0;return{a:{dx:steigt?1.1:.8,hub:steigt?.9:.4},b:{dx:-1.1,hub:steigt?.2:.6},wipp:0}}
   const p=z.weg/SCHRITT;return{a:fuss(p),b:fuss(p+.5),wipp:-Math.abs(Math.sin(p*2*Math.PI))*2.2}}
 function bein(cx,hx,hy,fx,fy,farbe,dick,schuh){

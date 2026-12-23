@@ -41,6 +41,8 @@ h1{margin:0;font-size:30px;line-height:1.05}
 <script src="welten/held.js"></script>
 <script src="welten/rennen.js"></script>
 <script src="welten/fang.js"></script>
+<script src="laufen.js"></script>
+<script src="geister.js"></script>
 <script src="info.js"></script>
 <script src="auth.js"></script>
 <script src="figuren.js"></script>
@@ -52,7 +54,7 @@ h1{margin:0;font-size:30px;line-height:1.05}
 /* Fang: Resi läuft hin und her und fängt fallende Brezn (+10) und Radieschen (+30). Tannenzapfen kosten ein Leben. */
 const WB=360,WH=400,BOD=372,cv=document.getElementById('feld'),cx=cv.getContext('2d');
 if(window.Themen)Themen.canvas(cx);
-let z=null,raf=0,t0=0,sk=1,acc=0,ziel=null;
+let z=null,raf=0,t0=0,sk=1,acc=0,ziel=null,tote=[];
 const taste={l:false,r:false};
 const lv=L=>({v:Math.min(330,120+(L-1)*20),ab:Math.max(.42,1.1-(L-1)*.07),zapf:Math.min(.4,.12+(L-1)*.04)});
 function neu(){return{lv:1,x:WB/2,lebenN:3,pkt:0,t:0,ta:15,n:0,sp:0.6,dinge:[],tot:false}}
@@ -60,7 +62,7 @@ function groesse(){const top=cv.getBoundingClientRect().top+scrollY,pad=document
   const frei=innerHeight-top-pad-10,breit=Math.min(innerWidth-12,520);sk=Math.max(.5,Math.min(breit/WB,frei/WH));
   const d=devicePixelRatio||1;cv.width=WB*sk*d;cv.height=WH*sk*d;cv.style.width=WB*sk+'px';cv.style.height=WH*sk+'px';
     cx.setTransform(d*sk,0,0,d*sk,0,0);mal()}
-function start(stand){z=stand||neu();z.tot=false;ziel=null;acc=0;taste.l=taste.r=false;anzeigen();cancelAnimationFrame(raf);
+function start(stand){tote=Solo.tote();z=stand||neu();z.tot=false;ziel=null;acc=0;taste.l=taste.r=false;anzeigen();cancelAnimationFrame(raf);
   t0=performance.now();raf=requestAnimationFrame(tick)}
 function neuesDing(){const p=lv(z.lv),r=Math.random();
   const typ=r<p.zapf?'zapfen':r<p.zapf+.1?'radieschen':'brezn';
@@ -84,11 +86,11 @@ function tick(t){
   if(!z||z.tot)return;
   if(Solo.laeuft){acc+=Math.min(.25,(t-t0)/1000);while(acc>=1/120&&!z.tot){acc-=1/120;schritt(1/120)}anzeigen()}
   t0=t;mal();
-  if(z.tot){Solo.ereignis(`Drei falsche gefangen – ${z.pkt} Punkte`);setTimeout(()=>Solo.ende(z.pkt),Solo.viel?500:100);return}
+  if(z.tot){Solo.tot(z.x,Geist.foto(g=>spieler(g,0,34,z.t,false)));Solo.ereignis(`Drei falsche gefangen – ${z.pkt} Punkte`);setTimeout(()=>Solo.ende(z.pkt),Solo.viel?500:100);return}
   raf=requestAnimationFrame(tick)}
 function anzeigen(){Solo.punkte(z.pkt);document.getElementById('pk').textContent=z.pkt;
   document.getElementById('le').textContent=Math.max(0,z.lebenN)}
-function bild(n,x,y,g){const i=Figuren.bild(n);if(i.complete&&i.naturalWidth)cx.drawImage(i,x-g/2,y-g/2,g,g)}
+function bild(n,x,y,g,auf=cx){const i=Figuren.bild(n);if(i.complete&&i.naturalWidth)auf.drawImage(i,x-g/2,y-g/2,g,g)}
 /* Ticket 32: Leben als große Herzen oben am Spielfeldrand (verlorene bleiben als leerer Umriss stehen) */
 function herz(x,y,voll){cx.save();cx.translate(x,y);cx.scale(1.5,1.5);x=y=0;cx.beginPath();cx.moveTo(x,y+9);
   cx.bezierCurveTo(x-19,y-4,x-9,y-18,x,y-7);cx.bezierCurveTo(x+9,y-18,x+19,y-4,x,y+9);cx.closePath();
@@ -104,11 +106,16 @@ function mal(){
   if(!z)return;
   for(const d of z.dinge)bild(d.typ,d.x,d.y,d.typ==='zapfen'?34:d.typ==='radieschen'?30:36);
   for(let i=0;i<3;i++)herz(32+i*52,36,i<z.lebenN);
-  if(J)return J.figur(cx,z.x,BOD,z.t,ziel!=null||taste.l||taste.r);
+  /* wo ein Lauf zu Ende ging, schwebt der Geist der Figur von damals (die letzten 3) */
+  tote.slice(-3).forEach((d,i)=>{const img=Geist.bild(d.b);if(img)Geist.schweben(cx,img,d.w,BOD-14,Solo.viel?z.t:0,i)});
+  spieler(cx,z.x,BOD,z.t,ziel!=null||taste.l||taste.r);
+}
+function spieler(cx,x,boden,t,laeuft){
+  if(J)return J.figur(cx,x,boden,t,laeuft);
   // Figur mit Korb
-  bild('gams',z.x,BOD-26,54);cx.fillStyle='#a1887f';cx.beginPath();cx.moveTo(z.x-30,BOD-14);cx.lineTo(z.x+30,BOD-14);
-    cx.lineTo(z.x+24,BOD+2);cx.lineTo(z.x-24,BOD+2);cx.fill();
-  cx.strokeStyle='#6d4c41';cx.lineWidth=1.5;for(let k=-18;k<=18;k+=9){cx.beginPath();cx.moveTo(z.x+k,BOD-13);cx.lineTo(z.x+k*.8,BOD+1);
+  bild('gams',x,boden-26,54,cx);cx.fillStyle='#a1887f';cx.beginPath();cx.moveTo(x-30,boden-14);cx.lineTo(x+30,boden-14);
+    cx.lineTo(x+24,boden+2);cx.lineTo(x-24,boden+2);cx.fill();
+  cx.strokeStyle='#6d4c41';cx.lineWidth=1.5;for(let k=-18;k<=18;k+=9){cx.beginPath();cx.moveTo(x+k,boden-13);cx.lineTo(x+k*.8,boden+1);
     cx.stroke()}
 }
 const pad=document.getElementById('pad');
