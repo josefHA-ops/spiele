@@ -399,8 +399,17 @@ function ende(info){
 }
 /* Spielebuch (A8/B1): Ergebnis automatisch eintragen – nur Gastgeber bzw. allein, nicht gegen den Computer, mind. 2 Menschen.
    info: {sieger:[i], verlierer:[i], punkte:[…] (optional, mehr = besser), extra:{kniffel:[…], vergessen:[…]}}; teil = mehrere Ergebnisse pro Spiel (z. B. Neunerln-Runden) */
+/* Tagesaufgabe: Sieg eines einzelnen Menschen gegen den Computer (an diesem Handy) */
+function aufgabe(info){
+  const sp=setup?setup.spieler:[],ich=sp.findIndex(x=>x.art==='mensch'),sg=info.sieger||[];
+  if(tisch||!window.Auth||!Auth.konto||sp.length<2||sp.filter(x=>x.art==='mensch').length!==1||!sg.includes(ich))return;
+  if(!setup.teams&&sg.length>1)return;   // unentschieden
+  const staerke=Math.min(...sp.filter(x=>x.art==='cpu').map(x=>x.stufe|0));
+  import('./challenge.js').then(C=>C.meld(S.id,staerke,'computer')).catch(e=>console.warn('Tagesaufgabe',e));
+}
 function ergebnis(info,teil){
   try{
+    aufgabe(info);
     if(!setup||(tisch&&!isHost())||!window.Auth||!Auth.konto)return;
     const sp=setup.spieler;if(sp.length<2||sp.some(x=>x.art!=='mensch'))return;
     const leute=(window.Tisch&&Tisch.data&&Tisch.data.leute)||{};

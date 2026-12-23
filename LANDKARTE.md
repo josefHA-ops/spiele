@@ -35,6 +35,8 @@ Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (
 | `umriss.js` | Segler/Flucht/Fang: Rand um die Hauptfigur |
 | `geister.js` | Flucht/Segler/Fang: Geister und Bruchlandungen früherer Versuche |
 | `zeit-sicht.js` | Mein Bereich: wer meine Spielzeit sehen darf |
+| `challenge.js` | Tagesaufgabe: Aufgaben, Serie, Joker, Speichern |
+| `challenge-seite.js` | Fenster Tagesaufgabe mit Rangliste |
 | `neuheit.js` | Einmalige Vorstellung einer Neuerung auf der Startseite |
 | `hinzeigen.js` | Zu einer Stelle springen: mittig scrollen, 3 s goldener Rahmen |
 | `buch.js` | Ergebnisse speichern und auswerten |

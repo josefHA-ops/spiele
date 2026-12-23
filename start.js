@@ -21,7 +21,7 @@ const rid = () => Math.random().toString(36).slice(2, 9);
 const ZURUECK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
 
 /* ================= gemerkte Einstellungen im Account ================= */
-const EINST = [...['kniffel', 'vier-gewinnt', 'muehle', 'schiffe', 'stiche', 'watten', 'kritisch', 'neunerln', 'drei-in-reih', 'maexle', 'weidezaun', 'paare-duell', 'schwindler', 'wortverbot', 'schnellzeichner', 'schaetzmeister'].map(i => 'regeln-' + i), 'kniffel-dice', 'nn-cfg', 'wa-cfg', 'kr-cfg', 'animationen', 'karten-gross', 'linkshaender', 'wach', 'profil', 'lernhilfe', 'themenwahl', 'glocke-spiele', 'glocke-gelesen', 'meine-rekorde', 'meine-serien', 'angeben-gesendet', 'angeben-zuletzt', 'tag-sudoku', 'tag-wortraten', 'neu-spielzeit'];   // gemerkte Regeln je Spiel, Kniffel-Würfel, Siege Neunerln/Watten
+const EINST = [...['kniffel', 'vier-gewinnt', 'muehle', 'schiffe', 'stiche', 'watten', 'kritisch', 'neunerln', 'drei-in-reih', 'maexle', 'weidezaun', 'paare-duell', 'schwindler', 'wortverbot', 'schnellzeichner', 'schaetzmeister'].map(i => 'regeln-' + i), 'kniffel-dice', 'nn-cfg', 'wa-cfg', 'kr-cfg', 'animationen', 'karten-gross', 'linkshaender', 'wach', 'profil', 'lernhilfe', 'themenwahl', 'glocke-spiele', 'glocke-gelesen', 'meine-rekorde', 'meine-serien', 'angeben-gesendet', 'angeben-zuletzt', 'tag-sudoku', 'tag-wortraten', 'neu-spielzeit', 'neu-tagesaufgabe'];   // gemerkte Regeln je Spiel, Kniffel-Würfel, Siege Neunerln/Watten
 const fp = d => JSON.stringify(EINST.map(k => [k, d[k] ?? null]));
 let syncLauf = false;
 async function syncEinst() {
@@ -302,8 +302,20 @@ async function titelLaden() {
     F.onValue(R('rekorde/titel'), s => { titelHalter = s.val() || {}; render(); kopf() }, () => { });
   } catch (e) { }
 }
+/* Knopf zur Tagesaufgabe (challenge.js) neben „Alle zeigen“, mit aktueller Serie */
+let CH = null;
+import('./challenge.js').then(m => { CH = m; render() }).catch(() => { });
+function aufgabeKnopf() {
+  let t = '';
+  if (CH) { const z = CH.laden(), d = CH.tagNr(), s = CH.aktuell(z, d).s; t = `${z.t === d ? ' ✓' : ''}${s ? ` 🔥${s}` : ''}` }
+  return `<button class="alt" data-act="aufgabe">🎯 Aufgabe${t}</button>`;
+}
+function aufgabeOeffnen() {
+  import('./challenge-seite.js').then(m => { rein('aufgabe'); m.oeffnen(() => { raus('aufgabe'); render() }) }).catch(e => console.warn('Tagesaufgabe', e));
+}
 function onlineHtml() {
-  if (!onlineListe.length) return '<li class="leer">Noch niemand sonst hat einen Account.</li>';
+  const aufStart = who() && T() && (!T().code || ss.get('tisch-ansicht') === 'start');
+  if (!onlineListe.length) return '<li class="leer">Noch niemand sonst hat einen Account.</li>' + (aufStart ? `<li class="mehr">${aufgabeKnopf()}</li>` : '');
   const d = T().data, host = T().host, an = onlineListe.filter(p => p.on), aus = onlineListe.length - an.length;
   const liste = alleLeute ? onlineListe : an;
   return (an.length ? '' : '<li class="leer">Gerade ist sonst niemand online.</li>') + liste.map(p => {
@@ -319,7 +331,7 @@ function onlineHtml() {
       knopf = a && a.code === p.tisch ? '<span class="eing">angeklopft</span>' : `<button class="klopf" data-act="anklopfen" data-c="${esc(p.tisch)}" aria-label="Bei ${esc(p.name)} am Tisch anklopfen">Anklopfen</button>`;
     } else if (!T().code && who()) knopf = `<button class="plus" data-act="einladen-neu" data-u="${esc(p.uid)}" aria-label="${esc(p.name)} einladen (öffnet einen Tisch)">+</button>`;   // direkt einladen: Tisch geht automatisch auf
     return `<li><span class="avw">${M.bild(p.av, p.name)}<i class="dot ${p.on ? 'on' : ''}"></i></span><span><b>${esc(p.name)}${zeichen(p.uid)}</b><small>${esc(st)}</small></span>${knopf}</li>`;
-  }).join('') + (aus ? `<li class="mehr"><button class="alt" data-act="alle-leute">${alleLeute ? 'Nur wer online ist' : `Alle zeigen (${aus} offline)`}</button></li>` : '');
+  }).join('') + (aus || aufStart ? `<li class="mehr">${aus ? `<button class="alt" data-act="alle-leute">${alleLeute ? 'Nur online' : `Alle zeigen (${aus})`}</button>` : ''}${aufStart ? aufgabeKnopf() : ''}</li>` : '');
 }
 function qrSvg(text) {
   const q = QR(0, 'M'); q.addData(text); q.make();
@@ -444,6 +456,7 @@ addEventListener('popstate', e => {
   if (art === 'sheet') sheet(null);
   else if (art === 'mein') M.schliessen();
   else if (art === 'glocke') GL.schliessen();
+  else if (art === 'aufgabe') import('./challenge-seite.js').then(m => m.schliessen());
   else if (art === 'gruppe') gruppeZu(true);
   else if (art === 'ordner') { pfad.pop(); ss.set('pfad', pfad); render() }
   else {
@@ -472,6 +485,7 @@ app.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b || b.tagName === 'FORM') return;
   const a = b.dataset.act, t = T();
   const fehler = (m) => { const el = document.getElementById('zerr'); if (el) el.textContent = m; else t.hinweis(m) };
+  if (a === 'aufgabe') return aufgabeOeffnen();
   if (a === 'alle-leute') { alleLeute = !alleLeute; const el = document.getElementById('onl'); if (el) el.innerHTML = onlineHtml(); return }
   if (a === 'hoch') { pfad.pop(); ss.set('pfad', pfad); raus('ordner'); return render() }
   if (a === 'neuordner') return namensDialog(pfad.length ? 'Neuer Unterordner' : 'Neuer Ordner', '', n => { aktListe().list.push({ f: rid(), name: n, items: [] }); speichere(); render() });
@@ -549,19 +563,22 @@ document.addEventListener('tickets-offen', e => { offeneTickets = e.detail; kopf
 document.addEventListener('konto', () => {
   render(); tischLinkPruefen();
   GL.start(kopf);
+  if (who() && CH) CH.abgleichen().then(() => { const el = document.getElementById('onl'); if (el) el.innerHTML = onlineHtml() });
   setTimeout(neuheit, 900);   // einmalige Vorstellung (nach dem Zeichnen und nach der Einführung-Prüfung)
   if (who()) import('./einfuehrung.js').then(m => m.pruefen()).catch(e => console.warn('Einführung', e));   // Plan X: fortsetzen bzw. (nach Freigabe) starten
   const u = who(); if (u && window.Konto && Konto.ready && einstLauf !== u.uid) { einstLauf = u.uid; syncEinst(); import('./push.js').then(m => m.auffrischen()).catch(() => { }) }
 });
-/* Vorstellung „Spielzeit ist privat“ (Josef 23.12.): einmal je Account, nur wer die Glocken-Info dazu bekommen hat */
+/* Vorstellungen (Josef 23.12.): je einmal pro Account, nur wer die Glocken-Info dazu bekommen hat; höchstens eine auf einmal */
 function neuheit() {
   const u = who(), t = T();
-  if (!u || (t && t.code) || ls.get('neu-spielzeit') || document.querySelector('#einf, #mein:not([hidden]), #glocke:not([hidden])')) return;
-  if (!(((ls.get('glocke-spiele') || {}).info || {}).spielzeit)) return;
-  import('./neuheit.js').then(m => m.zeigen(freigeben => {
-    ls.set('neu-spielzeit', 1); syncEinst();
-    if (!freigeben) return;
-    meinBereich(); import('./hinzeigen.js').then(m => m.hinzeigen('#m-zeit-teil', '#m-zeit .sch'));
+  if (!u || (t && t.code) || document.querySelector('#einf, #mein:not([hidden]), #glocke:not([hidden]), #ta:not([hidden])')) return;
+  const info = (ls.get('glocke-spiele') || {}).info || {};
+  const was = ['tagesaufgabe', 'spielzeit'].find(w => info[w] && !ls.get('neu-' + w)); if (!was) return;
+  import('./neuheit.js').then(m => m.zeigen(was, ja => {
+    ls.set('neu-' + was, 1); syncEinst();
+    if (!ja) return;
+    if (was === 'tagesaufgabe') return aufgabeOeffnen();
+    meinBereich(); import('./hinzeigen.js').then(h => h.hinzeigen('#m-zeit-teil', '#m-zeit .sch'));
   })).catch(e => console.warn('Vorstellung', e));
 }
 T() && T().on(() => { if (!P && !document.getElementById('sheet')) render() });

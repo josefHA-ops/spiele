@@ -244,8 +244,13 @@ function klick(e){
 function ereignis(t){const el=document.querySelector('#solo-ev .tx');if(el)el.textContent=t}
 function zeigLevel(){const el=document.querySelector('#solo-ev .lv');if(el)el.textContent='Level '+lvl}
 
+/* Tagesaufgabe: Level zählt nur in einem heute begonnenen Lauf (die Lauf-Kennung beginnt mit der Startzeit) */
+function aufgabe(n){
+  if(!lauf||tag||!konto()||new Date(parseInt(lauf.slice(0,-4),36)).toDateString()!==new Date().toDateString())return;
+  import('./challenge.js').then(C=>C.meld(S.id,n,'allein')).catch(e=>console.warn('Tagesaufgabe',e));
+}
 function level(n){
-  n=Math.max(1,n|0);if(n===lvl)return;lvl=n;zeigLevel();ereignis(`Level ${n} – jetzt wird’s schwerer!`);speichern();
+  n=Math.max(1,n|0);if(n===lvl)return;lvl=n;aufgabe(n);zeigLevel();ereignis(`Level ${n} – jetzt wird’s schwerer!`);speichern();
   /* Ticket 19: kein Schild mehr mitten im Bild – der Bildschirmrand leuchtet kurz gold (bei „wenig“ ohne Pulsieren) */
   document.getElementById('solo-lvl')?.remove();
   const d=document.createElement('div');d.id='solo-lvl';d.setAttribute('aria-hidden','true');document.body.appendChild(d);

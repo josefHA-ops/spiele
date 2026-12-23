@@ -31,6 +31,16 @@
         }
       }
     },
+    "challenge": {
+      ".read": "auth != null && root.child('members').child(auth.uid).exists()",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid && root.child('members').child(auth.uid).exists()",
+        ".validate": "newData.hasChildren(['n', 's', 'b'])",
+        "n": { ".validate": "newData.isString() && newData.val().length <= 30" },
+        "s": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000" },
+        "b": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000" }
+      }
+    },
     "zeitfrei": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",

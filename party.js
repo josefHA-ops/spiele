@@ -32,7 +32,7 @@ function spiel(S){
   const nm=i=>A.name(i)||('Spieler '+(i+1));
   const api={nm,esc,zieh,misch,get tisch(){return A.tisch},get n(){return z?z.punkte.length:0},
     darf:(i,k)=>A.tisch?i===k:(i===-1||i===k),uhr:ms=>{ende=ms?Date.now()+ms:0},sag:t=>Live.ereignis(t),
-    get rest(){return ende?Math.max(0,Math.ceil((ende-Date.now())/1000)):0},funk:d=>funk(d),zeichne:()=>render()};
+    get rest(){return ende?Math.max(0,Math.ceil((ende-Date.now())/1000)):0},get restMs(){return ende?Math.max(0,ende-Date.now()):0},funk:d=>funk(d),zeichne:()=>render()};
   const save=()=>{if(!G()&&z)try{localStorage.setItem(KEY,JSON.stringify({z,rest:ende?ende-Date.now():0}))}catch(e){}};
   const offenZ=()=>{const o=Object.assign({},z);delete o.g;o.rest=ende?Math.max(0,ende-Date.now()):0;return o};
   async function sync(){
@@ -100,6 +100,7 @@ function spiel(S){
     if(!ende)return;
     if(A.pausiert){ende+=250;return}
     const el=$('#uhr');if(el)el.textContent=api.rest;
+    const zb=$('.zbar');if(zb){const ms=api.restMs;zb.hidden=!ms||ms>=10000;zb.querySelector('b').textContent=api.rest;zb.querySelector('i').style.width=Math.min(100,ms/100)+'%'}
     if(!G()&&laeuft&&z&&Date.now()>=ende){ende=0;if(S.zeit){S.zeit(z,api);update()}}
   },250);
   A.spiel({id:S.id,net:S.id,name:S.name,min:S.min,max:S.max,einHandy:S.max,cpu:null,so:S.so,optionen:S.optionen||[],naechste:'reihum',
