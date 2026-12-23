@@ -19,6 +19,15 @@ const CSS = `
 #ta .zu{margin:6px 14px calc(12px + env(safe-area-inset-bottom));min-height:50px;border:0;border-radius:25px;background:#17599f;color:#fff;font:700 19px Fredoka,system-ui,sans-serif;cursor:pointer}`;
 let el = null, zuF = null;
 
+/* Zurück aus einem Spiel: das Handy zeigt die Seite oft unverändert aus dem Speicher → offenes Fenster neu füllen (Josef 23.12.) */
+async function auffrischen() {
+  if (!el || el.hidden || document.visibilityState === 'hidden') return;
+  zeichne(); await C.abgleichen(); zeichne(); rang();
+}
+addEventListener('pageshow', auffrischen);
+addEventListener('focus', auffrischen);
+document.addEventListener('visibilitychange', auffrischen);
+
 export async function oeffnen(zu) {
   zuF = zu || null;
   if (!el) {

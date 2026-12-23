@@ -325,6 +325,7 @@ function onlineMalen() {
   karte.classList.toggle('breit', !!el.querySelector('.avw'));
   const k = karte.querySelector('.ta-k'); if (k) k.outerHTML = aufgabeKachel();
 }
+addEventListener('pageshow', e => { if (e.persisted && CH) CH.abgleichen().then(onlineMalen) });   // Zurück aus einem Spiel: Kachel nachziehen
 function aufgabeOeffnen() {
   import('./challenge-seite.js').then(m => { rein('aufgabe'); m.oeffnen(() => { raus('aufgabe'); render() }) }).catch(e => console.warn('Tagesaufgabe', e));
 }

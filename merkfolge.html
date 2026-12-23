@@ -29,7 +29,9 @@ h1{margin:0;font-size:30px;line-height:1.05}
 .p.an{opacity:1;transform:scale(1.06);filter:brightness(1.3) drop-shadow(0 0 14px #fff)}
 .p0{background:#b58300}.p1{background:#2e6b30}.p2{background:#a5154e}.p3{background:#1f5a78}
 #sag{text-align:center;font-weight:600;min-height:30px;margin:2px 0}
+.p.duck{opacity:.3;transform:scale(.9)}
 .wenig .p{transition:none}
+.wenig .p.duck{transform:none}
 </style>
 <link rel="stylesheet" href="ui.css">
 </head>
@@ -55,6 +57,7 @@ box.innerHTML=F.map((f,i)=>`<button class="p p${i}" data-i="${i}" aria-label="Fe
 const pads=[...box.children];
 const tempo=L=>Math.max(260,620-(L-1)*35);   // ms je Feld, Level = alle 5 Runden
 const warte=(ms,f)=>{tm=setTimeout(function w(){if(!Solo.laeuft){tm=setTimeout(w,200);return}f()},ms)};
+function ducken(i,ms){pads[i].classList.add('duck');setTimeout(()=>pads[i].classList.remove('duck'),ms)}
 function an(i,ms){pads[i].classList.add('an');setTimeout(()=>pads[i].classList.remove('an'),ms)}
 function runde(){
   $('#pk').textContent=z.n;Solo.punkte(z.n);z.eingabe=0;z.phase='zeigen';$('#sag').textContent='Schau genau …';
@@ -62,7 +65,9 @@ function runde(){
 }
 function abspielen(k){
   if(k>=z.folge.length){z.phase='dran';$('#sag').textContent='Du bist dran';return}
-  const t=tempo(z.lv);warte(k?t:700,()=>{an(z.folge[k],t*.7);abspielen(k+1)});
+  /* Gleiches Feld mehrmals hintereinander (Josef 23.12.): kurze längere Pause, das Feld duckt sich dazwischen, damit jedes Leuchten einzeln zählt */
+  const t=tempo(z.lv),f=z.folge[k],doppelt=k>0&&z.folge[k-1]===f,weiter=z.folge[k+1]===f,hell=t*(doppelt||weiter?.6:.7);
+  warte(k?(doppelt?t+180:t):700,()=>{an(f,hell);if(weiter)setTimeout(()=>ducken(f,t*.4+120),hell);abspielen(k+1)});
 }
 function tipp(i){
   if(!z||z.phase!=='dran'||!Solo.laeuft)return;
