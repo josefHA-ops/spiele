@@ -36,7 +36,7 @@ $('#modus-f').addEventListener('click',()=>{flaggen=true;z&&render()});
 Solo.spiel({id:'minenfeld',name:'Minenfeld',einheit:'Punkte',
   regeln:`<p>Deck alle Felder ohne Mine auf. Eine Zahl sagt, wie viele Minen direkt daneben liegen. Der erste Tipp ist immer sicher, und du musst nie raten.</p>
   <p>Mit „Flagge“ (oder lange drücken) markierst du eine vermutete Mine. Eine aufgedeckte Mine beendet den Lauf, dein Level bleibt.</p>
-  <p>Jedes sichere Feld gibt 1 Punkt, jedes geräumte Minenfeld einen Bonus. Je Level wird das Feld voller.</p>`,
+  <p>Jedes sichere Feld gibt 1 Punkt, jedes geräumte Minenfeld einen Bonus. Je Level wird das Feld voller und kniffliger.</p>`,
   start(stand,s){z=stand?JSON.parse(JSON.stringify(stand)):{lv:s.lv,p:s.p,f:R.neu(s.lv)};flaggen=false;render()},
   stand(){return z&&!z.aus?z:null},pause(){clearTimeout(lang)},weiter(){}});
 })();
