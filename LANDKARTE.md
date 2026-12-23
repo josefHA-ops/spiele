@@ -16,7 +16,6 @@ Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (
 | `schwindler.html`, `wortverbot.html`, `schnellzeichner.html`, `schaetzmeister.html` | Partyspiele (2/3/4–8, Rahmen `party.js`), Teile je in `<id>/`: `spiel.js` (Ablauf, Anzeige), `woerter.js` (Wörter/Fragen) |
 | `sudoku.html`, `minenfeld.html`, `zahlenschieben.html`, `bilderraetsel.html`, `farbensortieren.html` | Knobelspiele allein (Rahmen `solo.js`), Teile je in `<id>/`: `regeln.js` (ohne Anzeige, testbar), `spiel.js` (Anzeige, Bedienung); `bilderraetsel/bilder.js` = Bilder |
 | `spielebuch.html` | Spielebuch (Ergebnisse, Auswertung, Rekorde + 3 Titel; `buch.js`; Titel rechnet `admin/titel.js` im Push-Dienst) |
-| `tagesrang.js` | Rangliste beim Rätsel des Tages |
 | `admin/tische.js` | leere Tische nach 1 Stunde auflösen (läuft im Push-Dienst) |
 
 ## Gemeinsamer Code (wird von mehreren Seiten gebraucht)
@@ -54,7 +53,6 @@ Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (
 | `karten.js` | Aussehen der Spielkarten (einzige Stelle) |
 | `kartentisch.js` | Gemeinsame Tisch-Ansicht für Kartenspiele |
 | `solo.js` | Rahmen für Allein-Spiele |
-| `tages.js` | Rätsel des Tages (Sudoku, Wortraten): gleiches Rätsel für alle, Tagesserie, Teilen |
 | `party.js`, `party.css` | Rahmen und Aussehen der Partyspiele (am Tisch mit eigenen Handys oder an einem Handy; Geheimes je Spieler verschlüsselt) |
 | `knobel.css` | Gemeinsames Aussehen der Knobelspiele |
 | `geheim.js` | Verdeckte Karten am Tisch |

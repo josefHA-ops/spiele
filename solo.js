@@ -6,8 +6,6 @@
    Solo.level(n)          neues Level → Anzeige „Level n“ + kurze Ansage.
    Solo.punkte(n)         aktueller Punktestand (für Pause-Fenster, „Weiterspielen“ und Wertung bei „Aufhören“).
    Solo.ende(punkte)      Lauf vorbei → Ergebnis, Rekord, Bestenliste, „Nochmal“.
-   Rätsel des Tages (tages.js): Steckbrief tages:true → start(null, datum) bzw. start(stand) mit stand.tag; Ende über
-     Solo.tagEnde(geschafft, zeile). Zählt nicht für die Bestenliste, eigener Speicherplatz tag-lauf:<id>. Solo.speichern() nach jedem Zug.
    Solo.ereignis(text)    Ereigniszeile.  Solo.laeuft: true, solange gespielt wird (nicht in Pause/Countdown).
    Pause: Knopf ⏸ in der Leiste; automatisch, wenn die App verlassen wird, der Bildschirm ausgeht oder ein Anruf kommt.
    Das Spielfeld ist in der Pause verdeckt, „Weiter“ startet mit 3-2-1.
@@ -46,8 +44,6 @@ const CSS=`
 #solo .erg{text-align:center;font-size:20px}#solo .erg b{display:block;font-size:56px;line-height:1.1}
 #solo .rekord{color:#ffd54a;font-weight:700;font-size:22px;text-align:center;margin:0 0 6px}
 #solo details p{margin:6px 0}
-#solo .trang{list-style:none;margin:0;padding:0;text-align:left}#solo .trang li{display:flex;justify-content:space-between;gap:8px;padding:6px 4px;border-bottom:1px solid #fff2}#solo .trang li.ich{color:#ffd54a}#solo .trang small{font-size:14px;text-align:right}
-#solo .alt.tag{border-color:#ffd54a;color:#ffd54a}#solo .alt.tag small{display:block;font:500 14px Fredoka,system-ui,sans-serif;color:#fff}
 #solo .seg{display:flex;gap:8px}#solo .seg button{flex:1;min-height:52px;border-radius:14px;border:2px solid #ffffff60;background:none;color:#fff;font:600 17px Fredoka,system-ui,sans-serif;cursor:pointer}
 #solo .seg button.an{background:#ffd54a;border-color:#ffd54a;color:#2a1d00}
 #solo-ev{display:flex;align-items:center;gap:8px;min-height:46px;padding:3px 6px 3px 8px;background:#0c2340;color:#fff;font:500 15px/20px Fredoka,system-ui,sans-serif}
@@ -80,8 +76,6 @@ const varIds=()=>S&&S.varianten?S.varianten.liste.map(x=>x[0]):[];
 const variante=()=>{if(!S||!S.varianten)return null;const v=ls.get('solo-var:'+S.id);return varIds().includes(v)?v:varIds()[0]};
 const listId=()=>{const v=variante();return !v||v===varIds()[0]?S.id:S.id+'-'+v};
 const bestKey=()=>'best:'+listId(),laufKey=()=>'solo-lauf:'+listId();
-let tag=null;   // Datum, solange das Rätsel des Tages läuft
-const tagKey=()=>'tag-lauf:'+S.id;
 const viel=()=>ls.get('animationen')!=='wenig';
 const neueId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function ui(){
@@ -117,49 +111,11 @@ function startHtml(){
   ${g&&g.stand?`<button class="los" data-x="weiter">Weiterspielen<small>Level ${g.level||1} · ${g.punkte||0} ${esc(S.einheit)}</small></button><button class="alt" data-x="neu">Neues Spiel</button>`
     :`<button class="los" data-x="los">Los!</button>`}
   <details class="regel"><summary>📖 Regeln</summary><div class="box">${S.regeln||''}</div></details>
-  ${tagKnopf()}
 
   ${listeBox()}${S.extra||''}
   </div>`;
 }
-/* ---- Rätsel des Tages ---- */
-function tagKnopf(){
-  if(!S.tages)return'';
-  const e=Tages.erledigt(S.id),n=Tages.serie(S.id),s=n?`🔥 ${n} ${n===1?'Tag':'Tage'} in Folge`:'';
-  const unten=e?(e.geschafft?'Heute geschafft ✓':'Heute nicht geschafft')+(s?' · '+s:''):s;
-  return`<button class="alt tag" data-x="tag">📅 Rätsel des Tages${unten?`<small>${unten}</small>`:''}</button>`;
-}
-function tagBeginnen(){
-  if(Tages.erledigt(S.id))return tagZeigen();
-  const g=ls.get(tagKey()),stand=g&&g.tag===Tages.heute()?g.stand:null;
-  tag=Tages.heute();ov.hidden=true;laeuft=true;pausiert=false;lauf=null;pkt=0;zielAus();psKnopf();
-  const lv=document.querySelector('#solo-ev .lv');if(lv)lv.textContent=Tages.kurz(tag);
-  clearInterval(speicherT);speicherT=setInterval(speichern,2000);
-  if(stand){pausiert=true;S.start(stand);countdown()}else{ereignis('Rätsel des Tages – für alle gleich');S.start(null,tag);speichern()}
-}
-function tagZeigen(){
-  const e=Tages.erledigt(S.id);if(!e)return zeigeStart();
-  ov.hidden=false;
-  ov.innerHTML=`<div class="in"><div class="kopf"><a href="./" aria-label="Alle Spiele">‹</a><h2>${esc(S.name)}</h2></div>
-  <div class="box erg"><p class="rekord">${e.geschafft?'Geschafft!':'Heute nicht geschafft'}</p><p>${esc(e.zeile)}</p>${e.serie?`<p>🔥 ${e.serie} ${e.serie===1?'Tag':'Tage'} in Folge</p>`:''}</div>
-  ${konto()?'<div class="box"><h3>Rangliste heute</h3><div id="tag-rang">Lädt …</div></div>':''}
-  <button class="los" data-x="teilen">Ergebnis teilen</button><button class="alt" data-x="zurueck">Zurück</button></div>`;
-  if(konto())tagRang();
-}
-async function tagRang(){
-  let t;
-  try{const M=await import('./tagesrang.js');await M.senden(S.id);const L=await M.liste(S.id);
-    t=!L?'Mit Account erscheinst du in der Rangliste.':!L.length?'Noch kein Ergebnis.':`<ol class="trang">${L.map(x=>`<li class="${x.ich?'ich':''}"><b>${x.aus?'–':x.platz+'.'} ${esc(x.name)}</b><small>${x.aus?'nicht geschafft':esc(x.z)}</small></li>`).join('')}</ol>`;
-  }catch(e){console.warn('Rangliste',e);t='Die Rangliste braucht Internet.'}
-  const el=document.getElementById('tag-rang');if(el)el.innerHTML=t;
-}
-function tagEnde(geschafft,zeile,p){   // p = Wertung für die Rangliste (kleiner ist besser)
-  if(!tag)return;
-  laeuft=false;pausiert=false;psKnopf();clearInterval(speicherT);clearTimeout(cdT);document.getElementById('solo-pause')?.remove();
-  Tages.fertig(S.id,tag,geschafft,zeile,p);ls.set(tagKey(),null);tag=null;
-  setTimeout(()=>{tagZeigen();if(geschafft&&window.Live&&Live.konfetti&&viel())Live.konfetti()},viel()?900:200);
-}
-function zeigeStart(){ui();tag=null;laeuft=false;markVon=null;zielAus();psKnopf();ov.hidden=false;ov.innerHTML=startHtml();ladeListe()}
+function zeigeStart(){ui();laeuft=false;markVon=null;zielAus();psKnopf();ov.hidden=false;ov.innerHTML=startHtml();ladeListe()}
 async function ladeListe(){
   const k=konto();if(!k)return;
   const t=++ladeT;liste=null;malListe();
@@ -216,11 +172,11 @@ function ende(punkte){
 }
 /* laufend speichern (alle 2 s, bei jedem Level und jeder Pause) */
 function speichern(){
-  if(!laeuft||!S.stand||!(lauf||tag))return;
-  try{const st=S.stand();if(tag){if(st)ls.set(tagKey(),{tag,stand:st});return}if(st)ls.set(laufKey(),{id:lauf,level:lvl,punkte:pkt,stand:st,t:Date.now()})}catch(e){console.warn('Speichern',e)}
+  if(!laeuft||!S.stand||!lauf)return;
+  try{const st=S.stand();if(st)ls.set(laufKey(),{id:lauf,level:lvl,punkte:pkt,stand:st,t:Date.now()})}catch(e){console.warn('Speichern',e)}
 }
 function beginne(stand,id,level,punkte){
-  ov.hidden=true;tag=null;laeuft=true;pausiert=false;lauf=id;lvl=level||1;pkt=punkte||0;zeigLevel();psKnopf();
+  ov.hidden=true;laeuft=true;pausiert=false;lauf=id;lvl=level||1;pkt=punkte||0;zeigLevel();psKnopf();
   clearInterval(speicherT);speicherT=setInterval(speichern,2000);zielStart();
   if(stand){pausiert=true;S.start(stand);ereignis('Gespeicherter Lauf geladen');countdown()}
   else{ereignis('Los geht’s!');S.start(null);speichern()}
@@ -230,9 +186,7 @@ function klick(e){
   if(b.dataset.v){ls.set('solo-var:'+S.id,b.dataset.v);return zeigeStart()}
   const x=b.dataset.x;
   if(x==='angeben')return import('./angeben.js').then(A=>A.oeffnen({typ:'best',platz:+b.dataset.p,spiel:S.id,datei:location.pathname.split('/').pop(),name:S.name,w:+b.dataset.w,einheit:S.einheit,key:'solo|'+listId()+'|'+b.dataset.w}));   /* Plan Y7: später angeben */
-  if(x==='tag')return tagBeginnen();
   if(x==='zurueck')return zeigeStart();
-  if(x==='teilen')return Tages.teilen(S.name,Tages.erledigt(S.id)).then(m=>{if(m)b.textContent=m});
   if(x==='los'){
     if('nochmal' in b.dataset&&window.Themen&&Themen.neueRunde()){try{sessionStorage.setItem('solo-gleich',S.id)}catch(e){}return}   // neues Thema: lädt neu, startet dann gleich
     return beginne(null,neueId(),1,0);
@@ -249,7 +203,7 @@ function zeigLevel(){const el=document.querySelector('#solo-ev .lv');if(el)el.te
 
 /* Tagesaufgabe: Level zählt nur in einem heute begonnenen Lauf (die Lauf-Kennung beginnt mit der Startzeit) */
 function aufgabe(n){
-  if(!lauf||tag||!konto()||new Date(parseInt(lauf.slice(0,-4),36)).toDateString()!==new Date().toDateString())return;
+  if(!lauf||!konto()||new Date(parseInt(lauf.slice(0,-4),36)).toDateString()!==new Date().toDateString())return;
   import('./challenge.js').then(C=>C.meld(S.id,n,'allein')).catch(e=>console.warn('Tagesaufgabe',e));
 }
 function level(n){
@@ -298,14 +252,14 @@ function tote(){return(ls.get(toteKey())||[]).map(x=>typeof x==='number'?{w:x}:x
 function tot(wert,bild){if(!S||!isFinite(wert))return;const a=tote();a.push({w:Math.round(wert),...(bild&&{b:bild})});ls.set(toteKey(),a.slice(-20))}
 function ticket(){if(!konto()){ereignis('Fehler melden geht mit Account (Startseite → Mein Bereich).');return}import('./ticket.js').then(m=>m.oeffnen()).catch(()=>ereignis('Gerade nicht möglich – bitte später nochmal.'))}
 /* Pause: Spielfeld ganz verdeckt; „Weiter“ → 3-2-1 */
-const standText=()=>tag?'Rätsel des Tages':`Level ${lvl} · ${pkt} ${esc(S.einheit)}`;
+const standText=()=>`Level ${lvl} · ${pkt} ${esc(S.einheit)}`;
 function fenster(){let d=document.getElementById('solo-pause');if(!d){d=document.createElement('div');d.id='solo-pause';document.body.appendChild(d)}return d}
 function pause(){
   if(!laeuft)return;speichern();clearTimeout(cdT);
   if(!pausiert){pausiert=true;S.pause&&S.pause()}
   const d=fenster();
-  d.innerHTML=`<h2>Pause ${I.knopf('Dein Lauf ist gespeichert.')}</h2><p>${standText()}</p>${ziele.length?rangHtml():''}<button data-p="weiter">▶ Weiter</button><button class="alt" data-p="aufhoeren">${tag?'Später weiter':'Aufhören (zählt)'}</button>${konto()?'<button class="alt tk" data-p="ticket">Fehler melden / Idee</button>':''}`;
-  d.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p==='weiter')countdown();if(b.dataset.p==='aufhoeren'){if(!tag)return ende(pkt);d.remove();clearInterval(speicherT);zeigeStart()}if(b.dataset.p==='ticket')ticket()};
+  d.innerHTML=`<h2>Pause ${I.knopf('Dein Lauf ist gespeichert.')}</h2><p>${standText()}</p>${ziele.length?rangHtml():''}<button data-p="weiter">▶ Weiter</button><button class="alt" data-p="aufhoeren">Aufhören (zählt)</button>${konto()?'<button class="alt tk" data-p="ticket">Fehler melden / Idee</button>':''}`;
+  d.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p==='weiter')countdown();if(b.dataset.p==='aufhoeren')return ende(pkt);if(b.dataset.p==='ticket')ticket()};
 }
 function countdown(){
   const d=fenster();d.onclick=null;let n=3;clearTimeout(cdT);
@@ -337,6 +291,6 @@ function zuruecksetzen(id){
 }
 function gleich(){try{if(sessionStorage.getItem('solo-gleich')!==S.id)return;sessionStorage.removeItem('solo-gleich')}catch(e){return}beginne(null,neueId(),1,0)}
 function spiel(s){S=s;aufraeumen(s.id);zuruecksetzen(s.id);zeigeStart();zeitAn();setTimeout(gleich,0);if(konto())nachsenden().catch(()=>{})}
-window.Solo={spiel,ende,ereignis,pause,level,speichern,tagEnde,get variante(){return variante()},punkte(n){pkt=Math.max(0,Math.round(+n||0));zielPruefen()},tote,tot,
+window.Solo={spiel,ende,ereignis,pause,level,speichern,get variante(){return variante()},punkte(n){pkt=Math.max(0,Math.round(+n||0));zielPruefen()},tote,tot,
   get laeuft(){return laeuft&&!pausiert},get viel(){return viel()},get lv(){return lvl}};   // Level abfragen: Solo.lv (Solo.level(n) setzt es)
 })();

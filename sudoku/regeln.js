@@ -18,8 +18,7 @@ function anzahl(g,max=2){   // Lösungen zählen (höchstens max)
 }
 /* Level 1: 44 Zahlen vorgegeben, je Level 2 weniger, mindestens 28 */
 const vorgaben=level=>Math.max(28,46-level*2);
-function neu(level,zufall){   // zufall (Rätsel des Tages): fester Startwert → gleiches Rätsel für alle
-  rnd=zufall||Math.random;
+function neu(level){
   const l=loesung(),g=l.slice();let voll=81;
   for(const i of misch([...Array(81).keys()])){if(voll<=vorgaben(level))break;const w=g[i];g[i]=0;if(anzahl(g)!==1)g[i]=w;else voll--}
   return{loesung:l,feld:g};
