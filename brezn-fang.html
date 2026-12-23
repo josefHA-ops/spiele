@@ -105,9 +105,10 @@ function mal(){
     cx.lineTo(300,BOD-50);cx.lineTo(WB,BOD-80);cx.lineTo(WB,BOD);cx.fill();
   cx.fillStyle='#5c8a47';cx.fillRect(0,BOD,WB,WH-BOD);
   }
+  cx.fillStyle='#10162699';cx.fillRect(0,0,WB,WH);   // Hintergrund ruhig (Josef 24.12.)
   if(!z)return;
   for(const d of z.dinge){const g=d.typ==='zapfen'?34:d.typ==='radieschen'?30:36;
-    Umriss.teller(cx,d.x,d.y,g*.6,d.typ==='zapfen'?'schlecht':d.typ==='radieschen'?'bonus':'gut');bild(d.typ,d.x,d.y,g)}
+    Umriss.schein(cx,d.x,d.y,g*.8,d.typ==='zapfen'?'#ff2a1a':d.typ==='radieschen'?'#ffc21a':'#ff3f8e');bild(d.typ,d.x,d.y,g)}
   for(let i=0;i<3;i++)herz(32+i*52,36,i<z.lebenN);
   /* wo ein Lauf zu Ende ging, schwebt der Geist der Figur von damals (die letzten 3) */
   tote.slice(-3).forEach((d,i)=>{const img=Geist.bild(d.b);if(img)Geist.schweben(cx,img,d.w,BOD-14,Solo.viel?z.t:0,i)});

@@ -1,13 +1,8 @@
-// Welt Japan – Wurm: ein Glücksdrache über einem Steingarten; Futter = Dango, Leckerbissen = Drachenperle, Felsen = Steinlaternen
+// Welt Japan – Wurm: ein Glücksdrache; Futter = Dango, Leckerbissen = Drachenperle, Felsen = Steinlaternen
 (()=>{
 if(!window.Themen||Themen.id!=='japan')return;
 const W=window.Welt=window.Welt||{};
 const E=(cx,x,y,rx,ry,f,rot=0)=>{cx.fillStyle=f;cx.beginPath();cx.ellipse(x,y,rx,ry,rot,0,7);cx.fill()};
-function feld(cx,B,H,c){
-  for(let y=0;y<H;y++)for(let x=0;x<B;x++){cx.fillStyle=(x+y)%2?'#1d2a4a':'#212f52';cx.fillRect(x*c,y*c,c,c)}
-  cx.strokeStyle='#ffffff2e';cx.lineWidth=1.5;                                                   // Wellenmuster im Kies
-  for(let y=1;y<H;y+=4)for(let x=(y%8<4?1:3);x<B;x+=5)for(const r of [1.3,.85,.4]){cx.beginPath();cx.arc(x*c,y*c,r*c,Math.PI,0);cx.stroke()}
-}
 function futter(cx,x,y,c){cx.strokeStyle='#c99a62';cx.lineWidth=c*.09;cx.lineCap='round';cx.beginPath();cx.moveTo(x-c*.42,y+c*.42);cx.lineTo(x+c*.42,y-c*.42);cx.stroke();
   [[-.22,.22,'#f6a8c4'],[0,0,'#fff6e8'],[.22,-.22,'#9ed37c']].forEach(([a,b,f])=>{E(cx,x+a*c,y+b*c,c*.2,c*.2,f);E(cx,x+a*c-c*.06,y+b*c-c*.06,c*.05,c*.05,'#ffffffc0')})}
 function extra(cx,x,y,c){const p=1+.08*Math.sin(performance.now()/130);E(cx,x,y,c*.52*p,c*.52*p,'#ffd54a40');E(cx,x,y,c*.34,c*.34,'#ffd54a');
@@ -34,5 +29,5 @@ function drache(cx,glieder,c,[dx,dy]){
   for(const s of [1,-1]){E(cx,3,s*4.6,3.6,3.6,'#fff');E(cx,4.2,s*4.6,1.9,1.9,'#1a1a1a');E(cx,13,s*2.6,1.1,1.1,'#7a1410')}
   cx.restore();
 }
-W.wurm={feld,futter,extra,fels,drache};
+W.wurm={futter,extra,fels,drache};
 })();
