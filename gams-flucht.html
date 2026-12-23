@@ -59,8 +59,8 @@ html.links .zwei{flex-direction:row-reverse}
 /* Flucht: Resi die Gams rennt, springt (kurz = Hüpfer, halten = weiter Sprung) und duckt sich. Werte nach Gemini Aufgabe 1/2. */
 /* Flucht Logik (Werte nach Gemini A1/A2, Abstände mit Tempo mitwachsend, damit immer schaffbar) */
 const GF={BODEN:300,GX:64,GB:28,GH:44,GHD:22,G:1450,IMP:-520,MAXV:420,
- LVS:20};
-/* Endlose Level (Version 50): alle 20 s ein Level. Tempo 150 + 15 je Level (L5 = 210, L6 = 225 ≈ früher „Schwer“ 220), höchstens 420.
+ LVS:12};   // Sekunden je Level (Josef 23.12.: „schneller schwieriger“, vorher 20)
+/* Endlose Level (Version 50): alle 12 s ein Level (bis v128: 20 s). Tempo 150 + 15 je Level (L5 = 210, L6 = 225 ≈ früher „Schwer“ 220), höchstens 420.
    Abstände und Breiten seit Ticket 21: siehe gfHind (Zeitfenster bleibt bei jedem Tempo gleich).
    Ab L2 Zapfenvögel, ab L4 Doppel-Felsen (L6 = 30 % wie früher „Schwer“, höchstens 50 %). Alles im früher geprüften Bereich → immer schaffbar. */
 function gfParam(L){return{v:Math.min(GF.MAXV,150+(L-1)*15),ab:Math.max(155,220-(L-1)*14),luft:L>=2,zaun:L>=3,doppel:L>=4?Math.min(.5,.1*(L-3)):0,murmel:L>=5,
@@ -277,7 +277,7 @@ Solo.spiel({id:'gams-flucht',name:'Flucht',einheit:'Punkte',
   <p><b>Springen</b> kurz antippen = kleiner Hüpfer. <b>Springen</b> gedrückt halten = hoher, weiter Sprung. Auf das Bild tippen springt auch.</p>
   <p>Je schneller du rennst, desto breiter werden Felsen, Baumstämme, Zäune und Geröll – der richtige Moment zum Absprung bleibt aber immer gleich knapp.</p>
   <p><b>Ducken</b> gedrückt halten = klein machen und unter einem Vogelschwarm durchrennen. Drüberspringen geht nicht, die fliegen zu hoch. In der Luft gedrückt: schneller landen.</p>
-  <p>Punkte: je gelaufenem Stück 1 Punkt, je geschafftem Hindernis 15 Punkte. Alle 20 Sekunden kommt ein neues Level: du wirst schneller, die Hindernisse kommen dichter. Ein Zusammenstoß beendet den Lauf.</p>
+  <p>Punkte: je gelaufenem Stück 1 Punkt, je geschafftem Hindernis 15 Punkte. Alle 12 Sekunden kommt ein neues Level: du wirst schneller, die Hindernisse kommen dichter. Ein Zusammenstoß beendet den Lauf.</p>
   <p><b>Level 1:</b> langsam, Felsen und Baumstämme. <b>Ab Level 2:</b> dazu Zapfenvögel. <b>Ab Level 3:</b> Zäune. <b>Ab Level 4:</b> auch breite Geröllfelder. <b>Ab Level 5:</b> Murmeltiere. <b>Ab Level 6:</b> manchmal zwei Hindernisse kurz hintereinander. Alle 2 Level wechselt die Landschaft (Tag, Abend, Nacht, Schnee). Kleine Grabsteine zeigen, wo du in den letzten 20 Läufen hängengeblieben bist. Jedes Hindernis ist immer schaffbar.</p>`,
   start,stand(){return z&&!z.tot?z:null},pause(){druck.sprung.clear();druck.duck.clear();setz()},weiter(){t0=performance.now()}});
 groesse();setTimeout(groesse,300);
