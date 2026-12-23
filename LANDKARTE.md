@@ -9,7 +9,7 @@ Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (
 | `hilfe.html` | Hilfe-Seite |
 | `vier-gewinnt.html` | Vier gewinnt – Spielablauf (Seite bleibt hier, Teile in `vier-gewinnt/`) |
 | `kniffel.html` (Teile in `kniffel/`), `muehle.html` (Teile in `muehle/`), `schiffe.html` (Teile in `schiffe/`), `drei-in-reih.html` (Teile in `drei-in-reih/`) | Brett- und Würfelspiele, je eine Seite |
-| `stiche.html`, `watten.html`, `kritisch.html`, `neunerln.html` | Kartenspiele, je eine Seite (Karten über `karten.js`, Tisch über `kartentisch.js`); Teile in `stiche/`, `watten/`, `neunerln/` und `kritisch/` |
+| `stiche.html`, `watten.html`, `kritisch.html`, `neunerln.html` | Kartenspiele, je eine Seite (Karten über `karten.js`, Tisch über `kartentisch.js`). Beide Watten immer mit bayerischem Blatt, ohne Themen-Karten; Teile in `stiche/`, `watten/`, `neunerln/` und `kritisch/` |
 | `brezn-wurm.html`, `gams-flucht.html`, `alm-segler.html`, `kistl-packer.html`, `alm-paare.html`, `merkfolge.html`, `brezn-fang.html`, `wortraten.html` | Allein-Spiele (Rahmen `solo.js`) |
 | `maexle.html`, `weidezaun.html` | Würfel-Bluffspiel (2–4) und Zäune-Ziehen (2), beide mit Ablauf-Rahmen, Tisch und Computer |
 | `paare-duell.html` | Kachel „Alm-Paare“ unter Brett & Würfel: Ablauf-Rahmen, Tisch, Computer; ohne Gegner weiter zu `alm-paare.html` (Levels, Bestenliste, in `spiele.js` `versteckt`) |
