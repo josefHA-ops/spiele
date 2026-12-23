@@ -61,7 +61,7 @@ function aufgabePrep(){
   const regeln={...gemerkt(),...KURZ[S.id],aufgabe:1},g=G(regeln);
   const p={leute:[{id:'L0',name:meinName()}],dabei:['L0'],cpus:[],reihe:[],regeln,start:'zufall'};
   for(let i=0;i<Math.max(1,g.min-1);i++)p.cpus.push({...cpuNeu(p,i),stufe:AUFGABE});
-  cpuNamenPruefen(p);return p;
+  cpuNamenPruefen(p);auffuellen(p);return p;   // auffuellen teilt im Teamspiel auch gleich Rot | Blau ein
 }
 /* Josef 21.12.2026: diese Namen nie als automatische Computernamen (auch nicht aus alten gespeicherten Aufstellungen) */
 const CPU_VERBOTEN=/^(josef|sepp|elisabeth|natalie|steffi|alex|melanie|ben|gabrielle|franz|lukas|tony|philipp|jonas|alois|sandra|anton|done)( \d+)?$/i;
