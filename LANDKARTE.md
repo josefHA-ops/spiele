@@ -24,7 +24,7 @@ Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (
 |---|---|
 | `spiele.js` | Liste aller Spiele. Neues Spiel = eine Zeile hier |
 | `ablauf.js` | Gemeinsamer Ablauf: Vorbereitung, Spieler, Computer, Spielende (`Ablauf.spiel({...})`) |
-| `live.js` | Anzeige „wer ist dran“, Ereignisse, Konfetti (`Live.zug`, `Live.ereignis`) |
+| `live.js` | Anzeige „wer ist dran“, Ereignisse, Konfetti (`Live.zug`, `Live.ereignis`); Sprechblasen am Platz (`Live.sag`) |
 | `net.js` | Online-Verbindung zwischen Handys (Firebase Realtime Database). Enthält `VER` |
 | `tisch.js` | Tisch: Spieler am gemeinsamen Tisch, auf Startseite und in jedem Spiel |
 | `auth.js` | Zugang, Anmeldung, Versions-Hinweis (`APP_VER`) |

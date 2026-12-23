@@ -51,7 +51,12 @@ const CSS=`
 #live-log button{width:100%;min-height:48px;border-radius:24px;border:0;background:#fff;color:#0c2340;font:600 18px Fredoka,system-ui,sans-serif;cursor:pointer}
 .live-msg{position:fixed;left:50%;top:96px;transform:translateX(-50%);z-index:88;max-width:88vw;background:#0c2340;color:#fff;border-radius:16px;padding:8px 14px;box-shadow:0 6px 24px #0007;font:500 17px/1.3 Fredoka,system-ui,sans-serif;pointer-events:none;animation:livefade 3.5s linear forwards}
 .live-msg b{display:block;font-size:13px;opacity:.75}
-@media(prefers-reduced-motion:reduce){.live-pop.anim,.live-pop.anim i,.live-emo,.live-kf{animation-duration:.01s}}`;
+/* Sprechblasen am Platz (Josef 23.12.) */
+.live-blase{position:fixed;z-index:60;pointer-events:none;max-width:180px;width:max-content;background:#fff;color:#14213d;border-radius:16px;padding:8px 12px;text-align:center;font:700 18px/1.25 Fredoka,system-ui,sans-serif;box-shadow:0 8px 24px #0009;animation:blase .2s ease-out}
+.live-blase i{position:absolute;top:-7px;width:14px;height:14px;background:#fff;transform:rotate(45deg)}
+.live-ring{position:fixed;z-index:59;pointer-events:none;border-radius:14px;box-shadow:0 0 0 4px #ffd54a,0 0 18px #ffd54a}
+@keyframes blase{from{transform:scale(.6);opacity:0}}
+@media(prefers-reduced-motion:reduce){.live-blase{animation:none}.live-pop.anim,.live-pop.anim i,.live-emo,.live-kf{animation-duration:.01s}}`;
 function ui(){
   if(bar)return;
   const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
@@ -146,6 +151,32 @@ function gross(text,o){
   pop(esc(text),o);if(tisch())Net.send({t:'_gross',text:String(text),o:o||{}});
 }
 
+/* ---------- Sprechblase (Josef 23.12.): Live.sag(i,text) – Platz i leuchtet golden und „sagt“ es ~2 s lang, auf allen Handys.
+   Eigene Aktionen zeigen nichts (für den eigenen Platz gibt es keinen Sitz). Computer warten mit Live.sagRest(), bis die Blase weg ist. ---------- */
+const DAUER=2000;let blaseBis=0;
+function blaseWeg(i){document.querySelectorAll(`[data-blase="${i}"]`).forEach(x=>x.remove())}
+function blase(i,text){
+  setTimeout(()=>{   // erst nach dem Neuzeichnen des Tischs messen
+    const s=document.querySelector(`.kt-opp[data-seat="${i}"],.opp[data-seat="${i}"]`);if(!s)return;   // .opp = Neunerln
+    ui();blaseWeg(i);const q=s.getBoundingClientRect();
+    const ring=document.createElement('div');ring.className='live-ring';ring.dataset.blase=i;
+    ring.style.cssText=`left:${q.left}px;top:${q.top}px;width:${q.width}px;height:${q.height}px`;
+    const d=document.createElement('div');d.className='live-blase';d.dataset.blase=i;d.setAttribute('role','status');d.textContent=text.replace(/ …$/,'\u00a0…');d.style.cssText='left:0;top:0';
+    document.body.append(ring,d);
+    const w=d.offsetWidth,mitte=q.left+q.width/2,links=Math.max(8,Math.min(innerWidth-w-8,mitte-w/2));
+    d.style.left=links+'px';d.style.top=(q.bottom+12)+'px';
+    const z=document.createElement('i');z.style.left=(mitte-links-7)+'px';d.appendChild(z);
+    setTimeout(()=>{ring.remove();d.remove()},DAUER);
+  },30);
+}
+function sag(i,text){
+  if(tisch()&&!A().host)return;
+  const x=A()&&A().setup&&A().setup.spieler[i];
+  if(x&&!ichBin(x))blaseBis=Date.now()+DAUER;
+  blase(i,text);if(tisch())Net.send({t:'_sag',i,text:String(text)});
+}
+const sagRest=()=>Math.max(0,blaseBis-Date.now());
+
 /* ---------- Emoji-Reaktionen (nur am Tisch) ---------- */
 function emoLeiste(){
   let l=document.getElementById('live-emos');if(l){l.remove();return}
@@ -178,8 +209,9 @@ function start(){
     if(d.t==='_ev'){log.push({t:Date.now(),text:d.text});if(log.length>20)log=log.slice(-20);zeigEv()}
     if(d.t==='_log'){log=d.log||[];zeigEv()}
     if(d.t==='_gross')pop(esc(d.text),d.o);
+    if(d.t==='_sag')blase(+d.i,String(d.text));
   });
 }
-const Live=window.Live={zug,ereignis,gross,konfetti,neu,start,farbe,pop,
+const Live=window.Live={zug,ereignis,gross,konfetti,neu,start,farbe,pop,sag,sagRest,
   get viel(){return viel()},farben:null};
 })();

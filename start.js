@@ -152,7 +152,7 @@ function zuletztReihe() {
   const ids = (ls.get('zuletzt') || []).map(n => n === 'alm-paare' ? 'paare-duell' : n);
   const l = [...new Set(ids)].map(n => KACHELN.find(x => x.datei === n + '.html')).filter(Boolean).slice(0, 3);
   if (!l.length) return '';
-  return `<nav class="zuletzt" aria-label="Zuletzt gespielt"><h2>Zuletzt gespielt</h2><div>${l.map(s => `<a class="tile ${s.farbe}" href="${s.datei}">${s.svg}<b>${esc(s.name)}</b></a>`).join('')}</div></nav>`;
+  return `<nav class="zuletzt" aria-label="Zuletzt gespielt"><div>${l.map(s => `<a class="tile ${s.farbe}" href="${s.datei}">${s.svg}<b>${esc(s.name)}</b></a>`).join('')}</div></nav>`;
 }
 function startseite() {
   if (!ladeLayout()) return '';
@@ -356,7 +356,7 @@ const tischLink = c => location.origin + location.pathname.replace(/[^/]*$/, '')
 function tischZeile() {
   const t = T();
   if (t && t.code) return `<button class="banner" data-act="zumtisch">Du sitzt am Tisch ${esc(t.code)} – zurück zum Tisch</button>`;
-  return `<section class="card tz"><h2>Zusammen spielen</h2>
+  return `<section class="card tz" aria-label="Zusammen spielen">
     <div class="tzr"><button data-act="eroeffnen">Neuer Tisch</button>
     <form class="reihe" data-act="beitreten"><input data-code maxlength="4" placeholder="Code" autocomplete="off" autocapitalize="characters" aria-label="Tisch-Code"><button aria-label="Mit Code beitreten">Los</button></form></div>
     <p class="err" id="zerr"></p></section>`;

@@ -5,6 +5,7 @@
   const K=Karten;
   const {KRIT,kritIdx,istKrit}=KB;
   const {tName, ziel, gespannt, winner, legal, gegnerTeam, kannErhoehen, gleich, botCut, botSchlag, botTrumpf, botAntwort, botZug}=KR;
+const sag=(p,t)=>Live.sag&&Live.sag(p,t),warte=ms=>Math.max(ms,Live.sagRest?Live.sagRest()+300:0);
 /* ---------- Ablauf ---------- */
 function newGame(su){
   const n=su.spieler.length,r=su.regeln||{};
@@ -28,14 +29,14 @@ function deal(){
 function doCut(p,a){
   const wer=KR.g.turn===KR.g.cutter&&!KR.g.behalten[0]&&KR.g.phase==='abheben'?0:1;
   if(!KR.g.gezeigt){
-    if(a==='nicht'){Live.ereignis(`${KR.g.names[p]} ${wer===0?'hebt ab, ohne zu schauen':'schaut nicht'}`);return cutWeiter(wer,false)}
-    if(a==='schauen'){KR.g.gezeigt={p,c:KR.g.deck[0]};Live.ereignis(`${KR.g.names[p]} schaut die unterste Karte an`);
+    if(a==='nicht'){Live.ereignis(`${KR.g.names[p]} ${wer===0?'hebt ab, ohne zu schauen':'schaut nicht'}`);sag(p,'Ich schau nicht.');return cutWeiter(wer,false)}
+    if(a==='schauen'){KR.g.gezeigt={p,c:KR.g.deck[0]};Live.ereignis(`${KR.g.names[p]} schaut die unterste Karte an`);sag(p,'Ich schau mal …');
       if(!istKrit(KR.g.gezeigt.c))KR.g.gezeigt.nix=true;return}
     return;
   }
   const c=KR.g.gezeigt.c;
   if(a==='behalten'&&istKrit(c)){KR.g.deck.shift();KR.g.hands[p].push(c);KR.g.behalten[wer]={p,c};
-    Live.ereignis(`${KR.g.names[p]} behält eine Karte!`)}
+    Live.ereignis(`${KR.g.names[p]} behält eine Karte!`);sag(p,'Die behalt ich!')}
   else if(a!=='zurueck'&&a!=='weiter')return;
   else KR.g.deck.push(KR.g.deck.shift());   // Karte bleibt im Stapel (kommt nach unten weg)
   KR.g.gezeigt=null;cutWeiter(wer,true);
@@ -55,9 +56,9 @@ function austeilen(){
   KR.g.phase='schlag';KR.g.turn=(KR.g.dealer+1)%n;
 }
 function sortHand(h){KB.sortHandKrit(h)}
-function doSchlag(p,r){KR.g.schlag=r;Live.gross(`Schlag: ${K.RN[r]}`);Live.ereignis(`${KR.g.names[p]} sagt Schlag: ${K.RN[r]}`);
+function doSchlag(p,r){KR.g.schlag=r;sag(p,`Schlag: ${K.RN[r]}!`);Live.ereignis(`${KR.g.names[p]} sagt Schlag: ${K.RN[r]}`);
   KR.g.phase='trumpf';KR.g.turn=KR.g.dealer}
-function doTrumpf(p,s){KR.g.trumpf=s;Live.gross(`Trumpf: ${K.SN[s]}`);Live.ereignis(`${KR.g.names[p]} sagt Trumpf: ${K.SN[s]}`);
+function doTrumpf(p,s){KR.g.trumpf=s;sag(p,`Trumpf: ${K.SN[s]}!`);Live.ereignis(`${KR.g.names[p]} sagt Trumpf: ${K.SN[s]}`);
   KR.g.phase='play';KR.g.turn=(KR.g.dealer+1)%KR.g.n;KR.g.leader=KR.g.turn}
 function doPlay(p,c){
   const h=KR.g.hands[p],i=h.findIndex(x=>gleich(x,c));h.splice(i,1);KR.g.trick.push({p,c});
@@ -77,15 +78,15 @@ function doRaise(p){
   KR.g.lastRaise=t;KR.g.frage={von:p,alt:KR.g.wert};KR.g.wert++;
   let q=(p+1)%KR.g.n;while(KR.g.team[q]===t)q=(q+1)%KR.g.n;
   KR.g.phase='antwort';KR.g.zurueck=p;KR.g.turn=q;
-  Live.gross(`${['','','Zwei','Drei!','Vier!','Fünf!','Sechs!','Sieben!'][KR.g.wert]||KR.g.wert+'!'}`);
+  sag(p,['','','Zwei!','Drei!','Vier!','Fünf!','Sechs!','Sieben!'][KR.g.wert]||KR.g.wert+'!');
   Live.ereignis(`${KR.g.names[p]} schafft aus: ${KR.g.wert} Punkte`);
 }
 function doAntwort(p,mit){
   if(KR.g.phase!=='antwort'||KR.g.turn!==p)return;
   const f=KR.g.frage;KR.g.frage=null;
-  if(mit){Live.ereignis(`${KR.g.names[p]} spielt mit (${KR.g.wert})`);KR.g.phase='play';KR.g.turn=KR.g.zurueck;return}
+  if(mit){sag(p,'Ich spiel mit!');Live.ereignis(`${KR.g.names[p]} spielt mit (${KR.g.wert})`);KR.g.phase='play';KR.g.turn=KR.g.zurueck;return}
   const t=KR.g.team[f.von],pt=gespannt(KR.g.team[p])?2:f.alt;
-  KR.g.msg=`${KR.g.names[p]} geht – ${tName(t)} bekommt ${pt}`;Live.ereignis(KR.g.msg);
+  KR.g.msg=`${KR.g.names[p]} geht – ${tName(t)} bekommt ${pt}`;Live.ereignis(KR.g.msg);sag(p,'Ich geh!');
   rundeEnde(t,pt,'Gehen');
 }
 function rundeEnde(t,pt,wie){
@@ -112,7 +113,7 @@ function step(){
   if(['abheben','geber','schlag','trumpf','play','antwort'].includes(KR.g.phase)&&!KR.hum(KR.g.turn)){
     KR.timer=setTimeout(()=>{const p=KR.g.turn,ph=KR.g.phase;
       if(ph==='abheben'||ph==='geber')botCut(p);else if(ph==='schlag')botSchlag(p);else if(ph==='trumpf')botTrumpf(p);else if(ph==='antwort')botAntwort(p);else botZug(p);
-      KR.gSave();KR.render();step()},A.takt(ph0()?650:800));
+      KR.gSave();KR.render();step()},warte(A.takt(ph0()?650:800)));
   }
 }
 const ph0=()=>KR.g.phase!=='play';

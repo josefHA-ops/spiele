@@ -3,6 +3,7 @@
   const K = Karten, A = Ablauf;
   const { SEVEN, EIGHT, NINE, TEN, KING, ACE, HERZ, top, canPlay, sortHand, kannKlopfen, kannRufen } = NN;
   const { botTurn } = NN;
+const sag=(p,t)=>Live.sag&&Live.sag(p,t),warte=ms=>Math.max(ms,Live.sagRest?Live.sagRest()+300:0);
 function drawOne(){
   if(!NN.g.stock.length){const t=NN.g.pile.pop();NN.g.stock=K.shuffle(NN.g.pile);NN.g.pile=[t]}
   return NN.g.stock.pop()||null;
@@ -37,6 +38,7 @@ function doPlay(p,c,wish){
   const h=NN.g.hands[p],i=h.findIndex(x=>x.s===c.s&&x.r===c.r);h.splice(i,1);NN.g.pile.push(c);NN.g.last={p,c};NN.g.pc=(NN.g.pc||0)+1;
     letzte(p);
   NN.g.wish=c.r===NINE?wish:null;
+  if(c.r===NINE)sag(p,`Ich wünsch mir ${K.SN[wish]}!`);
   let msg=`${NN.g.names[p]} legt ${K.name(c)}`;
   if(c.r===NINE)msg+=` und wünscht ${K.SN[wish]}`;
   if(NN.g.sub&&NN.g.sub.k==='resp'){   // Extrem: mit Zehner abgewehrt -> Päckchen weiterschieben
@@ -46,13 +48,14 @@ function doPlay(p,c,wish){
   if(!h.length&&c.r!==ACE)msg+=` – ${NN.g.names[p]} hat keine Karten mehr (gewinnt, wenn ihn keiner zurückholt)`;
   if(NN.g.extrem&&c.r===TEN){NN.g.sub={k:'give',p,pack:[],after:p};NN.g.drew=false;NN.g.drawn=null;
     NN.g.msg=msg+' – darf eine Karte verdeckt zuschieben';return}
-  if(c.r===SEVEN){NN.g.pen+=2;NN.g.penK=false;msg+=` – ${NN.g.names[(p+1)%NN.g.n]} muss ${NN.g.pen} ziehen`}
-  if(NN.g.extrem&&c.s===HERZ&&c.r===KING){NN.g.pen+=4;NN.g.penK=true;NN.g.chain=true;
+  if(c.r===SEVEN){NN.g.pen+=2;NN.g.penK=false;sag(p,`Zieh ${NN.g.pen}!`);msg+=` – ${NN.g.names[(p+1)%NN.g.n]} muss ${NN.g.pen} ziehen`}
+  if(NN.g.extrem&&c.s===HERZ&&c.r===KING){NN.g.pen+=4;NN.g.penK=true;NN.g.chain=true;sag(p,`Zieh ${NN.g.pen}!`);
     msg+=` – ${NN.g.names[(p+1)%NN.g.n]} muss ${NN.g.pen} ziehen`}
   /* Sau: man muss gleich noch eine Karte drauflegen – kann man nicht (auch wenn die Sau die letzte Karte war), muss man ziehen */
   if(c.r===ACE){NN.g.msg=msg+` – ${NN.g.names[p]} muss noch eine Karte drauflegen${h.length?'':' (keine mehr: ziehen)'}`;NN.g.drew=false;
     NN.g.drawn=null;return}
   const skip=c.r===EIGHT;   /* Achter: der Nächste setzt aus */
+  if(skip){const q=(p+1)%NN.g.n;sag(p,!A.tisch&&NN.g.human[q]&&NN.g.human.filter(Boolean).length===1?'Du setzt aus!':`${NN.g.names[q]} setzt aus!`)}
   if(skip)msg+=NN.g.n===2?` – ${NN.g.names[(p+1)%NN.g.n]} setzt aus, ${NN.g.names[p]} ist nochmal dran`
     :` – ${NN.g.names[(p+1)%NN.g.n]} setzt aus`;
   NN.g.msg=msg;nextTurn(skip,skip);
@@ -78,19 +81,20 @@ function doGive(p,d){
   if(!s.pack.length){NN.g.msg=`${NN.g.names[p]} kann nichts zuschieben – Stapel leer`;endSub();return true}
   const n=s.pack.length;
     NN.g.msg=`${NN.g.names[p]} schiebt ${NN.g.names[to]} ${n} verdeckte Karte${n>1?'n':''} zu${fromStock?' (vom Stapel)':''}`;
+  sag(p,`${n} Karte${n>1?'n':''} für ${!A.tisch&&NN.g.human[to]&&NN.g.human.filter(Boolean).length===1?'dich':NN.g.names[to]}!`);
   if(!h.length&&!NN.g.extrem){NN.g.hands[to].push(...s.pack);win(p);return true}
   if(!h.length)NN.g.msg+=` – ${NN.g.names[p]} hat keine Karten mehr`;
   NN.g.sub={k:'resp',p:to,from:p,pack:s.pack,after:s.after};NN.g.turn=to;return true;
 }
-function doTake(p){const s=NN.g.sub;NN.g.hands[p].push(...s.pack);sortHand(NN.g.hands[p]);
+function doTake(p){const s=NN.g.sub;sag(p,`Ich nehm ${s.pack.length}.`);NN.g.hands[p].push(...s.pack);sortHand(NN.g.hands[p]);
   NN.g.msg=`${NN.g.names[p]} hat keine Zehner und nimmt ${s.pack.length} Karte${s.pack.length>1?'n':''}`;endSub()}
 function doDraw(p){
   if(NN.g.pen>0){const k=NN.g.pen;for(let i=0;i<k;i++){const c=drawOne();if(c)NN.g.hands[p].push(c)}NN.g.pen=0;NN.g.penK=false;
-    NN.g.chain=false;sortHand(NN.g.hands[p]);NN.g.msg=`${NN.g.names[p]} zieht ${k} Karten`;return}
-  if(NN.g.drew){NN.g.msg=`${NN.g.names[p]} passt`;nextTurn(false);return}
+    NN.g.chain=false;sortHand(NN.g.hands[p]);sag(p,`Ich zieh ${k}.`);NN.g.msg=`${NN.g.names[p]} zieht ${k} Karten`;return}
+  if(NN.g.drew){sag(p,'Ich passe.');NN.g.msg=`${NN.g.names[p]} passt`;nextTurn(false);return}
   const c=drawOne();if(c){NN.g.hands[p].push(c);sortHand(NN.g.hands[p])}
   NN.g.drew=true;NN.g.msg=`${NN.g.names[p]} zieht eine Karte`;
-  if(!NN.g.hands[p].some(canPlay)){NN.g.msg+=c?' und passt':' – Stapel leer';nextTurn(false)}else NN.g.drawn=c;
+  if(!NN.g.hands[p].some(canPlay)){NN.g.msg+=c?' und passt':' – Stapel leer';sag(p,'Ich zieh 1 und passe.');nextTurn(false)}else{sag(p,'Ich zieh 1.');NN.g.drawn=c}
     /* Josef 20.12.: danach darf jede passende Karte gelegt werden */
 }
 /* Nächste Runde: der Verlierer beginnt = wer die meisten Karten übrig hat; bei Gleichstand der Erste davon nach dem Gewinner */
@@ -101,7 +105,7 @@ function nextRound(){
 }
 function step(){
   clearTimeout(NN.timer);if(!NN.g||NN.GAST()||A.pausiert)return;
-  if(NN.g.phase==='play'&&!NN.g.human[NN.g.turn]){NN.timer=setTimeout(()=>{botTurn(NN.g.turn);NN.gSave();NN.render();step()},A.takt(800))}
+  if(NN.g.phase==='play'&&!NN.g.human[NN.g.turn]){NN.timer=setTimeout(()=>{botTurn(NN.g.turn);NN.gSave();NN.render();step()},warte(A.takt(800)))}
 }
 function act(a,p,d){
   if(NN.g.phase!=='play'&&a!=='next')return;

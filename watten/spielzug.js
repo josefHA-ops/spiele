@@ -3,6 +3,7 @@
   const K = Karten, A = Ablauf;
   const { mult, R, ledVon, power, winner, legal, nextActive, tauschMax, foldGrund, canFold, zielErreicht, anwenden, sortHand, istUp } = WA;
   const { botDecide, botCard } = WA, { KRIT, kritIdx, istKrit } = KB;
+const sag=(p,t)=>Live.sag&&Live.sag(p,t),warte=ms=>Math.max(ms,Live.sagRest?Live.sagRest()+300:0);
 /* ---------- Ablauf ---------- */
 function newGame(su){
   const n=su.spieler.length,r=su.regeln||{};
@@ -32,15 +33,16 @@ function doExchange(p,idx){
   WA.g.neu={p,karten:neu};                                        // nur für p (wird für die anderen nicht verschickt)
   if(idx.length)WA.g.tA={p,n:idx.length,id:((WA.g.tA&&WA.g.tA.id)||0)+1};   // Tausch-Animation bei allen
   Live.ereignis(idx.length?`${WA.g.names[p]} tauscht ${idx.length} ${idx.length===1?'Karte':'Karten'}`:`${WA.g.names[p]} spielt mit`);
+  sag(p,idx.length?`Ich tausche ${idx.length}!`:'Ich spiel mit!');
   WA.g.outRow[p]=0;weiterEntscheiden(p);
 }
 function doFold(p){
   WA.g.folded[p]=true;WA.g.outRow[p]++;
   if(WA.g.n===2){   // zu zweit: aussetzen, dem Gegner werden 5 (Herz 10) abgezogen, Spiel sofort zu Ende
-    const o=1-p,m=mult();WA.g.aussetzer=p;Live.ereignis(`${WA.g.names[p]} setzt aus – ${WA.g.names[o]} bekommt −${5*m}`);
+    const o=1-p,m=mult();WA.g.aussetzer=p;sag(p,'Ich setz aus!');Live.ereignis(`${WA.g.names[p]} setzt aus – ${WA.g.names[o]} bekommt −${5*m}`);
     return handEnde(WA.g.names.map((_,q)=>q===o?-5*m:null));
   }
-  Live.ereignis(`${WA.g.names[p]} steigt aus`);weiterEntscheiden(p);
+  Live.ereignis(`${WA.g.names[p]} steigt aus`);sag(p,'Ich steig aus!');weiterEntscheiden(p);
 }
 function weiterEntscheiden(p){
   WA.g.decided[p]=true;
@@ -79,7 +81,7 @@ function step(){
   if(WA.g.phase==='trickdone'){WA.timer=setTimeout(()=>{if(A.pausiert)return;collect();WA.gSave();WA.render();step()},2200);return}
   if((WA.g.phase==='decide'||WA.g.phase==='play')&&!WA.hum(WA.g.turn)){
     WA.timer=setTimeout(()=>{const p=WA.g.turn;if(WA.g.phase==='decide')botDecide(p);else doPlay(p,botCard(p));WA.gSave();WA.render();
-      step()},A.takt(WA.g.phase==='decide'?700:800));
+      step()},warte(A.takt(WA.g.phase==='decide'?700:800)));
   }
 }
 function act(a,p,d){
