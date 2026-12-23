@@ -39,6 +39,7 @@ Gilt zusätzlich zu /home/claude/projekte/CLAUDE.md (Deutsch, duzen, Josef kann 
 - Wer dran ist, immer über `Live.zug(i)`; was passiert ist, über `Live.ereignis(text)`. Große Ansagen (`Live.gross`) sparsam, nie das Spielfeld lange verdecken.
 - Gegnerzüge sichtbar machen (kurz hervorheben), nicht nur still ändern.
 - Einstellung „Animationen wenig“ respektieren (`Live.viel`).
+- Führt ein Knopf zu einer Stelle weiter unten/oben (Josef 23.12.): immer `hinzeigen()` aus hinzeigen.js (mittig, 3 s goldener Rahmen).
 - Gemeinsame Anpassungen gehören in ui.css, nicht in jede Seite einzeln.
 - Vor dem Push Screenshot bei 360×640 prüfen (Skill `ui-check`).
 - Keine sichtbaren Erklärtexte (Josef 21.12.2026, Plan Z6): höchstens ein kleines i neben dem Titel (gemeinsamer Baustein info.js: `I.knopf('Text')`, Aussehen steht mit drin, auf jeder Seite vor auth.js eingebunden), Text dahinter höchstens 2 kurze Sätze. Sofort sichtbar bleiben nur Fehlermeldungen, Warnungen (Löschen, Abmelden, Abbrechen), Hinweise, warum etwas gerade nicht geht, und kurze Leer-Meldungen. Gilt für alles Neue.

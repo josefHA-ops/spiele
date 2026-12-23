@@ -561,7 +561,7 @@ function neuheit() {
   import('./neuheit.js').then(m => m.zeigen(freigeben => {
     ls.set('neu-spielzeit', 1); syncEinst();
     if (!freigeben) return;
-    meinBereich(); const z = document.getElementById('m-zeit'); if (z) z.previousElementSibling.scrollIntoView();
+    meinBereich(); import('./hinzeigen.js').then(m => m.hinzeigen('#m-zeit-teil', '#m-zeit .sch'));
   })).catch(e => console.warn('Vorstellung', e));
 }
 T() && T().on(() => { if (!P && !document.getElementById('sheet')) render() });

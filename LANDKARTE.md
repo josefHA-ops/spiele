@@ -36,6 +36,7 @@ Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (
 | `geister.js` | Flucht/Segler/Fang: Geister und Bruchlandungen früherer Versuche |
 | `zeit-sicht.js` | Mein Bereich: wer meine Spielzeit sehen darf |
 | `neuheit.js` | Einmalige Vorstellung einer Neuerung auf der Startseite |
+| `hinzeigen.js` | Zu einer Stelle springen: mittig scrollen, 3 s goldener Rahmen |
 | `buch.js` | Ergebnisse speichern und auswerten |
 | `chat.js` | Chat auf Startseite und in Spielen |
 | `ticket.js` | „Fehler melden / Idee“ |
