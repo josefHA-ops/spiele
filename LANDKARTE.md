@@ -32,6 +32,7 @@ Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (
 | `info.js` | Kleines ℹ️ neben dem Titel (`I.knopf('Text')`) |
 | `zeit.js` | Spielzeit pro Spiel |
 | `laufen.js` | Flucht/Fang: Laufbewegung (Beine, Wippen) |
+| `umriss.js` | Segler/Flucht/Fang: Rand um die Hauptfigur |
 | `geister.js` | Flucht/Segler/Fang: Geister und Bruchlandungen früherer Versuche |
 | `buch.js` | Ergebnisse speichern und auswerten |
 | `chat.js` | Chat auf Startseite und in Spielen |

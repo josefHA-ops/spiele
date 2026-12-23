@@ -48,6 +48,7 @@ html.links .zwei{flex-direction:row-reverse}
 <script src="welten/rennen.js"></script>
 <script src="laufen.js"></script>
 <script src="geister.js"></script>
+<script src="umriss.js"></script>
 <script src="info.js"></script>
 <script src="auth.js"></script>
 <script src="solo.js"></script>
@@ -248,10 +249,11 @@ function mal(){
     cx.arc(fx,fy,1.4+i%3*.5,0,7);cx.fill()}}
   if(sturz){sturzZeichnen(t);return}
   if(z.boden&&!vorBoden)lande=.14;vorBoden=z.boden;lande=Math.max(0,lande-1/60);
+  const held=()=>{const mx=GF.GX+GF.GB/2,my=z.y+GF.GH/2;Umriss.mal(cx,mx,my,g=>{g.translate(-mx,-my);gams(z,t,g)})};
   if(Solo.viel){   // Gummi-Gams: in der Luft lang gezogen, bei der Landung zusammengequetscht
     const sy=lande>0?1-lande*2.2:1+Math.min(.2,Math.abs(z.vy)/2600),mx=GF.GX+GF.GB/2;
-    cx.save();cx.translate(mx,GF.BODEN);cx.scale(1/sy,sy);cx.translate(-mx,-GF.BODEN);gams(z,t);cx.restore()}
-  else gams(z,t);
+    cx.save();cx.translate(mx,GF.BODEN);cx.scale(1/sy,sy);cx.translate(-mx,-GF.BODEN);held();cx.restore()}
+  else held();
   if(z.tot){cx.fillStyle='#d32f2f';cx.font='700 22px Fredoka,system-ui,sans-serif';cx.fillText('Autsch!',GF.GX-10,z.y-24)}
 }
 /* Steuerung: zwei große Knöpfe (mehrere Finger), Feld antippen = springen, Tasten Leertaste/↑/↓ */

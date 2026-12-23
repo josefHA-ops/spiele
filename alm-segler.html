@@ -44,6 +44,7 @@ header p{margin:0;opacity:.85}
 <script src="welten/japan/segler.js"></script>
 <script src="welten/flug.js"></script>
 <script src="geister.js"></script>
+<script src="umriss.js"></script>
 <script src="info.js"></script>
 <script src="auth.js"></script>
 <script src="solo.js"></script>
@@ -134,8 +135,8 @@ function messen(){   // wie groß zeichnet das Thema wirklich? → Verkleinerung
   const w=x1-x0+1,h=y1-y0+1;return{s:Math.min(23/Math.sqrt(w*h),32/w,26/h),x:(x0+x1+1)/2-80,y:(y0+y1+1)/2-80};
 }
 const MASS=window.seglerMass=messen();
-function flieger(){const x=AS.FX,y=z.y,w=Math.max(-.6,Math.min(.8,z.vy/600));cx.save();cx.translate(x+AS.FB/2,y+AS.FHH/2);cx.rotate(w);
-  cx.scale(1.25*MASS.s,1.25*MASS.s);cx.translate(-MASS.x,-MASS.y);figur(cx,z.t);cx.restore()}
+function flieger(){const w=Math.max(-.6,Math.min(.8,z.vy/600));
+  Umriss.mal(cx,AS.FX+AS.FB/2,z.y+AS.FHH/2,g=>{g.rotate(w);g.scale(1.35*MASS.s,1.35*MASS.s);g.translate(-MASS.x,-MASS.y);figur(g,z.t)})}
 /* Nr. 8: früher abgestürzte Papierflieger liegen vor dem Tor im Gras, an dem es schiefging */
 function bruch(x,y,a){if(J)return J.bruch(cx,x,y,a);cx.save();cx.translate(x,y);cx.rotate(a);cx.fillStyle='#d32f2f';cx.beginPath();
   cx.moveTo(10,0);cx.lineTo(-9,-6);

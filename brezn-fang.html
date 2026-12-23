@@ -43,6 +43,7 @@ h1{margin:0;font-size:30px;line-height:1.05}
 <script src="welten/fang.js"></script>
 <script src="laufen.js"></script>
 <script src="geister.js"></script>
+<script src="umriss.js"></script>
 <script src="info.js"></script>
 <script src="auth.js"></script>
 <script src="figuren.js"></script>
@@ -108,7 +109,7 @@ function mal(){
   for(let i=0;i<3;i++)herz(32+i*52,36,i<z.lebenN);
   /* wo ein Lauf zu Ende ging, schwebt der Geist der Figur von damals (die letzten 3) */
   tote.slice(-3).forEach((d,i)=>{const img=Geist.bild(d.b);if(img)Geist.schweben(cx,img,d.w,BOD-14,Solo.viel?z.t:0,i)});
-  spieler(cx,z.x,BOD,z.t,ziel!=null||taste.l||taste.r);
+  Umriss.mal(cx,z.x,BOD-36,g=>{g.translate(-z.x,36-BOD);spieler(g,z.x,BOD,z.t,ziel!=null||taste.l||taste.r)});
 }
 function spieler(cx,x,boden,t,laeuft){
   if(J)return J.figur(cx,x,boden,t,laeuft);
