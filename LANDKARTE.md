@@ -31,7 +31,7 @@ Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (
 | `info.js` | Kleines ℹ️ neben dem Titel (`I.knopf('Text')`) |
 | `zeit.js` | Spielzeit pro Spiel |
 | `laufen.js` | Flucht/Fang: Laufbewegung (Beine, Wippen) |
-| `umriss.js` | Segler/Flucht/Fang: Rand um die Hauptfigur |
+| `umriss.js` | Gut sichtbar: Rand um die Hauptfigur (Wurm, Segler, Flucht, Fang), Teller unter Sachen zum Einsammeln |
 | `geister.js` | Flucht/Segler/Fang: Geister und Bruchlandungen früherer Versuche |
 | `zeit-sicht.js` | Mein Bereich: wer meine Spielzeit sehen darf |
 | `challenge.js` | Tagesaufgabe: Aufgaben, Serie, Joker, Speichern |

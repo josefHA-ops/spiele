@@ -47,6 +47,7 @@ header p{margin:0;opacity:.85}
 <script src="info.js"></script>
 <script src="auth.js"></script>
 <script src="stufen.js"></script>
+<script src="umriss.js"></script>
 <script src="solo.js"></script>
 <script type="module" src="tisch.js"></script>
 <script>
@@ -159,8 +160,11 @@ function mal(){
   {const v=[...(z.vor||[]),...(z.offen||[])];if(v.length){const a=.45+.35*Math.sin(performance.now()/160);
     cx.fillStyle=`rgba(144,164,174,${a*.35})`;cx.strokeStyle=`rgba(255,255,255,${a})`;cx.lineWidth=2;   // Vorschau neuer Felsen (Ticket 30)
     v.forEach(([x,y])=>{cx.fillRect(x*c+1,y*c+1,c-2,c-2);cx.strokeRect(x*c+2,y*c+2,c-4,c-4)})}}
-  if(z.brezn)brezn(...z.brezn);
-  if(z.radi&&((z.radiBis-z.schritte)>8||z.schritte%2===0))radi(...z.radi);
+  /* Futter auf hellem Teller, Wurm mit Rand – in jedem Thema gut zu sehen (Josef 24.12.) */
+  const teller=([x,y],art)=>Umriss.teller(cx,x*c+c/2,y*c+c/2,c*.62,art);
+  if(z.brezn){teller(z.brezn);brezn(...z.brezn)}
+  if(z.radi&&((z.radiBis-z.schritte)>8||z.schritte%2===0)){teller(z.radi,'bonus');radi(...z.radi)}
+  Umriss.band(cx,z.wurm.map(([x,y])=>[x*c+c/2,y*c+c/2]),c);
   if(J)return J.drache(cx,z.wurm,c,DIR[z.dir]);
   for(let i=z.wurm.length-1;i>=0;i--){const [x,y]=z.wurm[i];cx.fillStyle=i%2?'#8d4925':'#9c5630';cx.beginPath();
     cx.arc(x*c+c/2,y*c+c/2,c*(i?.46:.5),0,7);cx.fill();
