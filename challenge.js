@@ -5,12 +5,14 @@
    j:[Joker-Tage], h:{d:Tag, ok:[0|1,0|1]}}. Tage = laufende Nummer (Datum am Handy).
    Gemeldet wird von solo.js (Level, nur heute begonnene Läufe) und ablauf.js (Sieg gegen den Computer). */
 export const JOKER = 2, ENDE = 30;
-/* Allein: [Level an Tag 1, Level ab Tag 30] · Computer: höchste verlangte Stärke (0 Leicht, 1 Mittel, 2 Schwer; -1 = Spiel hat keine) */
-export const ALLEIN = [['gams-flucht', 3, 10], ['sudoku', 2, 4], ['brezn-wurm', 2, 7], ['farbensortieren', 2, 7], ['alm-segler', 2, 7],
-  ['minenfeld', 2, 5], ['kistl-packer', 2, 6], ['wortraten', 2, 4], ['brezn-fang', 3, 9], ['zahlenschieben', 3, 6], ['merkfolge', 2, 4],
-  ['bilderraetsel', 2, 6], ['alm-paare', 2, 7]];
+/* Allein: [Level an Tag 1, Level ab Tag 30] · Computer: höchste Stärke des Spiels (-1 = hat keine); verlangt wird höchstens Mittel (Josef 23.12.) */
+export const ALLEIN = [['gams-flucht', 3, 8], ['sudoku', 2, 3], ['brezn-wurm', 2, 5], ['farbensortieren', 2, 5], ['alm-segler', 2, 5],
+  ['minenfeld', 2, 4], ['kistl-packer', 2, 5], ['wortraten', 2, 3], ['brezn-fang', 3, 7], ['zahlenschieben', 3, 5], ['merkfolge', 2, 3],
+  ['bilderraetsel', 2, 5], ['alm-paare', 2, 5]];
 export const COMPUTER = [['watten', -1], ['vier-gewinnt', 2], ['kniffel', 2], ['muehle', 2], ['neunerln', -1], ['paare-duell', 2],
-  ['schiffe', -1], ['weidezaun', 2], ['maexle', 1], ['kritisch', -1], ['drei-in-reih', 1]];
+  ['schiffe', -1], ['weidezaun', 2], ['maexle', 1], ['kritisch', -1], ['drei-in-reih', 1], ['stiche', -1]];
+/* Stiche kommt erst ab 24.12. in die Reihe, damit sich die Aufgabe vom 23.12. nicht mitten am Tag ändert */
+const STICHE_AB = 20811;
 export const STAERKE = ['Leicht', 'Mittel', 'Schwer'];
 
 export const tagNr = (d = new Date()) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
@@ -29,9 +31,9 @@ export const jokerFrei = (z, d) => JOKER - aktuell(z, d).j.filter(x => woche(x) 
 export const stufe = (z, d) => z && z.t === d ? z.s : aktuell(z, d).s + 1;
 export function aufgaben(d, st) {
   const f = (Math.min(st, ENDE) - 1) / (ENDE - 1);
-  const [a, von, bis] = ALLEIN[d % ALLEIN.length], [c, max] = COMPUTER[d % COMPUTER.length];
+  const [a, von, bis] = ALLEIN[d % ALLEIN.length], L = d < STICHE_AB ? COMPUTER.slice(0, -1) : COMPUTER, [c, max] = L[d % L.length];
   return [{ id: a, art: 'allein', ziel: Math.round(von + (bis - von) * f) },
-    { id: c, art: 'computer', ziel: max < 0 ? 0 : Math.min(max, st < 10 ? 0 : st < 20 ? 1 : 2), ohne: max < 0 }];
+    { id: c, art: 'computer', ziel: max < 0 ? 0 : Math.min(max, st < 10 ? 0 : 1), ohne: max < 0 }];
 }
 export const erledigt = (z, d) => z && z.h && z.h.d === d ? [!!z.h.ok[0], !!z.h.ok[1]] : [false, false];
 

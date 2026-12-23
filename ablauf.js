@@ -56,7 +56,7 @@ function neuPrep(){
 /* Tagesaufgabe (Josef 23.12.): Link „…html#aufgabe<Stärke>“ → Aufstellung gegen den Computer fertig vorbelegt, Kartenspiele stark gekürzt.
    Die gemerkten Regeln und Mitspieler bleiben unverändert (regeln.aufgabe = kurzes Spiel). */
 const AUFGABE=(()=>{const m=/^#aufgabe(\d)$/.exec(location.hash);return m?+m[1]:null})();
-const KURZ={kritisch:{ziel:3},watten:{start:5,ziel:'null'},neunerln:{karten:3},kniffel:{modus:'digital'}};
+const KURZ={kritisch:{ziel:3},watten:{start:5,ziel:'null'},maexle:{leben:3},stiche:{art:'karten',laenge:3},kniffel:{modus:'digital'}};
 function aufgabePrep(){
   const regeln={...gemerkt(),...KURZ[S.id],aufgabe:1},g=G(regeln);
   const p={leute:[{id:'L0',name:meinName()}],dabei:['L0'],cpus:[],reihe:[],regeln,start:'zufall'};

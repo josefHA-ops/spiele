@@ -96,8 +96,8 @@ const save=()=>{if(!G())try{localStorage.setItem(KEY,JSON.stringify({z,W}))}catc
 const pub=()=>({z,zeig});
 function sync(){if(A.tisch&&A.host)Net.send({t:'state',...pub()})}
 function neuStart(su){
-  const n=su.spieler.length;z={n,leben:Array(n).fill(6),turn:su.start,phase:'wurf',ansage:null,seq:0,sieger:-1};W={};zeig=null;laeuft=true;gate=-1;busy=false;
-  Live.ereignis('Mäxle! Jeder hat 6 Leben.');weiter();
+  const n=su.spieler.length;const max=+su.regeln.leben||6;z={n,max,leben:Array(n).fill(max),turn:su.start,phase:'wurf',ansage:null,seq:0,sieger:-1};W={};zeig=null;laeuft=true;gate=-1;busy=false;
+  Live.ereignis(`Mäxle! Jeder hat ${max} Leben.`);weiter();
 }
 /* ---------- Ablauf (nur beim Gastgeber bzw. am Einzel-Handy) ---------- */
 function phase(p,extra){z.phase=p;z.seq++;Object.assign(z,extra||{});save();render();sync()}
@@ -157,7 +157,7 @@ function cpuSage(i,stufe){
 function render(){
   if(!z){$('#status').textContent='Warte auf den Start …';return}
   Live.zug(laeuft&&z.sieger<0?z.turn:-1);
-  $('#leute').innerHTML=z.leben.map((l,i)=>`<div class="pl${i===z.turn&&z.sieger<0?' dran':''}${l<=0?' aus':''}"><b>${esc(nm(i))}${lokal(i)&&A.tisch?' (du)':''}</b><span class="br">${Array.from({length:6},(_,k)=>Figuren.svg('brezn').replace('<svg ',k>=l?'<svg class="weg" ':'<svg ')).join('')}</span></div>`).join('');
+  $('#leute').innerHTML=z.leben.map((l,i)=>`<div class="pl${i===z.turn&&z.sieger<0?' dran':''}${l<=0?' aus':''}"><b>${esc(nm(i))}${lokal(i)&&A.tisch?' (du)':''}</b><span class="br">${Array.from({length:z.max||6},(_,k)=>Figuren.svg('brezn').replace('<svg ',k>=l?'<svg class="weg" ':'<svg ')).join('')}</span></div>`).join('');
   const t=z.turn,ich=lokal(t)&&!busy,dran=`${esc(nm(t))}`;
   let st='',kn='',tisch='',an='';
   if(z.ansage)an=`Angesagt: <b>${text(z.ansage.v)}</b> von ${esc(nm(z.ansage.von))}`;else if(z.phase!=='auf'&&z.phase!=='aus')an='Noch keine Ansage in dieser Runde.';
