@@ -32,10 +32,12 @@ function ohren(cx,x,y,t){
 }
 /* z = Spielzustand (y, duck, boden, weg), t = Zeit; wie in der Flucht: Kasten x..x+GB, Höhe GH bzw. GHD */
 function held(cx,z,t,GF){
-  const x=GF.GX,b=GF.GB,y=z.y,d=z.duck,h=d?GF.GHD:GF.GH,lauf=z.boden?Math.sin(z.weg/7):.7;
-  const rumpf=d?y+h*.56:y+h*.55,kx=x+b+(d?2:-4),ky=d?y+h*.4:y+10,bein=art==='t'?haut:art==='r'?'#5a6470':'#33405c';
-  const fuss=(a,s,f)=>{const fx=a+s*9*lauf,fy=y+h-1+(z.boden?-Math.max(0,s*lauf)*4:7);L(cx,[[a,rumpf+4],[(a+fx)/2+s*2,(rumpf+fy)/2+4],[fx,fy]],f,5);E(cx,fx+2.5,fy,5,3,'#241a14')};
-  if(!d){fuss(x+9,-1,bein);fuss(x+b-9,1,bein)}else for(const a of [x+4,x+b-6])E(cx,a+lauf*4,y+h-2,6,3,'#241a14');
+  const x=GF.GX,b=GF.GB,d=z.duck,h=d?GF.GHD:GF.GH,boden=z.y+h-1,S=Lauf.stand(z),lauf=S.a.dx,y=z.y+(d?0:S.wipp);
+  const rumpf=d?y+h*.56:y+h*.55,kx=x+b+(d?2:-3),ky=d?y+h*.4:y+10,bein=art==='t'?haut:art==='r'?'#5a6470':'#33405c';
+  const fuss=(f,farbe)=>Lauf.bein(cx,x+b/2,rumpf+4,x+b/2+f.dx*13,boden-f.hub*9+(z.boden?0:3),farbe,5,'#241a14');
+  if(!d){fuss(S.b,bein);cx.save();cx.globalAlpha=.3;fuss(S.b,'#000');cx.restore();                       // hinteres Bein dunkler
+    if(art!=='t')L(cx,[[x+b/2,ky+13],[x+b/2-7*lauf-2,ky+19],[x+b/2-13*lauf,ky+17-Math.max(0,-lauf)*3]],kleid,3.5);   // hinterer Arm
+    fuss(S.a,bein)}else for(const [a,f] of [[x+4,S.a],[x+b-6,S.b]])E(cx,a+f.dx*5,boden-1-f.hub*3,6,3,'#241a14');
   if(art==='t'){E(cx,x-4,rumpf-(d?1:6),11,d?4.5:6,kopf==='flosse'?kf:haut,d?.1:.6+Math.sin(t*11)*.1);E(cx,x+b/2,rumpf,b/2+3,d?h*.34:h*.21,haut,d?0:-.1);E(cx,x+b/2+5,rumpf+3,b*.3,d?h*.18:h*.12,kleid)}
   else{const rw=d?b/2+3:b*.34;cx.fillStyle=kleid;cx.beginPath();cx.roundRect(x+b/2-rw,d?y+h*.3:ky+7,rw*2,d?h*.55:rumpf-ky+2,6);cx.fill();
     L(cx,[[x+b/2+2,d?rumpf:ky+13],[x+b/2+11+lauf*4,(d?rumpf:ky+20)],[x+b/2+15+lauf*7,(d?rumpf+4:ky+15)]],kleid,4);E(cx,x+b/2+16+lauf*7,d?rumpf+4:ky+15,3,3,haut)}

@@ -17,7 +17,7 @@
    ohne Account nur auf diesem Handy (best:<spiel>). Offline erreichte Rekorde werden später nachgeschickt (best-aus2).
    Rekord-Hinweis (Josef 21.12., Nr. 7): unter der Leiste „Nächster: Steffi 42“ (auch „Dein Rekord“); beim Überholen kurzes Blinken, dann der
    Nächste; als neue Nummer 1 goldenes Band. Pause und Start zeigen alle Rekorde; am Ende sind neu Überholte markiert.
-   Solo.tote() / Solo.tot(wert): letzte 20 Fehlversuche (Stelle im Spiel) auf dem Handy, damit ein Spiel „hier bist du schon gescheitert“ zeichnen kann.
+   Solo.tote() / Solo.tot(wert, bild): letzte 20 Fehlversuche (Stelle im Spiel) auf dem Handy, damit ein Spiel „hier bist du schon gescheitert“ zeichnen kann.
    Kein Ton. „Animationen wenig“ (Mein Bereich) gibt es als Solo.viel. */
 (()=>{
 const ls={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -285,8 +285,9 @@ function rangHtml(){
 }
 /* Letzte 20 Fehlversuche (Nr. 8): je Spiel/Spielart eine Liste von Stellen (Zahl), auf dem Handy */
 const toteKey=()=>'solo-tote:'+listId();
-function tote(){return(ls.get(toteKey())||[]).filter(x=>typeof x==='number')}
-function tot(wert){if(!S||!isFinite(wert))return;const a=tote();a.push(Math.round(wert));ls.set(toteKey(),a.slice(-20))}
+/* je Eintrag {w: Stelle, b: Bild der Figur von damals}; alte Einträge waren nur die Zahl */
+function tote(){return(ls.get(toteKey())||[]).map(x=>typeof x==='number'?{w:x}:x).filter(x=>x&&typeof x.w==='number')}
+function tot(wert,bild){if(!S||!isFinite(wert))return;const a=tote();a.push({w:Math.round(wert),...(bild&&{b:bild})});ls.set(toteKey(),a.slice(-20))}
 function ticket(){if(!konto()){ereignis('Fehler melden geht mit Account (Startseite → Mein Bereich).');return}import('./ticket.js').then(m=>m.oeffnen()).catch(()=>ereignis('Gerade nicht möglich – bitte später nochmal.'))}
 /* Pause: Spielfeld ganz verdeckt; „Weiter“ → 3-2-1 */
 const standText=()=>tag?'Rätsel des Tages':`Level ${lvl} · ${pkt} ${esc(S.einheit)}`;

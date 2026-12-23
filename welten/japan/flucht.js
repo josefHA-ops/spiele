@@ -41,10 +41,10 @@ function hindernis(cx,h,t){const{x,y,b}=h;
     for(let k=x+s-4;k<x+b-s;k+=10)E(cx,k+6,y+h.h-6,7,6,'#828a93')}
   else if(h.typ==='stamm')bambus(cx,x,y,b,h.h);else if(h.typ==='zaun'||h.typ==='holz')zaun(cx,h);else if(h.typ==='vogel')kraehen(cx,h,t);else tanuki(cx,h,t)}
 /* Ninja-Fuchs: Beine dehnen sich (Steffi!), Schal flattert, Ducken = flach nach vorne */
-function held(cx,z,t,GF){const x=GF.GX,b=GF.GB,y=z.y,d=z.duck,h=d?GF.GHD:GF.GH,lauf=z.boden?Math.sin(z.weg/7):.7;
+function held(cx,z,t,GF){const x=GF.GX,b=GF.GB,d=z.duck,h=d?GF.GHD:GF.GH,boden=z.y+h-1,S=Lauf.stand(z),y=z.y+(d?0:S.wipp);
   const rumpf=d?y+h*.55:y+h*.52,kx=x+b+(d?3:-1),ky=d?y+h*.42:y+9;
-  const fuss=(a,s)=>{const fx=a+s*9*lauf,fy=y+h-1+(z.boden?-Math.max(0,s*lauf)*4:7);L(cx,[[a,rumpf+3],[(a+fx)/2+s*2,(rumpf+fy)/2+3],[fx,fy]],'#c85a18',4.5);E(cx,fx+2,fy,4.5,2.8,'#2a1a14')};
-  if(!d){fuss(x+6,-1);fuss(x+b-7,1)}else for(const a of [x+4,x+b-4])E(cx,a+lauf*4,y+h-2,6,3,'#2a1a14');
+  const fuss=(f,farbe)=>Lauf.bein(cx,x+b/2,rumpf+3,x+b/2+f.dx*15,boden-f.hub*9+(z.boden?0:3),farbe,4.5,'#2a1a14');   // lange Beine (Steffi!)
+  if(!d){fuss(S.b,'#9a4410');fuss(S.a,'#c85a18')}else for(const [a,f] of [[x+4,S.a],[x+b-4,S.b]])E(cx,a+f.dx*5,boden-1-f.hub*3,6,3,'#2a1a14');
   const s=Math.sin(t*11)*4;                                                                      // Schwanz + Schal
   E(cx,x-7,rumpf-(d?1:7),13,d?5.5:8,'#e8721f',d?.1:.55+s*.03);E(cx,x-15,rumpf-(d?2:13),6,d?3.5:4.5,'#fff3e2',.55);
   L(cx,[[kx-7,ky+6],[x+2,rumpf-13+s],[x-18,rumpf-10-s]],'#d9382c',4);

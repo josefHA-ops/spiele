@@ -46,6 +46,8 @@ html.links .zwei{flex-direction:row-reverse}
 <script src="welten/japan/flucht.js"></script>
 <script src="welten/held.js"></script>
 <script src="welten/rennen.js"></script>
+<script src="laufen.js"></script>
+<script src="geister.js"></script>
 <script src="info.js"></script>
 <script src="auth.js"></script>
 <script src="solo.js"></script>
@@ -105,7 +107,7 @@ function gfSchritt(z,dt,ein,rnd){
   z.hs=z.hs.filter(h=>h.x+h.b>-40)}
 const gfPunkte=z=>Math.floor(z.weg/20)+z.bonus;
 
-const WB=360,WH=330,cv=document.getElementById('feld'),cx=cv.getContext('2d');
+const WB=360,WH=330,cv=document.getElementById('feld'),cx=cv.getContext('2d'),FELD=cx;
 if(window.Themen)Themen.canvas(cx);
 let z=null,raf=0,t0=0,acc=0,sk=1,ein={sprung:false,duck:false},berge=0;
 const druck={sprung:new Set(),duck:new Set()};
@@ -130,7 +132,7 @@ function tick(t){
       else if(z.ev==='hind'&&z.anz===1)Solo.ereignis('Das erste Hindernis geschafft!')}
     anzeigen()}
   t0=t;mal();
-  if(z.tot){const p=gfPunkte(z);Solo.tot(z.weg);Solo.ereignis(`An ${NAME[z.wo]||'einem Hindernis'} hängengeblieben – ${p} Punkte`);
+  if(z.tot){const p=gfPunkte(z);Solo.tot(z.weg,Geist.foto(g=>selbst(g,z.t)));Solo.ereignis(`An ${NAME[z.wo]||'einem Hindernis'} hängengeblieben – ${p} Punkte`);
     if(Solo.viel){sturz={t:0,typ:z.wo,y:z.y};let l=performance.now();   // lustiger Sturz je Hindernis (Nr. 10), dann Ergebnis
       const f=n=>{sturz.t+=Math.min(.05,(n-l)/1000);l=n;mal();if(sturz.t<1)requestAnimationFrame(f);else Solo.ende(p)};
         requestAnimationFrame(f)}
@@ -180,13 +182,12 @@ function vogel(h,t){const x=h.x,y=h.y,fl=Math.sin(t*18)*6;cx.fillStyle='#2e7d32'
   cx.fillStyle='#43a047';cx.beginPath();cx.moveTo(x+h.b*.5,y+h.h*.4);cx.lineTo(x+h.b*.8,y-6+fl);cx.lineTo(x+h.b*.9,y+h.h*.4);cx.fill();
   cx.fillStyle='#ffb300';cx.beginPath();cx.moveTo(x,y+h.h/2-3);cx.lineTo(x-7,y+h.h/2);cx.lineTo(x,y+h.h/2+3);cx.fill();cx.fillStyle='#fff';
     cx.beginPath();cx.arc(x+6,y+h.h/2-3,2.6,0,7);cx.fill();cx.fillStyle='#000';cx.beginPath();cx.arc(x+5.5,y+h.h/2-3,1.3,0,7);cx.fill()}
-function gams(z,t){if(window.Welt&&Welt.flucht)return Welt.flucht.held(cx,z,t,GF);
-  const x=GF.GX,b=GF.GB,y=z.y,d=z.duck,bein=z.boden?Math.sin(z.weg/7):0.6,h=d?GF.GHD:GF.GH,kx=x+b+2,ky=d?y+6:y+8;
+function gams(z,t,cx=FELD){if(window.Welt&&Welt.flucht)return Welt.flucht.held(cx,z,t,GF);
+  const x=GF.GX,b=GF.GB,d=z.duck,S=Lauf.stand(z),bein=S.a.dx,y=z.y+(d?0:S.wipp),h=d?GF.GHD:GF.GH,kx=x+b+2,ky=d?y+6:y+8;
   if(window.Themen&&Themen.an){const g=Math.max(b,GF.GH)*1.1,wipp=z.boden?Math.abs(bein)*2:0;cx.save();cx.translate(x+b/2,y+h/2-wipp);
     cx.scale(1,d?h/GF.GH*1.15:1);Themen.male(cx,'gams',0,0,g,true);cx.restore();return}
-  cx.strokeStyle='#4e342e';cx.lineWidth=3;cx.lineCap='round';
-  if(!d){[[x+5,1],[x+9,-1],[x+b-6,-1],[x+b-2,1]].forEach(([lx,s])=>{cx.beginPath();cx.moveTo(lx,y+h*.62);cx.lineTo(lx+bein*5*s,GF.BODEN-1);
-    cx.stroke()})}
+  if(!d){const vier=[[x+b-4,S.b,'#3b2a22'],[x+7,S.a,'#3b2a22'],[x+b-8,S.a,'#5d4037'],[x+3,S.b,'#5d4037']];   // vier Beine, über Kreuz
+    for(const [hx,f,farbe] of vier)Lauf.bein(cx,hx,y+h*.55,hx+f.dx*8,z.y+h-2-f.hub*7,farbe,3,'#241a14')}
   cx.fillStyle='#795548';cx.beginPath();cx.ellipse(x+b/2,d?y+h*.6:y+h*.48,b/2+2,d?h*.42:h*.22,0,0,7);cx.fill();
   cx.beginPath();cx.ellipse(x+b/2+6,y+h*(d?.45:.35),8,d?5:9,-.6,0,7);cx.fill();
   cx.fillStyle='#795548';cx.beginPath();cx.ellipse(kx,ky,7,6,0,0,7);cx.fill();
@@ -207,12 +208,10 @@ let pal=null,vorBoden=true,lande=0,sturz=null,tote=[];
 const farbe=a=>`rgb(${a.map(Math.round)})`;
 function palStep(ziel,sofort){if(!pal||sofort)pal=JSON.parse(JSON.stringify(ziel));
   else for(const k in ziel){if(Array.isArray(ziel[k]))pal[k]=pal[k].map((v,i)=>v+(ziel[k][i]-v)*.04);else pal[k]+=(ziel[k]-pal[k])*.04}}
-function grab(x){if(window.Welt&&Welt.flucht)return Welt.flucht.gedenkstein(cx,x,GF.BODEN);cx.save();cx.globalAlpha=.9;
-  cx.fillStyle='#9e9e9e';cx.beginPath();cx.moveTo(x-8,GF.BODEN);cx.lineTo(x-8,GF.BODEN-20);
-  cx.arc(x,GF.BODEN-20,8,Math.PI,0);cx.lineTo(x+8,GF.BODEN);cx.fill();   // Gedenkstein: hier bist du schon gescheitert
-  cx.strokeStyle='#424242';cx.lineWidth=2;cx.beginPath();cx.moveTo(x,GF.BODEN-26);cx.lineTo(x,GF.BODEN-12);cx.moveTo(x-4,GF.BODEN-21);
-    cx.lineTo(x+4,GF.BODEN-21);cx.stroke();
-  cx.fillStyle='#e53935';cx.beginPath();cx.arc(x+10,GF.BODEN-2,2.2,0,7);cx.fill();cx.restore()}
+/* Hier bist du schon gescheitert: der Geist der Figur von damals */
+const selbst=(g,t)=>{g.translate(-GF.GX-GF.GB/2,-GF.GH/2);gams({y:0,duck:false,boden:true,weg:14,vy:0},t,g)};
+let ich=null;
+function grab(d,x,t,i){const img=Geist.bild(d.b||(ich=ich||Geist.foto(g=>selbst(g,0))));if(img)Geist.schweben(cx,img,x,GF.BODEN,Solo.viel?t:0,i)}
 function sturzZeichnen(t){const u=Math.min(1,sturz.t/.9),typ=sturz.typ,mx=GF.GX+GF.GB/2,my0=sturz.y+GF.GH/2,my=my0+(GF.BODEN-GF.GH/2-my0)*u;
   const hoch=typ==='vogel'?60:typ==='murmel'?40:110,px=mx-(typ==='vogel'?14:38)*u,py=my-hoch*Math.sin(Math.PI*Math.min(1,u*1.05));
   const rot={stein:-4,doppel:-4,stamm:-2,holz:-2,zaun:-2,vogel:1,murmel:.5}[typ]*Math.PI*u;
@@ -242,7 +241,7 @@ function mal(){
     cx.ellipse(x+60,GF.BODEN+5,26,3,0,0,7);cx.fill()}}   // Eisflecken (nur Optik)
   }
   if(!z)return;
-  for(const d of tote){const x=GF.GX+14+d-z.weg;if(x>-20&&x<WB+20)grab(x)}
+  tote.forEach((d,i)=>{const x=GF.GX+14+d.w-z.weg;if(x>-50&&x<WB+50)grab(d,x,t,i)});
   for(const h0 of z.hs)for(const h of h0.typ==='vogel'?[h0]:gfStuecke(h0)){if(J)J.hindernis(cx,h,t);else if(h.typ==='stein')stein(h.x,h.y,h.b,h.h);else if(h.typ==='doppel')geroell(h);else if(h.typ==='stamm')stamm(h);else if(h.typ==='zaun'||h.typ==='holz')zaun(h);else if(h.typ==='murmel')murmel(h,t);else if(h.h>40)schwarm(h,t);else vogel(h,t)}
   if(!J&&P.sn>.05&&Solo.viel){cx.fillStyle=`rgba(255,255,255,${P.sn*.85})`;for(let i=0;i<36;
     i++){const fx=((i*71-off*.12+Math.sin(t*1.3+i)*9)%WB+WB)%WB,fy=((i*37+t*(26+i%4*8))%(GF.BODEN-6));cx.beginPath();

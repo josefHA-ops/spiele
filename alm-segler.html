@@ -43,6 +43,7 @@ header p{margin:0;opacity:.85}
 <script src="welten/szene.js"></script>
 <script src="welten/japan/segler.js"></script>
 <script src="welten/flug.js"></script>
+<script src="geister.js"></script>
 <script src="info.js"></script>
 <script src="auth.js"></script>
 <script src="solo.js"></script>
@@ -100,7 +101,7 @@ function tick(t){
     anzeigen()}else tipps=0;
   t0=t;mal();
   if(z.tot){const w={stamm:'Am Tor gestreift',boden:'Bruchlandung',oben:'Zu hoch hinaus'}[z.wo]||'Abgestürzt';
-    Solo.tot(z.score);Solo.ereignis(`${w} – ${z.score} ${z.score===1?'Tor':'Tore'} geschafft`);
+    Solo.tot(z.score,Geist.foto(g=>{g.scale(1.25*MASS.s,1.25*MASS.s);g.translate(-MASS.x,-MASS.y);figur(g,z.t)}));Solo.ereignis(`${w} – ${z.score} ${z.score===1?'Tor':'Tore'} geschafft`);
       setTimeout(()=>Solo.ende(z.score),Solo.viel?600:100);return}
   raf=requestAnimationFrame(tick)}
 function anzeigen(){Solo.punkte(z.score);document.getElementById('pk').textContent=z.score}
@@ -140,9 +141,13 @@ function bruch(x,y,a){if(J)return J.bruch(cx,x,y,a);cx.save();cx.translate(x,y);
   cx.moveTo(10,0);cx.lineTo(-9,-6);
   cx.lineTo(-4,0);cx.lineTo(-9,5);cx.closePath();cx.fill();
   cx.strokeStyle='#fff';cx.lineWidth=1;cx.beginPath();cx.moveTo(10,0);cx.lineTo(-4,0);cx.stroke();cx.restore()}
-function absturz(t){const k=tote.filter(n=>n===t.nr-1).length;if(!k)return;
-  for(let i=0;i<Math.min(k,4);i++)bruch(t.x-12-i*13,AS.FH+6+(i%2)*4,(i%2?.5:-.35)+i*.3);
-  if(k>1){cx.fillStyle='#fff';cx.font='600 11px Fredoka,system-ui,sans-serif';cx.fillText('×'+k,t.x-14-Math.min(k,4)*13,AS.FH+22)}}
+/* liegen bleibt die Figur von damals (auch wenn jetzt ein anderes Thema dran ist); alte Einträge ohne Bild: Papierflieger */
+function absturz(t){const L=tote.filter(d=>d.w===t.nr-1),k=L.length;if(!k)return;
+  L.slice(-4).forEach((d,i)=>{const x=t.x-14-i*17,y=AS.FH+7+(i%2)*4,dreh=(i%2?2.6:-.5)+i*.25,img=Geist.bild(d.b);
+    if(!img)return bruch(x,y,dreh);
+    cx.fillStyle='#00000040';cx.beginPath();cx.ellipse(x,y+9,13,3,0,0,7);cx.fill();
+    cx.save();cx.translate(x,y);cx.rotate(dreh);cx.drawImage(img,-Geist.G/2,-Geist.G/2,Geist.G,Geist.G);cx.restore()});
+  if(k>1){cx.fillStyle='#fff';cx.font='600 11px Fredoka,system-ui,sans-serif';cx.fillText('×'+k,t.x-18-Math.min(k,4)*17,AS.FH+22)}}
 function mal(){
   if(J)J.hintergrund(cx,WB,WH,AS.FH,z?z.t:0);else{
   const g=cx.createLinearGradient(0,0,0,AS.FH);g.addColorStop(0,'#1a237e');g.addColorStop(.65,'#6a3d8f');g.addColorStop(1,'#ff8f00');
