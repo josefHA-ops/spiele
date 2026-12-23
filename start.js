@@ -289,7 +289,7 @@ function namensDialog(titel, wert, ok) {
 /* ================= Zusammen: Tisch ================= */
 let onlineListe = [], offOnline = null, weg = 0, alleLeute = false;   // weg: Zwischenschritt beim Verlassen/Auflösen
 function online(on) {
-  if (on && !offOnline && T()) offOnline = T().onOnline(l => { onlineListe = l; const el = document.getElementById('onl'); if (el) el.innerHTML = onlineHtml() });
+  if (on && !offOnline && T()) offOnline = T().onOnline(l => { onlineListe = l; onlineMalen() });
   if (!on && offOnline) { offOnline(); offOnline = null }
 }
 /* Titel aus dem Spielebuch (👑 🎯 🔥) neben dem Namen (Josef 22.12.) */
@@ -305,17 +305,31 @@ async function titelLaden() {
 /* Knopf zur Tagesaufgabe (challenge.js) neben „Alle zeigen“, mit aktueller Serie */
 let CH = null;
 import('./challenge.js').then(m => { CH = m; render() }).catch(() => { });
-function aufgabeKnopf() {
-  let t = '';
-  if (CH) { const z = CH.laden(), d = CH.tagNr(), s = CH.aktuell(z, d).s; t = `${z.t === d ? ' ✓' : ''}${s ? ` 🔥${s}` : ''}` }
-  return `<button class="alt" data-act="aufgabe">🎯 Aufgabe${t}</button>`;
+function aufgabeKachel() {
+  let kopf = '🎯 Aufgabe', zeilen = '';
+  if (CH) {
+    const z = CH.laden(), d = CH.tagNr(), ser = CH.aktuell(z, d).s, ok = CH.erledigt(z, d);
+    kopf += `${z.t === d ? ' ✓' : ''}${ser ? ` 🔥${ser}` : ''}`;
+    zeilen = CH.aufgaben(d, CH.stufe(z, d)).map((a, i) => {
+      const sp = SPIELE.find(x => x.id === a.id);
+      return `<span class="ta-z${ok[i] ? ' ok' : ''}">${sp.svg}<span><b>${esc(sp.name)}</b><small>${ok[i] ? '✅ geschafft' : a.art === 'allein' ? `Level ${a.ziel}` : 'Sieg'}</small></span></span>`;
+    }).join('');
+  }
+  return `<button class="ta-k" data-act="aufgabe"><b class="ta-kopf">${kopf}</b>${zeilen}</button>`;
+}
+/* Online-Karte neu füllen; niemand zu zeigen → Aufgabe steht daneben (halbe Breite), sonst darüber (ganze Breite) */
+function onlineMalen() {
+  const el = document.getElementById('onl'); if (!el) return;
+  el.innerHTML = onlineHtml();
+  const karte = el.closest('.online'); if (!karte) return;
+  karte.classList.toggle('breit', !!el.querySelector('.avw'));
+  const k = karte.querySelector('.ta-k'); if (k) k.outerHTML = aufgabeKachel();
 }
 function aufgabeOeffnen() {
   import('./challenge-seite.js').then(m => { rein('aufgabe'); m.oeffnen(() => { raus('aufgabe'); render() }) }).catch(e => console.warn('Tagesaufgabe', e));
 }
 function onlineHtml() {
-  const aufStart = who() && T() && (!T().code || ss.get('tisch-ansicht') === 'start');
-  if (!onlineListe.length) return '<li class="leer">Noch niemand sonst hat einen Account.</li>' + (aufStart ? `<li class="mehr">${aufgabeKnopf()}</li>` : '');
+  if (!onlineListe.length) return '<li class="leer">Noch niemand sonst hat einen Account.</li>';
   const d = T().data, host = T().host, an = onlineListe.filter(p => p.on), aus = onlineListe.length - an.length;
   const liste = alleLeute ? onlineListe : an;
   return (an.length ? '' : '<li class="leer">Gerade ist sonst niemand online.</li>') + liste.map(p => {
@@ -331,7 +345,7 @@ function onlineHtml() {
       knopf = a && a.code === p.tisch ? '<span class="eing">angeklopft</span>' : `<button class="klopf" data-act="anklopfen" data-c="${esc(p.tisch)}" aria-label="Bei ${esc(p.name)} am Tisch anklopfen">Anklopfen</button>`;
     } else if (!T().code && who()) knopf = `<button class="plus" data-act="einladen-neu" data-u="${esc(p.uid)}" aria-label="${esc(p.name)} einladen (öffnet einen Tisch)">+</button>`;   // direkt einladen: Tisch geht automatisch auf
     return `<li><span class="avw">${M.bild(p.av, p.name)}<i class="dot ${p.on ? 'on' : ''}"></i></span><span><b>${esc(p.name)}${zeichen(p.uid)}</b><small>${esc(st)}</small></span>${knopf}</li>`;
-  }).join('') + (aus || aufStart ? `<li class="mehr">${aus ? `<button class="alt" data-act="alle-leute">${alleLeute ? 'Nur online' : `Alle zeigen (${aus})`}</button>` : ''}${aufStart ? aufgabeKnopf() : ''}</li>` : '');
+  }).join('') + (aus ? `<li class="mehr"><button class="alt" data-act="alle-leute">${alleLeute ? 'Nur wer online ist' : `Alle zeigen (${aus})`}</button></li>` : '');
 }
 function qrSvg(text) {
   const q = QR(0, 'M'); q.addData(text); q.make();
@@ -359,7 +373,10 @@ function spielwahl(n, wahl) {   // wahl = angetippte Spiele bei der Abstimmung; 
     ${gruppen.map(g => `<button class="tw-g" data-act="gruppe" data-g="${g.id}" aria-expanded="${wahlGruppe === g.id}"><span>${esc(g.name)}<small>${g.l.length} Spiele${gew(g.l) ? ` · <b class="tw-n">${gew(g.l)} ✓</b>` : ''}</small></span><span class="mini">${g.l.slice(0, 4).map(s => `<i class="${s.farbe}">${s.svg}</i>`).join('')}</span></button>
       ${wahlGruppe === g.id ? `<div class="wahl">${g.l.map(knopf).join('')}</div>` : ''}`).join('')}`;
 }
-function leuteKarte() { return `<section class="card"><h2>Online</h2><ul class="leute" id="onl">${onlineHtml()}</ul></section>` }
+function leuteKarte() {
+  const breit = onlineListe.some(p => alleLeute || p.on);
+  return `<section class="card online${breit ? ' breit' : ''}"><div class="on-l"><h2>Online</h2><ul class="leute" id="onl">${onlineHtml()}</ul></div>${who() ? aufgabeKachel() : ''}</section>`;
+}
 function tischSeite() {
   const t = T(), d = t.data, code = t.code, host = t.host, u = who();
   if (!d) return `<section class="card"><h2>Tisch ${esc(code)}</h2><p>${t.online ? 'Lade Tisch …' : 'Keine Internetverbindung. Der Tisch braucht Internet.'}</p>
@@ -486,7 +503,7 @@ app.addEventListener('click', async e => {
   const a = b.dataset.act, t = T();
   const fehler = (m) => { const el = document.getElementById('zerr'); if (el) el.textContent = m; else t.hinweis(m) };
   if (a === 'aufgabe') return aufgabeOeffnen();
-  if (a === 'alle-leute') { alleLeute = !alleLeute; const el = document.getElementById('onl'); if (el) el.innerHTML = onlineHtml(); return }
+  if (a === 'alle-leute') { alleLeute = !alleLeute; return onlineMalen() }
   if (a === 'hoch') { pfad.pop(); ss.set('pfad', pfad); raus('ordner'); return render() }
   if (a === 'neuordner') return namensDialog(pfad.length ? 'Neuer Unterordner' : 'Neuer Ordner', '', n => { aktListe().list.push({ f: rid(), name: n, items: [] }); speichere(); render() });
   if (a === 'eroeffnen') { b.disabled = true; b.textContent = 'Einen Moment …'; try { await t.open(); ss.set('tisch-ansicht', null) } catch (x) { fehler(x.message || 'Hat nicht geklappt.'); b.disabled = false; b.textContent = 'Tisch eröffnen' } return }
@@ -563,7 +580,7 @@ document.addEventListener('tickets-offen', e => { offeneTickets = e.detail; kopf
 document.addEventListener('konto', () => {
   render(); tischLinkPruefen();
   GL.start(kopf);
-  if (who() && CH) CH.abgleichen().then(() => { const el = document.getElementById('onl'); if (el) el.innerHTML = onlineHtml() });
+  if (who() && CH) CH.abgleichen().then(onlineMalen);
   setTimeout(neuheit, 900);   // einmalige Vorstellung (nach dem Zeichnen und nach der Einführung-Prüfung)
   if (who()) import('./einfuehrung.js').then(m => m.pruefen()).catch(e => console.warn('Einführung', e));   // Plan X: fortsetzen bzw. (nach Freigabe) starten
   const u = who(); if (u && window.Konto && Konto.ready && einstLauf !== u.uid) { einstLauf = u.uid; syncEinst(); import('./push.js').then(m => m.auffrischen()).catch(() => { }) }
