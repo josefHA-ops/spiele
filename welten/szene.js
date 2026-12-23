@@ -74,7 +74,23 @@ function malen(cx,WB,WH,boden,off,t,extra){
   R(cx,0,boden-3,WB,WH-boden+3,S.boden[1]);R(cx,0,boden-3,WB,8,S.boden[0]);
   for(let x=-mod(off,44);x<WB;x+=44){E(cx,x+8,boden+14,6,2.5,S.boden[0]);E(cx,x+28,boden+27,9,3,'#00000025')}
 }
-Welt.szene={malen,E,P,L,R,mod};
+/* Reise (Josef 23.12.2026, Segler): endlose Landschaft in zwei Ebenen, viel langsamer als die Hindernisse; der Boden
+   läuft gleich schnell wie sie. weg = zurückgelegte Strecke. Kacheln abwechselnd gespiegelt und verschieden hoch. */
+const HOCH=[1,.78,1.12,.9,.66,1.04,.84];
+function ebene(cx,WB,boden,weg,breit,hoch,dazu){const [art,f]=S.fern,zeichne=FERN[art];if(!zeichne)return;const W=360*breit,pos=weg+dazu;
+  for(let k=Math.floor(pos/W);k*W-pos<WB;k++){const spiegel=k%2!==0;cx.save();cx.translate(k*W-pos+(spiegel?W:0),boden);
+    cx.scale(spiegel?-breit:breit,hoch*HOCH[mod(k,HOCH.length)]);zeichne(cx,0,0,f);cx.restore()}}
+function reise(cx,WB,WH,boden,weg,t){
+  const [o,u]=S.himmel,g=cx.createLinearGradient(0,0,0,boden);g.addColorStop(0,o);g.addColorStop(1,u);cx.fillStyle=g;cx.fillRect(0,0,WB,WH);
+  gestirn(cx,WB-66,Math.min(66,boden*.3),Math.min(26,boden*.12),o);
+  if(!FERN[S.fern[0]])for(let i=0;i<40;i++){const x=mod(i*97-weg*(i%2?.05:.1),WB),y=(i*61)%(boden-20);R(cx,x,y,1.5+i%2,1.5+i%2,'#ffffffb0')}
+  cx.save();cx.globalAlpha=.45;ebene(cx,WB,boden-48,weg*.07,.62,.62,140);cx.restore();
+  cx.save();cx.globalAlpha=.78;ebene(cx,WB,boden,weg*.22,1,.92,0);cx.restore();      // etwas blasser: ruhiger, Figur bleibt vorn
+  teilchen(cx,WB,boden-6,t);
+  R(cx,0,boden-3,WB,WH-boden+3,S.boden[1]);R(cx,0,boden-3,WB,8,S.boden[0]);
+  for(let x=-mod(weg,44);x<WB;x+=44){E(cx,x+8,boden+14,6,2.5,S.boden[0]);E(cx,x+28,boden+27,9,3,'#00000025')}
+}
+Welt.szene={malen,reise,E,P,L,R,mod};
 /* Kopfzeile jeder Spielseite: ein Stück der Landschaft hinter dem Titel */
 document.addEventListener('DOMContentLoaded',()=>{const h=document.querySelector('header');if(!h)return;
   const c=document.createElement('canvas');c.width=720;c.height=180;const x=c.getContext('2d');x.scale(1.5,1.5);x.save();x.translate(0,-70);malen(x,480,190,170,40,3);x.restore();

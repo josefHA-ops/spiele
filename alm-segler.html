@@ -71,7 +71,7 @@ function asSchritt(z,dt,tipp,rnd){
   if(!z.los){z.y=150+Math.sin(z.t*3)*6;return}
   z.vy+=AS.G*dt;z.y+=z.vy*dt;
   if(z.y<=0||z.y+AS.FHH>=AS.FH){z.tot=true;z.wo=z.y<=0?'oben':'boden';return}
-  const dx=z.v*dt,mx=AS.FX+AS.FB/2;
+  const dx=z.v*dt,mx=AS.FX+AS.FB/2;z.weg=(z.weg||0)+dx;   // weg: bewegt den Hintergrund im Verhältnis zu den Toren
   for(const t of z.tore){t.x-=dx;
     if(t.bewegt){t.ly+=t.ry*35*dt;if(t.ly<30){t.ly=30;t.ry=1}if(t.ly+t.lh>AS.FH-30){t.ly=AS.FH-30-t.lh;t.ry=-1}}
     if(!t.ok&&t.x+AS.SB/2<mx){t.ok=true;z.score++;z.ev='tor';if(z.score%AS.LVT===0){z.lv++;z.v=asParam(z.lv).v;z.ev='level'}}
@@ -150,13 +150,14 @@ function absturz(t){const L=tote.filter(d=>d.w===t.nr-1),k=L.length;if(!k)return
     cx.save();cx.translate(x,y);cx.rotate(dreh);cx.drawImage(img,-Geist.G/2,-Geist.G/2,Geist.G,Geist.G);cx.restore()});
   if(k>1){cx.fillStyle='#fff';cx.font='600 11px Fredoka,system-ui,sans-serif';cx.fillText('×'+k,t.x-18-Math.min(k,4)*17,AS.FH+22)}}
 function mal(){
-  if(J)J.hintergrund(cx,WB,WH,AS.FH,z?z.t:0);else{
+  if(J)J.hintergrund(cx,WB,WH,AS.FH,z?z.t:0,z&&z.weg||0);else{
   const g=cx.createLinearGradient(0,0,0,AS.FH);g.addColorStop(0,'#1a237e');g.addColorStop(.65,'#6a3d8f');g.addColorStop(1,'#ff8f00');
     cx.fillStyle=g;cx.fillRect(0,0,WB,WH);
-  const off=z?(z.t*20)%22:0;cx.fillStyle='#1b2f25';
-  for(const b of WALD){const x=b.x-off;cx.beginPath();cx.moveTo(x,AS.FH);cx.lineTo(x+11,AS.FH-b.h);cx.lineTo(x+22,AS.FH);cx.fill()}
-  cx.fillStyle='#3a6642';cx.fillRect(0,AS.FH,WB,WH-AS.FH);cx.fillStyle='#2e5235';for(let x=-(z?(z.t*(z.v||0))%30:0);x<WB;
-    x+=30)cx.fillRect(x,AS.FH+8,14,3);
+  const weg=z&&z.weg||0;   // zwei Wald-Ebenen viel langsamer als die Tore, der Boden gleich schnell
+  for(const [tempo,hoch,farbe] of [[.07,1.9,'#4a3f66'],[.22,1,'#1b2f25']]){const L=WALD.length*22;cx.fillStyle=farbe;
+    WALD.forEach((b,i)=>{const x=((b.x+(hoch>1?170:0)-weg*tempo)%L+L)%L-30,h=(hoch>1?WALD[(i+7)%WALD.length]:b).h*hoch;
+      cx.beginPath();cx.moveTo(x,AS.FH);cx.lineTo(x+11*hoch,AS.FH-h);cx.lineTo(x+22*hoch,AS.FH);cx.fill()})}
+  cx.fillStyle='#3a6642';cx.fillRect(0,AS.FH,WB,WH-AS.FH);cx.fillStyle='#2e5235';for(let x=-(weg%30);x<WB;x+=30)cx.fillRect(x,AS.FH+8,14,3);
   }
   if(!z)return;
   for(const t of z.tore){absturz(t);stamm(t.x,0,t.ly);stamm(t.x,t.ly+t.lh,AS.FH);kranz(t.x,t.ly,true);kranz(t.x,t.ly+t.lh)}

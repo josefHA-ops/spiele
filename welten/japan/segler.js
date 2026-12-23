@@ -13,17 +13,17 @@ function pagode(cx,x,fuss){cx.fillStyle='#3a1f3f';
 function kirschbaum(cx,x,fuss,g){cx.strokeStyle='#4a2a22';cx.lineWidth=4*g;cx.beginPath();cx.moveTo(x,fuss);cx.quadraticCurveTo(x-4*g,fuss-18*g,x+3*g,fuss-30*g);cx.stroke();
   [[-12,-30,13],[4,-42,15],[16,-30,12],[0,-28,12]].forEach(([a,b,r])=>E(cx,x+a*g,fuss+b*g,r*g,r*.8*g,'#f4a6c0'));
   [[-8,-36],[8,-46],[18,-33],[-2,-30]].forEach(([a,b])=>E(cx,x+a*g,fuss+b*g,3*g,3*g,'#ffd9e5'))}
-function hintergrund(cx,WB,WH,FH,t){
+function hintergrund(cx,WB,WH,FH,t,weg){
   const g=cx.createLinearGradient(0,0,0,FH);g.addColorStop(0,'#35245f');g.addColorStop(.5,'#c45b86');g.addColorStop(1,'#ffc58a');cx.fillStyle=g;cx.fillRect(0,0,WB,WH);
   E(cx,268,150,52,52,'#ff5a4d');for(const [y,h] of [[168,3],[180,4],[192,5]]){cx.fillStyle='#e9937f';cx.fillRect(210,y,120,h)}   // untergehende Sonne
   wolke(cx,lauf(t,6,460)+400,60,1);wolke(cx,lauf(t+40,9,460)+420,112,.7);
   P(cx,[[-10,FH-40],[120,150],[142,142],[160,150],[300,FH-40]],'#5b4a86');                                          // Fuji mit Schneekappe
   P(cx,[[91,190],[120,150],[142,142],[160,150],[192,190],[175,182],[163,196],[148,180],[132,198],[118,182],[104,192]],'#f6f0ff');
-  for(let x=lauf(t,10,190)-20;x<WB+100;x+=190)E(cx,x+60,FH-18,120,46,'#4a2f63');                                     // Hügel
-  for(let x=lauf(t,18,420);x<WB+60;x+=420){pagode(cx,x+300,FH-30);kirschbaum(cx,x+90,FH-14,1);kirschbaum(cx,x+135,FH-8,.7)}
+  for(let x=lauf(weg,.08,190)-20;x<WB+100;x+=190)E(cx,x+60,FH-18,120,46,'#4a2f63');                                     // Hügel
+  for(let x=lauf(weg,.22,420);x<WB+60;x+=420){pagode(cx,x+300,FH-30);kirschbaum(cx,x+90,FH-14,1);kirschbaum(cx,x+135,FH-8,.7)}
   for(let i=0;i<16;i++){const x=((i*89-t*(30+i%3*14))%(WB+40)+WB+40)%(WB+40)-20,y=(i*53+t*(18+i%4*6))%FH;E(cx,x,y,3.6,2.1,'#ffd3e1',i+t*2)}   // Blütenblätter
   cx.fillStyle='#2f4a5e';cx.fillRect(0,FH,WB,WH-FH);cx.strokeStyle='#8fd0d0';cx.lineWidth=1.2;                        // Teich mit Wellen
-  for(let y=0;y<2;y++)for(let x=lauf(t,40,24)-12;x<WB+24;x+=24){cx.beginPath();cx.arc(x+y*12,FH+12+y*11,10,Math.PI,0);cx.stroke()}
+  for(let y=0;y<2;y++)for(let x=lauf(weg,1,24)-12;x<WB+24;x+=24){cx.beginPath();cx.arc(x+y*12,FH+12+y*11,10,Math.PI,0);cx.stroke()}
   cx.fillStyle='#8e2a22';cx.fillRect(0,FH,WB,3);
 }
 /* Tor-Pfosten: roter Lack mit dunklen Ringen; an der Öffnung ein geschwungener Balken wie beim Torii */

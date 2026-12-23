@@ -1,7 +1,7 @@
 // Welten-Baukasten – Segler: Flieger und Tore je Thema (Landschaft aus szene.js). Japan hat eigene (japan/segler.js).
 (()=>{
 if(!window.Themen||!Themen.an||!window.Welt||!Welt.szene||Welt.segler)return;
-const {E,P,L,R,malen}=Welt.szene,[art,a,b]=Welt.spec.flug,[stil,c1,c2]=Welt.spec.tor;
+const {E,P,L,R,reise}=Welt.szene,[art,a,b]=Welt.spec.flug,[stil,c1,c2]=Welt.spec.tor;
 const fluegel=(cx,f,dy)=>P(cx,[[-6,-2],[1,-15-dy],[7,-1]],f);
 const auge=(cx,x,y)=>{E(cx,x,y,2.6,2.6,'#fff');E(cx,x+.8,y,1.4,1.4,'#111')};
 const FLIEGER={
@@ -21,7 +21,7 @@ const FLIEGER={
    L(cx,[[-16,5],[16,4]],b,1.5);E(cx,0,-4,5,7,'#f4ecd8');E(cx,2,-13,4.5,4.5,'#b87a4a');E(cx,2,-17,5,3,b)},
  fisch:(cx,f)=>{P(cx,[[-9,0],[-20,-8+f/3],[-20,8+f/3]],b);E(cx,0,0,14,9,a);P(cx,[[-4,-7],[2,-15],[6,-7]],b);L(cx,[[-2,-7],[-4,7]],'#ffffffb0',2.5);auge(cx,8,-2)}
 };
-const hintergrund=(cx,WB,WH,FH,t)=>malen(cx,WB,WH,FH,t*60,t);
+const hintergrund=(cx,WB,WH,FH,t,weg)=>reise(cx,WB,WH,FH,weg,t);
 function flieger(cx,t){(FLIEGER[art]||FLIEGER.papier)(cx,Math.sin(t*11)*6)}
 /* Pfosten eines Tors, in seiner Art gemustert; der Abschluss (kranz) markiert die Öffnung deutlich */
 function tor(cx,x,y1,y2,SB){if(y2<=y1)return;const h=y2-y1,px=x+4,w=SB-8;
