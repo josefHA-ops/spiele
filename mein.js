@@ -63,6 +63,7 @@ function zeichne(msg) {
     ${SCHALTER.map(([key, t, info]) => `<button class="sch" data-k="${key}" role="switch" aria-checked="${an(key)}"><span><b>${t}${info ? ' ' + I.knopf(info) : ''}</b></span><i></i></button>`).join('')}
     ${gast || !window.Startseite ? '' : `<h3>Startseite ${I.knopf('Automatisch: Spiele liegen in Gruppen. Selbst sortieren: eigene Ordner und Reihenfolge.')}</h3><div class="seg2">${[['auto', 'Automatisch'], ['selbst', 'Selbst sortieren']].map(([m, t]) => `<button data-sm="${m}" aria-pressed="${Startseite.modus() === m}">${t}</button>`).join('')}</div>`}
     ${gast ? '' : '<h3>Benachrichtigungen</h3><div id="m-push"><p class="hinweis">…</p></div>'}
+    ${gast ? '' : `<h3>Wer sieht meine Spielzeit? ${I.knopf(k.admin ? 'Du selbst siehst immer alle Zeiten. Hier gibst du frei, wer deine sieht.' : 'Du selbst und Josef seht sie immer. Alle anderen nur, wenn du sie hier freigibst.')}</h3><div id="m-zeit"><p class="hinweis">…</p></div>`}
     ${gast ? '' : `<h3>Spielebuch</h3><a class="knopf" href="spielebuch.html">🏆 Ranglisten &amp; Rekorde</a>`}
     <h3>Hilfe</h3><a class="knopf alt" href="hilfe.html">❓ Anleitung &amp; häufige Fragen</a>
     ${k && k.admin ? `<button class="knopf alt" data-m="einf-neu">🧭 Einführung testen</button><button class="knopf alt" data-m="einf-zweit">🧭 Einführung testen (zweites Handy)</button>` : ''}
@@ -75,7 +76,7 @@ function zeichne(msg) {
     <p class="ver" id="m-ver"></p>
   </div>`;
   if (window.caches) caches.keys().then(l => { const v = l.map(x => (x.match(/^spiele-v(\d+)$/) || [])[1]).filter(Boolean).sort((a, b) => b - a)[0]; const s = el.querySelector('#m-ver'); if (s && v) s.textContent = 'Version ' + v }).catch(() => { });
-  if (!gast) pushZeichne();
+  if (!gast) { pushZeichne(); import('./zeit-sicht.js').then(m => m.zeichne(el.querySelector('#m-zeit'))).catch(() => { }) }
   if (k && k.admin) import('./ticket.js').then(m => m.offeneAnzahl()).then(n => { const s = el.querySelector('#m-offen'); if (s && n) s.textContent = `(${n} offen)` }).catch(() => { });
 }
 function klick(e) {

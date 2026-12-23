@@ -21,7 +21,7 @@ const rid = () => Math.random().toString(36).slice(2, 9);
 const ZURUECK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
 
 /* ================= gemerkte Einstellungen im Account ================= */
-const EINST = [...['kniffel', 'vier-gewinnt', 'muehle', 'schiffe', 'stiche', 'watten', 'kritisch', 'neunerln', 'drei-in-reih', 'maexle', 'weidezaun', 'paare-duell', 'schwindler', 'wortverbot', 'schnellzeichner', 'schaetzmeister'].map(i => 'regeln-' + i), 'kniffel-dice', 'nn-cfg', 'wa-cfg', 'kr-cfg', 'animationen', 'karten-gross', 'linkshaender', 'wach', 'profil', 'lernhilfe', 'themenwahl', 'glocke-spiele', 'glocke-gelesen', 'meine-rekorde', 'meine-serien', 'angeben-gesendet', 'angeben-zuletzt', 'tag-sudoku', 'tag-wortraten'];   // gemerkte Regeln je Spiel, Kniffel-Würfel, Siege Neunerln/Watten
+const EINST = [...['kniffel', 'vier-gewinnt', 'muehle', 'schiffe', 'stiche', 'watten', 'kritisch', 'neunerln', 'drei-in-reih', 'maexle', 'weidezaun', 'paare-duell', 'schwindler', 'wortverbot', 'schnellzeichner', 'schaetzmeister'].map(i => 'regeln-' + i), 'kniffel-dice', 'nn-cfg', 'wa-cfg', 'kr-cfg', 'animationen', 'karten-gross', 'linkshaender', 'wach', 'profil', 'lernhilfe', 'themenwahl', 'glocke-spiele', 'glocke-gelesen', 'meine-rekorde', 'meine-serien', 'angeben-gesendet', 'angeben-zuletzt', 'tag-sudoku', 'tag-wortraten', 'neu-spielzeit'];   // gemerkte Regeln je Spiel, Kniffel-Würfel, Siege Neunerln/Watten
 const fp = d => JSON.stringify(EINST.map(k => [k, d[k] ?? null]));
 let syncLauf = false;
 async function syncEinst() {
@@ -549,9 +549,21 @@ document.addEventListener('tickets-offen', e => { offeneTickets = e.detail; kopf
 document.addEventListener('konto', () => {
   render(); tischLinkPruefen();
   GL.start(kopf);
+  setTimeout(neuheit, 900);   // einmalige Vorstellung (nach dem Zeichnen und nach der Einführung-Prüfung)
   if (who()) import('./einfuehrung.js').then(m => m.pruefen()).catch(e => console.warn('Einführung', e));   // Plan X: fortsetzen bzw. (nach Freigabe) starten
   const u = who(); if (u && window.Konto && Konto.ready && einstLauf !== u.uid) { einstLauf = u.uid; syncEinst(); import('./push.js').then(m => m.auffrischen()).catch(() => { }) }
 });
+/* Vorstellung „Spielzeit ist privat“ (Josef 23.12.): einmal je Account, nur wer die Glocken-Info dazu bekommen hat */
+function neuheit() {
+  const u = who(), t = T();
+  if (!u || (t && t.code) || ls.get('neu-spielzeit') || document.querySelector('#einf, #mein:not([hidden]), #glocke:not([hidden])')) return;
+  if (!(((ls.get('glocke-spiele') || {}).info || {}).spielzeit)) return;
+  import('./neuheit.js').then(m => m.zeigen(!!u.admin, freigeben => {
+    ls.set('neu-spielzeit', 1); syncEinst();
+    if (!freigeben) return;
+    meinBereich(); const z = document.getElementById('m-zeit'); if (z) z.previousElementSibling.scrollIntoView();
+  })).catch(e => console.warn('Vorstellung', e));
+}
 T() && T().on(() => { if (!P && !document.getElementById('sheet')) render() });
 render();
 titelLaden();

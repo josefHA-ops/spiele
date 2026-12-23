@@ -103,8 +103,15 @@ async function ladeZeit() {
   try {
     const { F, R, auth } = await import('./fb.js'); await auth.authStateReady();
     const ich = auth.currentUser && auth.currentUser.uid;
-    const [z, m] = await Promise.all([F.get(R('zeit')), F.get(R('members'))]);
-    const zv = z.val() || {}, mv = m.val() || {};
+    const mv = (await F.get(R('members'))).val() || {};
+    let zv = {};
+    if (admin()) zv = (await F.get(R('zeit'))).val() || {};
+    else {   // nur die eigene Zeit und die, die für mich freigegeben sind (sonst sperrt die Datenbank)
+      const gesperrt = e => /permission/i.test((e && (e.message || e.code)) || '');
+      await Promise.all(Object.keys(mv).map(async u => {
+        try { zv[u] = (await F.get(R('zeit/' + u))).val() } catch (e) { if (u === ich || !gesperrt(e)) throw e }
+      }));
+    }
     Z = Object.entries(zv).filter(([u]) => mv[u] && (mv[u].g || u === ich)).map(([u, ger]) => {
       const sek = {}; for (const g of Object.values(ger || {})) for (const [sp, v] of Object.entries(g || {})) if (typeof v === 'number') sek[sp] = (sek[sp] || 0) + v;
       return { uid: u, name: mv[u].name || '?', sek, ges: Object.values(sek).reduce((a, b) => a + b, 0) };
@@ -122,7 +129,7 @@ function zeitHTML() {
   const spiele = [...new Set(Z.flatMap(x => Object.keys(x.sek)))].filter(id => SPNAME[id]).sort((a, b) => SPNAME[a].localeCompare(SPNAME[b], 'de'));
   const top = x => { const e = Object.entries(x.sek).sort((a, b) => b[1] - a[1])[0]; return e ? esc(SPNAME[e[0]] || e[0]) : '–' };
   return `<div class="filter"><select data-f="zspiel" aria-label="Spiel"><option value="">Alle Spiele</option>${spiele.map(id => `<option value="${esc(id)}" ${sp === id ? 'selected' : ''}>${esc(SPNAME[id])}</option>`).join('')}</select></div>
-  <div class="card"><h3>Spielzeit${sp ? ' – ' + esc(SPNAME[sp] || sp) : ''} ${I.knopf('Gezählt wird, solange ein Spiel läuft – am Tisch und allein, auf allen Handys. Gemessen seit Version 59.')}</h3>
+  <div class="card"><h3>Spielzeit${sp ? ' – ' + esc(SPNAME[sp] || sp) : ''} ${I.knopf(admin() ? 'Gezählt wird, solange ein Spiel läuft. Du siehst als Verwalter alle Zeiten.' : 'Deine Zeit und die, die andere für dich freigeben. Wer deine sieht, stellst du in Mein Bereich ein.')}</h3>
   ${L.length ? `<table><tr><th>#</th><th>Name</th><th class="z">Zeit</th>${sp ? '' : '<th>Am meisten</th>'}</tr>
   ${L.map(x => `<tr class="${x.uid === D.ich ? 'ich' : ''}"><td>${1 + L.filter(y => wert(y) > wert(x)).length}</td><td>${esc(x.name)}</td><td class="z">${dauer(wert(x))}</td>${sp ? '' : `<td>${top(x)}</td>`}</tr>`).join('')}</table>`
     : '<p class="note">Noch keine Spielzeit gemessen.</p>'}</div>`;
