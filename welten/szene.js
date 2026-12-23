@@ -32,7 +32,7 @@ const FERN={
  zelt:(c,x,y,f)=>{for(const [a,w,h] of [[90,80,120],[250,60,86]]){P(c,[[x+a-w,y],[x+a-w,y-h*.4],[x+a,y-h],[x+a+w,y-h*.4],[x+a+w,y]],'#fbf0e0');for(let k=-2;k<=2;k+=2)P(c,[[x+a,y-h],[x+a+(k-.5)*w*.4,y-h*.4],[x+a+(k+.5)*w*.4,y-h*.4]],f);
      for(let k=-2;k<=2;k+=2)R(c,x+a+(k-.5)*w*.4,y-h*.4,w*.4,h*.4,f);L(c,[[x+a,y-h],[x+a,y-h-18]],'#333',2);P(c,[[x+a,y-h-18],[x+a+18,y-h-13],[x+a,y-h-8]],'#ffd23f')}
    for(let a=0;a<360;a+=20)E(c,x+a,y-150+Math.sin(a/40)*10,3,3,['#ffd23f','#4ae0ff','#ff5aa0'][a/20%3])},
- stadt:(c,x,y,f)=>{for(let i=0;i<9;i++){const w=30+(i*17%3)*6,h=60+(i*53%6)*18,a=x+i*40;R(c,a,y-h,w,h,f);for(let v=y-h+8;v<y-8;v+=13)for(let u=a+5;u<a+w-6;u+=10)if((u*7+v*3|0)%5<2)R(c,u,v,4,6,'#ffdc7a')}},
+ stadt:(c,x,y,f)=>{for(let i=0;i<9;i++){const w=30+(i*17%3)*6,h=60+(i*53%6)*18,a=x+i*40;R(c,a,y-h,w,h,f);for(let v=y-h+8;v<y-8;v+=13)for(let k=5;k<w-6;k+=10)if(Math.round(1000+(i*40+k)*7+(v-y)*3)%5<2)R(c,a+k,v,4,6,'#ffdc7a70')}},
  gitter:(c,x,y,f)=>{P(c,[[x,y],[x+60,y-70],[x+110,y-30],[x+180,y-100],[x+260,y-40],[x+310,y-76],[x+360,y]],'#1a0638');L(c,[[x,y],[x+60,y-70],[x+110,y-30],[x+180,y-100],[x+260,y-40],[x+310,y-76],[x+360,y]],f,2);
    for(const v of [6,16,30])L(c,[[x,y-v],[x+360,y-v]],f+'70',1);for(let a=0;a<=360;a+=30)L(c,[[x+a,y-36],[x+a,y]],f+'70',1)},
  dorf:(c,x,y,f)=>{E(c,x+180,y+26,230,66,'#7a9a4a');for(const [a,w,h] of [[30,44,62],[82,36,84],[130,54,52],[230,40,70],[280,50,56]]){R(c,x+a,y-h,w,h,'#f0d8b0');P(c,[[x+a-5,y-h],[x+a+w/2,y-h-24],[x+a+w+5,y-h]],f);R(c,x+a+8,y-h+10,9,12,'#4a7a9a');R(c,x+a+w-18,y-h+10,9,12,'#4a7a9a')}
