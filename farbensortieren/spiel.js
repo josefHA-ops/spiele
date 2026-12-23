@@ -30,6 +30,6 @@ Solo.spiel({id:'farbensortieren',name:'Farben sortieren',einheit:'Punkte',
   regeln:`<p>Tipp ein Glas an und dann das Ziel: Die oberste Farbe wird umgeschüttet. Das geht nur auf die gleiche Farbe oder in ein leeres Glas.</p>
   <p>Fertig bist du, wenn jedes Glas nur eine Farbe hat. Mit „Zurück“ nimmst du Züge zurück, „Von vorne“ stellt das Rätsel neu hin.</p>
   <p>Jedes gelöste Rätsel gibt Punkte, je Level kommt eine Farbe dazu (bis 10). Beenden kannst du den Lauf über ⏸ → „Aufhören“.</p>`,
-  start(stand){if(stand){z=JSON.parse(JSON.stringify(stand));if(R.geloest(z.f))neuesRaetsel()}else{z={lv:1,p:0};neuesRaetsel()}wahl=-1;render()},
+  start(stand,s){if(stand){z=JSON.parse(JSON.stringify(stand));if(R.geloest(z.f))neuesRaetsel()}else{z={lv:s.lv,p:s.p};neuesRaetsel()}wahl=-1;render()},
   stand(){return z},pause(){},weiter(){}});
 })();

@@ -18,6 +18,7 @@
    Ungültige Adressen werden gelöscht. Gleiche Meldung an dieselbe Person höchstens alle 45 s (dran) bzw. einmal (Einladung).
    Test:  PUSH_EMU=1 → Emulator (localhost), schickt nichts an Google, schreibt nur ins Protokoll („TROCKEN …“). */
 const { titel } = require('./titel.js');
+require('../stufen.js'); const Stufen = globalThis.Stufen;
 const { initializeApp, cert } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { getDatabase } = require('firebase-admin/database');
@@ -153,7 +154,7 @@ function rekordeRechnen() {
     const k = R[key] ||= { klein: !!klein, nutzer: new Map() }, a = k.nutzer.get(uid);
     if (!a || (klein ? w < a.w : w > a.w)) k.nutzer.set(uid, { uid, name, w });
   };
-  for (const b of best) if (b && b.uid && !('stufe' in b)) nimm('solo|' + b.spiel, b.uid, b.name, b.punkte);
+  for (const b of best) if (b && b.uid && !('stufe' in b)) nimm('solo|' + b.spiel, b.uid, b.name, Stufen.LEVEL.includes(b.spiel) ? Stufen.zahl(b) : b.punkte);
   const L = buch.filter(e => e && Array.isArray(e.sp)).sort((a, b) => a.datum - b.datum);
   const serie = {};
   for (const e of L) {
@@ -193,6 +194,7 @@ const WAS = { punkte: ['', 'Punkte'], serie: [' (Siegesserie)', 'Siege in Folge'
 /* Top 3 je Rekord (Josef 21.12.): wer durch einen neuen Wert einen Platz verliert, bekommt eine Glocken-Meldung. Alter Stand ohne Liste = nur Platz 1. */
 async function rekordePruefen() {
   const R = rekordeRechnen(), erst = !stand.rekorde; stand.rekorde ||= {};
+  for (const [key, v] of Object.entries(stand.rekorde)) if (key.startsWith('solo|') && Stufen.veraltet(key.slice(5), v.w)) delete stand.rekorde[key];   // Umstellung auf Level: still neu anlegen
   await titelPruefen(R);   // VOR dem Überschreiben von stand.rekorde: braucht die bisherigen Halter
   for (const [key, k] of Object.entries(R)) {
     const top = k.top, r = top[0]; if (!r || (r.w <= 0 && !k.klein)) continue;
@@ -210,8 +212,9 @@ async function rekordePruefen() {
       const o = alteListe[i]; if (o.uid === wer.uid) continue;
       const neuI = top.findIndex(x => x.uid === o.uid), pos = neuI < 0 ? 3 : neuI;
       if (pos <= i) continue;   // Platz gehalten oder verbessert
+      const z = w => sp === 'solo' && Stufen.LEVEL.includes(art) ? Stufen.text(w) : w, ez = sp === 'solo' && Stufen.LEVEL.includes(art) ? '' : ' ' + einh;
       const n = String(wer.name || 'Jemand').slice(0, 20), platz = pos > 2 ? 'Du bist nicht mehr in den Top 3.' : `Du bist jetzt auf Platz ${pos + 1}.`;
-      await glocke(o.uid, `rekord_${rk}`, { a: 'rekord', k: `${n} hat deinen Rekord in ${s.name}${zus} geknackt: ${o.w} → ${wer.w}`, l: `Dein Rekord: ${o.w} ${einh}. Jetzt: ${wer.w} ${einh} von ${n}. ${platz} Holst du ihn dir zurück?`, z: 'spiel:' + s.datei, g: 'rekord:' + wer.uid, vn: n });
+      await glocke(o.uid, `rekord_${rk}`, { a: 'rekord', k: `${n} hat deinen Rekord in ${s.name}${zus} geknackt: ${z(o.w)} → ${z(wer.w)}`, l: `Dein Rekord: ${z(o.w)}${ez}. Jetzt: ${z(wer.w)}${ez} von ${n}. ${platz} Holst du ihn dir zurück?`, z: 'spiel:' + s.datei, g: 'rekord:' + wer.uid, vn: n });
       log('Rekord geknackt', key, o.uid.slice(0, 6), o.w, '→', wer.w, 'Platz', pos + 1);
     }
   }

@@ -53,6 +53,7 @@ Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (
 | `karten.js` | Aussehen der Spielkarten (einzige Stelle) |
 | `kartentisch.js` | Gemeinsame Tisch-Ansicht für Kartenspiele |
 | `solo.js` | Rahmen für Allein-Spiele |
+| `stufen.js` | Grübel-Spiele: Level + Punkte als eine Zahl für Bestenliste und Rekorde (auch vom Push-Dienst genutzt) |
 | `party.js`, `party.css` | Rahmen und Aussehen der Partyspiele (am Tisch mit eigenen Handys oder an einem Handy; Geheimes je Spieler verschlüsselt) |
 | `knobel.css` | Gemeinsames Aussehen der Knobelspiele |
 | `geheim.js` | Verdeckte Karten am Tisch |

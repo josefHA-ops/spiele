@@ -1,4 +1,4 @@
-/* Bilderrätsel: die Zahlen am Rand sagen, wie viele Kästchen am Stück ausgemalt werden. Der dritte Fehler beendet den Lauf. */
+/* Bilderrätsel: die Zahlen am Rand sagen, wie viele Kästchen am Stück ausgemalt werden. Der dritte Fehler beendet den Lauf, dein Level bleibt. */
 (()=>{
 const $=s=>document.querySelector(s),R=window.BildRegeln;
 let z=null,kreuz=false,malt=null,warte=false;
@@ -37,8 +37,8 @@ $('#modus-m').addEventListener('click',()=>{kreuz=false;z&&render()});
 $('#modus-k').addEventListener('click',()=>{kreuz=true;z&&render()});
 Solo.spiel({id:'bilderraetsel',name:'Bilderrätsel',einheit:'Punkte',
   regeln:`<p>Die Zahlen links und oben sagen, wie viele Kästchen in der Reihe am Stück ausgemalt werden. „3 1“ heißt: drei am Stück, mindestens eine Lücke, dann eins.</p>
-  <p>Mit „Kreuz“ markierst du Felder, die leer bleiben. Malst du ein falsches Feld aus, zählt das als Fehler. Der dritte Fehler beendet den Lauf.</p>
+  <p>Mit „Kreuz“ markierst du Felder, die leer bleiben. Malst du ein falsches Feld aus, zählt das als Fehler. Der dritte Fehler beendet den Lauf, dein Level bleibt.</p>
   <p>Jedes richtige Feld gibt 1 Punkt, jedes fertige Bild einen Bonus. Raten musst du nie.</p>`,
-  start(stand){warte=false;kreuz=false;if(stand){z=JSON.parse(JSON.stringify(stand));if(z.bild.every((r,i)=>voll(r,z.feld[i]))){z.lv++;neuesBild()}}else{z={lv:1,p:0,fehler:0};neuesBild()}render()},
+  start(stand,s){warte=false;kreuz=false;if(stand){z=JSON.parse(JSON.stringify(stand));if(z.bild.every((r,i)=>voll(r,z.feld[i]))){z.lv++;neuesBild()}}else{z={lv:s.lv,p:s.p,fehler:0};neuesBild()}render()},
   stand(){return z},pause(){malt=null},weiter(){}});
 })();

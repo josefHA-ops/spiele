@@ -45,6 +45,7 @@ h1{margin:0;font-size:30px;line-height:1.05}
 <script src="info.js"></script>
 <script src="auth.js"></script>
 <script src="figuren.js"></script>
+<script src="stufen.js"></script>
 <script src="solo.js"></script>
 <script type="module" src="tisch.js"></script>
 <script>
@@ -79,14 +80,14 @@ function tipp(i){
     if(z.n%5===0){z.lv++;Solo.level(z.lv)}else Solo.ereignis(z.n===1?'Die erste Runde!':`Runde ${z.n} geschafft`);
     warte(Solo.viel?700:350,runde)}
 }
-function start(stand){clearTimeout(tm);z=stand?{...stand,phase:'zeigen'}:{lv:1,n:0,folge:[],eingabe:0,phase:'zeigen'};
+function start(stand,s){clearTimeout(tm);z=stand?{...stand,phase:'zeigen'}:{lv:s.lv,n:s.p,folge:[],eingabe:0,phase:'zeigen'};
   if(stand){$('#pk').textContent=z.n;$('#sag').textContent='Gleich geht es weiter …';
     z.eingabe=0}else runde()}   // bei gespeichertem Lauf startet weiter() nach dem Countdown
 box.addEventListener('pointerdown',e=>{const b=e.target.closest('.p');if(b){e.preventDefault();tipp(+b.dataset.i)}});
 $('#felder').classList.toggle('wenig',!Solo.viel);
 Solo.spiel({id:'merkfolge',name:'Merkfolge',einheit:'Runden',
   regeln:`<p>Vier Felder mit Bildern leuchten nacheinander auf. Merk dir die Reihenfolge und tippe sie danach genauso nach.</p>
-  <p>Hast du es richtig, kommt in der nächsten Runde ein Feld mehr dazu. Eine falsche Taste beendet den Lauf. Jede geschaffte Runde zählt 1 Punkt.</p>
+  <p>Hast du es richtig, kommt in der nächsten Runde ein Feld mehr dazu. Eine falsche Taste beendet den Lauf, dein Level bleibt. Jede geschaffte Runde zählt 1 Punkt.</p>
   <p>Alle 5 Runden kommt ein neues Level: Die Felder leuchten schneller.</p>`,
   start,stand(){return z&&z.phase!=='aus'?{lv:z.lv,n:z.phase==='warten'?z.n-1:z.n,folge:z.folge.slice()}:null},
   pause(){clearTimeout(tm)},weiter(){if(z&&z.phase==='zeigen'||z&&z.phase==='dran'){z.eingabe=0;z.phase='zeigen';

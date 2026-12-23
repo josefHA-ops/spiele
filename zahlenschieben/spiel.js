@@ -23,7 +23,7 @@ b.addEventListener('pointerup',e=>{if(!start)return;const dx=e.clientX-start[0],
 addEventListener('keydown',e=>{const d=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].indexOf(e.key);if(d>=0&&z&&Solo.laeuft){e.preventDefault();zug(d)}});
 Solo.spiel({id:'zahlenschieben',name:'Zahlenschieben',einheit:'Punkte',
   regeln:`<p>Wisch nach links, rechts, oben oder unten: Alle Kacheln rutschen. Zwei gleiche Zahlen werden zur doppelten Zahl.</p>
-  <p>Nach jedem Zug kommt eine neue 2 oder 4 dazu. Ist das Feld voll und nichts geht mehr, ist der Lauf vorbei.</p>
+  <p>Nach jedem Zug kommt eine neue 2 oder 4 dazu. Ist das Feld voll und nichts geht mehr, ist der Lauf vorbei. In der Bestenliste zählt dein bestes Level.</p>
   <p>Punkte gibt es für jede verschmolzene Zahl.</p>`,
   start(stand){z=stand?JSON.parse(JSON.stringify(stand)):{lv:1,p:0,f:R.neu()};render()},
   stand(){return z},pause(){start=null},weiter(){}});

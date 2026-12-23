@@ -49,10 +49,10 @@ addEventListener('keydown',e=>{if(z&&/^[1-9]$/.test(e.key))setze(+e.key)});
 Solo.spiel({id:'sudoku',name:'Sudoku',einheit:'Punkte',
   regeln:`<p>Trag die Zahlen 1 bis 9 so ein, dass jede in jeder Zeile, Spalte und jedem 3×3-Kästchen genau einmal vorkommt.</p>
   <p>Feld antippen, dann die Zahl. Mit „Notiz“ merkst du dir mögliche Zahlen klein im Feld.</p>
-  <p>Je Level hast du 5 Herzen: jeder Fehler kostet eines, ohne Herzen ist der Lauf vorbei. Dazu 3 Hilfen, die dir eine Zahl eintragen.</p>
+  <p>Je Level hast du 5 Herzen: jeder Fehler kostet eines, ohne Herzen ist der Lauf vorbei, dein Level bleibt. Dazu 3 Hilfen, die dir eine Zahl eintragen.</p>
   <p>Jede richtige Zahl gibt 2 Punkte (mit Hilfe keine), jedes gelöste Rätsel 100 und mehr. Je Level sind weniger Zahlen vorgegeben.</p>`,
-  start(stand){
-    z=stand?JSON.parse(JSON.stringify(stand)):{lv:1,p:0};wahl=-1;notiz=false;
+  start(stand,s){
+    z=stand?JSON.parse(JSON.stringify(stand)):{lv:s.lv,p:s.p};wahl=-1;notiz=false;
     if(!stand)neuesRaetsel();else if(z.herzen==null){z.herzen=HERZEN;z.hilfen=HILFEN;delete z.fehler}   // Lauf von vor den Herzen
     render();
   },

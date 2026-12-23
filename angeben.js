@@ -8,6 +8,7 @@
    Höchstens 2 Tipps: „Angeben“ → „Schicken“ (alter Halter bzw. zuletzt gewählte Leute sind schon ausgewählt).
    Je Rekord und Person höchstens einmal (angeben-gesendet). Push an den Empfänger macht der Push-Dienst (chats-Übersicht mit „🏆“). */
 import { SPIEL } from './spiele.js';
+import './stufen.js';
 const ls = { get: k => { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } } };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const konto = () => (window.Auth && Auth.konto) || null;
@@ -32,6 +33,7 @@ export async function pruefen(o) {
   if (!o.w && !o.klein) return null;
   let halter = null;
   try { const { F, R, auth } = await import('./fb.js'); await auth.authStateReady(); halter = (await F.get(R('rekorde/' + rk))).val() } catch (e) { }
+  if (halter && o.art === 'solo' && Stufen.veraltet(o.sid, halter.w)) halter = null;
   const s = SPIEL[o.spiel] || {}, basis = { spiel: o.spiel, datei: s.datei, name: s.name || o.spiel, w: o.w, einheit: o.einheit || EINHEIT[o.art] || 'Punkte', key: key + '|' + o.w };
   if (halter && typeof halter.w === 'number' && halter.uid && halter.uid !== k.uid && besser(o.w, halter.w)) return { ...basis, typ: 'alle', alt: halter.w, vn: String(halter.name || 'Jemand').slice(0, 20), vu: halter.uid };
   if (eigenAlt != null && besser(o.w, eigenAlt)) return { ...basis, typ: 'eigen', alt: eigenAlt };
@@ -79,21 +81,24 @@ const CSS = `
 .chat-rek b{display:block;font-size:17px}
 .chat-rek button{display:block;width:100%;min-height:44px;margin:6px 0 0;border:0;border-radius:22px;background:#2fb35a;color:#fff;font:700 16px Fredoka,system-ui,sans-serif;cursor:pointer}`;
 function css() { if (document.getElementById('angeben-css')) return; const s = document.createElement('style'); s.id = 'angeben-css'; s.textContent = CSS; document.head.appendChild(s) }
+/* Grübel-Spiele: der Wert steckt als Level + Punkte in einer Zahl (stufen.js) */
+const zeig = (r, v) => Stufen.LEVEL.includes(r.spiel) ? Stufen.text(v) : v;
+const mitEinheit = r => Stufen.LEVEL.includes(r.spiel) && r.w >= Stufen.BASIS ? zeig(r, r.w) : `${r.w} ${r.einheit}`;
 export function banner(r) {
   if (!r) return ''; css();
-  if (r.typ === 'alle') return `<div class="an-ban gross" data-angeben><span>🏆 Du hast ${esc(gen(r.vn))} Rekord geknackt: ${esc(r.alt)} → ${esc(r.w)}</span><button data-angeben-los>Angeben</button></div>`;
-  return `<div class="an-ban" data-angeben><span>⭐ Neuer Bestwert: ${esc(r.w)} ${esc(r.einheit)}</span><button data-angeben-los>Angeben</button></div>`;
+  if (r.typ === 'alle') return `<div class="an-ban gross" data-angeben><span>🏆 Du hast ${esc(gen(r.vn))} Rekord geknackt: ${esc(zeig(r, r.alt))} → ${esc(zeig(r, r.w))}</span><button data-angeben-los>Angeben</button></div>`;
+  return `<div class="an-ban" data-angeben><span>⭐ Neuer Bestwert: ${esc(mitEinheit(r))}</span><button data-angeben-los>Angeben</button></div>`;
 }
 /* Karte (im Fenster und im Chat) */
 export function karteText(r) {
-  if (r.typ === 'alle') return { t: `🏆 ${r.name}: ${r.alt} → ${r.w} ${r.einheit}`, u: `Rekord von ${r.vn} geknackt` };
-  if (r.typ === 'best') return { t: `${r.platz === 1 ? '🏆' : '⭐'} ${r.name}: ${r.w} ${r.einheit}`, u: r.platz === 1 ? 'Platz 1 in der Bestenliste' : `Mein Bestwert (Platz ${r.platz})` };
-  return { t: `⭐ ${r.name}: ${r.w} ${r.einheit}`, u: 'Neuer Bestwert' };
+  if (r.typ === 'alle') return { t: `🏆 ${r.name}: ${zeig(r, r.alt)} → ${mitEinheit(r)}`, u: `Rekord von ${r.vn} geknackt` };
+  if (r.typ === 'best') return { t: `${r.platz === 1 ? '🏆' : '⭐'} ${r.name}: ${mitEinheit(r)}`, u: r.platz === 1 ? 'Platz 1 in der Bestenliste' : `Mein Bestwert (Platz ${r.platz})` };
+  return { t: `⭐ ${r.name}: ${mitEinheit(r)}`, u: 'Neuer Bestwert' };
 }
 export function chatKarte(m, ich, meineUid) {   // m.r aus einer Chat-Nachricht
   const r = m.r || {}; css();
   const s = SPIEL[r.s]; if (!s) return '';
-  const k = karteText({ typ: ['alle', 'best'].includes(r.typ) ? r.typ : 'eigen', platz: r.p, name: s.name, w: r.w, alt: r.alt, vn: r.vn, einheit: String(r.e || 'Punkte').slice(0, 20) });
+  const k = karteText({ typ: ['alle', 'best'].includes(r.typ) ? r.typ : 'eigen', platz: r.p, spiel: r.s, name: s.name, w: r.w, alt: r.alt, vn: r.vn, einheit: String(r.e || 'Punkte').slice(0, 20) });
   if (r.typ === 'alle' && r.vu && r.vu === meineUid) k.u = 'Dein Rekord ist weg!';
   return `<span class="chat-rek"><b>${esc(k.t)}</b>${esc(k.u)}${ich ? '' : `<button data-rek="${esc(s.datei)}">${r.typ === 'alle' ? 'Hol ihn dir zurück' : 'Jetzt spielen'}</button>`}</span>`;
 }
@@ -164,7 +169,7 @@ async function schicken(x) {
   const { F, R: RR, auth } = await import('./fb.js'); await auth.authStateReady();
   const me = auth.currentUser.uid, k = konto(), n = String(k.display || k.name || '?').slice(0, 20), t = F.dbTime();
   const r = { s: R.spiel, typ: R.typ, w: R.w, e: R.einheit, ...(R.typ === 'alle' ? { alt: R.alt, vn: R.vn, ...(R.vu ? { vu: R.vu } : {}) } : R.typ === 'best' ? { p: R.platz } : R.alt != null ? { alt: R.alt } : {}) };
-  const g = gesendet(), kurz = ('🏆 ' + R.name + ' ' + R.w + ' – ' + x).slice(0, 60);
+  const g = gesendet(), kurz = ('🏆 ' + R.name + ' ' + zeig(R, R.w) + ' – ' + x).slice(0, 60);
   for (const id of sel) {
     if (id === 'tisch') {
       const c = tischCode(); if (!c) continue;

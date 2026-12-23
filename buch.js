@@ -4,6 +4,7 @@
    - Echte Spiele (Papier, Karten am Tisch …) trägt nur Josef über spielebuch.html ein.
    - Freie Namen (Mitspieler ohne Account) stehen in buchnamen/{schlüssel}; Josef kann sie einem Account zuordnen.
    Eintrag: {spiel, name, datum(ms), quelle:'app'|'echt', von:uid, sp:[{n:Name, u:uid|null, p:Platz, pt:Punkte|null}], s:[Sieger-Index], x:{kniffel:[…], vergessen:[…]}} */
+import './stufen.js';
 const ls = { get: k => { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } } };
 const AUS = 'buch-ausgang';
 let fb = null;
@@ -150,7 +151,9 @@ export function rekordName(rk, spiele) {
 }
 export function rekordListe(rek, spiele) {
   return Object.entries(rek || {}).filter(([k, v]) => k !== 'titel' && v && v.uid && sichtbar(v.uid))
-    .map(([k, v]) => { const n = rekordName(k, spiele); return n && Object.assign(n, { key: k, uid: v.uid, wer: v.name || '?', w: v.w }) })
+    .map(([k, v]) => { const n = rekordName(k, spiele); const id = n && k.slice(k.indexOf('_') + 1); if (!n) return null;
+      const lv = k.startsWith('solo_') && Stufen.LEVEL.includes(id) && v.w >= Stufen.BASIS;   // Level + Punkte in einer Zahl
+      return Object.assign(n, { key: k, uid: v.uid, wer: v.name || '?', w: lv ? 'Level ' + Stufen.lv(v.w) : v.w, einheit: lv ? Stufen.punkte(v.w) + ' P.' : n.einheit }) })
     .filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, 'de') || a.zusatz.localeCompare(b.zusatz, 'de'));
 }
 /* Platz aus Punkten (mehr = besser, außer mehrBesser=false); Gleichstand = gleicher Platz */

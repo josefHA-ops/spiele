@@ -49,12 +49,13 @@ h1{margin:0;font-size:30px;line-height:1.05}
 <script src="info.js"></script>
 <script src="auth.js"></script>
 <script src="figuren.js"></script>
+<script src="stufen.js"></script>
 <script src="solo.js"></script>
 <script type="module" src="tisch.js"></script>
 <script>
 {
 
-/* Wortraten: Ein Wort wird buchstabenweise erraten. Jeder falsche Buchstabe kostet einen von 7 Versuchen. Sind alle weg, ist der Lauf vorbei. */
+/* Wortraten: Ein Wort wird buchstabenweise erraten. Jeder falsche Buchstabe kostet einen von 7 Versuchen. Sind alle weg, ist der Lauf vorbei, dein Level bleibt. */
 const WOERTER=["BREZN", "BERG", "ALM", "HÜTTE", "KUH", "GAMS", "SCHNEE", "WIESE", "BLUME", "BAUM", "WALD", "SEE", "FLUSS", "BRÜCKE", "DORF", "KIRCHE", "TURM", "SCHLOSS", "STRASSE", "AUTO", "ZUG", "SCHIFF", "FLUGZEUG", "RAKETE", "FAHRRAD", "TRAKTOR", "KATZE", "HUND", "PFERD", "SCHAF", "ZIEGE", "ESEL", "HASE", "IGEL", "FUCHS", "REH", "HIRSCH", "ADLER", "EULE", "SPECHT", "MAUS", "ELEFANT", "GIRAFFE", "KROKODIL", "PINGUIN", "DELFIN", "HAI", "WALROSS", "KÄFER", "BIENE", "SCHMETTERLING", "MARIENKÄFER", "SPINNE", "AMEISE", "REGEN", "GEWITTER", "SONNE", "MOND", "STERN", "WOLKE", "WIND", "NEBEL", "FRÜHLING", "SOMMER", "HERBST", "WINTER", "WEIHNACHTEN", "OSTERN", "GEBURTSTAG", "GESCHENK", "KUCHEN", "TORTE", "KEKS", "SEMMEL", "BUTTER", "KÄSE", "WURST", "SCHINKEN", "SALAT", "GURKE", "TOMATE", "KARTOFFEL", "NUDELN", "SUPPE", "APFEL", "BIRNE", "KIRSCHE", "ERDBEERE", "BANANE", "ZITRONE", "ORANGE", "TRAUBE", "LIMONADE", "MILCH", "KAFFEE", "SCHOKOLADE", "EISCREME", "KISSEN", "DECKE", "BETT", "TISCH", "STUHL", "SCHRANK", "LAMPE", "FENSTER", "TÜR", "TREPPE", "KÜCHE", "KELLER", "GARTEN", "BALKON", "SCHULE", "BUCH", "HEFT", "STIFT", "BRIEF", "TELEFON", "FERNSEHER", "COMPUTER", "GITARRE", "TROMMEL", "TRIANGEL", "HARMONIKA", "MUSIK", "TANZEN", "SPIELEN", "SCHWIMMEN", "WANDERN", "KLETTERN", "SKIFAHREN", "RODELN", "FUSSBALL", "TENNIS", "SCHATZ", "PIRAT", "ZAUBERER", "DRACHE", "RITTER", "PRINZESSIN", "GESPENST"];
 const $=s=>document.querySelector(s);
 const ZEILEN=['QWERTZUIOPÜ','ASDFGHJKLÖÄ','YXCVBNM'];
@@ -70,14 +71,14 @@ function zeichnen(){
   $('#wort').innerHTML=[...z.wort].map(c=>`<span class="${z.fertig&&!z.geraten.includes(c)?'f':''}">${z.geraten.includes(c)||z.fertig?c:''}</span>`).join('');
   $('#leben').innerHTML=Array.from({length:7},(_,i)=>`<span class="b${i}">${Figuren.svg('brezn').replace('<svg ',i>=z.leben?'<svg class="weg" ':'<svg ')}</span>`).join('');
   $('#tast').innerHTML=ZEILEN.map(r=>`<div class="zeile">${[...r].map(c=>`<button class="t${z.geraten.includes(c)?(z.wort.includes(c)?' r':' x'):''}" data-c="${c}" ${z.geraten.includes(c)||z.fertig?'disabled':''}>${c}</button>`).join('')}</div>`).join('');
-  $('#pk').textContent=z.pkt;$('#wn').textContent=z.n;$('#hin').textContent=`${z.wort.length} Buchstaben`;Solo.punkte(z.pkt);
+  $('#pk').textContent=z.pkt;$('#wn').textContent=z.n;$('#hin').textContent=`${z.wort.length} Buchstaben`;Solo.punkte(z.pkt,z.n);
 }
 function tipp(c){
   if(!z||z.fertig||!Solo.laeuft||z.geraten.includes(c))return;
   z.geraten.push(c);
   if(!z.wort.includes(c)){z.leben--;Solo.ereignis(`${c} gibt es nicht – ein Versuch weg`)}
   if([...z.wort].every(x=>z.geraten.includes(x))){
-    const p=10+z.wort.length+z.leben*5;z.pkt+=p;z.n++;z.fertig=true;zeichnen();Solo.ereignis(`${z.wort}! +${p} Punkte`);
+    const p=10+z.wort.length+z.leben*5;z.pkt+=p;z.n++;z.fertig=true;zeichnen();Solo.ereignis(`${z.wort}! +${p} Punkte`);Solo.punkte(z.pkt,z.n);Solo.geloest();
     if(z.n%5===0){z.lv++;Solo.level(z.lv)}
     tm=setTimeout(()=>{z.fertig=false;neuesWort();zeichnen()},Solo.viel?1100:600);return}
   if(z.leben<=0){z.fertig=true;zeichnen();
@@ -85,13 +86,13 @@ function tipp(c){
     tm=setTimeout(()=>Solo.ende(z.pkt),Solo.viel?1500:600);return}
   zeichnen();Solo.speichern();
 }
-function start(stand){clearTimeout(tm);if(stand){z=stand;z.fertig=false}else{z={lv:1,n:0,pkt:0,benutzt:[],fertig:false};
+function start(stand,s){clearTimeout(tm);if(stand){z=stand;z.fertig=false}else{z={lv:s.lv,n:s.n||0,pkt:s.p,benutzt:[],fertig:false};
   neuesWort()}zeichnen()}
 $('#tast').addEventListener('click',e=>{const b=e.target.closest('.t');if(b)tipp(b.dataset.c)});
 addEventListener('keydown',e=>{const c=e.key.toUpperCase();if(c.length===1&&ZEILEN.join('').includes(c))tipp(c)});
 Solo.spiel({id:'wortraten',name:'Wortraten',einheit:'Punkte',
   regeln:`<p>Ein Wort ist versteckt, du siehst nur, wie viele Buchstaben es hat. Tippe Buchstaben an. Kommt er vor, erscheint er im Wort.</p>
-  <p>Jeder falsche Buchstabe kostet einen von sieben Versuchen. Sind alle weg, ist der Lauf vorbei.</p>
+  <p>Jeder falsche Buchstabe kostet einen von sieben Versuchen. Sind alle weg, ist der Lauf vorbei, dein Level bleibt.</p>
   <p>Punkte je Wort: 10 plus die Buchstaben plus 5 für jeden übrigen Versuch. Alle 5 Wörter kommt ein neues Level mit längeren Wörtern.</p>`,
   start,stand(){return z?{...z,fertig:false}:null},pause(){},weiter(){zeichnen()}});
 
