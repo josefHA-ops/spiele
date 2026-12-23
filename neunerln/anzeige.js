@@ -19,7 +19,7 @@ function render(){
   const gebe=myTurn&&NN.g.sub&&NN.g.sub.k==='give',stapelOk=gebe&&(NN.g.stock.length>0||NN.g.pile.length>1);
     /* Ticket 8: beim Zuschieben Stapel antippen = oberste Stapelkarte wird geschoben */
   let mitte=`<button class="stock${mussZiehen?' muss':''}${gebe&&pendingGive===-2?' gew':''}" id="draw" ${(myTurn&&pending9<0&&!gebe)||stapelOk?'':'disabled'} aria-label="${gebe?'Karte vom Stapel zuschieben':'Karte ziehen'} (${NN.g.stock.length} im Stapel)">${NN.g.stock.length}</button>
-    <div id="pile">${K.card(top())}${NN.g.wish!==null?`<div class="wunsch" aria-label="gewünscht: ${K.SN[NN.g.wish]}">${K.svg(NN.g.wish)}</div><div class="wtext">${K.SN[NN.g.wish]} gewünscht</div>`:''}${NN.g.pen>0?`<div class="strafe">+${NN.g.pen}</div>`:''}</div>`;
+    <div id="pile">${K.card(top())}${NN.g.wish!==null?`<div class="wunsch" aria-label="gewünscht: ${K.SN[NN.g.wish]}">${K.svg(NN.g.wish)}</div><div class="wtext">${K.SN[NN.g.wish]}<br>gewünscht</div>`:''}${NN.g.pen>0?`<div class="strafe">+${NN.g.pen}</div>`:''}</div>`;
   let zeile='';
   if(NN.g.phase==='play'){
     if(me<0)zeile='Du schaust zu.';
