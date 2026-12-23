@@ -1,4 +1,4 @@
-/* Farben sortieren: in Gläsern umschütten, bis jedes nur eine Farbe hat. „Aufhören“ (Pause) beendet den Lauf. */
+/* Farben sortieren: in Gläsern umschütten, bis jedes nur eine Farbe hat. Steckt man fest: Pause → „Beenden“ → „Neues Spiel“. */
 (()=>{
 const $=s=>document.querySelector(s),R=window.FarbRegeln;
 /* feste, gut unterscheidbare Farben (bewusst nicht vom Thema umgefärbt) */
@@ -29,7 +29,7 @@ $('#neu').addEventListener('click',()=>{if(!z||!Solo.laeuft||R.geloest(z.f))retu
 Solo.spiel({id:'farbensortieren',name:'Farben sortieren',einheit:'Punkte',
   regeln:`<p>Tipp ein Glas an und dann das Ziel: Die oberste Farbe wird umgeschüttet. Das geht nur auf die gleiche Farbe oder in ein leeres Glas.</p>
   <p>Fertig bist du, wenn jedes Glas nur eine Farbe hat. Mit „Zurück“ nimmst du Züge zurück, „Von vorne“ stellt das Rätsel neu hin.</p>
-  <p>Jedes gelöste Rätsel gibt Punkte, je Level kommt eine Farbe dazu (bis 10). Beenden kannst du den Lauf über ⏸ → „Aufhören“.</p>`,
+  <p>Jedes gelöste Rätsel gibt Punkte, je Level kommt eine Farbe dazu (bis 10). Steckst du fest: ⏸ → „Beenden“ → „Neues Spiel“.</p>`,
   start(stand,s){if(stand){z=JSON.parse(JSON.stringify(stand));if(R.geloest(z.f))neuesRaetsel()}else{z={lv:s.lv,p:s.p};neuesRaetsel()}wahl=-1;render()},
   stand(){return z},pause(){},weiter(){}});
 })();

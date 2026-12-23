@@ -160,9 +160,12 @@ async function eintragen(e){
   await F.setDoc(ref,{spiel:e.spiel,uid:u.uid,name:String(k.display||k.name||'?').slice(0,20),punkte:e.punkte,level:Math.max(1,Math.min(999,e.level|0)),t:F.serverTimestamp()});
   return true;
 }
-async function nachsenden(){
+let sendet=Promise.resolve();   // nacheinander, sonst schicken zwei Aufrufe denselben Eintrag
+const nachsenden=()=>sendet=sendet.then(senden,senden);
+async function senden(){
   const aus=ls.get('best-aus2')||[];if(!aus.length)return;
-  const rest=[];for(const e of aus){try{if(!await eintragen(e))rest.push(e)}catch(x){rest.push(e)}}
+  const weg=new Set();for(const e of aus){try{if(await eintragen(e))weg.add(JSON.stringify(e))}catch(x){}}
+  const rest=(ls.get('best-aus2')||[]).filter(e=>!weg.has(JSON.stringify(e)));   // inzwischen Vorgemerktes bleibt
   ls.set('best-aus2',rest.length?rest:null);
 }
 /* Ein Lauf wird genau einmal gewertet (Lauf-Kennung in solo-gezaehlt) */
@@ -177,10 +180,16 @@ function werten(id,punkte,level){
   return{rekord,alt};
 }
 /* Grübel-Spiele: die Bestenliste zeigt das aktuelle Level schon während des Laufs */
-function melden(){
-  if(!nachLv()||aufg||!konto())return;const w=Stufen.wert(lvl,pkt);
-  const aus=(ls.get('best-aus2')||[]).filter(e=>e.spiel!==listId()||e.punkte>w);aus.push({spiel:listId(),punkte:w,level:lvl});
-  ls.set('best-aus2',aus);nachsenden().catch(()=>{});
+function vormerken(lv,p){
+  const w=Stufen.wert(lv,p),aus=(ls.get('best-aus2')||[]).filter(e=>e.spiel!==listId()||e.punkte>w);
+  aus.push({spiel:listId(),punkte:w,level:lv});ls.set('best-aus2',aus);
+}
+function melden(){if(!nachLv()||aufg||!konto())return;vormerken(lvl,pkt);nachsenden().catch(()=>{})}
+/* Beim Öffnen: schon geschaffte Level (auch aus einem gespeicherten Lauf von früher) gleich in die Bestenliste (Josef 23.12.) */
+function nachtragen(){
+  if(!nachLv())return;const g=ls.get(laufKey());if(g&&g.level)merke(g.level,g.punkte,g.stand&&g.stand.n);
+  const s=bleibt()?stufe():g&&{lv:g.level,p:g.punkte};
+  if(s&&s.lv>1&&konto())vormerken(s.lv,s.p);
 }
 function schluss(ok){   // Ende eines Aufgaben-Laufs
   const n=aufg;laeuft=false;pausiert=false;psKnopf();clearInterval(speicherT);clearTimeout(cdT);document.getElementById('solo-pause')?.remove();
@@ -302,8 +311,8 @@ function pause(){
   if(!laeuft)return;speichern();clearTimeout(cdT);
   if(!pausiert){pausiert=true;S.pause&&S.pause()}
   const d=fenster();
-  d.innerHTML=`<h2>Pause ${I.knopf('Dein Lauf ist gespeichert.')}</h2><p>${standText()}</p>${ziele.length&&!aufg?rangHtml():''}<button data-p="weiter">▶ Weiter</button><button class="alt" data-p="aufhoeren">${aufg?'Abbrechen':'Aufhören (zählt)'}</button>${konto()?'<button class="alt tk" data-p="ticket">Fehler melden / Idee</button>':''}`;
-  d.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p==='weiter')countdown();if(b.dataset.p==='aufhoeren'){if(!aufg)return ende(pkt);aufg=0;d.remove();clearInterval(speicherT);history.replaceState(null,'',location.pathname);zeigeStart()}if(b.dataset.p==='ticket')ticket()};
+  d.innerHTML=`<h2>Pause ${I.knopf('Dein Lauf ist gespeichert.')}</h2><p>${standText()}</p>${ziele.length&&!aufg?rangHtml():''}<button data-p="weiter">▶ Weiter</button><button class="alt" data-p="aufhoeren">${aufg?'Abbrechen':bleibt()?'Beenden':'Aufhören (zählt)'}</button>${konto()?'<button class="alt tk" data-p="ticket">Fehler melden / Idee</button>':''}`;
+  d.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p==='weiter')countdown();if(b.dataset.p==='aufhoeren'){if(!aufg&&!bleibt())return ende(pkt);aufg=0;d.remove();clearInterval(speicherT);history.replaceState(null,'',location.pathname);zeigeStart()}if(b.dataset.p==='ticket')ticket()};
 }
 function countdown(){
   const d=fenster();d.onclick=null;let n=3;clearTimeout(cdT);
@@ -334,7 +343,8 @@ function zuruecksetzen(id){
   ls.set('solo-reset:'+id,r);
 }
 function gleich(){try{if(sessionStorage.getItem('solo-gleich')!==S.id)return;sessionStorage.removeItem('solo-gleich')}catch(e){return}neuerLauf()}
-function spiel(s){S=s;aufraeumen(s.id);zuruecksetzen(s.id);zeigeStart();zeitAn();setTimeout(AUF()?aufgabeStarten:gleich,0);if(konto())nachsenden().catch(()=>{})}
+function spiel(s){S=s;aufraeumen(s.id);zuruecksetzen(s.id);nachtragen();zeigeStart();zeitAn();setTimeout(AUF()?aufgabeStarten:gleich,0);
+  if(konto())nachsenden().then(()=>{if(!laeuft&&!ov.hidden&&ov.querySelector('#solo-liste'))ladeListe()}).catch(()=>{})}
 window.Solo={spiel,ende,ereignis,pause,level,speichern,geloest,get variante(){return variante()},punkte(p,n){pkt=Math.max(0,Math.round(+p||0));merke(lvl,pkt,n);zielPruefen()},tote,tot,
   get laeuft(){return laeuft&&!pausiert},get viel(){return viel()},get lv(){return lvl}};   // Level abfragen: Solo.lv (Solo.level(n) setzt es)
 })();
