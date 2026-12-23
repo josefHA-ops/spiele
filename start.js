@@ -558,7 +558,7 @@ function neuheit() {
   const u = who(), t = T();
   if (!u || (t && t.code) || ls.get('neu-spielzeit') || document.querySelector('#einf, #mein:not([hidden]), #glocke:not([hidden])')) return;
   if (!(((ls.get('glocke-spiele') || {}).info || {}).spielzeit)) return;
-  import('./neuheit.js').then(m => m.zeigen(!!u.admin, freigeben => {
+  import('./neuheit.js').then(m => m.zeigen(freigeben => {
     ls.set('neu-spielzeit', 1); syncEinst();
     if (!freigeben) return;
     meinBereich(); const z = document.getElementById('m-zeit'); if (z) z.previousElementSibling.scrollIntoView();
