@@ -290,6 +290,7 @@ function klick(e){
   const b=e.target.closest('[data-a]');if(!b||b.disabled)return;
   const a=b.dataset.a,p=prep;
   if(a==='heim')return heim();
+  if(a==='hilfe')return spielregeln();   // auch für Mitspieler (Josef 25.12.)
   if(a==='regeln'){seite='regeln';ov.scrollTop=0;return zeigePrep()}
   if(a==='fertig'){seite='start';ov.scrollTop=0;return zeigePrep()}
   if(a==='seite'){if(Date.now()<wischSperre)return;return seiteWechseln(b.dataset.id)}
@@ -312,7 +313,6 @@ function klick(e){
   if(a==='hoch'||a==='runter')return aendern(p=>{const ids=spielerVon(p).map(x=>x.id),i=ids.indexOf(b.dataset.id),j=a==='hoch'?i-1:i+1;if(j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];p.reihe=ids});
   if(a==='start')return aendern(p=>{p.start=b.dataset.v});
   if(a==='los')return los();
-  if(a==='hilfe')return spielregeln();
 }
 /* Rüberschieben eines Namens (Teamspiel): waagrecht wischen = Seite wechseln */
 function wischStart(e){const c=e.target.closest('.ab-chip');wisch=c&&!c.disabled?{id:c.dataset.id,x:e.clientX}:null}
