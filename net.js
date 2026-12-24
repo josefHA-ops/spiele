@@ -30,20 +30,22 @@ const keyZeit=k=>{let t=0;for(let i=0;i<8;i++)t=t*64+PC.indexOf(k[i]);return t};
 const FB={fb:null,offen:[],letzt:{},weg:[],an:false,lauf:0,
   async los(){if(!this.fb){this.fb=await import('./fb.js');await this.fb.auth.authStateReady()}return this.fb},
   async start(base,kanaele,onMsg){
+    const ich=++this.lauf;   // überholt ein neuer Versuch diesen hier, hört dieser auf ('alt')
     let fb;try{fb=await this.los()}catch(e){return 'Ohne Internet geht Online-Spielen nicht.'}
     const {F,R,auth}=fb;
     if(!auth.currentUser)return 'Du bist nicht mehr angemeldet. Bitte zurück zum Tisch und neu anmelden.';
     if(!base)return 'Kein Tisch gefunden. Bitte das Spiel vom Tisch aus starten.';
     const ok=await new Promise(res=>{const off=F.onValue(R('.info/connected'),s=>{if(s.val()){setTimeout(()=>off());res(true)}});setTimeout(()=>{off();res(false)},12000)});
+    if(ich!==this.lauf)return 'alt';
     if(!ok)return 'Keine Verbindung zum Server. Internet da? Wir versuchen es weiter.';
-    const ich=++this.lauf;
     for(const k of kanaele){
       const p=base+'/'+k,r=R(p),ab=this.letzt[p]||F.push(r).key;   // nur Neues; nach Neuverbinden ab der letzten gesehenen Nachricht (nichts geht verloren)
       const off=F.onChildAdded(F.dbQuery(r,F.orderByKey(),F.startAt(ab)),s=>{
         if(ich!==this.lauf)return;
         this.letzt[p]=s.key;
         let d;try{d=JSON.parse(s.val())}catch(e){return}
-        if(!d||d._f===cid||dedupe(d._id))return;onMsg(k,d)},()=>{if(ich===this.lauf)set('error','Kein Zugriff aufs Spiel. Bist du noch am Tisch?')});
+        if(!d||d._f===cid||dedupe(d._id))return;onMsg(k,d)},()=>{if(ich!==this.lauf)return;
+          set('error','Kein Zugriff aufs Spiel. Bist du noch am Tisch?');setTimeout(()=>{if(ich===this.lauf)neu()},8000)});   // nicht taub bleiben: neu versuchen
       this.offen.push(off)}
     this.an=true;return '';
   },
@@ -65,6 +67,7 @@ function kill(){clearInterval(hbT);clearTimeout(joinT);TR.stop()}
 function pub(k,d){TR.pub(base(),k,JSON.stringify(Object.assign({_id:cid+'.'+lauf+'.'+(++seq),_f:cid},d)))}   // U2: lauf = Kennung dieses Seitenaufrufs
 async function connect(kanaele,onMsg){
   const f=await TR.start(base(),kanaele,onMsg);
+  if(f==='alt')return null;
   if(f){set('error',f);return false}
   return true;
 }
@@ -76,7 +79,10 @@ async function host(again){
   const ok=await connect(['h'],(k,d)=>{
     const p=peers[d._f];
     if(d.t==='hello'||(d.t==='hb'&&!p)){
-      if(p){p.seen=Date.now();p.name=String(d.name||p.name).slice(0,16);if(d.t==='hello')pub(kanalG(d._f),{t:'seat',seat:p.seat,code});return}   // U2 B: Gast hat neu verbunden → Platz bestätigen
+      if(p){p.seen=Date.now();p.name=String(d.name||p.name).slice(0,16);
+        /* U2 B: Gast hat neu verbunden → Platz bestätigen. Josef 24.12.: auch den Spielstand neu schicken („join“) – wer die Seite
+           schnell neu geladen hat, blieb sonst in „Verbinde mit dem Gastgeber“ hängen */
+        if(d.t==='hello'){pub(kanalG(d._f),{t:'seat',seat:p.seat,code});emit('join',info(p))}return}
       let s=seats[d._f];
       if(s===undefined){const used=Object.values(seats);s=1;while(used.includes(s))s++;
         if(s>(opt.max||1)){pub(kanalG(d._f),{t:'full'});return}
@@ -86,7 +92,7 @@ async function host(again){
     if(d.t==='bye'){if(p){delete peers[d._f];set(Object.keys(peers).length?'connected':'waiting');emit('leave',info(p))}return}
     if(p){p.seen=Date.now();if(d.t!=='hb')emit('msg',d,info(p))}
   });
-  if(Net.role!=='host')return;
+  if(Net.role!=='host'||ok===null)return;
   if(!ok){hbT=setInterval(()=>{if(Net.role==='host'&&state==='error')host(true)},HB*3);return}
   set(Object.keys(peers).length?'connected':'waiting');
   hbT=setInterval(()=>{
@@ -110,14 +116,14 @@ async function join(c,fromSetup){
     if(state!=='connected')hello();
     emit('msg',d,null);
   });
-  if(Net.role!=='guest')return;
+  if(Net.role!=='guest'||ok===null)return;
   if(!ok){hbT=setInterval(()=>{if(Net.role==='guest'&&state==='error')join(code,true)},HB*3);return}
   hello();
   /* U2 D: nach 45 s nicht aufgeben – Rolle und net-<spiel> bleiben, es wird im Hintergrund weiter versucht (hello alle 4 s);
      ablauf.js zeigt dazu „Nochmal versuchen“. Kommt der Gastgeber, geht es von selbst weiter. */
   joinT=setTimeout(()=>{if(state!=='connected'&&Net.role==='guest')set('error','Der Gastgeber ist gerade nicht im Spiel. Wir versuchen es weiter – das Spiel geht von selbst los, sobald er da ist.')},tw?45000:JOINWAIT);
   hbT=setInterval(()=>{
-    pub('h',{t:state==='connected'?'hb':'hello',name:myName()});
+    pub('h',{t:state==='connected'&&!(opt.da&&!opt.da())?'hb':'hello',name:myName()});   // verbunden, aber noch kein Spielstand: weiter fragen
     if(state==='connected'&&lastHost&&Date.now()-lastHost>DEAD)set('lost');
     else if(state==='lost'&&Date.now()-lastHost<DEAD)set('connected');
   },HB);
