@@ -329,12 +329,17 @@ addEventListener('pageshow', e => { if (e.persisted && CH) CH.abgleichen().then(
 function aufgabeOeffnen() {
   import('./challenge-seite.js').then(m => { rein('aufgabe'); m.oeffnen(() => { raus('aufgabe'); render() }) }).catch(e => console.warn('Tagesaufgabe', e));
 }
+const standVon = p => !p.on ? 'offline' : p.wo === 'am Tisch' ? 'online · am Tisch' : p.wo && p.wo !== 'Startseite' ? 'spielt ' + p.wo : 'online';
+function personOeffnen(uid) {   // Bild oder Name antippen → Rekorde, Bilanz, Spielzeit (Josef 24.12.)
+  const p = onlineListe.find(x => x.uid === uid); if (!p || !who()) return;
+  import('./person.js').then(m => { rein('person'); m.oeffnen(p, standVon(p), () => raus('person')) }).catch(e => console.warn('Person', e));
+}
 function onlineHtml() {
   if (!onlineListe.length) return '<li class="leer">Noch niemand sonst hat einen Account.</li>';
   const d = T().data, host = T().host, an = onlineListe.filter(p => p.on), aus = onlineListe.length - an.length;
   const liste = alleLeute ? onlineListe : an;
   return (an.length ? '' : '<li class="leer">Gerade ist sonst niemand online.</li>') + liste.map(p => {
-    const st = !p.on ? 'offline' : p.wo === 'am Tisch' ? 'online · am Tisch' : p.wo && p.wo !== 'Startseite' ? 'spielt ' + p.wo : 'online';
+    const st = standVon(p);
     let knopf = '';
     if (host && d) {
       const drin = d.leute && d.leute[p.uid], e = d.eingeladen && d.eingeladen[p.uid];
@@ -345,7 +350,8 @@ function onlineHtml() {
       const a = T().angeklopft;
       knopf = a && a.code === p.tisch ? '<span class="eing">angeklopft</span>' : `<button class="klopf" data-act="anklopfen" data-c="${esc(p.tisch)}" aria-label="Bei ${esc(p.name)} am Tisch anklopfen">Anklopfen</button>`;
     } else if (!T().code && who()) knopf = `<button class="plus" data-act="einladen-neu" data-u="${esc(p.uid)}" aria-label="${esc(p.name)} einladen (öffnet einen Tisch)">+</button>`;   // direkt einladen: Tisch geht automatisch auf
-    return `<li><span class="avw">${M.bild(p.av, p.name)}<i class="dot ${p.on ? 'on' : ''}"></i></span><span><b>${esc(p.name)}${zeichen(p.uid)}</b><small>${esc(st)}</small></span>${knopf}</li>`;
+    const auf = `data-act="person" data-u="${esc(p.uid)}"`;
+    return `<li><span class="avw" role="button" aria-label="${esc(p.name)} ansehen" ${auf}>${M.bild(p.av, p.name)}<i class="dot ${p.on ? 'on' : ''}"></i></span><span ${auf}><b>${esc(p.name)}${zeichen(p.uid)}</b><small>${esc(st)}</small></span>${knopf}</li>`;
   }).join('') + (aus ? `<li class="mehr"><button class="alt" data-act="alle-leute">${alleLeute ? 'Nur wer online ist' : `Alle zeigen (${aus})`}</button></li>` : '');
 }
 function qrSvg(text) {
@@ -475,6 +481,7 @@ addEventListener('popstate', e => {
   else if (art === 'mein') M.schliessen();
   else if (art === 'glocke') GL.schliessen();
   else if (art === 'aufgabe') import('./challenge-seite.js').then(m => m.schliessen());
+  else if (art === 'person') import('./person.js').then(m => m.schliessen());
   else if (art === 'gruppe') gruppeZu(true);
   else if (art === 'ordner') { pfad.pop(); ss.set('pfad', pfad); render() }
   else {
@@ -504,6 +511,7 @@ app.addEventListener('click', async e => {
   const a = b.dataset.act, t = T();
   const fehler = (m) => { const el = document.getElementById('zerr'); if (el) el.textContent = m; else t.hinweis(m) };
   if (a === 'aufgabe') return aufgabeOeffnen();
+  if (a === 'person') return personOeffnen(b.dataset.u);
   if (a === 'alle-leute') { alleLeute = !alleLeute; return onlineMalen() }
   if (a === 'hoch') { pfad.pop(); ss.set('pfad', pfad); raus('ordner'); return render() }
   if (a === 'neuordner') return namensDialog(pfad.length ? 'Neuer Unterordner' : 'Neuer Ordner', '', n => { aktListe().list.push({ f: rid(), name: n, items: [] }); speichere(); render() });

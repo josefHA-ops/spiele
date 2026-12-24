@@ -1,0 +1,78 @@
+/* Fenster „Person“ auf der Startseite (Josef 24.12.2026): Bild in der Online-Liste antippen → Rekorde, Bilanz, Serie, Spielzeit.
+   Spielzeit nur, wenn die Datenbank sie hergibt (zeitfrei/… oder Verwalter); sonst fehlt der Abschnitt einfach. */
+import * as B from './buch.js';
+import * as C from './challenge.js';
+import * as M from './mein.js';
+import { SPIELE } from './spiele.js';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const CSS = `
+#person[hidden]{display:none}
+#person{position:fixed;inset:0;z-index:91;background:#0008;display:flex;align-items:flex-end;justify-content:center;
+  font:17px/1.35 Fredoka,system-ui,sans-serif}
+#person>div{background:var(--bg,#eef3fb);color:var(--ink,#0e1a2e);width:100%;max-width:520px;max-height:94vh;display:flex;
+  flex-direction:column;border-radius:22px 22px 0 0}
+#person .in{overflow:auto;padding:16px 14px 4px}
+#person .kopf{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+#person .kopf h3{margin:0;font-size:23px;overflow-wrap:anywhere}#person .kopf small{opacity:.75;font-size:15px}
+#person .zahlen{display:flex;gap:8px;margin-bottom:10px}
+#person .zahlen>span{flex:1;min-width:0;text-align:center;padding:10px 4px;border-radius:16px;background:light-dark(#fff,#111d31);font-size:14px}
+#person .zahlen b{display:block;font-size:21px}
+#person section{padding:10px 12px;margin-bottom:10px;border-radius:16px;background:light-dark(#fff,#111d31)}
+#person h4{margin:0 0 4px;font-size:18px}
+#person p{margin:4px 0;opacity:.8}
+#person .z{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid #8883}
+#person .z b{text-align:right;white-space:nowrap}
+#person .zu{margin:6px 14px calc(12px + env(safe-area-inset-bottom));min-height:50px;border:0;border-radius:25px;background:#17599f;
+  color:#fff;font:700 19px Fredoka,system-ui,sans-serif;cursor:pointer}`;
+let el = null, zuF = null, lauf = 0;
+
+export async function oeffnen(p, status, zu) {   // p = Eintrag der Online-Liste {uid, name, av}
+  zuF = zu || null;
+  if (!el) {
+    const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s);
+    el = document.createElement('div'); el.id = 'person'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+    el.onclick = e => { if (e.target === el || e.target.closest('.zu')) schliessen() };
+    document.body.appendChild(el);
+  }
+  const nr = ++lauf;
+  el.setAttribute('aria-label', p.name); el.hidden = false;
+  el.innerHTML = `<div><div class="in"><div class="kopf">${M.bild(p.av, p.name, true)}<div><h3>${esc(p.name)}</h3><small>${esc(status)}</small></div></div>
+    <div id="person-teil"><p>Lade …</p></div></div><button class="zu">Zurück</button></div>`;
+  let html;
+  try { html = inhalt(p, await holen(p.uid)) }
+  catch (e) { console.warn('Person', e); html = `<p>${navigator.onLine ? 'Konnte nicht geladen werden.' : 'Dafür braucht es Internet.'}</p>` }
+  if (nr === lauf) el.querySelector('#person-teil').innerHTML = html;   // inzwischen jemand anderes offen → verwerfen
+}
+export function schliessen() { if (!el || el.hidden) return; lauf++; el.hidden = true; const f = zuF; zuF = null; f && f() }
+
+async function holen(uid) {
+  const [D, { F, R }] = await Promise.all([B.laden(), import('./fb.js')]);
+  const [serie, zeit] = await Promise.all([
+    F.get(R('challenge/' + uid)).then(s => s.val()).catch(() => null),
+    F.get(R('zeit/' + uid)).then(s => s.val()).catch(() => null)   // nicht freigegeben → gesperrt → kein Abschnitt
+  ]);
+  return { D, serie, zeit };
+}
+const dauer = s => s < 60 ? 'unter 1 Min' : s < 3600 ? Math.round(s / 60) + ' Min'
+  : Math.floor(s / 3600) + ' Std ' + Math.floor((s % 3600) / 60) + ' Min';
+const zeile = (a, b) => `<div class="z"><span>${esc(a)}</span><b>${esc(b)}</b></div>`;
+const teil = (titel, innen) => `<section><h4>${titel}</h4>${innen}</section>`;
+
+function inhalt(p, { D, serie, zeit }) {
+  const titel = (D.rek && D.rek.titel) || {};
+  const rek = B.rekordListe(D.rek, SPIELE).filter(r => r.uid === p.uid);
+  const r = B.rangliste(D.eintraege, D.namen).find(x => x.key === p.uid) || { partien: 0, siege: 0 };
+  const v = B.vergleich(D.eintraege, D.namen, D.ich, p.uid);
+  const sek = {};
+  for (const g of Object.values(zeit || {})) for (const [s, n] of Object.entries(g || {})) if (typeof n === 'number') sek[s] = (sek[s] || 0) + n;
+  const zeiten = Object.entries(sek).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
+  const name = id => ((SPIELE.find(s => s.id === id) || {}).name || id).replace(/­/g, '');
+  const meine = B.TITEL.filter(t => titel[t.id] && titel[t.id].uid === p.uid);
+  return `<div class="zahlen"><span><b>${rek.length}</b>Rekorde</span><span><b>${r.siege} / ${r.partien}</b>Siege / Partien</span>
+    <span><b>🔥 ${serie ? C.aktuell(serie, C.tagNr()).s : 0}</b>Tagesaufgabe</span></div>
+    ${meine.length ? teil('Titel', meine.map(t => zeile(`${t.e} ${t.name}`, '')).join('')) : ''}
+    ${v.n ? teil('Ihr zwei', zeile(`Du : ${p.name}`, `${v.a} : ${v.b}`)) : ''}
+    ${teil('Rekorde', rek.map(x => zeile(x.name + x.zusatz, `${x.w} ${x.einheit}`)).join('') || '<p>Noch keine.</p>')}
+    ${zeiten.length ? teil('Spielzeit', zeile('Gesamt', dauer(zeiten.reduce((a, x) => a + x[1], 0)))
+      + zeiten.map(([id, n]) => zeile(name(id), dauer(n))).join('')) : ''}`;
+}
