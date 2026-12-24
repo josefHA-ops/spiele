@@ -1,11 +1,15 @@
 // Welten-Baukasten – Wurm je Thema: Schlange, Raupe, Drache, Zug, Roboter, Fischschwarm oder Perlenkette. Japan: japan/wurm.js.
 (()=>{
 if(!window.Themen||!Themen.an||!window.Welt||!Welt.szene||Welt.wurm)return;
-const {E,P,L,R}=Welt.szene,[art,a,b]=Welt.spec.wurm,[gras,erde]=Welt.spec.boden,[fels]=Welt.spec.hind;
+/* Josef 24.12.: in Comic und Wüste ging alles im Boden unter → dort heller Boden, dunkler Wurm, dunkle Steine (Farben bleiben beim Thema) */
+const KLAR={comic:{boden:['#f6f5ef','#e6e4da'],wurm:['#17171c','#d9262b'],fels:'#4a4f5c'},
+  wueste:{boden:['#fbe9bd','#f3da9c'],wurm:['#8f2414','#1f6f6a'],fels:'#6b4526'}}[Themen.id];
+const {E,P,L,R}=Welt.szene,[art]=Welt.spec.wurm,[a,b]=KLAR?KLAR.wurm:Welt.spec.wurm.slice(1),[gras,erde]=KLAR?KLAR.boden:Welt.spec.boden,
+  [fels]=KLAR?[KLAR.fels]:Welt.spec.hind;
 /* Spielfeld: Kachelboden in den Farben des Themas mit seiner Umgebung darauf (Teilchen und blasse Deko, deutlich blasser als das Futter) */
 const [,teil]=Welt.spec.teilchen,HELL=Welt.spec.himmel[0];
 function feld(cx,B,H,c){for(let y=0;y<H;y++)for(let x=0;x<B;x++)R(cx,x*c,y*c,c,c,(x+y)%2?erde:gras);
-  R(cx,0,0,B*c,H*c,'#0004');const g=cx.createLinearGradient(0,0,0,H*c);g.addColorStop(0,HELL+'70');g.addColorStop(1,HELL+'00');R(cx,0,0,B*c,H*c,g);
+  if(!KLAR){R(cx,0,0,B*c,H*c,'#0004');const g=cx.createLinearGradient(0,0,0,H*c);g.addColorStop(0,HELL+'70');g.addColorStop(1,HELL+'00');R(cx,0,0,B*c,H*c,g)}
   for(let i=0;i<26;i++){const x=(i*7+3)%B,y=(i*11+1)%H;E(cx,x*c+c*.5,y*c+c*.5,c*.14,c*.08,(teil==='#000000'?'#ffffff':teil)+'55',i)}
   cx.save();cx.globalAlpha=.2;[[1,2,'kisten'],[12,5,'chips'],[4,9,'schiff'],[11,14,'kisten'],[2,16,'chips'],[8,3,'schiff']].forEach(([x,y,n])=>Themen.male(cx,n,x*c+c,y*c+c,c*1.7));cx.restore();
   cx.strokeStyle=fels;cx.lineWidth=3;cx.strokeRect(1.5,1.5,B*c-3,H*c-3)}
@@ -34,5 +38,5 @@ function kriechen(cx,g,c,[dx,dy]){
   else E(cx,1,0,12,10,a);
   for(const s of [-1,1]){E(cx,4,s*4.6,3.8,3.8,'#fff');E(cx,5.4,s*4.6,2,2,'#15151a')}
   cx.restore()}
-Welt.wurm={feld,futter,extra,fels:felsen,drache:kriechen};
+Welt.wurm={hell:!!KLAR,feld,futter,extra,fels:felsen,drache:kriechen};
 })();
