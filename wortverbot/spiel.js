@@ -26,7 +26,7 @@ Party.spiel({id:'wortverbot',name:'Wortverbot',min:4,max:8,
       else if(a==='skip'&&erkl)api.sag('Weiter zur nächsten Karte');
       else return false;
       punkte(z);karte(z,api);return true}
-    if(a==='weiter'&&z.phase==='zugende'){if(z.zug+1>=z.zuege)z.phase='schluss';else{z.zug++;zugNeu(z,api);window.Themen&&Themen.neueRunde()}return true}
+    if(a==='weiter'&&z.phase==='zugende'){if(z.zug+1>=z.zuege)z.phase='schluss';else{z.zug++;zugNeu(z,api)}return true}
     return false},
   ansicht(z,ich,p,api){
     const {esc,nm}=api,t=team(z.erkl),ichErkl=ich===z.erkl;
