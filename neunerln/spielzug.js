@@ -17,7 +17,6 @@ function newGame(su){
 }
 function deal(){
   const d=K.shuffle(K.deck());NN.g.round++;
-  if(NN.g.round>1&&window.Themen)Themen.neueRunde();
   NN.g.hands=Array.from({length:NN.g.n},()=>d.splice(0,5));
   NN.g.pile=[d.pop()];NN.g.stock=d;NN.g.wish=null;NN.g.pen=0;NN.g.penK=false;NN.g.chain=false;NN.g.sub=null;NN.g.drew=false;
     NN.g.phase='play';
