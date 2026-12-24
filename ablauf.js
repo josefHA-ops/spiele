@@ -649,7 +649,7 @@ function spiel(steck){
   const n=ls.get('net-'+S.net);
   if(n&&!n.tisch){ls.set('net-'+S.net,null)}
   tisch=n&&n.tisch?(ls.get('tisch')||{}).code||'tisch':null;
-  if(tisch){startRegel=ls.get('ablauf-startregel:'+tisch+':'+S.id);netz();Net.setup({game:S.net,el:null,name:meinName,max:12})}
+  if(tisch){startRegel=ls.get('ablauf-startregel:'+tisch+':'+S.id);netz();Net.setup({game:S.net,el:null,name:meinName,max:12,da:()=>!!(prep||setup)})}
   if(window.Live)Live.start();
   const sv=ls.get(KEY());
   if(isHost()){
