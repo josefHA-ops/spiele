@@ -48,7 +48,7 @@ document.addEventListener('click',e=>{
    Ist sie neuer als diese App: erst still nachladen; klappt das nicht in 6 s, deckt ein Fenster die ganze App ab
    („Neue Version ist da – bitte aktualisieren“) – spielen geht erst nach dem Aktualisieren.
    Der Knopf holt die neue Version, löscht notfalls den Offline-Speicher (Anmeldung, Push und Spielstände bleiben) und lädt neu. */
-const APP_VER = 152;let vT=0;
+const APP_VER = 153;let vT=0;
 async function neueVersion(){
   if(Date.now()-vT<60000||!navigator.onLine)return;vT=Date.now();
   let v=0;try{v=(await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json()).v|0}catch(x){return}
