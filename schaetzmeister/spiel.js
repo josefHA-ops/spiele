@@ -1,7 +1,7 @@
 /* Schätzmeister: Frage mit Zahl als Antwort, alle tippen geheim, am nächsten dran = 1 Punkt, genau getroffen = 2. */
 (()=>{
 const alle=z=>[...Array(z.punkte.length).keys()];
-const ZEIT=15000;   // Josef 23.12.: 15 Sekunden (vorher 8); wer dann nicht getippt hat, hat die Frage verloren
+const ZEIT=25000;   // Josef 24.12.: 25 Sekunden (vorher 15); wer dann nicht getippt hat, hat die Frage verloren
 /* Ablauf-Balken in den letzten 10 Sekunden; party.js führt ihn nach (.zbar) */
 const balken=api=>`<div class="zbar"${api.restMs&&api.restMs<10000?'':' hidden'}><b>${api.rest}</b><span><i style="width:${Math.min(100,api.restMs/100)}%"></i></span></div>`;
 const zahl=x=>x.toLocaleString('de-DE');
@@ -29,7 +29,7 @@ function weiterKnopf(z,ich,api){
 }
 function sieger(z,nm){const best=Math.max(...z.punkte),g=alle(z).filter(i=>z.punkte[i]===best);return g.length===z.punkte.length?'Unentschieden!':`🎉 ${g.map(nm).join(' und ')} ${g.length>1?'gewinnen':'gewinnt'}!`}
 Party.spiel({id:'schaetzmeister',name:'Schätzmeister',min:2,max:8,feier:6000,
-  so:['Es kommt eine Frage mit einer Zahl als Antwort.','Jeder tippt geheim seine Schätzung ein – in 15 Sekunden, sonst ist die Frage verloren.','Wer am nächsten dran ist, bekommt 1 Punkt. Genau getroffen gibt 2 Punkte.','Nach der letzten Frage gewinnt, wer die meisten Punkte hat.'],
+  so:['Es kommt eine Frage mit einer Zahl als Antwort.','Jeder tippt geheim seine Schätzung ein – in 25 Sekunden, sonst ist die Frage verloren.','Wer am nächsten dran ist, bekommt 1 Punkt. Genau getroffen gibt 2 Punkte.','Nach der letzten Frage gewinnt, wer die meisten Punkte hat.'],
   optionen:[{id:'thema',name:'Thema',werte:[['alle','🔀 Alles gemischt'],...THEMEN.map(t=>[t.id,t.name])],standard:'alle'},
     {id:'runden',name:'Fragen',werte:[[5,'5'],[10,'10'],[15,'15']],standard:10}],
   neu(r,n,start,api){const z={punkte:Array(n).fill(0),runde:1,runden:r.runden||10,wahl:r.thema||'alle'};runde(z,api);delete z.punkte;return z},
