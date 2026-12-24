@@ -355,11 +355,14 @@ function createScreen(kind = 'name', einf = true) {   // einf = false: Josef erk
       ? `<label>Vollständiger Name ${I.knopf('Mit dem Link gibt die Person nur ihren Anzeigenamen ein und verbindet dann Google. Ohne Google meldet sie sich mit Name und Startcode an.')}<input data-full autocomplete="off" autocapitalize="words" data-focus></label>`
       : `<label>Gmail-Adresse ${I.knopf('Nur genau diese Google-Adresse kann sich dann anmelden.')}<input data-mail type="email" autocomplete="off" autocapitalize="none" data-focus></label>`}
       <label class="chk"><input type="checkbox" data-einf ${einf ? 'checked' : ''}> Einführung ${I.knopf('Aus, wenn du der Person die App selbst zeigst.')}</label>
+      <div data-kreise></div>
       <p class="err" role="alert"></p>
       <button>Account erstellen</button>
     </form>
   </div>
   <button class="alt" data-close>Zurück</button>`);
+  const kBox = ov.querySelector('[data-kreise]'), kreise = import('./kreise.js'); kreise.then(m => m.auswahl(kBox)).catch(() => { });
+  const einteilen = async pfad => { const m = await kreise; await m.speichere(pfad, m.gewaehlt(kBox)) };
   ov.querySelectorAll('[data-k]').forEach(b => b.onclick = () => createScreen(b.dataset.k, ov.querySelector('[data-einf]').checked));
   ov.querySelector('[data-close]').onclick = hide;
   ov.querySelector('[data-create]').onsubmit = async e => {
@@ -384,7 +387,8 @@ function createScreen(kind = 'name', einf = true) {   // einf = false: Josef erk
         await F.setDoc(userDoc(uid), { kind: 'name', fullName: full, nameKey: nameKey(full), display: '', mustSetup: true, status: 'active', admin: false, ...(mitEinf ? {} : { einf: false }), created: F.serverTimestamp(), by: me.uid });
         await F.setDoc(F.doc(db, 'invites', code), { ...base, uid, email: mailOf(full), fullName: full, pw });
         await F.set(R('members/' + uid), { name: full.split(' ')[0].slice(0, 20) }).catch(x => console.warn('members', x));
-        createdScreen(code, full, pw);
+        const kOk = await einteilen('leute/' + uid).then(() => true, x => { console.warn('Kreise', x); return false });
+        createdScreen(code, full, pw, kOk);
       } catch (x) { busy(b, false); err(say(x)) }
     } else {
       const mail = ov.querySelector('[data-mail]').value.trim().toLowerCase();
@@ -393,16 +397,18 @@ function createScreen(kind = 'name', einf = true) {   // einf = false: Josef erk
       try {
         await F.setDoc(F.doc(db, 'allow', mail), { by: me.uid, created: F.serverTimestamp() });
         await F.set(R('allowMail/' + mailKey(mail)), true).catch(x => console.warn('allowMail', x));
+        const kOk = await einteilen('wartet/' + mailKey(mail)).then(() => true, x => { console.warn('Kreise', x); return false });
         await F.setDoc(F.doc(db, 'invites', code), { ...base, email: mail });
-        createdScreen(code, mail);
+        createdScreen(code, mail, '', kOk);
       } catch (x) { busy(b, false); err(say(x)) }
     }
   };
 }
-function createdScreen(code, who, pw) {
+function createdScreen(code, who, pw, kOk = true) {
   const url = inviteUrl(code);
   show(`<h1>Account erstellt</h1>
   <div class="box"><p>Der Account für <b>${esc(who)}</b> ist fertig. Schick ihr/ihm jetzt diesen Link: ${I.knopf('Der Link gilt ' + DAYS + ' Tage, bis die Person mit Google verbunden ist.')}</p>
+    ${kOk ? '' : '<p class="err">Die Kreise wurden nicht gespeichert. Bitte in Mein Bereich → Kreise nachholen.</p>'}
     <div class="link">${esc(url)}</div>
     ${pw ? `<p>Startcode (nur nötig ohne Google): <b>${esc(pw)}</b></p>` : ''}
     ${navigator.share ? '<button data-share>Link teilen (z. B. WhatsApp)</button>' : ''}

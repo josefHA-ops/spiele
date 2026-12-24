@@ -114,8 +114,8 @@ export async function oeffnen(r) {
   leute = [];
   try {
     const { F, R: RR, auth } = await import('./fb.js'); await auth.authStateReady();
-    const m = (await F.get(RR('members'))).val() || {};
-    leute = Object.entries(m).filter(([id, p]) => id !== konto().uid && p && p.g).map(([id, p]) => ({ id, name: String(p.name || '?'), av: p.av || null }))
+    const { sehe } = await import('./sicht.js'), s = await sehe(F, RR, konto().uid), m = (await F.get(RR('members'))).val() || {};
+    leute = Object.entries(m).filter(([id, p]) => s.has(id) && p && p.g).map(([id, p]) => ({ id, name: String(p.name || '?'), av: p.av || null }))
       .sort((a, b) => (b.id === r.vu) - (a.id === r.vu) || a.name.localeCompare(b.name, 'de'));
   } catch (e) { fehler = 'Gerade kein Internet.' }
   const zuletzt = ls.get('angeben-zuletzt') || [];

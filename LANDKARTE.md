@@ -36,6 +36,8 @@ Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (
 | `zeit-sicht.js` | Mein Bereich: wer meine Spielzeit sehen darf |
 | `challenge.js` | Tagesaufgabe: Aufgaben, Serie, Joker, Speichern |
 | `challenge-seite.js` | Fenster Tagesaufgabe mit Rangliste |
+| `sicht.js` | Wer sieht wen (Online-Liste, Chat, Einladen, Angeben), Nachfrage nach gemeinsamem Spiel |
+| `kreise.js` | Fenster „Kreise“ (nur Verwalter) und Auswahl beim Account erstellen; Rechnung: `admin/kreise.js` |
 | `person.js` | Fenster zu einer Person (Online-Liste antippen): Rekorde, Bilanz, Spielzeit |
 | `neuheit.js` | Einmalige Vorstellung einer Neuerung auf der Startseite |
 | `hinzeigen.js` | Zu einer Stelle springen: mittig scrollen, 3 s goldener Rahmen |

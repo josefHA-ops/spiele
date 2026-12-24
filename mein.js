@@ -70,7 +70,7 @@ function zeichne(msg) {
     ${gast ? '' : `<h3>Fehler &amp; Ideen</h3>${k.admin ? '<button class="knopf" data-m="tickets">📋 Tickets ansehen <span id="m-offen"></span></button>' : ''}<button class="knopf${k.admin ? ' alt' : ''}" data-m="ticket">Fehler melden / Idee</button>`}
     ${gast ? '' : `<h3>Account</h3>
     ${kannG ? '<button class="knopf alt" data-m="google">Mit Google verbinden</button>' : ''}
-    ${k.admin ? '<button class="knopf alt" data-m="neu">Account erstellen</button><button class="knopf alt" data-m="glocke">📣 Glocke senden</button>' : ''}
+    ${k.admin ? '<button class="knopf alt" data-m="kreise">👥 Kreise</button><button class="knopf alt" data-m="neu">Account erstellen</button><button class="knopf alt" data-m="glocke">📣 Glocke senden</button>' : ''}
     <button class="knopf alt" data-m="ab">Abmelden</button>`}
     ${msg ? `<p class="hinweis">${esc(msg)}</p>` : ''}
     <p class="ver" id="m-ver"></p>
@@ -94,6 +94,7 @@ function klick(e) {
   if (m === 'tickets') { schliessen(); return import('./ticket.js').then(x => x.alleOeffnen()) }
   if (m === 'ticket') { schliessen(); return import('./ticket.js').then(x => x.oeffnen()) }
   if (m === 'google') { schliessen(); return Konto.linkGoogle() }
+  if (m === 'kreise') { schliessen(); return import('./kreise.js').then(x => x.oeffnen()) }
   if (m === 'neu') { schliessen(); return Konto.createScreen() }
   if (m === 'glocke') { schliessen(); return import('./glocke-senden.js').then(x => x.oeffnen()) }
   if (m === 'ab') {

@@ -9,9 +9,10 @@ export async function zeichne(box) {
   try {
     let auth; ({ F, R, auth } = await import('./fb.js')); await auth.authStateReady();
     ich = auth.currentUser.uid;
-    const [f, m] = await Promise.all([F.get(R('zeitfrei/' + ich)), F.get(R('members'))]);
+    const { sehe } = await import('./sicht.js');
+    const [f, m, s] = await Promise.all([F.get(R('zeitfrei/' + ich)), F.get(R('members')), sehe(F, R, ich)]);
     frei = f.val() || {};
-    leute = Object.entries(m.val() || {}).filter(([u, x]) => x.g && u !== ich && u !== VERWALTER).map(([u, x]) => [u, x.name || '?'])
+    leute = Object.entries(m.val() || {}).filter(([u, x]) => x.g && s.has(u) && u !== VERWALTER).map(([u, x]) => [u, x.name || '?'])
       .sort((a, b) => a[1].localeCompare(b[1], 'de'));
   } catch (e) { console.warn('Spielzeit-Freigabe', e); box.innerHTML = '<p class="hinweis">Gerade nicht verfügbar (Internet?).</p>'; return }
   let auf = false;

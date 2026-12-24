@@ -42,7 +42,7 @@ const CSS = `
 #chat-ov .leer{opacity:.75}
 #chat-ov .wer{display:block;width:100%;text-align:left;min-height:50px;border:0;border-radius:14px;background:#ffffff1f;color:#fff;font:600 18px Fredoka,system-ui,sans-serif;margin:0 0 6px;padding:0 14px;cursor:pointer}
 #chat-ov .wer small{font-weight:400;opacity:.7;margin-left:6px}
-#chat-ov form{display:flex;gap:8px;flex:none}
+#chat-ov form{display:flex;gap:8px;flex:none}#chat-ov form[hidden]{display:none}
 #chat-ov input{flex:1;min-width:0;min-height:48px;border:0;border-radius:24px;padding:0 14px;font:18px Fredoka,system-ui,sans-serif}
 #chat-ov form button{min-width:84px;min-height:48px;border:0;border-radius:24px;background:#fff;color:#0c2340;font:600 18px Fredoka,system-ui,sans-serif;cursor:pointer}
 .chat-toast{position:fixed;left:50%;top:96px;transform:translateX(-50%);z-index:95;max-width:88vw;background:#0c2340;color:#fff;border-radius:16px;padding:8px 14px;box-shadow:0 6px 24px #0007;font:500 17px/1.3 Fredoka,system-ui,sans-serif;cursor:pointer;animation:chatfade 4s linear forwards}
@@ -144,11 +144,19 @@ function privOeffnen(o) {
   }, () => { });
   gelesen(o);
 }
-/* Wen man privat anschreiben kann: Leute am Tisch + (mit Account) alle Accounts */
+/* Wen man privat anschreiben kann: Leute am Tisch + (mit Account) alle, die man sieht (sicht.js). Frühere Chats bleiben lesbar. */
+let darf = null;
+async function darfLaden() {
+  if (!T.member()) return;
+  try { darf = await (await import('./sicht.js')).sehe(T.F, T.R, T.uid()) } catch (e) { }
+}
+function schreibbar(o) {   // Gäste am Tisch haben keinen Account und dürfen angeschrieben werden
+  const d = T.data(), p = d && d.leute && d.leute[o]; return !T.member() || !darf || darf.has(o) || !!(p && p.gast);
+}
 async function leute() {
-  const me = T.uid(), out = {};
-  const d = T.data(); if (d && d.leute) for (const [id, p] of Object.entries(d.leute)) if (id !== me) out[id] = { name: p.name, wo: 'am Tisch' };
-  if (T.member()) { try { const m = (await T.F.get(T.R('members'))).val() || {}; for (const [id, p] of Object.entries(m)) if (id !== me && !out[id] && p && p.g) out[id] = { name: p.name, wo: 'Account' } } catch (e) { } }
+  const me = T.uid(), out = {}; await darfLaden();
+  const d = T.data(); if (d && d.leute) for (const [id, p] of Object.entries(d.leute)) if (id !== me && (p.gast || !darf || darf.has(id))) out[id] = { name: p.name, wo: 'am Tisch' };
+  if (T.member()) { try { const m = (await T.F.get(T.R('members'))).val() || {}; for (const [id, p] of Object.entries(m)) if (id !== me && !out[id] && p && p.g && darf && darf.has(id)) out[id] = { name: p.name, wo: 'Account' } } catch (e) { } }
   for (const [id, c] of Object.entries(idx)) if (!out[id]) out[id] = { name: c.n, wo: 'früherer Chat' };
   return Object.entries(out).sort((a, b) => String(a[1].name).localeCompare(String(b[1].name)));
 }
@@ -266,6 +274,7 @@ async function zeige() {
     return;
   }
   f.hidden = false;
+  if (offen !== 'tisch') { const o2 = offen; if (!darf) await darfLaden(); if (offen !== o2) return; f.hidden = !schreibbar(offen) }
   const tisch = offen === 'tisch', L = tisch ? tischMsgs : privMsgs;
   o.querySelector('.del').hidden = tisch;
   const frage = delFrage && !tisch ? `<div class="frage">Chat mit ${esc(nameVon(offen))} bei dir löschen? ${esc(nameVon(offen))} behält den Verlauf.<div><button data-c="del-ja">Löschen</button><button data-c="del-nein" style="background:#fff;color:#0c2340">Abbrechen</button></div></div>` : '';

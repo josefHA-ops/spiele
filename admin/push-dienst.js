@@ -250,5 +250,8 @@ rt.ref('chats').on('child_added', angebenPruefen, tot('Chats')); rt.ref('chats')
 /* 7. Tische ohne Bewegung nach 1 Stunde auflösen (Josef 22.12.) */
 require('./tische.js')({ rt, stand, merke, log, sicher, tot });
 
+/* 8. Kreise: wer sieht wen (Josef 24.12.) */
+require('./kreise.js')({ rt, db, log, sicher, tot });
+
 log('Push-Dienst läuft' + (EMU ? ' (Emulator, trocken)' : ''));
 process.on('SIGTERM', () => { merke(); process.exit(0) });
