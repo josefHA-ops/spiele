@@ -64,7 +64,7 @@ function asParam(L){return{luecke:Math.max(90,135-(L-1)*9),v:Math.min(AS.MAXV,10
 function asTor(z,x,rnd){const s=asParam(z.lv);z.nr++;const lo=35,hi=AS.FH-s.luecke-35;
   const b=s.bewegt>0&&z.nr%s.bewegt===0;
     z.tore.push({nr:z.nr,x,ly:Math.round(lo+rnd()*(hi-lo)),lh:s.luecke,ok:false,bewegt:b,ry:b?(rnd()<.5?1:-1):0})}
-function asNeu(rnd){const z={lv:1,y:150,vy:0,v:asParam(1).v,tore:[],nr:0,score:0,tot:false,los:false,t:0,ev:null};
+function asNeu(rnd,lv=1){const s=(lv-1)*AS.LVT,z={lv,y:150,vy:0,v:asParam(lv).v,tore:[],nr:s,score:s,tot:false,los:false,t:0,ev:null};
   asTor(z,AS.WB+80,rnd);asTor(z,AS.WB+80+AS.AB,rnd);return z}
 function asSchritt(z,dt,tipp,rnd){
   if(z.tot)return;z.ev=null;z.t+=dt;
@@ -91,7 +91,7 @@ function groesse(){
   const d=devicePixelRatio||1;cv.width=WB*sk*d;cv.height=WH*sk*d;cv.style.width=WB*sk+'px';cv.style.height=WH*sk+'px';
   cx.setTransform(d*sk,0,0,d*sk,0,0);mal();
 }
-function start(stand){tote=Solo.tote();z=stand||asNeu(Math.random);z.tot=false;z.vy=0;acc=0;tipps=0;anzeigen();
+function start(stand,ab){tote=Solo.tote();z=stand||asNeu(Math.random,ab&&ab.lv);z.tot=false;z.vy=0;acc=0;tipps=0;anzeigen();
   if(!stand)Solo.ereignis('Abflug! Tippe unten für Aufwind.');cancelAnimationFrame(raf);t0=performance.now();
   raf=requestAnimationFrame(tick)}
 function tick(t){
@@ -172,12 +172,18 @@ document.getElementById('pad').addEventListener('pointerdown',tipp);
 cv.addEventListener('pointerdown',tipp);
 addEventListener('keydown',e=>{if((e.key===' '||e.key==='ArrowUp')&&!e.repeat)tipp(e)});
 addEventListener('resize',groesse);
+/* Josef 24.12.: Ballon, Flugzeug, Ufo, Eule, Fledermaus und Drohne sind raus – einmalig auch die Bilder der alten Abstürze */
+try{if(!localStorage.getItem('segler-figuren')){const k='solo-tote:alm-segler',l=JSON.parse(localStorage.getItem(k)||'[]');
+  localStorage.setItem(k,JSON.stringify(l.map(x=>x&&x.b?{w:x.w}:x)));localStorage.setItem('segler-figuren','2')}}catch(e){}
 Solo.spiel({id:'alm-segler',name:'Segler',einheit:'Tore',
   regeln:`<p>Dein Flieger sinkt ständig nach unten. Jedes Tippen gibt ihm einen kleinen Aufwind-Stoß nach oben.</p>
   <p>Lenke ihn durch die Lücken zwischen den Toren. Jedes durchflogene Tor zählt 1 Punkt.</p>
   <p>Berührt er ein Tor, den oberen Rand oder den Boden, ist der Flug vorbei. Alle 5 Tore kommt ein neues Level: etwas schneller, die Lücken etwas enger.</p>
   <p>Der Flieger wartet am Anfang, bis du das erste Mal tippst. Tippen geht auf dem großen Knopf unten oder auf dem Bild.</p>
-  <p><b>Level 1:</b> große Lücken, langsam. <b>Ab Level 5:</b> manche Lücken wandern langsam auf und ab, <b>ab Level 8</b> alle. Die Lücken werden nie so eng, dass er nicht mehr durchpasst.</p>`,
+  <p><b>Level 1:</b> große Lücken, langsam. <b>Ab Level 5:</b> manche Lücken wandern langsam auf und ab, <b>ab Level 8</b> alle. Die Lücken werden nie so eng, dass er nicht mehr durchpasst.</p>
+  <p>Wer Level 40 schafft, darf ab Level 15 starten, nach Level 50 ab Level 20.</p>`,
+  /* Josef 24.12.: Level 40 geschafft → ab Level 15, Level 50 geschafft → ab Level 20; die übersprungenen Tore zählen mit */
+  sprung:r=>{const lv=r>=50*AS.LVT?20:r>=40*AS.LVT?15:0;return lv?{lv,p:(lv-1)*AS.LVT}:null},
   start,stand(){return z&&!z.tot?z:null},pause(){tipps=0},weiter(){t0=performance.now()}});
 groesse();setTimeout(groesse,300);
 
