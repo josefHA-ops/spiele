@@ -31,9 +31,9 @@ async function boot() {
     const n = u && u.uid;
     if (n === uid) return;
     uid = n; if (!uid && tisch && !isIndex) setTisch(null);
-    member(); watch();
+    member(); watch(); nachholen();
   });
-  F.onValue(F.ref(rt, '.info/connected'), s => { conn = s.val() === true; if (conn) { presence(); da() } emit() });
+  F.onValue(F.ref(rt, '.info/connected'), s => { conn = s.val() === true; if (conn) { presence(); da(); nachholen() } emit() });
 }
 const isMember = () => !!(uid && auth.currentUser && !auth.currentUser.isAnonymous && konto() && konto().uid === uid);
 const myName = () => (tisch && tisch.name) || (konto() && (konto().display || konto().name.split(' ')[0])) || ls.get('net-name') || 'Gast';
@@ -221,6 +221,7 @@ function watch() {
     data = s.val();
     if (!data) { setTisch(null); hinweis('Der Tisch wurde aufgelöst.'); return }
     if (!data.leute || !data.leute[uid]) { setTisch(null); hinweis('Du bist nicht mehr am Tisch.'); return }
+    if (!!tisch.host !== ichHost()) { tisch.host = ichHost(); ls.set('tisch', tisch) }   // auch ohne Internet wissen, wem der Tisch gehört
     themaFolgen(); cleanNet(); autoNav(); gastgeberAufgaben(); klopfSync(); pill(); warteSolo(); emit();
   }, x => { console.warn('Tisch', x); if (/permission/i.test(x.message || x.code || '')) { setTisch(null) } });
   da();
@@ -267,6 +268,7 @@ async function join(code, name, gast) {   // gibt Fehlertext zurück oder ''
   if (!d) return 'Kein Tisch mit diesem Code gefunden.';
   name = String(name || (konto() && (konto().display || konto().name.split(' ')[0])) || ls.get('net-name') || 'Gast').trim().slice(0, 14) || 'Gast';
   const alt = d.leute && d.leute[uid];
+  wegMerken(code, null);
   try { await F.update(R('tische/' + code + '/leute/' + uid), alt ? { name, da: true, f: pfarbe() } : { name, gast: !!gast, ab: F.dbTime(), da: true, f: pfarbe() }) }
   catch (x) { return 'Beitreten hat nicht geklappt. Bitte nochmal versuchen.' }
   if (tisch && tisch.code !== code) await leave(true).catch(() => { });
@@ -285,21 +287,51 @@ async function joinGuest(code, name) {   // Gast ohne Account: '' = drin, 'fehlt
   ls.set('net-name', String(name).slice(0, 14));
   return join(code, name, true);
 }
+/* Ohne Internet (Josef 24.12.): Verlassen und Auflösen klappen am Handy sofort. Am Server wird es nachgeholt, sobald wieder
+   Internet da ist (auch wenn die App dazwischen zu war): tisch-weg = {<Tisch>: uid} */
+const wegListe = () => ls.get('tisch-weg') || {};
+function wegMerken(code, wer) {
+  const l = wegListe(); if (wer) l[code] = wer; else delete l[code];
+  ls.set('tisch-weg', Object.keys(l).length ? l : null);
+}
+const netz = () => conn && navigator.onLine;
+const kurz = p => Promise.race([p, new Promise(r => setTimeout(r, netz() ? 4000 : 200))]);   // nie endlos auf den Server warten
+async function nachholen() {
+  if (!conn || !uid) return;
+  for (const [code, wer] of Object.entries(wegListe())) {
+    if (wer !== uid) continue;
+    try {
+      const d = (await F.get(R('tische/' + code))).val();
+      if (!wegListe()[code]) continue;   // inzwischen wieder beigetreten
+      if (d && d.host === uid) await tischLoeschen(code, d);
+      else if (d && d.leute && d.leute[uid]) await F.remove(R('tische/' + code + '/leute/' + uid));
+      wegMerken(code, null);
+    } catch (x) { console.warn('Tisch nachholen', x); if (/permission/i.test(x.message || x.code || '')) wegMerken(code, null) }
+  }
+}
 async function leave(still) {
   if (!tisch) return;
-  const code = tisch.code;
-  gehe = true;
-  try { if (fb && uid) await F.remove(R('tische/' + code + '/leute/' + uid)).catch(() => { }) } finally { gehe = false }
+  const code = tisch.code, wer = uid || (konto() && konto().uid), da = netz();
+  gehe = true; wegMerken(code, wer);
+  try {
+    if (fb && uid) await kurz(F.remove(R('tische/' + code + '/leute/' + uid)).catch(() => { }).then(() => { if (da) wegMerken(code, null) }));
+  } finally { gehe = false }
   if (!still) setTisch(null);
 }
 async function dissolve() {
   if (!ichHost()) return;
-  gehe = true;
-  const ein = (data && data.eingeladen) || {};   // Glocke: offene Einladungen und Anklopfen zu diesem Tisch verfallen
-  await Promise.all([F.remove(R('anklopfen/' + tisch.code)), ...Object.entries(ein).filter(([, v]) => v === 'offen').map(([to]) => F.remove(R('einladungen/' + to + '/' + uid)))].map(x => x.catch(() => { })));
-  await F.remove(R('spielnetz/' + tisch.code)).catch(() => { });   // U5
-  try { await F.remove(R('tische/' + tisch.code)) } finally { gehe = false }
+  const code = tisch.code;
+  gehe = true; wegMerken(code, uid);
+  try { await kurz(tischLoeschen(code, data).then(() => wegMerken(code, null))) }
+  catch (x) { wegMerken(code, null); throw x } finally { gehe = false }
   setTisch(null);
+}
+async function tischLoeschen(code, d) {
+  const ein = (d && d.eingeladen) || {};   // Glocke: offene Einladungen und Anklopfen zu diesem Tisch verfallen
+  await Promise.all([F.remove(R('anklopfen/' + code)), ...Object.entries(ein).filter(([, v]) => v === 'offen')
+    .map(([to]) => F.remove(R('einladungen/' + to + '/' + uid)))].map(x => x.catch(() => { })));
+  await F.remove(R('spielnetz/' + code)).catch(() => { });   // U5
+  await F.remove(R('tische/' + code));
 }
 
 /* ---------- Spielwahl + Abstimmung (nur Gastgeber) ---------- */
