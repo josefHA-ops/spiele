@@ -6,7 +6,7 @@
    Solo.level(n)          neues Level → Anzeige „Level n“ + kurze Ansage.
    Solo.punkte(n)         aktueller Punktestand (für Pause-Fenster, „Weiterspielen“ und Wertung bei „Aufhören“).
    Solo.ende(punkte)      Lauf vorbei → Ergebnis, Rekord, Bestenliste, „Nochmal“.
-   sprung(rekord)         optional: {lv, p} = ab hier darf man starten (Knopf „Ab Level n“), sonst null → start(null, {lv,p}).
+   sprung(rekord)         optional: {lv, p, text} = ab hier darf man starten (text = Knopf), sonst null → start(null, {lv,p}).
    Grübel-Spiele (stufen.js): Level und Punkte bleiben (stufe:<id>), start(null, {lv,p,n}) beginnt dort; Solo.punkte(p, n) merkt n mit.
    Tagesaufgabe (#aufgabe<Level>): eigener Lauf auf genau diesem Level, zählt nur für die Aufgabe; Solo.geloest() = Rätsel fertig.
    Solo.ereignis(text)    Ereigniszeile.  Solo.laeuft: true, solange gespielt wird (nicht in Pause/Countdown).
@@ -99,7 +99,7 @@ function sprung(){
   if(!S.sprung)return null;const k=konto(),e=k&&Array.isArray(liste)&&liste.find(x=>x.uid===k.uid);
   return S.sprung(Math.max(ls.get(bestKey())||0,e?e.punkte|0:0));
 }
-const sprungHtml=()=>{const s=sprung();return s?`<button class="alt" data-x="sprung">Ab Level ${s.lv} starten</button>`:''};
+const sprungHtml=()=>{const s=sprung();return s?`<button class="alt" data-x="sprung">${esc(s.text)}</button>`:''};
 const sprungPlatz=nochmal=>S.sprung?`<div id="solo-sprung"${nochmal?' data-nochmal':''}>${sprungHtml()}</div>`:'';
 function sprungLauf(){const s=sprung();if(!s)return neuerLauf();beginne(null,neueId(),s.lv,s.p,s)}
 function verwerfen(){   // gespeicherter Lauf zählt (einmal) mit seinem Stand für die Bestenliste
