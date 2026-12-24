@@ -350,8 +350,8 @@ function onlineHtml() {
       const a = T().angeklopft;
       knopf = a && a.code === p.tisch ? '<span class="eing">angeklopft</span>' : `<button class="klopf" data-act="anklopfen" data-c="${esc(p.tisch)}" aria-label="Bei ${esc(p.name)} am Tisch anklopfen">Anklopfen</button>`;
     } else if (!T().code && who()) knopf = `<button class="plus" data-act="einladen-neu" data-u="${esc(p.uid)}" aria-label="${esc(p.name)} einladen (öffnet einen Tisch)">+</button>`;   // direkt einladen: Tisch geht automatisch auf
-    const auf = `data-act="person" data-u="${esc(p.uid)}"`;
-    return `<li><span class="avw" role="button" aria-label="${esc(p.name)} ansehen" ${auf}>${M.bild(p.av, p.name)}<i class="dot ${p.on ? 'on' : ''}"></i></span><span ${auf}><b>${esc(p.name)}${zeichen(p.uid)}</b><small>${esc(st)}</small></span>${knopf}</li>`;
+    return `<li><button class="pers" data-act="person" data-u="${esc(p.uid)}" aria-label="${esc(p.name)} ansehen (${esc(st)})">
+      <span class="avw">${M.bild(p.av, p.name)}<i class="dot ${p.on ? 'on' : ''}"></i></span><span class="pn"><b>${esc(p.name)}${zeichen(p.uid)}</b><small>${esc(st)}</small></span><i class="pf" aria-hidden="true">›</i></button>${knopf}</li>`;
   }).join('') + (aus ? `<li class="mehr"><button class="alt" data-act="alle-leute">${alleLeute ? 'Nur wer online ist' : `Alle zeigen (${aus})`}</button></li>` : '');
 }
 function qrSvg(text) {
