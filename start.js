@@ -388,7 +388,8 @@ function leuteKarte() {
 function tischSeite() {
   const t = T(), d = t.data, code = t.code, host = t.host, u = who();
   if (!d) return `<section class="card"><h2>Tisch ${esc(code)}</h2><p>${t.online ? 'Lade Tisch …' : 'Keine Internetverbindung. Der Tisch braucht Internet.'}</p>
-    <button class="alt" data-act="verlassen">Tisch verlassen</button></section>`;
+    ${weg ? `<p><b>Wirklich verlassen?</b> ${t.info.host ? 'Dein Tisch wird aufgelöst, sobald wieder Internet da ist.' : `Zurück kommst du nur mit dem Code${u ? ' oder einer Einladung' : ''}.`}</p>
+    <button data-act="verlassen-ja">Ja, Tisch verlassen</button><button class="alt" data-act="nein">Abbrechen</button>` : '<button class="alt" data-act="verlassen">Tisch verlassen</button>'}</section>`;
   const leute = Object.entries(d.leute || {}).sort((a, b) => (a[1].ab || 0) - (b[1].ab || 0));
   const ich = d.leute[t.uid] || {}, sp = d.spiel, abst = d.abst;
   let spiel = '';
