@@ -50,7 +50,7 @@ Party.spiel({id:'schaetzmeister',name:'Schätzmeister',min:2,max:8,feier:6000,
       z.g.tipps[i]=x;z.da[i]=1;if(!api.tisch)api.uhr(0);if(z.da.every(y=>y))auswerten(z,api);return true}
     if(a==='weiter'&&z.phase==='aus'){
       if(api.tisch){if(i<0||!z.bereit||z.bereit[i])return false;z.bereit[i]=1;if(!z.bereit.every(y=>y))return true}   // am Tisch: erst wenn alle bereit sind
-      z.runde++;runde(z,api);window.Themen&&Themen.neueRunde();return true}
+      z.runde++;runde(z,api);return true}
     return false},
   ansicht(z,ich,p,api){
     const {esc,nm}=api,kopf=`<div class="kopf"><span>Frage ${z.runde} von ${z.runden}</span>${z.phase==='tipp'&&api.rest?`<span class="uhr"><span id="uhr">${api.rest}</span> s</span>`:'<span></span>'}</div>

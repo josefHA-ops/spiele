@@ -66,7 +66,7 @@ Party.spiel({id:'schnellzeichner',name:'Schnellzeichner',min:3,max:8,
       if(a==='wars'&&!api.tisch){const k=+v;if(!(k>=0&&k<z.punkte.length)||k===z.maler)return false;treffer(z,k,api);if(z.phase!=='aus')fertig(z,api);return true}
       if(a==='auf'&&api.darf(i,z.maler)){fertig(z,api);return true}
     }
-    if(a==='weiter'&&z.phase==='aus'){if(z.zug+1>=z.zuege)z.phase='schluss';else{z.zug++;runde(z,api);window.Themen&&Themen.neueRunde()}return true}
+    if(a==='weiter'&&z.phase==='aus'){if(z.zug+1>=z.zuege)z.phase='schluss';else{z.zug++;runde(z,api)}return true}
     return false},
   nach(z,ich,p,api){
     api_=api;z_=z;const sichtbar=!!z&&(z.phase==='malen'||z.phase==='aus'||z.phase==='schluss');

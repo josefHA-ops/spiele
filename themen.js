@@ -110,7 +110,7 @@ const zeichen=n=>th.f[NAMEN.indexOf(n)]||'';
 /* Figur als Emoji mittig auf eine Zeichenfläche (g = Größe in Pixel, spiegeln = nach rechts schauen) */
 function male(cx,n,x,y,g,spiegeln){cx.save();cx.translate(x,y);if(spiegeln)cx.scale(-1,1);cx.font=`${g}px system-ui,sans-serif`;cx.textAlign='center';cx.textBaseline='middle';
   cx.fillStyle='#000';cx.fillText(zeichen(n),0,g*.06);cx.restore()}
-/* Neue Runde beim selben Spiel → anderes Thema (Josef 22.12.). Nur bei „Zufällig“. Die Farben werden beim Laden gesetzt,
+/* Neue Runde beim selben Spiel → anderes Thema (Josef 22.12.), bei Partyspielen nur je Partie (Josef 25.12.). Nur bei „Zufällig“. Die Farben werden beim Laden gesetzt,
    darum lädt die Seite kurz neu. Am Tisch ruft das nur der Gastgeber; die anderen folgen dem Tisch (tisch.js). */
 let wechselt=false;
 function neueRunde(){

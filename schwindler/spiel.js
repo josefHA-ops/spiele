@@ -36,7 +36,7 @@ Party.spiel({id:'schwindler',name:'Schwindler',min:3,max:8,
     if(a==='rate'&&z.phase==='raten'&&api.darf(i,z.aus.s)){
       const ok=v===z.g.wort;if(ok)z.punkte[z.aus.s]++;else alle(z).forEach(k=>{if(k!==z.aus.s)z.punkte[k]++});
       z.aus.geraten=v;z.aus.wort=z.g.wort;z.phase='aus';api.sag(ok?`${api.nm(z.aus.s)} hat das Wort erraten`:'Falsch geraten – Punkte für alle anderen');return true}
-    if(a==='weiter'&&z.phase==='aus'){if(z.runde>=z.runden){z.phase='schluss'}else{z.runde++;runde(z,api);window.Themen&&Themen.neueRunde()}return true}
+    if(a==='weiter'&&z.phase==='aus'){if(z.runde>=z.runden){z.phase='schluss'}else{z.runde++;runde(z,api)}return true}
     return false},
   ansicht(z,ich,p,api){
     const {esc,nm}=api,verdeckt=!z.zeigThema&&(z.phase==='wort'||z.phase==='hinweis'||z.phase==='wahl')&&(ich<0||p.s);
