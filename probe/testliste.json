@@ -1,5 +1,26 @@
 [
  {
+  "id": "v166-einfuehrung",
+  "titel": "Kurze Einführung",
+  "text": "Neue Leute sehen nur noch drei Seiten: App aufs Handy, Bild, Benachrichtigungen. Alles andere kommt als kurzer Tipp, wenn sie eine Stelle zum ersten Mal öffnen. Wer die App schon kennt, sieht keine Tipps.",
+  "seiten": [
+   [
+    "Einführung ansehen",
+    "./?lage=einfuehrung"
+   ],
+   [
+    "Nur die Tipps",
+    "./?lage=tipps"
+   ]
+  ]
+ },
+ {
+  "id": "v166-maexle-namen",
+  "titel": "Mäxle: Namen wieder lesbar",
+  "text": "Bei „Wer spielt mit?“ standen die Namen weiß auf weiß. Jetzt kann man sie wieder lesen.",
+  "seite": "maexle.html"
+ },
+ {
   "id": "v166-google",
   "titel": "Anmelden nur mit Google",
   "text": "Name und Passwort gibt es nicht mehr. Wer noch kein Google verbunden hat, muss das beim nächsten Öffnen tun. Hier siehst du beide Seiten, nur zum Anschauen.",

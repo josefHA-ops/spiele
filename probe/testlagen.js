@@ -30,6 +30,16 @@
     }, 100); setTimeout(() => clearInterval(u), 15000);
   }
   const LAGEN = {
+    /* Kurze Einführung wie bei einem neuen Account, danach die Tipps. Ändert nichts Echtes. */
+    'einfuehrung'() {
+      ls.set('tipps', null);
+      const u = setInterval(() => {
+        if (!window.Konto || !Konto.ready || !Konto.user) return;
+        clearInterval(u); import(new URL('einfuehrung.js', location.href)).then(m => m.testen('neu'));
+      }, 100); setTimeout(() => clearInterval(u), 15000);
+    },
+    /* Nur die Tipps, alle wieder von vorne */
+    'tipps'() { ls.set('tipps', { da: {} }) },
     'anmelden'() { ansehen('anmelden') },
     'google-verbinden'() { ansehen('verbinden') },
     /* Mäxle: ich bin gleich mit Würfeln dran */

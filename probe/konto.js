@@ -5,7 +5,6 @@
    wird diese Anmeldung abgeschaltet. Wer angemeldet, aber noch nicht verbunden ist, muss zuerst verbinden (start()).
    Spielseiten prüfen nur den gemerkten Account (auth.js), damit sie offline sofort starten. */
 import { F, CFG, EMU, auth, db, R, mailKey } from './fb.js';
-import { ios, schritte } from './homeschritte.js';
 import { andererBrowser } from './browser.js';
 
 const DOMAIN = 'spiele.invalid';            // interne Login-Adresse: name@spiele.invalid (es werden nie Mails verschickt)
@@ -230,25 +229,20 @@ async function verbinden(b, first) {
   } catch (x) { busy(b, false); err(say(x)) }
 }
 
-/* ---------- Geschafft + Hilfe "Zum Startbildschirm" ---------- */
+/* ---------- Geschafft (danach kommt die kurze Einführung) ---------- */
 let installEv = null;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e });
-const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e });   // Android: Knopf „Jetzt installieren“ (einfuehrung.js)
+async function installieren() { const e = installEv; if (!e) return false; installEv = null; e.prompt(); return (await e.userChoice).outcome === 'accepted' }
 function done(first, gmail) {
   history.replaceState(null, '', location.pathname);
-  if (first && me) try { localStorage.setItem('einf-neu:' + me.uid, '1') } catch (e) { }   // frisch eingerichteter Account → die Person entscheidet selbst über die Einführung (einfuehrung.js)
+  if (first && me) try { localStorage.setItem('einf-neu:' + me.uid, '1') } catch (e) { }   // frisch eingerichteter Account → kurze Einführung (einfuehrung.js)
   if (!first) { hide(); return }
   show(`<h1>Geschafft!</h1>
   <div class="box"><p>Du bist angemeldet und bleibst es auch – du musst das nicht jedes Mal machen.</p>
   ${gmail ? `<p>Dein Google-Konto <b>${esc(gmail)}</b> ist verbunden. Musst du dich doch mal anmelden: „Mit Google anmelden“ tippen.</p>` : ''}
   </div>
-  ${standalone() ? '' : `<div class="box"><h2>Als App aufs Handy</h2>
-    ${installEv ? `<button data-install>Jetzt als App aufs Handy holen</button>` : ''}
-    ${schritte(ios() ? 'iphone' : 'android')}
-  </div>`}
-  <button data-go>Los geht's</button>`);
+  <button data-go>Weiter</button>`);
   ov.querySelector('[data-go]').onclick = hide;
-  const ib = ov.querySelector('[data-install]'); if (ib) ib.onclick = async () => { installEv.prompt(); installEv = null; ib.remove() };
 }
 
 /* ---------- Einladungslink öffnen ---------- */
@@ -410,7 +404,7 @@ const store = {
   async get(key) { await auth.authStateReady(); if (!auth.currentUser) return null; const s = await F.getDoc(F.doc(db, 'users', auth.currentUser.uid, 'daten', key)); return s.exists() ? s.data().v : null },
   async set(key, v) { await auth.authStateReady(); if (!auth.currentUser) throw new Error('nicht angemeldet'); await F.setDoc(F.doc(db, 'users', auth.currentUser.uid, 'daten', key), { v, t: F.serverTimestamp() }) }
 };
-window.Konto = { get user() { return me }, store, logout, nameKey, createScreen: () => createScreen(), ready: false,
+window.Konto = { get user() { return me }, store, logout, nameKey, createScreen: () => createScreen(), ready: false, installierbar: () => !!installEv, installieren,
   zeige: { anmelden: () => loginScreen(), verbinden: () => googleFrage(false) } };   // zum Ansehen in der Testversion (testlagen.js)
 
 /* ---------- Start ---------- */
