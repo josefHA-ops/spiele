@@ -51,7 +51,7 @@ function zeichne() {
     const was = a.art === 'allein' ? (lv ? `${raetsel} Level ${a.ziel}` : `Erreiche Level ${a.ziel}`) : `${['watten', 'kritisch', 'maexle', 'stiche'].includes(a.id) ? 'Kurzes Spiel: g' : 'G'}ewinne gegen den Computer${a.ohne ? '' : ' (' + C.STAERKE[a.ziel] + (a.ziel < 2 ? ' oder höher' : '') + ')'}`;
     return `<a class="auf${ok[i] ? ' ok' : ''}" href="${s.datei}${a.art==='computer'||lv?'#aufgabe'+a.ziel:''}">${s.svg}<span><b>${esc(s.name)}</b>${was}</span><i>${ok[i] ? '✅' : '›'}</i></a>`;
   };
-  el.innerHTML = `<div><div class="in"><h3>🎯 Tagesaufgabe · Tag ${st} ${window.I ? I.knopf('Rätsel startest du hier, andere Level zählen nur in einem heute neu begonnenen Spiel. Beide am selben Tag schaffen, 2 Tage pro Woche sind frei.') : ''}</h3>
+  el.innerHTML = `<div><div class="in"><h3>🎯 Tagesaufgabe · Tag ${st} ${window.I ? I.knopf('Starte die Aufgaben hier. Schaffst du beide an einem Tag, wächst deine Serie. 2 Tage pro Woche darfst du auslassen.') : ''}</h3>
     <p class="st">🔥 ${serie} in Folge · 🏆 ${z.b || 0} beste · 🛟 ${C.jokerFrei(z, d)} frei</p>
     ${C.aufgaben(d, st).map(zeile).join('')}
     <div id="ta-rang">${alt ? alt.innerHTML : 'Lade Rangliste …'}</div></div>

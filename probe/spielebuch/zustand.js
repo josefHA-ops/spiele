@@ -7,12 +7,13 @@ const ss = {
   get: k => { try { return JSON.parse(sessionStorage.getItem(k)) } catch (e) { return null } },
   set: (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)) } catch (e) { } },
 };
-export const TABS = [['blick', '🏠', 'Überblick'], ['rang', '🏆', 'Rangliste'], ['spiele', '🎲', 'Spiele'], ['partien', '📅', 'Partien']];
+export const TABS = [['blick', '🏠', 'Überblick'], ['rang', '🏆', 'Rangliste'], ['spiele', '🎲', 'Spiele']];
 export const Z = { D: null, fehler: '', zeigen: 30 };   // D = Daten aus buch.js, zeigen = so viele Partien stehen in der Liste
 export const st = Object.assign({ tab: 'blick', zeit: 'alle', spiel: '', art: 'siege', zspiel: '', welche: 'zusammen' }, ss.get('buch-ansicht') || {});
-if (!TABS.some(t => t[0] === st.tab)) st.tab = 'blick';   // gemerkter Reiter aus einer älteren Version
 export const merk = () => ss.set('buch-ansicht', st);
 export const admin = () => !!((window.Auth && Auth.konto) || {}).admin;
+/* Die Liste der Partien gibt es nur für den Verwalter zum Verbessern: niemand soll sehen, wer mit wem gespielt hat (Josef 25.12.2026) */
+if (!TABS.some(t => t[0] === st.tab) && !(st.tab === 'partien' && admin())) st.tab = 'blick';
 
 const tagVon = ms => new Date(ms).setHours(0, 0, 0, 0);
 export function tagText(ms) {

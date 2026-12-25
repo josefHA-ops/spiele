@@ -1,5 +1,65 @@
 [
  {
+  "id": "v166-spielebuch-2",
+  "titel": "Spielebuch ohne Partien",
+  "text": "Niemand sieht mehr, wer mit wem gespielt hat. Bei anderen steht nur noch der Vergleich mit dir. „Partien verwalten“ unten im Überblick siehst nur du.",
+  "seite": "spielebuch.html"
+ },
+ {
+  "id": "v166-neunerln-2",
+  "titel": "Neunerln: Herz-7 auf den Max",
+  "text": "Zwei fertige Situationen: Einmal trifft es dich, einmal legst du die Herz-7 selbst. Nochmal: Link wieder antippen.",
+  "seiten": [
+   [
+    "Ich muss ziehen",
+    "neunerln.html?lage=herz7-ich-ziehe"
+   ],
+   [
+    "Ich lege sie",
+    "neunerln.html?lage=herz7-ich-lege"
+   ]
+  ]
+ },
+ {
+  "id": "v166-schuetteln",
+  "titel": "Kniffel: Schütteln (Ticket 36)",
+  "text": "Schüttel das Handy statt auf Würfeln zu tippen. Zu leicht oder zu fest? Im Menü ☰ umstellen.",
+  "seite": "kniffel.html?lage=kniffel-wuerfeln"
+ },
+ {
+  "id": "v166-schrift",
+  "titel": "Welche Schrift?",
+  "text": "Antippen, dann ändert sich gleich die ganze Testversion. Schau dich um und nimm die beste.",
+  "wahl": [
+   [
+    "Wie bisher",
+    ""
+   ],
+   [
+    "Nunito",
+    "Nunito"
+   ],
+   [
+    "Lexend",
+    "Lexend"
+   ],
+   [
+    "Atkinson",
+    "Atkinson Hyperlegible Next"
+   ]
+  ]
+ },
+ {
+  "id": "v166-wach",
+  "titel": "Bildschirm bleibt an",
+  "text": "Beim Spielen geht der Bildschirm nicht mehr aus. Abschalten kannst du es in Mein Bereich."
+ },
+ {
+  "id": "v166-kleines",
+  "titel": "Kleine Texte und Animationen",
+  "text": "Animationen sind immer an, der Schalter ist weg. Neue Texte hinter dem ℹ️ bei der Tagesaufgabe und ganz unten auf der Startseite."
+ },
+ {
   "id": "v166-gruppen",
   "titel": "Startseite: feste Gruppen",
   "text": "Die Spiele liegen für alle in festen Gruppen. Auf jedem Feld stehen vorne die Spiele, die du am meisten spielst. Selbst sortieren gibt es nicht mehr."

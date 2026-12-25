@@ -21,7 +21,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0)
 const who = () => (window.Konto && Konto.user) || (window.Auth && Auth.konto) || null;
 
 /* ================= gemerkte Einstellungen im Account ================= */
-const EINST = [...['kniffel', 'vier-gewinnt', 'muehle', 'schiffe', 'stiche', 'watten', 'kritisch', 'neunerln', 'drei-in-reih', 'maexle', 'weidezaun', 'paare-duell', 'schwindler', 'wortverbot', 'schnellzeichner', 'schaetzmeister'].map(i => 'regeln-' + i), 'kniffel-dice', 'nn-cfg', 'wa-cfg', 'kr-cfg', 'animationen', 'karten-gross', 'linkshaender', 'wach', 'profil', 'lernhilfe', 'themenwahl', 'glocke-spiele', 'glocke-gelesen', 'meine-rekorde', 'meine-serien', 'angeben-gesendet', 'angeben-zuletzt', 'neu-spielzeit', 'neu-tagesaufgabe'];   // gemerkte Regeln je Spiel, Kniffel-Würfel, Siege Neunerln/Watten
+const EINST = [...['kniffel', 'vier-gewinnt', 'muehle', 'schiffe', 'stiche', 'watten', 'kritisch', 'neunerln', 'drei-in-reih', 'maexle', 'weidezaun', 'paare-duell', 'schwindler', 'wortverbot', 'schnellzeichner', 'schaetzmeister'].map(i => 'regeln-' + i), 'kniffel-dice', 'nn-cfg', 'wa-cfg', 'kr-cfg', 'karten-gross', 'linkshaender', 'wach', 'profil', 'lernhilfe', 'themenwahl', 'glocke-spiele', 'glocke-gelesen', 'meine-rekorde', 'meine-serien', 'angeben-gesendet', 'angeben-zuletzt', 'neu-spielzeit', 'neu-tagesaufgabe'];   // gemerkte Regeln je Spiel, Kniffel-Würfel, Siege Neunerln/Watten
 const fp = d => JSON.stringify(EINST.map(k => [k, d[k] ?? null]));
 let syncLauf = false;
 async function syncEinst() {
@@ -88,7 +88,7 @@ function gruppeAuf(id, von) {
   o.setAttribute('aria-label', g.name);
   o.innerHTML = `<div class="gin"><div class="gkopf"><h2>${esc(g.name)}</h2><button class="gzu" data-gz aria-label="Schließen">✕</button></div>
     <div class="ggrid">${KACHELN.filter(x => x.gruppe === id).map(x => `<a class="tile ${x.farbe}" href="${x.datei}" data-gs="${x.id}">${x.svg}<b>${esc(x.name)}</b>${gruppeNeu(x.id) ? '<em class="neu">Neu</em>' : ''}</a>`).join('')}</div></div>`;
-  if (von && ls.get('animationen') !== 'wenig' && o.firstChild.animate) {   // Feld „wächst“ an seiner Stelle auf
+  if (von && o.firstChild.animate) {   // Feld „wächst“ an seiner Stelle auf
     const r = von.getBoundingClientRect(), p = o.firstChild.getBoundingClientRect();
     o.firstChild.animate([{ transform: `translate(${r.left + r.width / 2 - p.left - p.width / 2}px,${r.top + r.height / 2 - p.top - p.height / 2}px) scale(${Math.max(.2, r.width / p.width)})`, opacity: .3 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'ease-out' });
   }
@@ -171,7 +171,7 @@ function onlineMalen() {
 /* Auf- und zuklappen mit kurzer Animation (Aussehen: .klapp in index.html) */
 function klappe(el, auf) {
   if (!el) return;
-  el.classList.toggle('sofort', ls.get('animationen') === 'wenig'); el.classList.toggle('auf', auf); el.inert = !auf;
+  el.classList.toggle('auf', auf); el.inert = !auf;
 }
 addEventListener('pageshow', e => { if (e.persisted && CH) CH.abgleichen().then(onlineMalen) });   // Zurück aus einem Spiel: Kachel nachziehen
 function aufgabeOeffnen() {

@@ -1,4 +1,4 @@
-/* Spielebuch: laden, Klicks verteilen. Aufbau: zustand.js (Daten, Helfer), anzeige.js (4 Bereiche), blaetter.js (Person/Spiel/Partie), formular.js, spielzeit.js */
+/* Spielebuch: laden, Klicks verteilen. Aufbau: zustand.js (Daten, Helfer), anzeige.js (Bereiche), blaetter.js (Person/Spiel/Partie), formular.js, spielzeit.js */
 import * as B from '../buch.js';
 import { Z, st, merk, sheet, wennZu } from './zustand.js';
 import { zeichne } from './anzeige.js';
@@ -22,7 +22,6 @@ document.addEventListener('click', async ev => {
   if (d.wer) return Blatt.person(d.wer);
   if (d.spiel) return Blatt.spiel(d.spiel);
   if (d.titel) return Blatt.titel(d.titel);
-  if (d.alle) { sheet(null); st.tab = 'partien'; st.spiel = d.alle; st.zeit = 'alle'; return oben() }
   if (d.x === 'zu') return sheet(null);
   if (d.x === 'weiter') { Z.zeigen += 30; return zeichne() }
   if (d.x === 'neu') { Z.fehler = ''; document.querySelector('#app').innerHTML = '<p class="leer">Lade …</p>'; return laden() }

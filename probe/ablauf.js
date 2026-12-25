@@ -666,18 +666,18 @@ function zuschauerWeg(){if(ov&&phase!=='prep')ov.hidden=true}
 
 /* ---------- Menü (statt Online-Kasten) ---------- */
 function menue(){
-  const host=isHost(),laeuft=phase==='spiel'||phase==='ende';
+  const host=isHost(),laeuft=phase==='spiel'||phase==='ende',eigene=S.menue?S.menue():[];   // menue(): eigene Zeilen des Spiels [{text,tipp()}]
   sheet(`<h3>${esc(S.name)}</h3>
     ${host&&laeuft?`<button data-s="neustart">↻ Neu starten</button>`:''}
     ${host?`<button data-s="neu">Mitspieler oder Regeln ändern</button>`:''}
     ${tisch?'<button data-s="tisch">Zum Tisch (Spiel macht Pause)</button>':`<button class="alt" data-s="alle">Aufhören</button>`}
     ${tisch&&host&&phase!=='prep'?'<button class="alt" data-s="beenden">Spiel beenden (für alle)</button>':''}
     ${window.Auth&&Auth.konto?'<button class="alt" data-s="ticket">Fehler melden / Idee</button>':''}
-    <button class="alt" data-s="anim">Animationen: ${ls.get('animationen')==='wenig'?'wenig':'viel'} (antippen = ${ls.get('animationen')==='wenig'?'viel':'wenig'})</button>
+    ${eigene.map((x,i)=>`<button class="alt" data-s="eigen${i}">${esc(x.text)}</button>`).join('')}
     <button class="alt" data-s="x">Zurück zum Spiel</button><p class="k" style="opacity:.6;font-size:14px;text-align:center">Version ${Net.VER||''}</p>`,s=>{
     if(s==='x')return sheet(null);
     if(s==='ticket'){sheet(null);return import('./ticket.js').then(m=>m.oeffnen())}
-    if(s==='anim'){ls.set('animationen',ls.get('animationen')==='wenig'?'viel':'wenig');return menue()}
+    if(/^eigen/.test(s)){eigene[+s.slice(5)].tipp();return menue()}
     if(s==='beenden')return sheet(`<h3>Spiel für alle beenden?</h3><p>Der Spielstand geht verloren, alle kommen zurück an den Tisch.</p><button data-s="ja">Ja, beenden</button><button class="alt" data-s="x">Nein</button>`,t=>{sheet(null);if(t==='ja')beenden()});
     if(s==='alle'){sheet(null);return heim()}   // Aufhören: Spiel bleibt gespeichert, beim nächsten Öffnen geht es weiter
     if(s==='tisch')return zumTisch();

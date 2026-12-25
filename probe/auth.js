@@ -29,7 +29,7 @@ window.Auth={enabled:true,
 /* Mein Bereich (mein.js): Einstellungen auf jeder Seite anwenden – Karten extra groß, Linkshänder, Bildschirm bleibt an */
 let wl=null;
 async function wach(){
-  const an=ls.get('wach')===true&&page!=='index.html'&&page!=='spielebuch.html'&&document.visibilityState==='visible';
+  const an=ls.get('wach')!==false&&page!=='index.html'&&page!=='spielebuch.html'&&document.visibilityState==='visible';
   if(an&&!wl&&navigator.wakeLock){try{wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}catch(e){}}
   else if(!an&&wl){wl.release().catch(()=>{});wl=null}
 }

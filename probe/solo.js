@@ -83,7 +83,7 @@ const varIds=()=>S&&S.varianten?S.varianten.liste.map(x=>x[0]):[];
 const variante=()=>{if(!S||!S.varianten)return null;const v=ls.get('solo-var:'+S.id);return varIds().includes(v)?v:varIds()[0]};
 const listId=()=>{const v=variante();return !v||v===varIds()[0]?S.id:S.id+'-'+v};
 const bestKey=()=>'best:'+listId(),laufKey=()=>'solo-lauf:'+listId();
-const viel=()=>ls.get('animationen')!=='wenig';
+const viel=()=>true;   // Josef 25.12.: immer viele Animationen
 const nachLv=()=>Stufen.LEVEL.includes(S.id),bleibt=()=>Stufen.BLEIBT.includes(S.id);
 const zeigW=w=>nachLv()?(w<Stufen.BASIS?w+' Punkte':Stufen.text(w)):w;           // Wert aus Bestenliste/Rekord anzeigen
 const jetztW=()=>nachLv()?Stufen.wert(lvl,pkt):pkt; // Wert des laufenden Spiels
