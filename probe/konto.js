@@ -77,7 +77,7 @@ function show(html) {
 }
 function hide() { if (ov) ov.hidden = true; document.documentElement.classList.remove('guest'); fire() }
 const fire = () => document.dispatchEvent(new Event('konto'));   // Startseite (start.js) neu aufbauen
-function err(msg) { const e = ov && ov.querySelector('.err'); if (e) e.textContent = msg || '' }
+function err(msg) { const e = ov && ov.querySelector('.err:not(.gerr)'); if (e) e.textContent = msg || '' }
 function busy(btn, on, txt) { if (!btn) return; if (on) { btn.dataset.t = btn.textContent; btn.textContent = txt || 'Einen Moment …'; btn.disabled = true } else { btn.textContent = btn.dataset.t || btn.textContent; btn.disabled = false } }
 const pwField = (lab = 'Passwort', ac = 'current-password') => `<label>${lab}<input type="password" data-pw autocomplete="${ac}"></label>
   <label class="chk"><input type="checkbox" data-show> Passwort anzeigen</label>`;
@@ -104,6 +104,14 @@ function loginScreen(msg = '', name = '') {
   document.documentElement.classList.add('guest');
   const tl = sessionStorage.getItem('tisch-link') || '';
   show(`<h1>Spiele</h1><p>Schön, dass du da bist!</p>
+  ${tl ? `<details class="box gast" open><summary>Als Gast mitspielen</summary>
+    <p>Du wurdest an einen Tisch eingeladen.</p>
+    <form data-gast>
+      <label>Dein Name<input data-gname maxlength="14" autocomplete="off" data-focus value="${esc(localStorage.getItem('net-name') ? JSON.parse(localStorage.getItem('net-name')) : '')}"></label>
+      <p class="gerr err" role="alert"></p>
+      <button>Mitspielen</button>
+    </form>
+  </details>` : ''}
   <div class="box"><h2>Anmelden ${I.knopf('Einen Account bekommst du nur von Josef.')}</h2>
     <button data-google>${G} Mit Google anmelden</button>
     <p class="or">oder mit Name und Passwort</p>
@@ -114,15 +122,7 @@ function loginScreen(msg = '', name = '') {
       <button>Anmelden</button>
     </form>
   </div>
-  <details class="box gast"${tl ? ' open' : ''}><summary>Als Gast mitspielen (mit Code)</summary>
-    ${tl ? '<p>Du wurdest an einen Tisch eingeladen.</p>' : ''}
-    <form data-gast>
-      <label>Code vom Gastgeber<input data-code maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(tl)}"></label>
-      <label>Dein Name<input data-gname maxlength="14" autocomplete="off"${tl ? ' data-focus' : ''} value="${esc(localStorage.getItem('net-name') ? JSON.parse(localStorage.getItem('net-name')) : '')}"></label>
-      <p class="gerr err" role="alert"></p>
-      <button>Mitspielen</button>
-    </form>
-  </details>`);
+  ${tl ? '' : '<p class="or">Als Gast: QR-Code am Tisch scannen</p>'}`);
   ov.querySelector('[data-google]').onclick = () => googleLogin();
   ov.querySelector('[data-login]').onsubmit = async e => {
     e.preventDefault();
@@ -134,16 +134,15 @@ function loginScreen(msg = '', name = '') {
     try { const c = await F.signInWithEmailAndPassword(auth, mailOf(name), PW(pw)); await afterSignIn(c.user) }
     catch (x) { busy(b, false); err(say(x)) }
   };
-  ov.querySelector('[data-gast]').onsubmit = async e => {
+  if (tl) ov.querySelector('[data-gast]').onsubmit = async e => {
     e.preventDefault();
-    const code = ov.querySelector('[data-code]').value.trim().toUpperCase(), nm = ov.querySelector('[data-gname]').value.trim().slice(0, 14);
+    const code = tl, nm = ov.querySelector('[data-gname]').value.trim().slice(0, 14);
     const ge = ov.querySelector('.gerr');
-    if (code.length !== 4) return ge.textContent = 'Bitte den 4-stelligen Code eingeben.';
     if (!nm) return ge.textContent = 'Bitte deinen Namen eingeben.';
     ge.textContent = 'Suche Tisch …';
     const t = window.Tisch ? await Tisch.joinGuest(code, nm) : 'fehlt';
     if (t === '') { sessionStorage.removeItem('tisch-link'); ov.hidden = true; document.documentElement.classList.remove('guest'); fire(); return }
-    ge.textContent = t === 'fehlt' ? 'Kein Tisch mit diesem Code gefunden.' : t;
+    ge.textContent = t === 'fehlt' ? 'Diesen Tisch gibt es nicht mehr.' : t;
   };
 }
 

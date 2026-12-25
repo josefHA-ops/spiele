@@ -63,10 +63,8 @@ main{max-width:900px;margin:auto;padding:14px}
 .err{color:#d0342c;font-weight:600;margin:0}.err:empty{display:none}
 .reihe{display:flex;gap:8px}.reihe input{flex:1;min-height:52px;font-size:24px;letter-spacing:.2em;text-transform:uppercase;text-align:center;border:2px solid var(--muted);border-radius:14px;background:none;color:var(--ink)}
 .reihe button{width:auto;margin:0}
-.tisch .kopf{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 8px}
-.tisch .code{font-size:48px;font-weight:700;letter-spacing:.12em;line-height:1.1}
 .tisch small{color:var(--muted)}
-.tisch .qr{width:132px;height:132px;flex:none;background:#fff;border-radius:12px;padding:4px}.tisch .qr svg{width:100%;height:100%;display:block}
+.tisch .qr{width:176px;height:176px;margin:12px auto 0;background:#fff;border-radius:12px;padding:4px}.tisch .qr svg{width:100%;height:100%;display:block}
 .leute{list-style:none;margin:0;padding:0}
 .leute li{display:flex;align-items:center;gap:10px;min-height:56px;border-bottom:1px solid light-dark(#e3e9f2,#1f2c44)}.leute li:last-child{border:0}
 .leute li>span{flex:1;display:flex;flex-direction:column}.leute small{color:var(--muted);font-size:14px}
@@ -117,19 +115,23 @@ h1{font-size:30px}
 .leute .pers:active{transform:translateY(3px);box-shadow:none}
 .pers .pn{flex:1;min-width:0;display:flex;flex-direction:column;overflow-wrap:anywhere}.pers .pf{font-style:normal;font-size:26px;color:var(--muted)}
 .avw{position:relative;flex:none;display:flex}.avw .dot{position:absolute;right:-1px;bottom:-1px;border:2px solid light-dark(#fff,#111d31);width:14px;height:14px;border-radius:7px}
-.leute li.mehr{border:0;min-height:0;padding-top:8px}
-.card.online{display:flex;gap:10px;align-items:stretch}.card.online .on-l{flex:1;min-width:0;display:flex;flex-direction:column}
-.card.online .on-l ul{flex:1;display:flex;flex-direction:column}.card.online .on-l li.mehr{margin-top:auto}.card.online .on-l li.mehr button{padding:0 4px;font-size:15px;white-space:nowrap}
-.card.online.breit{flex-direction:column}.card.online.breit .ta-k{order:-1;flex:none}
+.card.online .on-z{display:flex;gap:10px;align-items:stretch}.card.online .on-l{flex:1;min-width:0;display:flex;flex-direction:column}
+.card.online .on-l .kurz{flex:1;min-height:104px}.card.online .on-l>button{margin:4px 0 0;min-height:44px;padding:0 4px;font-size:15px;white-space:nowrap}.card.online .on-l>button[hidden]{display:block;visibility:hidden}
+.on-n{color:#2fb35a}
+/* Schmale Zeile: Name und „+“ (Josef 25.12.) */
+.leute.kurz li{min-height:52px;gap:6px;border:0}.leute .pk{flex:1;width:auto;min-width:0;min-height:48px;margin:0;padding:0 2px;border-radius:12px;background:none;color:var(--ink);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;line-height:1.15;font-size:18px}
+.leute .pk b,.leute .pk small{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.leute.kurz .plus,.leute.kurz .klopf{width:44px;height:44px;flex:none;padding:0}.leute.kurz .klopf{font-size:22px}
+/* Auf- und zuklappen */
+.klapp{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .22s ease-out,visibility 0s .22s}.klapp>div{overflow:hidden;min-height:0}
+.klapp.auf{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .22s ease-out}.klapp.sofort{transition:none}
+.einl{display:grid;gap:8px;margin-top:6px}.einl.zwei{grid-template-columns:1fr 1fr}.card .einl button{margin:0;padding:4px 8px;font-size:16px;line-height:1.15}
+#gaeste-k{text-align:center}#gaeste-k .klein{margin:4px 0 0}
 .card.online button.ta-k{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:8px;margin:0;padding:10px 8px;border:2px solid #e8b100;border-radius:16px;background:none;color:var(--ink);text-align:left}
 .ta-kopf{font-size:18px;text-align:center}.ta-z{display:flex;align-items:center;gap:8px}.ta-z svg{width:34px;height:34px;flex:none;padding:3px;border-radius:9px;background:#17599f}
-.ta-z>span{display:flex;flex-direction:column;min-width:0}.ta-z b{font-size:15px;line-height:1.15;overflow-wrap:anywhere}.ta-z small{font-size:14px;color:var(--muted);font-weight:600}.ta-z.ok small{color:#2fb35a}.leute li.mehr button{margin:0;min-height:44px;font-size:16px}
+.ta-z>span{display:flex;flex-direction:column;min-width:0}.ta-z b{font-size:15px;line-height:1.15;overflow-wrap:anywhere}.ta-z small{font-size:14px;color:var(--muted);font-weight:600}.ta-z.ok small{color:#2fb35a}
 /* Tisch-Zeile */
-.tz .tzr{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.card .tzr>button{margin:0;padding:0 8px;font-size:18px;background:#0d6b4a}
-.tz .reihe input{min-width:0;width:100%;font-size:20px;letter-spacing:.12em}
-.tz .reihe button{padding:0 12px;font-size:18px;background:#0d6b4a}
-.tz .reihe{min-width:0}
+.card.tz>button{margin:0;background:#0d6b4a}
 /* Mein Bereich (mein.js) */
 #mein{position:fixed;inset:0;z-index:84;background:var(--bg);color:var(--ink);overflow:auto;-webkit-overflow-scrolling:touch}
 #mein[hidden]{display:none}
@@ -161,7 +163,7 @@ h1{font-size:30px}
 /* Startseite ohne Scrollen (Josef 23.12.): flacher, ohne die zwei Überschriften */
 header{padding:10px 16px}main{padding:10px}
 main>.card{margin-bottom:10px}main>.card.tz,main>.card.online{padding:10px}
-.tz .err:empty{display:none}.tz form{margin:0}.tz .reihe button{margin:0}
+.tz .err:empty{display:none}
 main .zuletzt{margin-bottom:10px}main .zuletzt .tile{min-height:58px;padding:5px 4px;gap:2px}main .zuletzt .tile>svg{width:26px;height:26px}
 main .gruppen{gap:10px}main .gruppen .gfeld{height:76px}main .gruppen .gfeld.tile{height:76px}
 .card.online button.ta-k{gap:6px;padding:8px}
