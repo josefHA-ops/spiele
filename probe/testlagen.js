@@ -20,7 +20,18 @@
       hands: haende, pile: oben, stock: rest, wish: null, pen: 0, penK: false, penZu: false, sub: null, drew: false, drawn: null, phase: 'play', turn: 0, msg: '', last: null,
       klopf: [false, false, false], vg: null, vgz: [0, 0, 0], ...mehr });
   }
+  /* Startseite: Fenster der Anmeldung nur zum Ansehen, ein Tipp auf einen Knopf schließt es wieder */
+  function ansehen(was) {
+    const u = setInterval(() => {
+      if (!window.Konto || !Konto.ready || !Konto.zeige) return;
+      clearInterval(u); Konto.zeige[was]();
+      const h = document.createElement('p'); h.className = 'or'; h.textContent = '🧪 Nur zum Ansehen. Ein Tipp auf den Knopf schließt es.'; document.querySelector('#konto .in').append(h);
+      document.getElementById('konto').addEventListener('click', e => { if (e.target.closest('[data-google]')) { e.stopImmediatePropagation(); e.preventDefault(); location.replace('./') } }, true);
+    }, 100); setTimeout(() => clearInterval(u), 15000);
+  }
   const LAGEN = {
+    'anmelden'() { ansehen('anmelden') },
+    'google-verbinden'() { ansehen('verbinden') },
     /* Mäxle: ich bin gleich mit Würfeln dran */
     'maexle-wuerfeln'() {
       laeuft('maexle', ['Hans', 'Resi'], {});

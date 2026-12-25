@@ -1,6 +1,6 @@
 /* Mein Bereich (Ticket 3): über ☰ oben rechts auf der Startseite.
    Profilbild (Farbe + Emoji), Einstellungen (Animationen, Bildschirm bleibt an, Karten extra groß, Linkshänder),
-   Spielebuch & Ranglisten, Fehler melden / Idee, Account (Google verbinden, Account erstellen, Abmelden).
+   Spielebuch & Ranglisten, Fehler melden / Idee, Account (Account erstellen, Abmelden).
    Einstellungen stehen in localStorage; mit Account gleicht start.js sie über den Account ab (EINST), Gäste nur auf diesem Handy.
    oeffnen(zu) zeigt das Fenster; zu() wird beim Schließen gerufen (start.js: Zurückwischen). */
 const ls = { get: k => { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } } };
@@ -50,7 +50,6 @@ export function oeffnen(zu) {
 }
 function zeichne(msg) {
   const k = konto(), gast = !k, name = k ? (k.display || k.name) : ((ls.get('tisch') || {}).name || ls.get('net-name') || 'Gast'), p = profil();
-  const kannG = !!(k && window.Konto && Konto.kannGoogle && Konto.kannGoogle());
   el.innerHTML = `<div class="in">
     <div class="mk"><button class="zu" data-m="zu" aria-label="Schließen">‹</button><h2>Mein Bereich</h2></div>
     <div class="wer">${bild(p, name, true)}<div><b>${esc(name)}</b><small>${gast ? 'Gast ' + I.knopf('Einstellungen gelten nur auf diesem Handy.') : k.admin ? 'Account · Verwalter' : 'Account'}</small></div></div>
@@ -70,7 +69,6 @@ function zeichne(msg) {
     ${k && k.admin && window.Testversion ? `<button class="knopf alt" data-m="einf-neu">🧭 Einführung testen</button><button class="knopf alt" data-m="einf-zweit">🧭 Einführung testen (zweites Handy)</button>` : ''}
     ${gast ? '' : `<h3>Fehler &amp; Ideen</h3>${k.admin ? '<button class="knopf" data-m="tickets">📋 Tickets ansehen <span id="m-offen"></span></button>' : ''}<button class="knopf${k.admin ? ' alt' : ''}" data-m="ticket">Fehler melden / Idee</button>`}
     ${gast ? '' : `<h3>Account</h3>
-    ${kannG ? '<button class="knopf alt" data-m="google">Mit Google verbinden</button>' : ''}
     ${k.admin ? '<button class="knopf alt" data-m="kreise">👥 Kreise</button><button class="knopf alt" data-m="neu">Account erstellen</button><button class="knopf alt" data-m="glocke">📣 Glocke senden</button>' : ''}
     <button class="knopf alt" data-m="ab">Abmelden</button>`}
     ${msg ? `<p class="hinweis">${esc(msg)}</p>` : ''}
@@ -96,7 +94,6 @@ function klick(e) {
   if (m === 'einf-neu' || m === 'einf-zweit') { schliessen(); return import('./einfuehrung.js').then(x => x.testen(m === 'einf-zweit' ? 'zweit' : 'neu')) }   /* Plan X7: nur Josef, ändert nichts Echtes */
   if (m === 'tickets') { schliessen(); return import('./ticket.js').then(x => x.alleOeffnen()) }
   if (m === 'ticket') { schliessen(); return import('./ticket.js').then(x => x.oeffnen()) }
-  if (m === 'google') { schliessen(); return Konto.linkGoogle() }
   if (m === 'kreise') { schliessen(); return import('./kreise.js').then(x => x.oeffnen()) }
   if (m === 'neu') { schliessen(); return Konto.createScreen() }
   if (m === 'glocke') { schliessen(); return import('./glocke-senden.js').then(x => x.oeffnen()) }

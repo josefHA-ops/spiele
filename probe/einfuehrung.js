@@ -1,6 +1,6 @@
 /* Einführung für neue Accounts (Plan X1–X7, Josef 21.12.2026; v73: Seite 1 „nennen“, selbst suchen statt hinspringen, Themenkarten)
-   Teil 1 Einrichtung: Name, Google, App auf den Startbildschirm, Bild und Farbe, Benachrichtigungen, Karten/Linkshänder/Animationen (mit Vorschau).
-     Nicht überspringbar; „Später“ nur bei Google, Startbildschirm und Benachrichtigungen.
+   Teil 1 Einrichtung (Google ist da schon verbunden, konto.js): App auf den Startbildschirm, Bild und Farbe, Benachrichtigungen, Karten/Linkshänder/Animationen (mit Vorschau).
+     Nicht überspringbar; „Später“ nur bei Startbildschirm und Benachrichtigungen.
    Teil 2 Rundgang: Spielegruppen, Tisch eröffnen + einladen, Leute ohne App (QR/Link), eingeladen werden + anklopfen,
      Bedienung am Tisch (Spiel wählen, Los!, zurück zum Tisch, Tisch verlassen), Glocke, Hilfe und Fehler melden.
      Selbst finden: nichts abgedunkelt, kein Hinspringen/Aufmachen durch die Einführung, man scrollt und tippt selbst.
@@ -30,13 +30,11 @@ const storeKey = m => m === 'test' ? 'einfuehrung-test' : 'einfuehrung';
 function sichern() { if (!Z || Z.geraet || Z.nochmal) return; ls.set(key(Z.modus), Z); if (window.Konto) Konto.store.set(storeKey(Z.modus), { ...Z, t: Date.now() }).catch(() => { }) }
 
 /* ---------- Schritte ---------- */
-const PUNKTE_T1 = ['google', 'home', 'bild', 'push', 'mag'];
+const PUNKTE_T1 = ['home', 'bild', 'push', 'mag'];
 function schritte() {
   const L = [];
   const zweit = Z.art === 'zweit';
-  if (!zweit) {
-    if (Z.modus === 'test' || (window.Konto && Konto.kannGoogle && Konto.kannGoogle())) L.push('google');
-  } else L.push('willkommen');
+  if (zweit) L.push('willkommen');
   if (Z.modus === 'test' || !standalone()) L.push('home');
   if (!zweit) L.push('bild');
   L.push('push');
@@ -134,7 +132,7 @@ let el = null, ziel = null, zielFn = null, durchlassen = false, stufe = 0, t0 = 
 /* Hilfe-Stufen beim Rundgang: 0 = nur Aufgabe (selbst suchen, selbst scrollen), 1 = Ziel leuchtet bzw. Pfeil „weiter unten“
    (nach 8 s oder 1. falschem Tipp), 2 = zusätzlich die Hand (2. falscher Tipp oder 💡). Kein Abdunkeln, kein automatisches Hinspringen. */
 const TEXT = {
-  google: 'Mit Google meldest du dich leichter an.', home: 'Hol dir die Spiele aufs Handy.',
+  home: 'Hol dir die Spiele aufs Handy.',
   bild: 'Such dir ein Bild aus.', push: 'Bescheid bekommen, wenn jemand einlädt?', mag: 'So magst du es?',
   'gruppe-auf': 'Mach ein Feld auf', 'gruppe-zu': 'Mit ✕ wieder zumachen', 'tisch-auf': 'Mach einen Tisch auf',
   einladen: 'Lade Oma Resi ein', teilen: 'Teil den Link für Leute ohne App', einladung: 'Wastl lädt dich ein – tritt bei',
@@ -245,7 +243,6 @@ function bildVorschau(p, name) { return M.bild(p, name, true) }
 function zeige() {
   if (!Z) return;
   const id = sid(), s = sb();
-  if (id === 'google') return buehne(`<h2>${TEXT.google}</h2><button class="gross" data-e="google" style="background:#fff;color:#17599f;box-shadow:inset 0 0 0 2px #17599f">G&nbsp; Mit Google verbinden</button><button class="spaeter" data-e="spaeter">Später</button>`, null);
   if (id === 'home') return zeigeHome();
   if (id === 'bild') return buehne(`<h2>${TEXT.bild}</h2><div class="vor">${bildVorschau(s.profil, s.name)}<span>${esc(s.name || 'Du')}</span></div>
     <div class="farben">${M.FARBEN.map(f => `<button data-e="farbe" data-v="${f}" style="background:${f}" aria-label="Farbe" aria-pressed="${f === s.profil.f}"></button>`).join('')}</div>
@@ -274,10 +271,6 @@ async function bedienen(b) {
   if (!b || warte) return;
   const e = b.dataset.e, s = sb(), test = Z.modus === 'test';
   if (e === 'spaeter') { Z.spaeter = [...new Set([...(Z.spaeter || []), sid()])]; return naechster() }
-  if (e === 'google') {
-    if (test) return geschafft(null, b);
-    sichern(); try { await Konto.linkGoogle() } catch (x) { } return naechster();
-  }
   if (e === 'home-art') { Z.home = b.dataset.v; return zeigeHome() }
   if (e === 'home-ok') return geschafft(null, b);
   if (e === 'farbe' || e === 'emoji') { s.profil = { ...s.profil, [e === 'farbe' ? 'f' : 'e']: b.dataset.v }; sichern(); return zeige() }
