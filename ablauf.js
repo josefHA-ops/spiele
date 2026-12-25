@@ -11,6 +11,7 @@
        optionen: [{id, name, werte:[[wert,'Text'],…] | 'janein', standard, nur:(r)=>bool}],
        naechste: 'reihum'|'gewinner'|'verlierer'|null,  // wer beginnt das nächste Spiel; null = Gastgeber legt fest
        so: ['Stichpunkt', …],            // „So geht das Spiel“ auf der Startseite (4–6 kurze Punkte, Alltagssprache)
+       wichtig: 'Text',                   // freiwillig: auffälliger gelber Kasten ganz oben in den Regeln
        rundenText: 'Text (nur noch Merkhilfe)', zuschauen: true|false,
        start(setup), gast(setup), fortsetzen(setup)→bool, cpuUebernimmt(i), entfernen(i), weiter()
      })
@@ -203,6 +204,7 @@ header.ab-mit h1{font-size:19px!important;line-height:1.1!important;white-space:
 #ab-sheet h3{margin:0 0 10px;font-size:22px}#ab-sheet p{margin:0 0 10px}
 #ab-sheet button{display:block;width:100%;min-height:54px;margin:0 0 8px;border-radius:27px;border:0;background:#fff;color:#0c2340;font:600 19px Fredoka,system-ui,sans-serif;cursor:pointer}
 #ab-sheet button.alt{background:none;color:#fff;box-shadow:inset 0 0 0 2px #ffffffb0}
+#ab-sheet .ab-wichtig{background:#ffd23f;color:#10233a;border:3px solid #ff7a00;border-radius:16px;padding:12px 14px;margin:0 0 14px;font-weight:700;font-size:20px;line-height:1.3}
 #ab-ende{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:65;max-width:520px;margin:auto;background:#fff;color:#0c2340;border-radius:20px;padding:12px 14px;box-shadow:0 6px 28px #0009;font:17px/1.35 Fredoka,system-ui,sans-serif;display:flex;flex-direction:column;gap:8px}
 #ab-ende b{font-size:21px;text-align:center}
 #ab-ende p{margin:0;text-align:center}#ab-ende .ab-w{font-size:16px}#ab-ende .ab-w span{color:#1f8a43;font-weight:600}
@@ -245,7 +247,7 @@ function spielregeln(){
   const lang=[...document.querySelectorAll('details')].find(d=>/^Regeln/.test((d.querySelector('summary')||{}).textContent||''));
   let t=lang?[...lang.children].filter(x=>x.tagName!=='SUMMARY').map(x=>x.outerHTML).join(''):'';
   if(!t&&S.so)t=`<ul>${S.so.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
-  sheet(`<h3>📖 ${esc(S.name)} – Regeln</h3><div class="ab-rt">${t}</div><button data-s="x">Zurück</button>`,()=>sheet(null));
+  sheet(`<h3>📖 ${esc(S.name)} – Regeln</h3>${S.wichtig?`<p class="ab-wichtig">⚠️ ${esc(S.wichtig)}</p>`:''}<div class="ab-rt">${t}</div><button data-s="x">Zurück</button>`,()=>sheet(null));
 }
 
 /* ---------- Vorbereitung anzeigen (Josef 21.12., Auftrag B: einfacher Spielstart) ----------

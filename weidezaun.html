@@ -31,7 +31,9 @@ main{max-width:1000px;margin:auto;padding:16px;display:grid;gap:20px;grid-templa
 .z.neu{animation:zz .3s ease-out}@keyframes zz{from{stroke-width:9;opacity:.3}}
 .pt{fill:#4e342e}.w1{fill:#f4b41a44}.w2{fill:#38a13c44}
 .wenig .z.neu{animation:none}
-.ctl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
+#zurueck{position:relative;overflow:hidden;display:block;margin:20px auto 0;min-width:200px;min-height:52px;padding:0 26px;border:0;border-radius:26px;background:var(--gold);color:#10233a;font-weight:700;font-size:20px}
+#zurueck.weg{visibility:hidden}
+#zurueck i{position:absolute;left:0;bottom:0;height:6px;width:100%;background:#10233a;transform-origin:left;animation:ablaufend linear both}@keyframes ablaufend{to{transform:scaleX(0)}}
 aside section{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px;margin-bottom:16px}
 h2{margin:0 0 10px;font-size:22px}
 .score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
@@ -48,6 +50,7 @@ details p{margin:6px 0}
 <section id="play">
 <div id="status"></div>
 <div id="brett" role="group" aria-label="Spielfeld mit Punkten und Strichen"></div>
+<button id="zurueck" class="weg">↶ Zurück<i></i></button>
 </section>
 <aside>
 <section><h2>Spielstand</h2><div class="score" id="score"></div><p class="small" id="weiden"></p></section>
@@ -55,6 +58,7 @@ details p{margin:6px 0}
 <p>Zwischen den Punkten ziehst du abwechselnd einen Strich (ein Strich zwischen zwei Nachbarpunkten).</p>
 <p>Wer den vierten Strich um ein Kästchen zieht, bekommt das Kästchen und darf gleich nochmal ziehen.</p>
 <p>Sind alle Kästchen vergeben, gewinnt, wer mehr hat. Gleich viele ist unentschieden.</p>
+<p>Vertippt? „↶ Zurück“ nimmt deinen letzten Strich weg: 3 Sekunden lang, einmal pro Zug und nur, solange der andere noch nicht gezogen hat. Der letzte Strich im Spiel gilt immer.</p>
 <p>Zu zweit an einem Handy, am Tisch mit zwei Handys oder gegen den Computer (Leicht, Mittel, Schwer).</p>
 </details></section>
 </aside>
@@ -77,6 +81,10 @@ const KEY='wz-spiel',A=Ablauf,G=()=>A.tisch&&!A.host;
 /* Spieler 1 = Brezn (gold), Spieler 2 = Tannenzapfen (grün) – Bilder aus figuren.js */
 const STEIN=p=>Figuren.svg(p===1?'brezn':'zapfen'),SNAME=window.Themen&&Themen.an?['',Themen.zeichen('brezn'),Themen.zeichen('zapfen')]:['','Gelb','Grün'];
 let N=4,h=[],v=[],box=[],turn=1,start=1,sc=[0,0,0],hist=[],win=0,laeuft=false,busy=false,last=-1,gefeiert=-1;
+/* „↶ Zurück“ (Josef 25.12.): nur der eigene letzte Strich, 3 s lang bzw. bis der andere zieht, 1× pro Zug; der Computer wartet so lange.
+   zur = {id, p: Spieler, b: dabei geschlossene Kästchen, bis} · genutzt = dieser Spieler hat schon zurückgenommen, sein nächster Strich sitzt */
+const ZEIT=3000,SPIEL=700;let zur=null,genutzt=0,cpuT=0,zurT=0,zurBild='';
+const zurRest=()=>zur?Math.max(0,zur.bis-Date.now()):0;
 /* Kanten: erst waagrechte (N+1 Reihen × N), dann senkrechte (N Reihen × N+1). id → {t,r,c} */
 const nH=()=>(N+1)*N,nE=()=>nH()+N*(N+1);
 const kante=id=>id<nH()?{t:'h',r:Math.floor(id/N),c:id%N}:{t:'v',r:Math.floor((id-nH())/(N+1)),c:(id-nH())%(N+1)};
@@ -89,19 +97,32 @@ const freie=()=>{const a=[];for(let i=0;i<nE();i++)if(!get(kante(i)))a.push(i);r
 const nm=p=>A.name(p-1)||SNAME[p];
 const darf=p=>A.darf(p-1);
 const save=()=>{if(!G())try{localStorage.setItem(KEY,JSON.stringify({N,h,v,box,turn,start,sc,hist,win}))}catch(e){}};
-function sync(){if(A.tisch&&A.host)Net.send({t:'state',N,h,v,box,turn,hist,win,last,score:sc})}
+function sync(){if(A.tisch&&A.host)Net.send({t:'state',N,h,v,box,turn,hist,win,last,score:sc,zur:zurRest()?{id:zur.id,p:zur.p,rest:zurRest()}:null})}
 const punkte=p=>box.filter(x=>x===p).length;
-function neuBrett(){h=Array((N+1)*N).fill(0);v=Array(N*(N+1)).fill(0);box=Array(N*N).fill(0);hist=[];win=0;last=-1}
+function neuBrett(){h=Array((N+1)*N).fill(0);v=Array(N*(N+1)).fill(0);box=Array(N*N).fill(0);hist=[];win=0;last=-1;zur=null;genutzt=0;clearTimeout(cpuT);busy=false}
 function newGame(su){if(su.runde===1)sc=[0,0,0];N=+(su.regeln&&su.regeln.groesse)||4;start=su.start+1;neuBrett();turn=start;busy=false;laeuft=true;save();render();sync();cpuMaybe()}
 function fertig(){A.ende(win===3?{rang:{werte:[punkte(1),punkte(2)]}}:{sieger:[win-1],verlierer:[2-win],punkte:[punkte(1),punkte(2)]})}
 function ziehe(id){
   const k=kante(id);if(win||get(k))return false;
-  setz(k,turn);hist.push(id);last=id;let n=0;
-  for(const [r,c] of nachbarn(k).filter(inn))if(!box[r*N+c]&&seiten(r,c)===4){box[r*N+c]=turn;n++}
+  const p=turn,neu=[];setz(k,turn);hist.push(id);last=id;let n=0;
+  for(const [r,c] of nachbarn(k).filter(inn))if(!box[r*N+c]&&seiten(r,c)===4){box[r*N+c]=turn;neu.push(r*N+c);n++}
   Live.ereignis(n?`${nm(turn)} holt ${n===1?'ein Kästchen':n+' Kästchen'}`:`${nm(turn)} zieht einen Strich`);
   if(box.every(x=>x)){const a=punkte(1),b=punkte(2);win=a>b?1:b>a?2:3;sc[win===3?2:win-1]++;Live.ereignis(win===3?'Unentschieden – alle Kästchen verteilt.':`${nm(win)} gewinnt mit ${Math.max(a,b)} Weiden!`)}
   else if(!n)turn=3-turn;
+  zur=win||A.cpu(p-1)||genutzt===p?null:{id,p,b:neu,bis:Date.now()+ZEIT};genutzt=0;
   save();render();sync();if(win)fertig();return true;
+}
+/* Gastgeber bzw. allein: letzten Strich zurücknehmen. SPIEL = Zugabe für den Weg übers Netz */
+function zurueck(p){
+  if(!zur||zur.p!==p||win||!laeuft||A.pausiert||Date.now()>zur.bis+SPIEL)return;
+  clearTimeout(cpuT);busy=false;
+  setz(kante(zur.id),0);for(const i of zur.b)box[i]=0;hist.pop();last=hist.length?hist[hist.length-1]:-1;turn=p;zur=null;genutzt=p;
+  Live.ereignis(`${nm(p)} nimmt den Strich zurück`);save();render();sync();
+}
+function zurKnopf(){
+  const b=$('#zurueck'),rest=zurRest(),da=!!rest&&laeuft&&!win&&!A.pausiert&&darf(zur.p),bild=da?hist.length+':'+zur.id:'';
+  b.classList.toggle('weg',!da);if(bild===zurBild)return;zurBild=bild;clearTimeout(zurT);
+  if(da){const i=document.createElement('i');i.style.animationDuration=rest+'ms';b.querySelector('i').replaceWith(i);zurT=setTimeout(zurKnopf,rest+20)}
 }
 /* Computer: Leicht = meist zufällig, Mittel = Weide holen, keine dritte Seite verschenken, Schwer = zusätzlich möglichst kleine Geschenke */
 const dritte=id=>{const k=kante(id);return nachbarn(k).filter(inn).some(([r,c])=>seiten(r,c)===2&&!box[r*N+c])};
@@ -124,10 +145,10 @@ function cpuMove(stufe){
 function cpuMaybe(){
   if(G()||!laeuft||busy||win||!A.cpu(turn-1)||A.pausiert)return;
   busy=true;render();
-  setTimeout(()=>{busy=false;if(win||!A.cpu(turn-1)||A.pausiert)return render();ziehe(cpuMove(A.setup.spieler[turn-1].stufe||0));cpuMaybe()},A.takt(Live.viel?550:250));
+  cpuT=setTimeout(()=>{busy=false;if(win||!A.cpu(turn-1)||A.pausiert)return render();ziehe(cpuMove(A.setup.spieler[turn-1].stufe||0));cpuMaybe()},Math.max(A.takt(Live.viel?550:250),zurRest()+200));
 }
 function render(){
-  Live.zug(laeuft&&!win?turn-1:-1);
+  Live.zug(laeuft&&!win?turn-1:-1);zurKnopf();
   const s=$('#status'),ich=A.tisch?darf(turn):!A.cpu(turn-1),S=N*20+20,P=i=>10+i*20;
   if(!laeuft)s.innerHTML='Warte auf den Start …';
   else if(win===3)s.innerHTML='Unentschieden – alle Kästchen verteilt.';
@@ -149,7 +170,9 @@ $('#brett').addEventListener('click',e=>{const t=e.target.closest('.e');if(!t||b
   if(A.tisch){if(!darf(turn))return;if(!A.host)Net.send({t:'act',a:'zug',i});else{ziehe(i);cpuMaybe()}return}
   if(A.cpu(turn-1)||A.pausiert)return;
   if(ziehe(i))cpuMaybe()});
-A.spiel({so:["Ihr zieht abwechselnd einen Strich zwischen zwei Nachbarpunkten.","Wer den vierten Strich um ein Kästchen zieht, bekommt das Kästchen und darf gleich nochmal.","Sind alle Kästchen verteilt, gewinnt, wer mehr hat.","Zu zweit an einem Handy, am Tisch mit zwei Handys oder gegen den Computer."],
+$('#zurueck').onclick=()=>{if(!zurRest()||!darf(zur.p))return;if(G()){zur=null;zurKnopf();Net.send({t:'act',a:'zurueck'})}else zurueck(zur.p)};
+A.spiel({wichtig:"Tipp genau auf die Mitte des Strichs! Er sitzt sofort. Vertippt? Du hast 3 Sekunden für „↶ Zurück“.",
+  so:["Ihr zieht abwechselnd einen Strich zwischen zwei Nachbarpunkten.","Wer den vierten Strich um ein Kästchen zieht, bekommt das Kästchen und darf gleich nochmal.","Sind alle Kästchen verteilt, gewinnt, wer mehr hat.","„↶ Zurück“ geht einmal pro Zug, bis der andere zieht. Der letzte Strich im Spiel gilt immer.","Zu zweit an einem Handy, am Tisch mit zwei Handys oder gegen den Computer."],
   id:'weidezaun',net:'weidezaun',name:'Käsekästchen',min:2,max:2,einHandy:2,
   cpu:{stufen:['Leicht','Mittel','Schwer'],standard:1,namen:['Handy']},
   optionen:[{id:'groesse',name:'Größe',werte:[[4,'4 × 4 Kästchen'],[5,'5 × 5 Kästchen']],standard:4}],naechste:'reihum',rundenText:'Wer anfängt, wechselt jedes Spiel.',
@@ -161,8 +184,9 @@ A.spiel({so:["Ihr zieht abwechselnd einen Strich zwischen zwei Nachbarpunkten.",
 if(A.tisch){
   Net.on('join',()=>{if(A.host&&laeuft)sync()});
   Net.on('msg',(d,from)=>{
+    if(A.host&&d.t==='act'&&d.a==='zurueck'&&from&&A.idx(from.cid)>=0)zurueck(A.idx(from.cid)+1);
     if(A.host&&d.t==='act'&&d.a==='zug'&&laeuft&&!win&&!A.pausiert&&from&&A.idx(from.cid)===turn-1){ziehe(d.i);cpuMaybe()}
-    if(!A.host&&d.t==='state'){N=d.N;h=d.h;v=d.v;box=d.box;turn=d.turn;hist=d.hist;win=d.win;last=d.last;sc=d.score;laeuft=true;render()}
+    if(!A.host&&d.t==='state'){N=d.N;h=d.h;v=d.v;box=d.box;turn=d.turn;hist=d.hist;win=d.win;last=d.last;sc=d.score;zur=d.zur?{id:d.zur.id,p:d.zur.p,bis:Date.now()+d.zur.rest}:null;laeuft=true;render()}
   });
   Net.on('change',()=>render());
 }
