@@ -27,7 +27,8 @@ function renderSpiel(){
   else if(ph==='bid'&&ST.g.turn===me){const f=forbiddenBid(me);h+=`<div class="bids${ST.g.round>9?" viele":""}">${Array.from({length:ST.g.round+1},(_,b)=>`<button data-bid="${b}" ${b===f?'disabled title="geht nicht auf"':''}>${b}</button>`).join('')}</div>`}
   else if(ph==='roundend'||ph==='over'){
     const last=ST.g.hist[ST.g.hist.length-1];
-    h+=`<div class="ende"><b>${ph==='over'?'Spiel vorbei!':'Runde vorbei'}</b>${ST.g.names.map((nm,i)=>`<div class="${last[i].p>0?'hit':'miss'}">${esc(nm)}: ${last[i].b}/${last[i].t} → ${last[i].p>0?'+':''}${last[i].p}</div>`).join('')}`;
+    h+=`<div class="ende"><b>${ph==='over'?'Spiel vorbei!':'Runde vorbei'}</b>${A.rangliste({namen:ST.g.names,werte:T,ich:me,
+      mitte:i=>`${last[i].b}/${last[i].t} <span class="${last[i].p>0?'hit':'miss'}">${last[i].p>0?'+':''}${last[i].p}</span>`})}`;
     if(ph==='over'){const best=Math.max(...T);h+=`<div class="sieg">${ST.g.names.filter((_,i)=>T[i]===best).map(esc).join(' & ')} gewinnt mit ${best} Punkten</div>`}
     if(ph!=='over')h+=`<button class="btn main" id="snext" ${me<0?'disabled':''}>Nächste Runde</button>${window.Ablauf&&Ablauf.andersKnopf?Ablauf.andersKnopf('btn'):''}`;
     h+=`</div>`;

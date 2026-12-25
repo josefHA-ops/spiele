@@ -69,7 +69,7 @@ const save=()=>{if(!G())try{localStorage.setItem(KEY,JSON.stringify({k,auf,own,t
 function sync(){if(A.tisch&&A.host)Net.send({t:'state',k,auf,own,turn,win,score:sc,busy})}
 function neuBrett(n){const p=mischen(NAMEN.slice()).slice(0,n||8);k=mischen([...p,...p]);auf=[];own=k.map(()=>0);win=0;mem={};busy=false}
 function newGame(su){clearTimeout(tm);if(su.runde===1)sc=[0,0,0];neuBrett(+(su.regeln&&su.regeln.paare)||8);start=su.start+1;turn=start;laeuft=true;save();render();sync();cpuMaybe()}
-function fertig(){A.ende(win===3?{}:{sieger:[win-1],verlierer:[2-win],punkte:[punkte(1),punkte(2)]})}
+function fertig(){A.ende(win===3?{rang:{werte:[punkte(1),punkte(2)]}}:{sieger:[win-1],verlierer:[2-win],punkte:[punkte(1),punkte(2)]})}
 /* Computer merkt sich aufgedeckte Karten je nach Stufe (Leicht 35 %, Mittel 70 %, Schwer immer) */
 const MERK=[.35,.7,1];
 function merken(i){const sp=(A.setup&&A.setup.spieler||[]).find(x=>x&&x.stufe!=null),s=sp?+sp.stufe||0:1;if(Math.random()<MERK[s])mem[i]=k[i]}

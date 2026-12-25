@@ -176,6 +176,8 @@ addEventListener('resize',groesse);
 try{if(!localStorage.getItem('segler-figuren')){const k='solo-tote:alm-segler',l=JSON.parse(localStorage.getItem(k)||'[]');
   localStorage.setItem(k,JSON.stringify(l.map(x=>x&&x.b?{w:x.w}:x)));localStorage.setItem('segler-figuren','2')}}catch(e){}
 Solo.spiel({id:'alm-segler',name:'Segler',einheit:'Tore',
+  /* Ticket 35: Spaß-Punkt nur für Steffi, wird nirgends gezählt */
+  gruss:k=>k&&/^steffi$/i.test(k.display||k.name||'')?'<p class="k">+1 ❤️</p>':'',
   regeln:`<p>Dein Flieger sinkt ständig nach unten. Jedes Tippen gibt ihm einen kleinen Aufwind-Stoß nach oben.</p>
   <p>Lenke ihn durch die Lücken zwischen den Toren. Jedes durchflogene Tor zählt 1 Punkt.</p>
   <p>Berührt er ein Tor, den oberen Rand oder den Boden, ist der Flug vorbei. Alle 5 Tore kommt ein neues Level: etwas schneller, die Lücken etwas enger.</p>

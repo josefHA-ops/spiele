@@ -10,13 +10,36 @@ const die=n=>`<svg class="die" viewBox="0 0 24 24" aria-hidden="true"><rect x="1
 const dieSvg=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${PIPS[n].map(([x,y])=>`<circle cx="${x*6}" cy="${y*6}" r="2.3" fill="currentColor"/>`).join('')}</svg>`;
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2500)}
 function fmtDate(ms){return new Date(ms).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'})}
+/* Ticket 34: was zuletzt eingetragen wurde – erst groß mit den Würfeln (nur bei Mitspielern), danach klein bis zum nächsten Eintrag */
+const GROSS_MS=2200;
+let letzterEintrag,grossBis=0,grossT=0;
+function neuerEintrag(p){
+  const l=p.w.last,key=p.id+(l?'|'+l.c+'|'+l.k:'');
+  if(letzterEintrag!==undefined&&key!==letzterEintrag&&l&&l.d){
+    const mein=meineSpalte(p),menschen=p.names.filter((_,i)=>!A.cpu(sIdx(p,i))).length;
+    const selbst=mein===l.c||(mein===-2&&menschen===1&&!A.cpu(sIdx(p,l.c)));
+    clearTimeout(grossT);grossBis=0;
+    if(!selbst){grossBis=Date.now()+GROSS_MS;grossT=setTimeout(render,GROSS_MS+20)}
+  }
+  if(!l||!l.d)grossBis=0;   // neue Partie: nichts mehr groß zeigen
+  letzterEintrag=key;
+}
+const zuletzt=p=>{const l=p.w.last;
+  return l&&l.d?`<p class="zul">Zuletzt: ${esc(p.names[l.c])} · ${FN[l.k]} · <b>${l.v||'gestrichen'}</b></p>`:''};
+function grossHtml(p,darf){
+  const l=p.w.last;
+  return`<div class="wer" style="--f:${L.farbe(sIdx(p,l.c))}"><b>${esc(p.names[l.c])}</b> ${l.v?'trägt ein':'streicht'}</div>
+  <div class="dz">${l.d.map(d=>`<button disabled aria-label="Würfel: ${d}">${dieSvg(d)}</button>`).join('')}</div>
+  <p class="eintrag" role="status">${FN[l.k]} <b>${l.v||'—'}</b></p><div class="dact">${darf?'<button class="btn main" id="roll">Würfeln</button>':''}</div>`;
+}
 function renderDice(){
   const box=$('#dicebox'),p=KN.parts[KN.cur];
   if(!p||!p.digital||KN.cur!==KN.akt){box.innerHTML='';box.hidden=true;return}
   box.hidden=false;
-  const t=turnOf(p),w=p.w;
-  if(t<0){box.innerHTML=`<div class="wer">Partie fertig</div>`;return}
+  const t=turnOf(p),w=p.w;neuerEintrag(p);
+  if(t<0){box.innerHTML=`<div class="wer">Partie fertig</div>${zuletzt(p)}`;return}
   const mein=meineSpalte(p),darf=(mein===-2||mein===t)&&!w.antrag&&!A.pausiert&&KN.cpuDran(p)<0;
+  if(Date.now()<grossBis&&!w.antrag&&!(darf&&w.rolls)){box.innerHTML=grossHtml(p,darf);return}
   const anim=w.wurf!==KN.wurfGesehen&&L.viel;KN.wurfGesehen=w.wurf;
   const f=L.farbe(sIdx(p,t));
   const v=w.pick?scoreFor(w.pick,w.dice):0;
@@ -33,7 +56,7 @@ function renderDice(){
   else info=`<p class="note">${!w.rolls?(darf?'Würfeln!':'wartet aufs Würfeln …'):w.pick?`${esc(FN[w.pick])}: ${v?v+' Punkte':'0 Punkte – nur Streichen'}`:darf?`Würfel antippen = halten. Dann ein Feld in deiner Spalte antippen.${tk?` <b class="tipp">Tipp: ${FN[tk]} (${scoreFor(tk,w.dice)})</b>`:''}`:`Würfel ${w.held.some(x=>x)?'gehalten: '+w.dice.filter((_,i)=>w.held[i]).join(' '):'– noch nichts gehalten'}`}</p>`;
   box.innerHTML=`<div class="wer" style="--f:${f}"><b>${esc(p.names[t])}</b> ${w.rolls?`· ${w.rolls}. Wurf von 3`:''}</div>
   <div class="dz">${w.dice.map((d,i)=>`<button data-die="${i}" class="${w.held[i]?'h':''}${anim&&!w.held[i]?' r':''}" ${darf&&w.rolls&&w.rolls<3&&!w.pick?'':'disabled'} aria-pressed="${!!w.held[i]}" aria-label="Würfel ${i+1}: ${w.rolls?d:'noch nicht geworfen'}">${w.rolls?dieSvg(d):''}</button>`).join('')}</div>
-  ${info}<div class="dact">${knopf}</div>`;
+  ${info}${w.antrag?'':zuletzt(p)}<div class="dact">${knopf}</div>`;
 }
 KN.stimmeAb={};
 function render(){

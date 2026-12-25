@@ -120,6 +120,7 @@ function pruefen(){
 function aufdecken(w){
   const von=z.ansage.von,zw=z.turn,wahr=rang(code(w[0],w[1]))>=rang(z.ansage.v),v=z.ansage.v==='21'?2:1,verl=wahr?zw:von;
   zeig={w,von,wahr,verl,v,an:z.ansage.v};z.leben[verl]=Math.max(0,z.leben[verl]-v);
+  if(!z.leben[verl])(z.raus=z.raus||[]).push(verl);
   Live.ereignis(wahr?`${nm(von)} hat die Wahrheit gesagt – ${nm(zw)} verliert ${v===2?'2 Leben':'ein Leben'}`:`${nm(von)} hat geschwindelt! Verliert ${v===2?'2 Leben':'ein Leben'}`);
   W={};mein=null;
   const rest=lebend();
@@ -128,7 +129,8 @@ function aufdecken(w){
   phase('auf');
 }
 function fertig(){
-  const s=z.sieger;A.ende({sieger:[s],verlierer:z.leben.map((_,i)=>i).filter(i=>i!==s),punkte:z.leben.slice()});
+  const s=z.sieger;A.ende({sieger:[s],verlierer:z.leben.map((_,i)=>i).filter(i=>i!==s),punkte:z.leben.slice(),
+    rang:{werte:z.leben.slice(),einheit:'Leben',platz:(z.raus||[]).length===z.leben.length-1?z.leben.map((_,i)=>i===s?1:z.leben.length-z.raus.indexOf(i)):null}});
 }
 function weiter(){render();sync();cpuMaybe()}
 function nochmal(){if(z.phase!=='auf')return;zeig=null;gate=-1;phase('wurf');cpuMaybe()}

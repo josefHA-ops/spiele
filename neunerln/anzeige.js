@@ -20,6 +20,9 @@ function render(){
     /* Ticket 8: beim Zuschieben Stapel antippen = oberste Stapelkarte wird geschoben */
   let mitte=`<button class="stock${mussZiehen?' muss':''}${gebe&&pendingGive===-2?' gew':''}" id="draw" ${(myTurn&&pending9<0&&!gebe)||stapelOk?'':'disabled'} aria-label="${gebe?'Karte vom Stapel zuschieben':'Karte ziehen'} (${NN.g.stock.length} im Stapel)">${NN.g.stock.length}</button>
     <div id="pile">${K.card(top())}${NN.g.wish!==null?`<div class="wunsch" aria-label="gewünscht: ${K.SN[NN.g.wish]}">${K.svg(NN.g.wish)}</div><div class="wtext">${K.SN[NN.g.wish]}<br>gewünscht</div>`:''}${NN.g.pen>0?`<div class="strafe">+${NN.g.pen}</div>`:''}</div>`;
+  if(NN.g.phase==='roundend')mitte=`<div class="rundrang">${A.rangliste({namen:NN.g.names,werte:NN.g.hands.map(h=>h.length),wenig:true,ich:me,
+    mitte:i=>NN.g.wins[i]?`★${NN.g.wins[i]}`:'',text:i=>`${NN.g.hands[i].length} ${NN.g.hands[i].length===1?'Karte':'Karten'}`})}</div>`+
+    `<div id="pile">${K.card(top())}</div>`;   /* Ticket 33: Rangliste statt Stapel */
   let zeile='';
   if(NN.g.phase==='play'){
     if(me<0)zeile='Du schaust zu.';

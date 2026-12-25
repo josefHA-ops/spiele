@@ -93,7 +93,7 @@ function sync(){if(A.tisch&&A.host)Net.send({t:'state',N,h,v,box,turn,hist,win,l
 const punkte=p=>box.filter(x=>x===p).length;
 function neuBrett(){h=Array((N+1)*N).fill(0);v=Array(N*(N+1)).fill(0);box=Array(N*N).fill(0);hist=[];win=0;last=-1}
 function newGame(su){if(su.runde===1)sc=[0,0,0];N=+(su.regeln&&su.regeln.groesse)||4;start=su.start+1;neuBrett();turn=start;busy=false;laeuft=true;save();render();sync();cpuMaybe()}
-function fertig(){A.ende(win===3?{}:{sieger:[win-1],verlierer:[2-win],punkte:[punkte(1),punkte(2)]})}
+function fertig(){A.ende(win===3?{rang:{werte:[punkte(1),punkte(2)]}}:{sieger:[win-1],verlierer:[2-win],punkte:[punkte(1),punkte(2)]})}
 function ziehe(id){
   const k=kante(id);if(win||get(k))return false;
   setz(k,turn);hist.push(id);last=id;let n=0;

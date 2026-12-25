@@ -184,6 +184,12 @@ header.ab-mit h1{font-size:19px!important;line-height:1.1!important;white-space:
 #ab-ende{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:65;max-width:520px;margin:auto;background:#fff;color:#0c2340;border-radius:20px;padding:12px 14px;box-shadow:0 6px 28px #0009;font:17px/1.35 Fredoka,system-ui,sans-serif;display:flex;flex-direction:column;gap:8px}
 #ab-ende b{font-size:21px;text-align:center}
 #ab-ende p{margin:0;text-align:center}#ab-ende .ab-w{font-size:16px}#ab-ende .ab-w span{color:#1f8a43;font-weight:600}
+#ab-ende{max-height:calc(100dvh - 20px);overflow-y:auto}
+.ab-rang{display:flex;flex-direction:column;gap:3px;text-align:left;width:100%}
+.ab-rang>div{display:grid;grid-template-columns:28px 1fr auto auto;gap:6px;align-items:center;padding:2px 8px;border-radius:8px;background:#7f7f7f22}
+.ab-rang>.erst{background:#f0b42944}.ab-rang>.ich .nm{font-weight:700}
+.ab-rang .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ab-rang small{font-size:13px;opacity:.85}
+#ab-ende .ab-rang b,.ab-rang b{display:inline;margin:0;font-size:18px;text-align:right}
 #ab-ende .ab-neu{background:#e8f1ff;border-radius:12px;padding:6px 8px;font-weight:600}
 #ab-ende button{min-height:48px;border-radius:24px;border:0;background:#e3e8ef;color:#0c2340;font:600 18px Fredoka,system-ui,sans-serif;cursor:pointer}
 #ab-ende button.gr{background:#2fb35a;color:#fff;min-height:56px;font-size:21px}#ab-ende button.gr.an{background:#1f8a43}
@@ -448,6 +454,23 @@ function ergebnis(info,teil){
     import('./buch.js').then(m=>m.senden()).catch(()=>{});
   }catch(err){console.warn('Spielebuch',err)}
 }
+/* Rangliste (Ticket 33, Josef 25.12.): {namen, werte, wenig (weniger = besser), platz:[…] (sonst aus den Werten), ich, mitte(i), text(i)} */
+function rangliste(o){
+  const besser=(a,b)=>o.wenig?a<b:a>b,platz=o.platz||o.werte.map(v=>1+o.werte.filter(w=>besser(w,v)).length);
+  return `<div class="ab-rang">${o.namen.map((_,i)=>i).sort((a,b)=>platz[a]-platz[b]||a-b).map(i=>
+    `<div class="${platz[i]===1?'erst':''}${i===o.ich?' ich':''}"><span>${['🥇','🥈','🥉'][platz[i]-1]||platz[i]+'.'}</span>`+
+    `<span class="nm">${esc(o.namen[i])}</span><small>${o.mitte?o.mitte(i):''}</small><b>${o.text?o.text(i):o.werte[i]}</b></div>`).join('')}</div>`;
+}
+/* Rangliste im Ende-Fenster: aus info.punkte oder info.rang {werte, wenig, platz, einheit}; ohne Punkte (Mühle …) keine */
+function endeRang(){
+  const ei=endeInfo||{},sp=setup?setup.spieler:[],r=ei.rang||(ei.punkte?{werte:ei.punkte}:null);
+  if(!r||!Array.isArray(r.werte)||r.werte.length!==sp.length||r.werte.some(v=>typeof v!=='number'))return '';
+  let g=sp.map((_,i)=>[i]);   // Zeilen; im Teamspiel eine je Team
+  if(setup.teams)g=[0,1].map(k=>g.flat().filter(i=>setup.teams[i]===k));
+  const ich=tisch?sp.findIndex(x=>x.cid===Net.cid):-1,werte=g.map(x=>r.werte[x[0]]);
+  return rangliste({namen:g.map(x=>x.map(i=>sp[i].name).join(' & ')),werte,wenig:r.wenig,platz:setup.teams?null:r.platz,
+    ich:g.findIndex(x=>x.includes(ich)),text:i=>werte[i]+(r.einheit?' '+esc(r.einheit):'')});
+}
 function siegerText(){
   const ei=endeInfo||{},sp=setup?setup.spieler:[];
   if(setup&&setup.teams&&ei.sieger&&ei.sieger.length){const k=setup.teams[ei.sieger[0]];return `🎉 ${k===0?'Rot':'Blau'} gewinnt!`}
@@ -472,7 +495,7 @@ function zeigeEnde(){
   ui();
   if(!e){e=document.createElement('div');e.id='ab-ende';e.setAttribute('role','dialog');document.body.appendChild(e)}
   const host=isHost(),team=!!(setup&&setup.teams);
-  let h=`<b>${siegerText()}</b>${anBanner||''}`;
+  let h=`<b>${siegerText()}</b>${endeRang()}${anBanner||''}`;
   if(host){
     const w=Object.values(wunsch),neu=neueLeute(),nx=tisch&&setup?naechsteSpieler(false):null,g=setup?G(setup.regeln):{};
     if(tisch&&w.length)h+=`<p class="ab-w">Wollen nochmal: <span>${w.map(x=>esc(x)+' 👍').join(' ')}</span></p>`;
@@ -670,7 +693,7 @@ function spiel(steck){
 /* Rundenende (Josef 22.12.): am Tisch kann der Gastgeber von hier das Spiel wechseln – das laufende macht Pause */
 const andersKnopf=cls=>tisch&&Net.role==='host'?`<button class="${cls}" data-anders>Anderes Spiel</button>`:'';
 document.addEventListener('click',e=>{if(e.target.closest('[data-anders]'))zumTisch()});
-window.Ablauf={spiel,ende,ergebnis,andersKnopf,takt:ms=>ms*2,   // Josef 23.12.: Züge des Computers halb so schnell
+window.Ablauf={spiel,ende,ergebnis,rangliste,andersKnopf,takt:ms=>ms*2,   // Josef 23.12.: Züge des Computers halb so schnell
   get tippen(){return S&&S.tipp?i=>S.tipp(i):null},
   get setup(){return setup},get tisch(){return !!tisch},get host(){return isHost()},get pausiert(){return pause.length>0||hostWeg},get phase(){return phase},
   get ich(){return setup&&tisch?setup.spieler.findIndex(x=>x.cid===Net.cid):-1},

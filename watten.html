@@ -130,7 +130,8 @@ WA.ME=()=>A.tisch?A.ich:(WA.g?WA.g.human.indexOf(true):0);
 WA.hum=p=>WA.g.human[p];
 let altMsg='';
 const gSave=()=>{if(WA.GAST())return;if(WA.g&&WA.g.msg&&WA.g.msg!==altMsg){altMsg=WA.g.msg;Live.ereignis(WA.g.msg)}store('wa-game',WA.g);WA.sendeSpiel();
-  if(WA.g&&WA.g.phase==='over'&&!WA.g.gemeldet){WA.g.gemeldet=1;store('wa-game',WA.g);const mx=Math.max(...WA.g.score);A.ende({sieger:WA.g.winners,verlierer:WA.g.names.map((_,p)=>p).filter(p=>WA.g.score[p]===mx&&!WA.g.winners.includes(p))})}};
+  if(WA.g&&WA.g.phase==='over'&&!WA.g.gemeldet){WA.g.gemeldet=1;store('wa-game',WA.g);const mx=Math.max(...WA.g.score);A.ende({sieger:WA.g.winners,verlierer:WA.g.names.map((_,p)=>p).filter(p=>WA.g.score[p]===mx&&!WA.g.winners.includes(p)),
+    rang:{werte:WA.g.score.slice(),wenig:true}})}};
 WA.gSave=gSave;
 
 A.spiel({so:["Jeder spielt für sich und bekommt 5 Karten. Jeder startet bei 20 Punkten.", "Die höchsten Karten sind immer Max (Herz-König), Belli (Schellen-7) und Soacher (Eichel-7). Danach kommt Trumpf, dann die angespielte Farbe.", "Die angespielte Farbe musst du geben – und höher, wenn du damit den Stich holst.", "Jeder Stich zieht dir 1 Punkt ab, kein Stich gibt 5 dazu (bei Herz-Trumpf doppelt). Wer zuerst auf 0 kommt, gewinnt.", "An einem Handy spielt nur einer – die anderen sind Computer oder sitzen mit eigenem Handy am Tisch.", "Karten tauschen (Regel): Reihum darf jeder Karten tauschen – zu zweit bis 5, zu dritt bis 4, zu viert bis 3."],
