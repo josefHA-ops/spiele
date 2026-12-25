@@ -9,6 +9,7 @@
    sprung(rekord)         optional: {lv, p, text} = ab hier darf man starten (text = Knopf), sonst null → start(null, {lv,p}).
    Grübel-Spiele (stufen.js): Level und Punkte bleiben (stufe:<id>), start(null, {lv,p,n}) beginnt dort; Solo.punkte(p, n) merkt n mit.
    Tagesaufgabe (#aufgabe<Level>): eigener Lauf auf genau diesem Level, zählt nur für die Aufgabe; Solo.geloest() = Rätsel fertig.
+   gruss(konto)           optional: kleiner Gruß im Ergebnis-Fenster (HTML), ohne Wirkung auf die Punkte.
    Solo.ereignis(text)    Ereigniszeile.  Solo.laeuft: true, solange gespielt wird (nicht in Pause/Countdown).
    Pause: Knopf ⏸ in der Leiste; automatisch, wenn die App verlassen wird, der Bildschirm ausgeht oder ein Anruf kommt.
    Das Spielfeld ist in der Pause verdeckt, „Weiter“ startet mit 3-2-1.
@@ -227,7 +228,7 @@ function ende(punkte){
   setTimeout(()=>{
     ov.hidden=false;
     ov.innerHTML=`<div class="in"><div class="kopf"><a href="./" aria-label="Alle Spiele">‹</a><h2>${esc(S.name)}</h2></div>
-    <div class="box erg">${rekord&&alt?'<p class="rekord">Neuer Rekord!</p>':''}${nachLv()?`<b>Level ${lvl}</b>${punkte} Punkte`:`<b>${punkte}</b>${esc(S.einheit)} · Level ${lvl}`}${!rekord&&alt?`<p class="k">Dein Rekord: ${zeigW(alt)}</p>`:''}</div>
+    <div class="box erg">${rekord&&alt?'<p class="rekord">Neuer Rekord!</p>':''}${nachLv()?`<b>Level ${lvl}</b>${punkte} Punkte`:`<b>${punkte}</b>${esc(S.einheit)} · Level ${lvl}`}${S.gruss?S.gruss(konto()):''}${!rekord&&alt?`<p class="k">Dein Rekord: ${zeigW(alt)}</p>`:''}</div>
     <button class="los" data-x="los" data-nochmal>${bleibt()?`Weiter auf Level ${lvl}`:'Nochmal'}</button>${sprungPlatz(true)}<div id="an-platz"></div>
     ${listeBox()}</div>`;
     ladeListe();

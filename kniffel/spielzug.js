@@ -73,7 +73,7 @@ function eintragen(q,c,k,v){
   q.s[c][k]=v>0?v:'x';
   L.ereignis(v>0?`${nm} trägt ${FN[k]} ein: ${v}`:`${nm} streicht ${FN[k]}`);
   if(k==='kn'&&v===50)L.gross(`KNIFFEL! ${nm}`,{emoji:'🎲',konfetti:true});
-  q.w=Object.assign(leerW(),{wurf:w.wurf,last:{c,k}});
+  q.w=Object.assign(leerW(),{wurf:w.wurf,last:{c,k,v:v>0?v:0,d:w.dice.slice()}});
   store(q);
 }
 function tu(a,d={}){   // eigener Klick → beim Gastgeber ausführen

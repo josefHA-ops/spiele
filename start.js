@@ -8,6 +8,7 @@
 import { SPIELE, KACHELN, SPIEL, TISCHSPIELE, GRUPPEN } from './spiele.js';
 import './buch.js';   // Spielebuch: gemerkte Ergebnisse verschicken
 import QR from './qr.js';
+import { naechster, antworte } from './sicht.js';
 import * as M from './mein.js';
 import * as GL from './glocke.js';   // Benachrichtigungs-Glocke (Auftrag A, 21.12.)
 
@@ -335,7 +336,7 @@ function personOeffnen(uid) {   // Bild oder Name antippen → Rekorde, Bilanz, 
   import('./person.js').then(m => { rein('person'); m.oeffnen(p, standVon(p), () => raus('person')) }).catch(e => console.warn('Person', e));
 }
 function onlineHtml() {
-  if (!onlineListe.length) return '<li class="leer">Noch niemand sonst hat einen Account.</li>';
+  if (!onlineListe.length) return '<li class="leer">Noch niemand da.</li>';
   const d = T().data, host = T().host, an = onlineListe.filter(p => p.on), aus = onlineListe.length - an.length;
   const liste = alleLeute ? onlineListe : an;
   return (an.length ? '' : '<li class="leer">Gerade ist sonst niemand online.</li>') + liste.map(p => {
@@ -350,8 +351,8 @@ function onlineHtml() {
       const a = T().angeklopft;
       knopf = a && a.code === p.tisch ? '<span class="eing">angeklopft</span>' : `<button class="klopf" data-act="anklopfen" data-c="${esc(p.tisch)}" aria-label="Bei ${esc(p.name)} am Tisch anklopfen">Anklopfen</button>`;
     } else if (!T().code && who()) knopf = `<button class="plus" data-act="einladen-neu" data-u="${esc(p.uid)}" aria-label="${esc(p.name)} einladen (öffnet einen Tisch)">+</button>`;   // direkt einladen: Tisch geht automatisch auf
-    const auf = `data-act="person" data-u="${esc(p.uid)}"`;
-    return `<li><span class="avw" role="button" aria-label="${esc(p.name)} ansehen" ${auf}>${M.bild(p.av, p.name)}<i class="dot ${p.on ? 'on' : ''}"></i></span><span ${auf}><b>${esc(p.name)}${zeichen(p.uid)}</b><small>${esc(st)}</small></span>${knopf}</li>`;
+    return `<li><button class="pers" data-act="person" data-u="${esc(p.uid)}" aria-label="${esc(p.name)} ansehen (${esc(st)})">
+      <span class="avw">${M.bild(p.av, p.name)}<i class="dot ${p.on ? 'on' : ''}"></i></span><span class="pn"><b>${esc(p.name)}${zeichen(p.uid)}</b><small>${esc(st)}</small></span><i class="pf" aria-hidden="true">›</i></button>${knopf}</li>`;
   }).join('') + (aus ? `<li class="mehr"><button class="alt" data-act="alle-leute">${alleLeute ? 'Nur wer online ist' : `Alle zeigen (${aus})`}</button></li>` : '');
 }
 function qrSvg(text) {
@@ -584,6 +585,25 @@ async function tischLinkPruefen() {
   if (r) T().hinweis(r); else ss.set('tisch-ansicht', null);
 }
 
+/* Nach einem Spiel mit jemandem, den man sonst nicht sieht: einmal fragen. Erst wenn beide Ja sagen, sehen sie sich (sicht.js) */
+let kennenLauf = false, kennenZu = false, kennenUhr = null;
+const kennenBald = () => { clearTimeout(kennenUhr); if (localStorage.getItem('gespielt-mit')) kennenUhr = setTimeout(kennenFrage, 1500) };
+async function kennenFrage() {
+  const u = who(), t = T(); if (!u || kennenLauf || kennenZu || (t && t.data && t.data.spiel)) return;
+  if (document.querySelector('#sheet, #einf, #mein:not([hidden]), #konto:not([hidden])')) return kennenBald();   // gerade etwas offen: gleich nochmal
+  kennenLauf = true;
+  try {
+    const { F, R, auth } = await import('./fb.js'); await auth.authStateReady();
+    if (!auth.currentUser || auth.currentUser.uid !== u.uid) return;
+    const p = await naechster(F, R, u.uid); if (!p || document.getElementById('sheet')) return;
+    kennenZu = true;   // ohne Antwort geschlossen: erst beim nächsten Öffnen wieder
+    sheet(`<h2>${esc(p.name)} künftig sehen?</h2><p>Dann steht ${esc(p.name)} in deiner Liste und ihr könnt euch einladen und schreiben. Das gilt nur, wenn ihr beide Ja sagt.</p>
+      <button data-s="ja">Ja</button><button data-s="nein" class="alt">Nein</button>`, async a => {
+      sheet(null); if (a !== 'ja' && a !== 'nein') return;
+      try { await antworte(F, R, u.uid, p.uid, a === 'ja'); kennenZu = false; setTimeout(kennenFrage, 600) } catch (e) { console.warn('Kennen', e); t && t.hinweis('Das ging gerade nicht – Internet da?') }
+    });
+  } catch (e) { console.warn('Kennen', e) } finally { kennenLauf = false }
+}
 let einstLauf = null;
 document.addEventListener('einst', () => { kopf(); syncEinst() });
 document.addEventListener('tickets-offen', e => { offeneTickets = e.detail; kopf() });   // rote Zahl gleich nachziehen
@@ -591,6 +611,7 @@ document.addEventListener('konto', () => {
   render(); tischLinkPruefen();
   GL.start(kopf);
   if (who() && CH) CH.abgleichen().then(onlineMalen);
+  kennenBald();
   setTimeout(neuheit, 900);   // einmalige Vorstellung (nach dem Zeichnen und nach der Einführung-Prüfung)
   if (who()) import('./einfuehrung.js').then(m => m.pruefen()).catch(e => console.warn('Einführung', e));   // Plan X: fortsetzen bzw. (nach Freigabe) starten
   const u = who(); if (u && window.Konto && Konto.ready && einstLauf !== u.uid) { einstLauf = u.uid; syncEinst(); import('./push.js').then(m => m.auffrischen()).catch(() => { }) }
@@ -608,6 +629,7 @@ function neuheit() {
     meinBereich(); import('./hinzeigen.js').then(h => h.hinzeigen('#m-zeit-teil', '#m-zeit .sch'));
   })).catch(e => console.warn('Vorstellung', e));
 }
+T() && T().on(kennenBald);   // Tisch zu oder Spiel aus
 T() && T().on(() => { if (!P && !document.getElementById('sheet')) render() });
 render();
 titelLaden();

@@ -11,12 +11,12 @@ function renderSpiel(){
   KT.vor(el);
   const T=totals(),n=ST.g.n,ph=ST.g.phase,me=ME(),my=ST.g.hands[me]||[];
   const dran=ph==='bid'||ph==='play'?ST.g.turn:ph==='trump'?ST.g.dealer:-1;
-  /* Ticket 10: Sitzkreis im Uhrzeigersinn; beim Ansagen große Ansage-Zahl, im Spiel groß „gemacht/angesagt“ (z. ST.B. 1/2) */
+  /* Ticket 10: Sitzkreis im Uhrzeigersinn; beim Ansagen große Ansage-Zahl, im Spiel groß „gemacht/angesagt“ (z. B. 1/2) */
   const ansage=ph==='trump'||ph==='bid';
   const gross=i=>{const b=ST.g.bids[i];
-    if(b==null)return dran===i&&ph==='bid'?'<span class="kt-ST.g-denkt">…</span>':'<span class="kt-ST.g-frage">?</span>';
+    if(b==null)return dran===i&&ph==='bid'?'<span class="kt-g-denkt">…</span>':'<span class="kt-g-frage">?</span>';
     if(ansage)return`${b}`;
-    const w=ST.g.won[i];return`<span class="${w===b?'kt-ST.g-gut':w>b?'kt-ST.g-drueber':''}">${w}/${b}</span>`};
+    const w=ST.g.won[i];return`<span class="${w===b?'kt-g-gut':w>b?'kt-g-drueber':''}">${w}/${b}</span>`};
   const klein=i=>ansage?(ST.g.bids[i]==null?'sagt noch an':'angesagt'):`${T[i]} P.`;
   let h=`<div class="felt kt">`+KT.kreis({n,me,dran,farbe:i=>Live.farbe(i),name:i=>esc(ST.g.names[i]),gross,klein,
     chip:i=>i===ST.g.dealer?'gibt':(ph==='play'||ph==='trickdone')&&i===ST.g.leader&&ST.g.trick.length?'raus':''});
@@ -27,7 +27,8 @@ function renderSpiel(){
   else if(ph==='bid'&&ST.g.turn===me){const f=forbiddenBid(me);h+=`<div class="bids${ST.g.round>9?" viele":""}">${Array.from({length:ST.g.round+1},(_,b)=>`<button data-bid="${b}" ${b===f?'disabled title="geht nicht auf"':''}>${b}</button>`).join('')}</div>`}
   else if(ph==='roundend'||ph==='over'){
     const last=ST.g.hist[ST.g.hist.length-1];
-    h+=`<div class="ende"><b>${ph==='over'?'Spiel vorbei!':'Runde vorbei'}</b>${ST.g.names.map((nm,i)=>`<div class="${last[i].p>0?'hit':'miss'}">${esc(nm)}: ${last[i].b}/${last[i].t} → ${last[i].p>0?'+':''}${last[i].p}</div>`).join('')}`;
+    h+=`<div class="ende"><b>${ph==='over'?'Spiel vorbei!':'Runde vorbei'}</b>${A.rangliste({namen:ST.g.names,werte:T,ich:me,
+      mitte:i=>`${last[i].b}/${last[i].t} <span class="${last[i].p>0?'hit':'miss'}">${last[i].p>0?'+':''}${last[i].p}</span>`})}`;
     if(ph==='over'){const best=Math.max(...T);h+=`<div class="sieg">${ST.g.names.filter((_,i)=>T[i]===best).map(esc).join(' & ')} gewinnt mit ${best} Punkten</div>`}
     if(ph!=='over')h+=`<button class="btn main" id="snext" ${me<0?'disabled':''}>Nächste Runde</button>${window.Ablauf&&Ablauf.andersKnopf?Ablauf.andersKnopf('btn'):''}`;
     h+=`</div>`;

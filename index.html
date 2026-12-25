@@ -123,7 +123,12 @@ h1{font-size:30px}
 #mein-btn em{position:absolute;right:-4px;top:-6px;background:#d0342c;color:#fff;font:700 13px Fredoka,system-ui,sans-serif;font-style:normal;min-width:22px;height:22px;border-radius:11px;display:flex;align-items:center;justify-content:center;padding:0 5px}
 .av{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:19px;color:#fff;font:600 21px/1 Fredoka,system-ui,sans-serif;font-style:normal;flex:none;box-shadow:inset 0 0 0 2px #ffffff40}
 .av.gr{width:64px;height:64px;border-radius:32px;font-size:36px}
-.leute [data-act=person]{cursor:pointer}.leute li>span.avw{position:relative;flex:none;display:flex}.avw .dot{position:absolute;right:-1px;bottom:-1px;border:2px solid light-dark(#fff,#111d31);width:14px;height:14px;border-radius:7px}
+/* Person in der Online-Liste: sieht wie ein Knopf aus (Josef 24.12.) */
+.leute .pers{flex:1;width:auto;min-width:0;min-height:54px;margin:6px 0;padding:6px 14px 6px 8px;gap:10px;justify-content:flex-start;text-align:left;line-height:1.2;
+  color:var(--ink);background:light-dark(#e8eef8,#1e2d49);border-radius:18px;box-shadow:0 3px 0 light-dark(#c3d0e6,#0a1322)}
+.leute .pers:active{transform:translateY(3px);box-shadow:none}
+.pers .pn{flex:1;min-width:0;display:flex;flex-direction:column;overflow-wrap:anywhere}.pers .pf{font-style:normal;font-size:26px;color:var(--muted)}
+.avw{position:relative;flex:none;display:flex}.avw .dot{position:absolute;right:-1px;bottom:-1px;border:2px solid light-dark(#fff,#111d31);width:14px;height:14px;border-radius:7px}
 .leute li.mehr{border:0;min-height:0;padding-top:8px}
 .card.online{display:flex;gap:10px;align-items:stretch}.card.online .on-l{flex:1;min-width:0;display:flex;flex-direction:column}
 .card.online .on-l ul{flex:1;display:flex;flex-direction:column}.card.online .on-l li.mehr{margin-top:auto}.card.online .on-l li.mehr button{padding:0 4px;font-size:15px;white-space:nowrap}

@@ -3,7 +3,9 @@
 Gilt zusätzlich zu /home/claude/projekte/CLAUDE.md (Deutsch, duzen, Josef kann nicht programmieren, Stand-Doc pflegen).
 
 ## Wo
-- Live: https://josefha-ops.github.io/spiele/ (GitHub Pages, Branch main). Pushen auf main ist für dieses Repo erlaubt.
+- Live: https://josefha-ops.github.io/spiele/ (GitHub Pages, Branch main).
+- Live erst nach Josefs OK (Josef 24.12.2026): Änderungen zuerst im Zweig `werkstatt` (Ordner /home/claude/projekte/spiele-werkstatt),
+  Josef probiert sie am Laptop aus, dann nach main übernehmen und pushen. Anleitung: /home/claude/tools/spiele-test/werkstatt/README.md
 - Stand-Doc „Spiele-App – Stand.md“ im Drive (ID 1q4eei5o1TRNjxN_vNrU6QBofOd_2oJG-Cx_Il-pS4uU): vor größeren Änderungen lesen, nach JEDER Änderung aktualisieren.
 
 ## Harte Grenzen
@@ -14,6 +16,12 @@ Gilt zusätzlich zu /home/claude/projekte/CLAUDE.md (Deutsch, duzen, Josef kann 
 - Bestehende Spielregeln und Josefs Regel-Entscheidungen nicht eigenmächtig ändern.
 - Neue Spiele: eigene Namen, Figuren und Grafik, kein Nachbau bekannter Spiele.
 - Computernamen (Josef 21.12.2026): NIE Josef, Sepp, Elisabeth, Natalie, Steffi, Alex, Melanie, Ben, Gabrielle, Franz, Lukas, Tony, Philipp, Jonas, Alois, Sandra, Anton, Done als automatische Computer- oder Übungsnamen (Liste auch in ablauf.js `CPU_VERBOTEN`). Erlaubt bisher: Hans, Resi, Wastl, Vroni, „Handy“.
+
+## Kreise (Josef 24.12.2026)
+- Wer sieht wen: Aufbau steht oben in `sicht.js`, `kreise.js` und `admin/kreise.js`; gesperrt wird in `firebase/database.rules.json`.
+- Kreisnamen und Einteilung NIE in Code, Commits, Tests im Repo oder Texte der App (Repo ist öffentlich). Nur der Verwalter sieht sie.
+- Neue Funktion, bei der Leute einander sehen oder anschreiben: `sehe()` aus sicht.js benutzen und die Datenbank-Regel mitziehen.
+- Rekorde und Ranglisten sieht jeder; mit Tisch-Code darf jeder mit jedem spielen.
 
 ## Code-Regeln (Aufräumen, Josef 21.12.2026)
 - Zuerst `LANDKARTE.md` lesen, dann nur die betroffenen Dateien. `firebase.js` nie komplett lesen.

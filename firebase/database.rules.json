@@ -21,7 +21,7 @@
     "zeit": {
       ".read": "auth != null && root.child('admins').child(auth.uid).exists()",
       "$uid": {
-        ".read": "auth != null && root.child('members').child(auth.uid).exists() && (auth.uid === $uid || root.child('zeitfrei').child($uid).child(auth.uid).exists() || root.child('zeitfrei').child($uid).child('alle').exists())",
+        ".read": "auth != null && root.child('members').child(auth.uid).exists() && (auth.uid === $uid || ((root.child('zeitfrei').child($uid).child(auth.uid).exists() || root.child('zeitfrei').child($uid).child('alle').exists()) && (root.child('sieht').child(auth.uid).child($uid).exists() || (root.child('kennen').child(auth.uid).child($uid).val() === 'ja' && root.child('kennen').child($uid).child(auth.uid).val() === 'ja'))))",
         "$geraet": {
           ".write": "auth != null && auth.uid === $uid && root.child('members').child(auth.uid).exists()",
           ".validate": "$geraet.length >= 4 && $geraet.length <= 12",
@@ -58,9 +58,29 @@
         ".write": "auth != null && root.child('admins').child(auth.uid).exists()"
       }
     },
-    "online": {
-      ".read": "auth != null && root.child('members').child(auth.uid).exists()",
+    "kreise": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).exists()",
+      ".write": "auth != null && root.child('admins').child(auth.uid).exists()"
+    },
+    "sieht": {
       "$uid": {
+        ".read": "auth != null && auth.uid === $uid"
+      }
+    },
+    "kennen": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).exists()",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$wer": {
+          ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.uid === $uid && !data.exists() && $wer !== $uid && root.child('members').child(auth.uid).exists() && root.child('members').child($wer).exists()))",
+          ".validate": "newData.val() === 'ja' || newData.val() === 'nein' || newData.val() === 'aus'"
+        }
+      }
+    },
+    "online": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).exists()",
+      "$uid": {
+        ".read": "auth != null && root.child('members').child(auth.uid).exists() && (auth.uid === $uid || (root.child('sieht').child(auth.uid).child($uid).exists() || (root.child('kennen').child(auth.uid).child($uid).val() === 'ja' && root.child('kennen').child($uid).child(auth.uid).val() === 'ja')))",
         ".write": "auth != null && $uid === auth.uid && root.child('members').child(auth.uid).exists()"
       }
     },
@@ -78,7 +98,7 @@
         ".write": "auth != null && !newData.exists() && root.child('tische').child($code).child('host').val() === auth.uid",
         "$von": {
           ".read": "auth != null && auth.uid === $von",
-          ".write": "auth != null && root.child('members').child(auth.uid).exists() && (auth.uid === $von || root.child('tische').child($code).child('host').val() === auth.uid)",
+          ".write": "auth != null && root.child('members').child(auth.uid).exists() && (root.child('tische').child($code).child('host').val() === auth.uid || (auth.uid === $von && (!newData.exists() || (root.child('sieht').child(auth.uid).child(root.child('tische').child($code).child('host').val()).exists() || (root.child('kennen').child(auth.uid).child(root.child('tische').child($code).child('host').val()).val() === 'ja' && root.child('kennen').child(root.child('tische').child($code).child('host').val()).child(auth.uid).val() === 'ja')))))",
           ".validate": "!newData.exists() || (newData.child('name').isString() && newData.child('name').val().length <= 30)"
         }
       }
@@ -90,7 +110,7 @@
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
         "$from": {
-          ".write": "auth != null && root.child('members').child(auth.uid).exists() && (auth.uid === $from || auth.uid === $uid)"
+          ".write": "auth != null && root.child('members').child(auth.uid).exists() && (auth.uid === $uid || (auth.uid === $from && (!newData.exists() || (root.child('sieht').child(auth.uid).child($uid).exists() || (root.child('kennen').child(auth.uid).child($uid).val() === 'ja' && root.child('kennen').child($uid).child(auth.uid).val() === 'ja')))))"
         }
       }
     },
@@ -131,7 +151,7 @@
       "$pair": {
         ".read": "auth != null && ($pair.beginsWith(auth.uid + '_') || $pair.endsWith('_' + auth.uid))",
         "$m": {
-          ".write": "auth != null && root.child('members').child(auth.uid).exists() && !data.exists() && ($pair.beginsWith(auth.uid + '_') || $pair.endsWith('_' + auth.uid))",
+          ".write": "auth != null && root.child('members').child(auth.uid).exists() && !data.exists() && ($pair.beginsWith(auth.uid + '_') || $pair.endsWith('_' + auth.uid)) && (!root.child('members').child($pair.replace(auth.uid, '').replace('_', '')).exists() || (root.child('sieht').child(auth.uid).child($pair.replace(auth.uid, '').replace('_', '')).exists() || (root.child('kennen').child(auth.uid).child($pair.replace(auth.uid, '').replace('_', '')).val() === 'ja' && root.child('kennen').child($pair.replace(auth.uid, '').replace('_', '')).child(auth.uid).val() === 'ja')))",
           ".validate": "newData.hasChildren(['von','n','x','t']) && newData.child('von').val() === auth.uid && newData.child('x').isString() && newData.child('x').val().length > 0 && newData.child('x').val().length <= 200 && newData.child('n').isString() && newData.child('n').val().length <= 20 && newData.child('t').isNumber() && (!newData.child('r').exists() || newData.child('r').hasChildren())",
           "r": {
             "$k": {
@@ -171,7 +191,7 @@
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
         "$other": {
-          ".write": "auth != null && root.child('members').child(auth.uid).exists() && (auth.uid === $uid || auth.uid === $other)",
+          ".write": "auth != null && root.child('members').child(auth.uid).exists() && (auth.uid === $uid || (auth.uid === $other && (root.child('sieht').child(auth.uid).child($uid).exists() || (root.child('kennen').child(auth.uid).child($uid).val() === 'ja' && root.child('kennen').child($uid).child(auth.uid).val() === 'ja'))))",
           ".validate": "!newData.exists() || (newData.child('n').isString() && newData.child('n').val().length <= 20 && newData.child('t').isNumber() && (!newData.child('x').exists() || (newData.child('x').isString() && newData.child('x').val().length <= 60)))"
         }
       }
