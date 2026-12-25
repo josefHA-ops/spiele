@@ -40,6 +40,7 @@ Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (
 | `kreise.js` | Fenster „Kreise“ (nur Verwalter) und Auswahl beim Account erstellen; Rechnung: `admin/kreise.js` |
 | `person.js` | Fenster zu einer Person (Online-Liste antippen): Rekorde, Bilanz, Spielzeit |
 | `neuheit.js` | Einmalige Vorstellung einer Neuerung auf der Startseite |
+| `homeschritte.js` | „App aufs Handy“: nummerierte Schritte für iPhone und Android |
 | `hinzeigen.js` | Zu einer Stelle springen: mittig scrollen, 3 s goldener Rahmen |
 | `buch.js` | Ergebnisse speichern und auswerten |
 | `chat.js` | Chat auf Startseite und in Spielen |

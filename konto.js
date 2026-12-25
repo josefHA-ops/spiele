@@ -5,6 +5,7 @@
    Account-Speicher (Konto.store). Läuft auf der Startseite (index.html).
    Spielseiten prüfen nur den gemerkten Account (auth.js), damit sie offline sofort starten. */
 import { F, CFG, EMU, auth, db, R, mailKey } from './fb.js';
+import { ios, schritte } from './homeschritte.js';
 
 const DOMAIN = 'spiele.invalid';            // interne Login-Adresse: name@spiele.invalid (es werden nie Mails verschickt)
 const START = '1234';                        // nur noch im Test-Modus; sonst bekommt jeder Account einen Zufallscode (startCode)
@@ -59,8 +60,6 @@ const CSS = `
 #konto .err{font-weight:600;color:#ffd54a;min-height:1.2em;margin:4px 0 8px}
 #konto .or{text-align:center;opacity:.8;margin:6px 0 10px}
 #konto .link{word-break:break-all;background:#fff;color:#10233a;border-radius:12px;padding:12px;font-size:16px;margin:0 0 12px;user-select:all}
-#konto .help{display:grid;grid-template-columns:56px 1fr;gap:10px 12px;align-items:center;margin:0 0 12px}
-#konto .help svg{width:56px;height:56px;background:#fff;border-radius:14px;padding:8px}
 #konto small{opacity:.85;font-size:15px}
 #konto .gast summary{cursor:pointer;font-weight:600;min-height:48px;display:flex;align-items:center}
 #konto .gast input[data-code]{text-transform:uppercase;letter-spacing:.2em;font-size:26px;text-align:center}
@@ -270,19 +269,13 @@ function done(first, loginName, gmail) {
   history.replaceState(null, '', location.pathname);
   if (first && me) try { localStorage.setItem('einf-neu:' + me.uid, '1') } catch (e) { }   // frisch eingerichteter Account → die Person entscheidet selbst über die Einführung (einfuehrung.js)
   if (!first) { hide(); return }
-  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const share = `<svg viewBox="0 0 24 24" fill="none" stroke="#1a73e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 11v9h14v-9"/></svg>`;
-  const plus = `<svg viewBox="0 0 24 24" fill="none" stroke="#10233a" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>`;
-  const dots = `<svg viewBox="0 0 24 24" fill="#10233a"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>`;
-  const home = `<svg viewBox="0 0 24 24" fill="none" stroke="#10233a" stroke-width="2" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 18h4"/><rect x="9" y="6" width="6" height="6" rx="1.5" fill="#17599f" stroke="none"/></svg>`;
   show(`<h1>Geschafft!</h1>
   <div class="box"><p>Du bist angemeldet und bleibst es auch – du musst das nicht jedes Mal machen.</p>
   ${gmail ? `<p>Dein Google-Konto <b>${esc(gmail)}</b> ist verbunden. Musst du dich doch mal anmelden: „Mit Google anmelden“ tippen.</p>` : ''}
   ${loginName ? `<p><small>Falls du doch mal gefragt wirst: Dein Name zum Anmelden ist <b>${esc(loginName)}</b>, dazu dein eben gewähltes Passwort.</small></p>` : ''}</div>
-  ${standalone() ? '' : `<div class="box"><h2>Tipp: Als App aufs Handy</h2>
+  ${standalone() ? '' : `<div class="box"><h2>Als App aufs Handy</h2>
     ${installEv ? `<button data-install>Jetzt als App aufs Handy holen</button>` : ''}
-    ${ios ? `<div class="help">${share}<p>In Safari auf <b>Teilen</b> tippen. Nicht zu sehen? Erst auf die drei Punkte <b>•••</b>, dann „Teilen“.</p>${plus}<p>Etwas nach unten wischen, <b>„Zum Home-Bildschirm“</b> wählen, dann „Hinzufügen“.</p>${home}<p>Fertig: Die Spiele sind jetzt ein Symbol auf deinem Handy.</p></div>`
-      : `<div class="help">${dots}<p>Oben rechts im Browser auf die drei Punkte tippen.</p>${plus}<p>Dann „Zum Startbildschirm hinzufügen“ oder „App installieren“ wählen.</p>${home}<p>Fertig: Die Spiele sind jetzt ein Symbol auf deinem Handy.</p></div>`}
+    ${schritte(ios() ? 'iphone' : 'android')}
   </div>`}
   ${loginName ? `<div class="box"><h2>Auch mit Google anmelden?</h2><p>Wenn du willst, verbinde jetzt dein Google-Konto. Dann kannst du dich später auch mit einem Tipp anmelden.</p><button class="alt" data-link>${G} Mit Google verbinden</button></div>` : ''}
   <button data-go>Los geht's</button>`);

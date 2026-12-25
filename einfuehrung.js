@@ -14,13 +14,13 @@
 import * as M from './mein.js';
 import { GRUPPEN, SPIELE, TISCHSPIELE } from './spiele.js';
 import QR from './qr.js';
+import { ios, schritte as homeSchritte } from './homeschritte.js';
 
 export const FREI = true;   // Josef 21.12.2026: „für alle übernehmen“ (v74)
 const ls = { get: k => { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } } };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const konto = () => (window.Konto && Konto.user) || null;
 const viel = () => ls.get('animationen') !== 'wenig';
-const ios = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
 /* ---------- Zustand ---------- */
@@ -99,7 +99,8 @@ const CSS = `
 #einf .emojis{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:0 0 12px}#einf .emojis button{height:40px;border-radius:10px;border:2px solid transparent;background:light-dark(#fff,#111d31);font-size:22px;cursor:pointer;padding:0}
 #einf .emojis button[aria-pressed=true]{border-color:#ffb400}
 #einf .seg{display:flex;gap:6px;margin:0 0 10px}#einf .seg button{flex:1;min-height:46px;border:0;border-radius:12px;background:light-dark(#fff,#111d31);color:inherit;font:600 17px Fredoka,system-ui,sans-serif;cursor:pointer}#einf .seg button[aria-pressed=true]{background:#17599f;color:#fff}
-#einf .hilfe{display:grid;grid-template-columns:44px 1fr;gap:8px 10px;align-items:center;margin:0 0 12px;font-size:17px}#einf .hilfe svg{width:44px;height:44px}
+#einf .eb.blau{background:#17599f;color:#fff}#einf .blau .homes{background:#ffffff1a;border-radius:18px;padding:12px 14px}
+#einf .blau .seg button{background:#ffffff26}#einf .blau .seg button[aria-pressed=true],#einf .blau .gross{background:#fff;color:#17599f}#einf .blau .spaeter{color:#fff;box-shadow:inset 0 0 0 2px #ffffffb0}
 #einf .sch{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;margin:0 0 6px;padding:6px 12px;border:0;border-radius:14px;background:light-dark(#fff,#111d31);color:inherit;font:700 18px Fredoka,system-ui,sans-serif;text-align:left;cursor:pointer}
 #einf .sch span{flex:1}#einf .sch i{flex:none;width:52px;height:30px;border-radius:15px;background:#9aa7ba;position:relative}#einf .sch i::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:12px;background:#fff;transition:left .15s}
 #einf .sch[aria-checked=true] i{background:#2fb35a}#einf .sch[aria-checked=true] i::after{left:25px}
@@ -174,7 +175,7 @@ function dotsHtml() {
    o.durch = der richtige Tipp geht an die echte App durch (z. B. Feld aufmachen), sonst wird er nur gespielt. o.kap = Themenkarte. */
 function buehne(html, zielSel, fn, text, o = {}) {
   rahmen(); warte = false; stufe = 0; t0 = Date.now(); durchlassen = !!o.durch;
-  el.innerHTML = `<div class="eb${html == null ? ' leer' : ''}${o.kap ? ' kapb' : ''}">${html || ''}</div><div class="loch" hidden></div><div class="hand" hidden>👆</div><div class="pfeil" hidden></div><div class="blase" hidden></div>${dotsHtml()}${Z.modus === 'test' ? '<button class="x" data-ex="ende">✕ Test</button>' : ''}`;
+  el.innerHTML = `<div class="eb${html == null ? ' leer' : ''}${o.kap ? ' kapb' : ''}${o.blau ? ' blau' : ''}">${html || ''}</div><div class="loch" hidden></div><div class="hand" hidden>👆</div><div class="pfeil" hidden></div><div class="blase" hidden></div>${dotsHtml()}${Z.modus === 'test' ? '<button class="x" data-ex="ende">✕ Test</button>' : ''}`;
   ziel = zielSel; zielFn = fn;
   if (text) { const b = el.querySelector('.blase'), k = kapitel(); b.innerHTML = `${k ? `<span class="kt">${esc(k)}</span>` : ''}${esc(text)}<button class="tipp" data-ex="tipp">💡 Zeig’s mir</button>`; b.hidden = false }
   cancelAnimationFrame(raf); lage();
@@ -262,12 +263,8 @@ function zeige() {
 }
 function zeigeHome() {
   const a = Z.home || (ios() ? 'iphone' : 'android');
-  const share = `<svg viewBox="0 0 24 24" fill="none" stroke="#1a73e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 11v9h14v-9"/></svg>`;
-  const plus = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>`;
-  const dots = `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>`;
-  const hilfe = a === 'iphone' ? `${share}<span>In Safari auf „Teilen“ tippen (sonst erst •••, dann „Teilen“)</span>${plus}<span>Nach unten wischen, „Zum Home-Bildschirm“ wählen</span>` : `${dots}<span>Oben rechts die drei Punkte</span>${plus}<span>„Zum Startbildschirm hinzufügen“</span>`;
   buehne(`<h2>${TEXT.home}</h2><div class="seg"><button data-e="home-art" data-v="iphone" aria-pressed="${a === 'iphone'}">iPhone</button><button data-e="home-art" data-v="android" aria-pressed="${a === 'android'}">Android</button></div>
-    <div class="hilfe">${hilfe}</div><button class="gross" data-e="home-ok">Erledigt</button><button class="spaeter" data-e="spaeter">Später</button>`, null);
+    ${homeSchritte(a)}<button class="gross" data-e="home-ok">Erledigt</button><button class="spaeter" data-e="spaeter">Später</button>`, null, null, null, { blau: true });
 }
 async function zeigePush() {
   let geht = true; try { const P = await import('./push.js'); geht = await P.geht(); if (Z.modus === 'echt' && P.istAn()) return naechster() } catch (e) { geht = false }
