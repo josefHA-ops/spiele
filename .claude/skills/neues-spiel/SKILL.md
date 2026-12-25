@@ -15,6 +15,8 @@ Vorher: Josef hat das Spiel freigegeben (Name, Regeln, Spielerzahl). Eigenes Spi
    - Computernamen (`cpu.namen`): nie Josef, Sepp, Elisabeth, Natalie, Steffi, Alex, Melanie, Ben, Gabrielle, Franz, Lukas, Tony, Philipp, Jonas, Alois, Sandra, Anton, Done (siehe CLAUDE.md).
    - Spielende: `Ablauf.ende({sieger:[i], verlierer:[i], punkte:[…]})`. Das Spielebuch trägt nur Spiele mit mind. 2 Menschen und ohne Computer ein.
    - Gemerkte Regeln landen in `regeln-<id>`. Damit sie mit dem Konto wandern: `regeln-<id>` in `EINST` (start.js) ergänzen.
+3b. **Würfelspiel** (Pflicht): `schuetteln.js` einbinden und `Schuetteln.an({ knopf: '<Würfel-Knopf>', nach: '<Bereich davor>' })` aufrufen (Muster kniffel.html, maexle.html).
+   Dazu eine Testlage `<id>-wuerfeln` in `admin/testversion/testlagen.js`.
 4. **Live-Anzeige**: `Live.zug(i)` bei jedem Zugwechsel, `Live.ereignis(text)` für Gegnerzüge, `Live.gross(text)` nur für Rundenende/Sieg.
 5. **Online**: `net`-Name eindeutig. Zustand vom Gastgeber an Gäste senden wie im Vorbild; Gäste setzen nur über Nachrichten.
 6. **Spieleliste** `spiele.js`: eine Zeile `{ id, datei, gruppe, net, max, name, info, farbe, svg }`. id nie mehr ändern. `gruppe` = Feld auf der Startseite: `karten`, `brett`, `party`, `knobel` oder `rekord`. Partyspiel → Rahmen `party.js` (Kopfkommentar dort, Vorbild `schaetzmeister/`), Knobeln → `solo.js` + `knobel.css` (Vorbild `sudoku/`). Kachelfarbe `farbe` als Klasse in index.html (Zeile mit `.k,.card .sw.k`) ergänzen.
