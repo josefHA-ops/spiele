@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<script src="testversion.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schiffe versenken</title>
+<meta name="claude:search" content="Schiffe versenken am Handy: Flotte auf einem 10 mal 10 Meer verteilen, dann abwechselnd auf das gegnerische Feld schießen, bis alle Schiffe versenkt sind. Gegen das Handy oder zu zweit an einem Gerät, mit Sichtschutz-Bildschirm beim Weitergeben. Auch bekannt als Battleship oder Seeschlacht.">
+<meta name="theme-color" content="#17599f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e6f0f6,#06121c);--ink:light-dark(#0c2233,#e3eef6);--card:light-dark(#fff,#0f2232);
+--line:light-dark(#b9d2e3,#1f3d55);--sea:light-dark(#bfdcef,#123653);--sea2:light-dark(#a9cfe8,#184466);--ship:light-dark(#5b6876,#8c9aa8);
+--hit:#e8453c;--sunk:#8f1d17;--band:#0b3a5b;--acc:#ffb400;--muted:light-dark(#4f6a80,#8fa9bf)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Fredoka,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header{background:var(--band);color:#fff;padding:16px}
+header div{max-width:1000px;margin:auto}
+h1{margin:0;font-size:clamp(32px,7vw,50px);line-height:1.05;font-weight:700}
+header p{margin:0;opacity:.85}
+#app{max-width:1000px;margin:auto;padding:16px}
+h2{margin:0 0 6px;font-size:24px}
+.msg{font-size:21px;font-weight:600;min-height:32px;margin:0 0 10px}
+.sub{color:var(--muted);margin:0 0 12px}
+.btn{min-height:46px;padding:0 18px;border-radius:23px;border:2px solid var(--band);background:var(--card);color:var(--band);font-weight:600}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .btn{color:#9fd0f5;border-color:#9fd0f5}}
+:root[data-theme=dark] .btn{color:#9fd0f5;border-color:#9fd0f5}
+.btn.main{background:var(--band);color:#fff;border-color:var(--band)}
+.btn:disabled{opacity:.45}.btn.frage{background:#c62828;border-color:#c62828;color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.card{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:16px;max-width:520px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.seg button{flex:1 1 120px;min-height:48px;border-radius:10px;border:2px solid var(--line);background:none;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+label{display:block;margin-bottom:10px;color:var(--muted)}
+label input{display:block;width:100%;min-height:46px;font-size:17px;padding:0 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:4px}
+.bd{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:2px;width:min(100%,480px);background:var(--bg)}
+.bd .lb{display:grid;place-items:center;font-size:13px;color:var(--muted);aspect-ratio:1}
+.bd .c{aspect-ratio:1;border:0;padding:0;border-radius:3px;background:var(--sea);position:relative}
+.bd .c:nth-child(odd){background:var(--sea2)}
+.bd .c.ship{background:var(--ship)}
+.bd .c.hit{background:var(--hit)}
+.bd .c.sk{background:var(--sunk)}
+.bd .c.hit::after,.bd .c.sk::after{content:"";position:absolute;inset:22%;background:linear-gradient(45deg,transparent 42%,#fff 42% 58%,transparent 58%),linear-gradient(-45deg,transparent 42%,#fff 42% 58%,transparent 58%)}
+.bd .c.miss::after{content:"";position:absolute;inset:36%;border-radius:50%;background:var(--ink);opacity:.55}
+.bd .c.auto::after{opacity:.2}
+.bd .c.last{outline:3px solid var(--acc);outline-offset:-3px;z-index:1}
+.bd .c.prev{background:var(--acc)!important;opacity:.8}
+.bd .c.bad{background:var(--hit)!important;opacity:.6}
+.bd.sm{width:min(100%,300px)}
+.bd.platz{width:100%;max-width:520px;grid-template-columns:16px repeat(10,minmax(0,1fr));gap:2px;margin:0 auto}   /* Ticket 14: Platzierfeld volle Breite, größere Kästchen */
+.bd.platz .lb{font-size:11px;aspect-ratio:auto}
+body.setzen #app{padding-left:6px;padding-right:6px}
+body.setzen .setup .fleet{flex-wrap:nowrap;gap:4px}body.setzen .setup .fleet button{font-size:0;gap:0;padding:2px 5px;min-height:40px;flex:1 1 auto;justify-content:center}body.setzen #app{padding-top:6px}
+@media(max-height:760px){body.setzen .setup .fleet button{min-height:36px}}
+body.setzen .setup .row{flex-wrap:nowrap;gap:6px}body.setzen .setup .row .btn{white-space:nowrap;min-width:0;padding:0 10px}   /* Ticket 14: Schiffe nur als Kästchen, damit das große Feld + „Fertig“ ohne Scrollen passt */
+.bd.sm .lb{font-size:11px}
+.boards{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:820px){.boards{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bd.sm{width:min(100%,480px)}}
+.boards h3{margin:0 0 6px;font-size:18px;color:var(--muted)}
+.fleet{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.fleet button{min-height:40px;border-radius:10px;border:2px solid var(--line);background:var(--card);padding:2px 8px;font-size:15px;display:flex;align-items:center;gap:8px}
+.fleet button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
+.fleet button.done{opacity:.5}
+.fleet i{display:inline-flex;gap:2px}.fleet i b{width:12px;height:12px;background:var(--ship);border-radius:2px}
+.fleet button.sunkx i b{background:var(--sunk)}
+.cover{position:fixed;inset:0;background:var(--band);color:#fff;display:grid;place-items:center;text-align:center;padding:24px;z-index:5}
+.cover h2{font-size:32px}
+.cover .btn{min-width:240px;min-height:56px;font-size:20px;background:#fff;color:var(--band);border-color:#fff}
+.score{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);margin-top:18px}
+.score b{color:var(--ink);font-size:22px}
+/* Optimierung: großes aktives Feld + Mini-Karte */
+.spielfeld{display:flex;flex-direction:column;align-items:center}
+.bd.gross{width:min(100%,520px);padding:4px;border-radius:10px;box-shadow:0 0 0 4px var(--f),0 0 18px var(--f)}
+.ftitel{font-weight:600;font-size:16px;margin:2px 0 6px;text-align:center}
+.ftitel b{color:var(--f)}
+.unten{display:flex;gap:12px;align-items:flex-start;margin-top:10px;width:min(100%,520px)}
+.mini{flex:none;width:118px}
+.mini .bd{width:118px;gap:1px;box-shadow:0 0 0 2px var(--line)}
+.mini .bd .lb{display:none}
+.mini .bd{grid-template-columns:repeat(10,minmax(0,1fr))}
+.mini h4,.unten h4{margin:0 0 3px;font-size:13px;color:var(--muted);font-weight:600}
+.unten .info{flex:1}
+.unten .fleet{gap:4px;margin:2px 0}
+.unten .fleet button{min-height:24px;font-size:0;padding:3px 5px;gap:0}
+.unten .fleet i b{width:10px;height:10px}
+.unten .score{display:block;margin-top:4px;font-size:14px}.unten .score b{font-size:17px}
+.fx{position:fixed;pointer-events:none;z-index:60;display:grid;place-items:center;transform:translate(-50%,-50%)}
+.fx.boom{font-size:58px;animation:boom .8s ease-out forwards}
+@keyframes boom{0%{transform:translate(-50%,-50%) scale(.2);opacity:1}60%{transform:translate(-50%,-50%) scale(1.25);opacity:1}100%{transform:translate(-50%,-50%) scale(1.6);opacity:0}}
+.fx.platsch{width:20px;height:20px;border-radius:50%;border:3px solid #fff;animation:platsch .7s ease-out forwards}
+@keyframes platsch{0%{transform:translate(-50%,-50%) scale(.3);opacity:1}100%{transform:translate(-50%,-50%) scale(2.6);opacity:0}}
+.bd .c.sinkt{animation:sinkt 1.1s ease-in forwards}
+@keyframes sinkt{0%{transform:none}30%{transform:rotate(-6deg)}100%{transform:translateY(25%) scale(.85);filter:brightness(.6)}}
+.setup .msg{margin-bottom:2px}
+@media(max-height:700px){.setup .sub{display:none}}
+@media(max-height:760px){.setup .sub{font-size:14px;line-height:1.3;margin-bottom:4px}.setup .fleet button{min-height:32px;font-size:13px}.setup .row{margin:6px 0}.setup .row{flex-wrap:nowrap;gap:5px}.setup .row .btn{min-height:38px;padding:0 9px;font-size:14px;white-space:nowrap}.setup .msg{font-size:18px;min-height:0}.setup .fleet{gap:4px;margin:4px 0}.setup .fleet button{padding:1px 6px;gap:5px}}
+@media(prefers-reduced-motion:reduce){.fx,.bd .c.sinkt{animation-duration:.01s}}
+@media (orientation:landscape) and (max-height:600px){
+header{display:none}
+#app{padding:8px 16px}
+.boards{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.bd,.bd.sm{width:min(100%,calc(100svh - 110px))}
+.msg{font-size:18px;margin-bottom:4px}
+#netw,.sub,.boards h3,.boards .fleet,.boards+.row #quit{display:none}
+.boards+.row{margin:6px 0}
+}
+</style>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Schiffe versenken</h1><p>Flotte verteilen, abwechselnd schießen, alles versenken.</p></div></header>
+<div id="app"></div>
+<script src="net.js"></script>
+<script src="themen.js"></script>
+<script src="welten/daten.js"></script>
+<script src="welten/szene.js"></script>
+<script src="info.js"></script>
+<script src="auth.js"></script>
+<script src="ablauf.js"></script>
+<script src="live.js"></script>
+<script type="module" src="tisch.js"></script>
+<script src="schiffe/regeln.js"></script>
+<script src="schiffe/computer.js"></script>
+<script src="schiffe/spielzug.js"></script>
+<script src="schiffe/tipp.js"></script>
+<script src="schiffe/anzeige.js"></script>
+<script src="schiffe/eingabe.js"></script>
+<script src="schiffe/online.js"></script>
+<script>
+{
+const A=Ablauf;
+SV.G={phase:'start'};SV.sc=[0,0];
+A.spiel({so:["Jeder verteilt seine 5 Schiffe auf seinem Meer – der andere sieht sie nicht.", "Dann schießt ihr abwechselnd auf ein Feld im Meer des anderen.", "Triffst du, darfst du gleich nochmal schießen. Bei Wasser ist der andere dran.", "Wer zuerst alle Schiffe des anderen versenkt hat, gewinnt.", "Gegen den Computer oder am Tisch mit zwei Handys."],
+  id:'schiffe',tipp:SV.tipp,net:'schiffe',name:'Schiffe versenken',min:2,max:2,einHandy:2,
+  cpu:{standard:0,namen:['Handy']},
+  optionen:[],naechste:null,zuschauen:false,
+  start:SV.begin,
+  gast(){SV.G={phase:'start'};SV.render()},
+  fortsetzen(){return SV.fortsetzen()},
+  weiter(){SV.render();SV.sync();SV.cpuOnline()}});
+SV.onlineAn();
+SV.render();
+}
+</script>
+<script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */
+if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let done=false;
+navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!done){done=true;location.reload()}});
+navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{const u=()=>r.update().catch(()=>{});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")u()});setInterval(u,30*60*1000)}).catch(()=>{})}</script>
+</body>
+</html>

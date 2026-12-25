@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<script src="testversion.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kritisch Watten</title>
+<meta name="theme-color" content="#17599f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6efe9,#140b09);--ink:light-dark(#2a1410,#f3e6e1);--card:light-dark(#fff,#241513);
+--line:light-dark(#e0cfc6,#4a2c26);--band:#4a2a6b;--felt:#14603f;--felt2:#0e4a30;--gold:#f0b429;--red:#d42a2a;--muted:light-dark(#76584f,#b89a90)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Fredoka,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+header{background:var(--band);color:#fff;padding:16px}
+header>div{max-width:1000px;margin:auto}
+h1{margin:0;font-size:clamp(32px,7vw,50px);line-height:1.05}
+header p{margin:0;opacity:.85}
+.wrap{max-width:1000px;margin:auto;padding:16px}
+h2{margin:0 0 8px;font-size:24px}
+.sub{color:var(--muted);margin:0 0 12px}
+.btn{min-height:46px;padding:0 18px;border-radius:23px;border:2px solid var(--band);background:var(--card);color:var(--band);font-weight:600}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .btn{color:#cdb4f0;border-color:#cdb4f0}}
+:root[data-theme=dark] .btn{color:#cdb4f0;border-color:#cdb4f0}
+.btn.main{background:var(--band);color:#fff;border-color:var(--band)}
+.btn:disabled{opacity:.4;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.card{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.seg button{flex:1 1 70px;min-height:46px;border-radius:10px;border:2px solid var(--line);background:none;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+label{display:block;margin-bottom:8px;color:var(--muted)}
+label input{display:block;width:100%;min-height:46px;font-size:17px;padding:0 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:3px}
+.felt{background:var(--felt);color:#fff;border-radius:18px;padding:14px;box-shadow:inset 0 0 0 6px var(--felt2)}
+.info{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.info b{font-size:19px}.up{display:flex;align-items:center;gap:10px}
+.seats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px}
+.seat{background:#0003;border-radius:12px;padding:6px 10px;border:2px solid transparent}
+.seat.turn{border-color:var(--gold)}.seat.out{opacity:.5}
+.seat .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat .d{font-size:14px;opacity:.9}.seat .pt{font-size:26px;font-weight:700;line-height:1}
+.trick{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;min-height:118px;align-items:center;padding:6px 0}
+.trick figure{margin:0;text-align:center;font-size:13px}
+.trick figure.win .kc{box-shadow:0 0 0 4px var(--gold)}
+.msg{text-align:center;font-size:19px;font-weight:600;min-height:30px;margin:4px 0}
+.hand{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:14px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.acts .btn{background:#fff;color:var(--band);border-color:#fff}
+.acts .btn.ghost{background:transparent;color:#fff}
+/* Tisch-Layout (kartentisch.js) */
+#app{padding:8px}
+.kt .upbox{flex:none;text-align:center;font-size:13px;line-height:1.3;margin-right:10px;align-self:center}
+.kt .upbox .kc{margin:0 auto 4px;width:66px;height:98px;box-shadow:0 0 0 3px #fff6,0 4px 10px #0006}
+.kt .upbox .kc .ks{width:40px;height:40px}.kt .upbox b{font-size:16px}.kt .upbox .dop{color:var(--gold)}
+.kt .mid{flex:1 1 auto;display:flex;justify-content:center;align-items:center;min-width:0}
+.kt .pt{font-size:20px;font-weight:700}
+.kt .ende{text-align:center;font-size:15px}.kt .ende>b{font-size:19px;display:block;margin-bottom:4px}
+.kt .ende .sieg{color:var(--gold);font-weight:700;font-size:19px;margin:6px 0}.kt .ende .btn{margin-top:8px;background:#fff;color:var(--band);border-color:#fff}
+.kt .acts{margin-top:2px}
+.kt-ich.dran{color:var(--gold)}.kt-ich.aus{opacity:.6}
+.kt-fan .kc{flex:none}
+.kt-fan button.kc:disabled{opacity:1;filter:brightness(.72)}
+details{margin-top:4px}summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+details p,details li{font-size:15px}
+.banner{background:var(--gold);color:#1d1600;border-radius:14px;padding:12px 16px;font-size:21px;font-weight:700;margin:10px 0;text-align:center}
+@media (orientation:landscape) and (max-height:600px){header p,header h1,#netw{display:none}header{padding:6px 16px}.trick{min-height:96px}}
+.kt-opp .tm{font-size:12px;font-weight:700}
+.kc.krit{box-shadow:0 0 0 3px #f0b429,0 2px 0 #0003}
+.kt .ansage{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
+.kt .ansage .btn{min-width:64px;background:#fff;color:var(--band);border-color:#fff}
+.kt .stand{display:flex;gap:8px;justify-content:center;margin:2px 0 6px;font-size:15px}
+.kt .stand span{background:#0004;border-radius:10px;padding:3px 10px}.kt .stand b{font-size:19px}
+.kt .stand .t0{border:2px solid #ff8a80}.kt .stand .t1{border:2px solid #82b1ff}
+.kt .wert{color:var(--gold);font-weight:700}
+.kt .zeig{display:flex;gap:10px;align-items:center;justify-content:center;margin:6px 0}
+</style>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a>
+<h1>Kritisch Watten</h1><p>Mit Max, Belli und Soacher – 2 gegen 2 oder 1 gegen 1.</p></div></header>
+<div class="wrap" id="app"></div>
+<div class="wrap" style="padding-top:0"><details class="card"><summary>Regeln, wie die App spielt</summary>
+<ul>
+<li><b>Karten:</b> 32 bayerische Karten (ohne Weli), jeder bekommt 5. Gespielt wird 2 gegen 2 (Partner sitzen sich gegenüber) oder 1 gegen 1.</li>
+<li><b>Abheben:</b> Der Spieler vor dem Geber hebt ab und darf die unterste Karte ansehen. Ist sie eine Kritische, darf er sie behalten. Danach darf der Geber die nächste unterste Karte ansehen und behalten, wenn sie kritisch ist. Schaut der Abheber nicht, darf auch der Geber nicht schauen.</li>
+<li><b>Ansage:</b> Der Spieler nach dem Geber sagt den <b>Schlag</b> (einen Wert, z. B. Unter), der Geber den <b>Trumpf</b> (eine Farbe). <b>Haube</b> = die Karte, die Schlag und Trumpf zugleich ist. Kein Guater.</li>
+<li><b>Kritische:</b> Max (Herz-König) › Belli (Schellen-7) › Soacher (Eichel-7). Sie sind immer die höchsten Karten.</li>
+<li><b>Rangfolge:</b> Kritische › Haube › andere Schläge (der zuerst gespielte gewinnt) › Trumpf (Sau › König › Ober › Unter › 10 › 9 › 8 › 7) › ausgespielte Farbe › Rest.</li>
+<li><b>Zwang:</b> Nur wenn Trumpf (oder ein Schlag) ausgespielt wird, muss man Trumpf oder Schlag geben, wenn man einen hat. Kritische darf man immer spielen. Bei anderen Farben darf man frei spielen.</li>
+<li><b>Runde:</b> Wer zuerst 3 Stiche hat, gewinnt die Runde. Sie zählt 2 Punkte.</li>
+<li><b>Ausschaffen:</b> Wer dran ist, kann um einen Punkt erhöhen („Drei!“, „Vier!“ …). Das andere Team spielt mit oder geht – dann bekommt das erhöhende Team die Punkte vor der Erhöhung. Danach darf nur das andere Team weiter erhöhen.</li>
+<li><b>Gespannt:</b> Steht ein Team zwei Punkte vor dem Ziel (bei 15 ab 13), zählt die Runde automatisch 3. Das gespannte Team darf nicht ausschaffen. Geht ein gespanntes Team, bekommt der Gegner 2 Punkte.</li>
+<li><b>Maschine:</b> Wer alle drei Kritischen auf der Hand hat, gewinnt die Runde sofort mit 2 Punkten.</li>
+<li><b>Strafpunkte:</b> Hat der Abheber eine Kritische behalten und sie bis zum Rundenende nicht ausgespielt, bekommt das andere Team 2 Strafpunkte.</li>
+<li><b>Ziel</b> (Regel): Wer zuerst 15 Punkte hat, gewinnt. Der Geber wechselt reihum.</li>
+</ul></details></div>
+<script src="net.js"></script>
+<script src="themen.js"></script>
+<script src="welten/daten.js"></script>
+<script src="welten/szene.js"></script>
+<script src="info.js"></script>
+<script src="auth.js"></script>
+<script src="ablauf.js"></script>
+<script src="live.js"></script>
+<script src="kartentisch.js"></script>
+<script type="module" src="tisch.js"></script>
+<!-- Beide Watten bewusst ohne Themen-Blatt: immer das bayerische (Josef 23.12.) -->
+<script src="karten.js"></script>
+<script src="kartenbasis.js"></script>
+<script src="kritisch/regeln.js"></script>
+<script src="kritisch/computer.js"></script>
+<script src="kritisch/tipp.js"></script>
+<script src="kritisch/spielzug.js"></script>
+<script src="kritisch/anzeige.js"></script>
+<script src="kritisch/online.js"></script>
+<script>
+{
+const A=Ablauf,GAST=()=>A.tisch&&!A.host;
+const load=KB.load,store=KB.store,BOTS=['Hans','Resi','Wastl'];
+const {newGame,step,render,tipp}=KR;
+KR.cfg=Object.assign({wins:{}},load('kr-cfg',{}));
+KR.g=null;KR.timer=null;
+KR.saveCfg=()=>store('kr-cfg',KR.cfg);
+let altMsg='';
+KR.gSave=()=>{const g=KR.g;if(GAST())return;if(g&&g.msg&&g.msg!==altMsg){altMsg=g.msg;Live.ereignis(g.msg)}store('kr-game',g);
+  if(A.tisch)Net.send({t:'game',g});
+  if(g&&g.phase==='over'&&!g.gemeldet){g.gemeldet=1;store('kr-game',g);const w=g.siegTeam;
+    A.ende({sieger:g.names.map((_,p)=>p).filter(p=>g.team[p]===w),verlierer:g.names.map((_,p)=>p).filter(p=>g.team[p]!==w),punkte:g.names.map((_,p)=>g.score[g.team[p]])})}};
+KR.ME=()=>A.tisch?A.ich:(KR.g?KR.g.human.indexOf(true):0);
+KR.hum=p=>KR.g.human[p];
+A.spiel({so:["Gespielt wird 2 gegen 2 (Partner sitzen sich gegenüber) oder 1 gegen 1. Jeder bekommt 5 Karten.", "Einer sagt den Schlag an (z. B. Unter), der Geber den Trumpf (eine Farbe).", "Die höchsten Karten sind Max (Herz-König), Belli (Schellen-7) und Soacher (Eichel-7), danach Haube, Schläge und Trumpf.", "Wer zuerst 3 Stiche hat, gewinnt die Runde – sie zählt 2 Punkte. Mit „Drei!“, „Vier!“ … kannst du erhöhen.", "Wer zuerst die Ziel-Punkte hat (normal 15), gewinnt. Der Geber wechselt reihum.", "Teams: Schieb deinen Namen auf Rot oder Blau – oder lass es, wie es ausgelost ist."],
+  id:'kritisch',tipp,net:'kritisch',name:'Kritisch Watten',
+  min:r=>r.modus==='1'?2:4,max:r=>r.modus==='1'?2:4,einHandy:1,
+  cpu:{namen:BOTS,standard:0},
+  teams:r=>r.modus!=='1',
+  optionen:[
+    {id:'modus',name:'Spieler',werte:[['2','2 gegen 2'],['1','1 gegen 1']],standard:'2'},
+    {id:'ziel',name:'Ziel',werte:[[11,'11 Punkte'],[15,'15 Punkte'],[18,'18 Punkte'],[21,'21 Punkte']],standard:15}],
+  naechste:'reihum',rundenText:'Der Geber wechselt jede Runde reihum.',
+  start(su){clearTimeout(KR.timer);newGame(su)},
+  gast(){KR.g=null;render()},
+  fortsetzen(){const g=KR.g=load('kr-game',null);if(!g||!g.human||g.v!==1)return false;if(g.phase==='over')g.gemeldet=0;render();KR.gSave();
+    step();return true},
+  cpuUebernimmt(i){if(KR.g){KR.g.human[i]=false;KR.gSave();render();step()}},
+  weiter(){render();step()}});
+KR.onlineAn();
+render();
+}
+</script>
+<script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */
+if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let done=false;
+navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!done){done=true;location.reload()}});
+navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{const u=()=>r.update().catch(()=>{});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")u()});setInterval(u,30*60*1000)}).catch(()=>{})}</script>
+</body>
+</html>

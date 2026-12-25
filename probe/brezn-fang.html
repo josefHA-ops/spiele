@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<script src="testversion.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Fang</title>
+<meta name="claude:search" content="Fang: Mit dem Korb fallende Sachen fangen, die falschen kosten Leben. Bestenliste für die Familie.">
+<meta name="theme-color" content="#5c8a47">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef3fb,#08101d);--ink:light-dark(#0e1a2e,#e8eef8);--hf:#5c8a47}
+*{box-sizing:border-box;min-width:0}
+html,body{overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Fredoka,system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+header{background:var(--hf);color:#fff;padding:16px}
+header div{max-width:600px;margin:auto}
+h1{margin:0;font-size:30px;line-height:1.05}
+#punkte{display:flex;justify-content:space-between;max-width:520px;margin:0 auto;padding:4px 12px;font-weight:600}
+.daumen{max-width:520px;margin:0 auto;padding:6px 8px calc(6px + env(safe-area-inset-bottom));touch-action:none}
+.daumen button{border:0;border-radius:18px;background:var(--hf);color:#fff;font:700 26px Fredoka,system-ui,sans-serif;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+.daumen button:active,.daumen button.an{filter:brightness(1.35)}
+#feld{display:block;margin:0 auto;touch-action:none}
+#pad{display:flex;gap:12px}
+#pad button{flex:1;height:96px;font-size:34px}
+</style>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Fang</h1></div></header>
+<div id="punkte"><span>Punkte: <b id="pk">0</b></span><span hidden><b id="le">3</b></span></div>
+<canvas id="feld" aria-label="Spielfeld: fangen"></canvas>
+<div class="daumen" id="pad"><button data-k="l" aria-label="Nach links">◀</button><button data-k="r" aria-label="Nach rechts">▶</button></div>
+<script src="themen.js"></script>
+<script src="welten/daten.js"></script>
+<script src="welten/szene.js"></script>
+<script src="welten/japan/flucht.js"></script>
+<script src="welten/held.js"></script>
+<script src="welten/rennen.js"></script>
+<script src="welten/fang.js"></script>
+<script src="laufen.js"></script>
+<script src="geister.js"></script>
+<script src="umriss.js"></script>
+<script src="info.js"></script>
+<script src="auth.js"></script>
+<script src="figuren.js"></script>
+<script src="stufen.js"></script>
+<script src="solo.js"></script>
+<script type="module" src="tisch.js"></script>
+<script>
+{
+
+/* Fang: Resi läuft hin und her und fängt fallende Brezn (+10) und Radieschen (+30). Tannenzapfen kosten ein Leben. */
+const WB=360,WH=400,BOD=372,cv=document.getElementById('feld'),cx=cv.getContext('2d');
+if(window.Themen)Themen.canvas(cx);
+let z=null,raf=0,t0=0,sk=1,acc=0,ziel=null,tote=[];
+const taste={l:false,r:false};
+const lv=L=>({v:Math.min(330,120+(L-1)*20),ab:Math.max(.42,1.1-(L-1)*.07),zapf:Math.min(.4,.12+(L-1)*.04)});
+function neu(){return{lv:1,x:WB/2,lebenN:3,pkt:0,t:0,ta:15,n:0,sp:0.6,dinge:[],tot:false}}
+function groesse(){const top=cv.getBoundingClientRect().top+scrollY,pad=document.getElementById('pad').offsetHeight;
+  const frei=innerHeight-top-pad-10,breit=Math.min(innerWidth-12,520);sk=Math.max(.5,Math.min(breit/WB,frei/WH));
+  const d=devicePixelRatio||1;cv.width=WB*sk*d;cv.height=WH*sk*d;cv.style.width=WB*sk+'px';cv.style.height=WH*sk+'px';
+    cx.setTransform(d*sk,0,0,d*sk,0,0);mal()}
+function start(stand){tote=Solo.tote();z=stand||neu();z.tot=false;ziel=null;acc=0;taste.l=taste.r=false;anzeigen();cancelAnimationFrame(raf);
+  t0=performance.now();raf=requestAnimationFrame(tick)}
+function neuesDing(){const p=lv(z.lv),r=Math.random();
+  const typ=r<p.zapf?'zapfen':r<p.zapf+.1?'radieschen':'brezn';
+  z.dinge.push({typ,x:20+Math.random()*(WB-40),y:-24,v:(typ==='radieschen'?1.25:1)*(70+z.lv*10+Math.random()*30)})}
+function schritt(dt){
+  z.t+=dt;if(z.t>=z.ta){z.ta+=15;z.lv++;Solo.level(z.lv)}
+  const p=lv(z.lv);
+  if(ziel!=null){const d=ziel-z.x,m=Math.sign(d)*Math.min(Math.abs(d),520*dt);z.x+=m}
+  else{z.x+=((taste.r?1:0)-(taste.l?1:0))*300*dt}
+  z.x=Math.max(30,Math.min(WB-30,z.x));
+  z.sp-=dt;if(z.sp<=0){neuesDing();z.sp=p.ab*(.7+Math.random()*.6)}
+  for(const d of z.dinge){d.y+=d.v*dt;
+    if(!d.weg&&d.y>BOD-46&&d.y<BOD-8&&Math.abs(d.x-z.x)<34){d.weg=true;
+      if(d.typ==='zapfen'){z.lebenN--;Solo.ereignis('Aua, das war der falsche!');if(z.lebenN<=0){z.tot=true}}
+      else{z.pkt+=d.typ==='brezn'?10:30;z.n++;
+        if(d.typ==='radieschen')Solo.ereignis('Leckerbissen gefangen! +30');else if(z.n===1)Solo.ereignis('Der erste Fang!');else if(z.n%10===0)Solo.ereignis(`${z.n} gefangen!`)}}
+    else if(!d.weg&&d.y>WH+20){d.weg=true;if(d.typ==='brezn'){z.verpasst=(z.verpasst||0)+1}}}
+  z.dinge=z.dinge.filter(d=>!d.weg&&d.y<WH+30);
+}
+function tick(t){
+  if(!z||z.tot)return;
+  if(Solo.laeuft){acc+=Math.min(.25,(t-t0)/1000);while(acc>=1/120&&!z.tot){acc-=1/120;schritt(1/120)}anzeigen()}
+  t0=t;mal();
+  if(z.tot){Solo.tot(z.x,Geist.foto(g=>spieler(g,0,34,z.t,false)));Solo.ereignis(`Drei falsche gefangen – ${z.pkt} Punkte`);setTimeout(()=>Solo.ende(z.pkt),Solo.viel?500:100);return}
+  raf=requestAnimationFrame(tick)}
+function anzeigen(){Solo.punkte(z.pkt);document.getElementById('pk').textContent=z.pkt;
+  document.getElementById('le').textContent=Math.max(0,z.lebenN)}
+function bild(n,x,y,g,auf=cx){const i=Figuren.bild(n);if(i.complete&&i.naturalWidth)auf.drawImage(i,x-g/2,y-g/2,g,g)}
+/* Ticket 32: Leben als große Herzen oben am Spielfeldrand (verlorene bleiben als leerer Umriss stehen) */
+function herz(x,y,voll){cx.save();cx.translate(x,y);cx.scale(1.5,1.5);x=y=0;cx.beginPath();cx.moveTo(x,y+9);
+  cx.bezierCurveTo(x-19,y-4,x-9,y-18,x,y-7);cx.bezierCurveTo(x+9,y-18,x+19,y-4,x,y+9);cx.closePath();
+  cx.fillStyle=voll?'#e5383b':'#ffffffb0';cx.fill();cx.lineWidth=2;cx.strokeStyle=voll?'#ffffff':'#8a8a8a';cx.stroke();cx.restore()}
+const J=window.Welt&&Welt.fang;   // eigene Welt des Themas
+function mal(){
+  if(J)J.hinten(cx,WB,WH,BOD,z?z.t:0);else{
+  const g=cx.createLinearGradient(0,0,0,BOD);g.addColorStop(0,'#bbdefb');g.addColorStop(1,'#e8f5e9');cx.fillStyle=g;cx.fillRect(0,0,WB,WH);
+  cx.fillStyle='#8fb28a';cx.beginPath();cx.moveTo(0,BOD);cx.lineTo(60,BOD-90);cx.lineTo(130,BOD-40);cx.lineTo(210,BOD-120);
+    cx.lineTo(300,BOD-50);cx.lineTo(WB,BOD-80);cx.lineTo(WB,BOD);cx.fill();
+  cx.fillStyle='#5c8a47';cx.fillRect(0,BOD,WB,WH-BOD);
+  }
+  if(!z)return;
+  for(const d of z.dinge)Umriss.schatten(cx,9,()=>bild(d.typ,d.x,d.y,d.typ==='zapfen'?34:d.typ==='radieschen'?30:36));
+  for(let i=0;i<3;i++)herz(32+i*52,36,i<z.lebenN);
+  /* wo ein Lauf zu Ende ging, schwebt der Geist der Figur von damals (die letzten 3) */
+  tote.slice(-3).forEach((d,i)=>{const img=Geist.bild(d.b);if(img)Geist.schweben(cx,img,d.w,BOD-14,Solo.viel?z.t:0,i)});
+  Umriss.mal(cx,z.x,BOD-36,g=>{g.translate(-z.x,36-BOD);spieler(g,z.x,BOD,z.t,ziel!=null||taste.l||taste.r)});
+}
+function spieler(cx,x,boden,t,laeuft){
+  if(J)return J.figur(cx,x,boden,t,laeuft);
+  // Figur mit Korb
+  bild('gams',x,boden-26,54,cx);cx.fillStyle='#a1887f';cx.beginPath();cx.moveTo(x-30,boden-14);cx.lineTo(x+30,boden-14);
+    cx.lineTo(x+24,boden+2);cx.lineTo(x-24,boden+2);cx.fill();
+  cx.strokeStyle='#6d4c41';cx.lineWidth=1.5;for(let k=-18;k<=18;k+=9){cx.beginPath();cx.moveTo(x+k,boden-13);cx.lineTo(x+k*.8,boden+1);
+    cx.stroke()}
+}
+const pad=document.getElementById('pad');
+pad.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-k]');if(!b)return;e.preventDefault();
+  try{b.setPointerCapture(e.pointerId)}catch(x){}taste[b.dataset.k]=true;ziel=null;b.classList.add('an')});
+['pointerup','pointercancel','lostpointercapture'].forEach(n=>pad.addEventListener(n,e=>{const b=e.target.closest('[data-k]');
+  if(b){taste[b.dataset.k]=false;b.classList.remove('an')}}));
+pad.addEventListener('contextmenu',e=>e.preventDefault());
+const ort=e=>{const r=cv.getBoundingClientRect();ziel=(e.clientX-r.left)/sk};
+cv.addEventListener('pointerdown',e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(x){}ort(e)});
+cv.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='touch')ort(e)});
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){taste.l=true;ziel=null}if(e.key==='ArrowRight'){taste.r=true;ziel=null}});
+addEventListener('keyup',e=>{if(e.key==='ArrowLeft')taste.l=false;if(e.key==='ArrowRight')taste.r=false});
+addEventListener('resize',groesse);
+Solo.spiel({id:'brezn-fang',name:'Fang',einheit:'Punkte',
+  regeln:`<p>Schiebe die Figur mit dem Korb mit den Pfeil-Knöpfen oder mit dem Finger auf dem Bild hin und her und fang das fallende Futter: 10 Punkte. Die schnellen Leckerbissen bringen 30.</p>
+  <p>Fang nicht die falschen Sachen! Jede davon kostet ein Leben, nach drei ist der Lauf vorbei. Verpasstes kostet nichts.</p>
+  <p>Alle 15 Sekunden kommt ein neues Level: Es fällt schneller, mehr und mit mehr falschen Sachen dazwischen.</p>`,
+  start,stand(){return z&&!z.tot?z:null},pause(){taste.l=taste.r=false;ziel=null},weiter(){t0=performance.now()}});
+groesse();setTimeout(groesse,300);
+
+}
+</script>
+<script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */
+if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let done=false;
+navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!done){done=true;location.reload()}});
+navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{const u=()=>r.update().catch(()=>{});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")u()});setInterval(u,30*60*1000)}).catch(()=>{})}</script>
+</body>
+</html>

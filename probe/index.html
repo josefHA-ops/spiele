@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<script src="testversion.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spiele</title>
+<meta name="theme-color" content="#17599f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef3fb,#08101d);--ink:light-dark(#0e1a2e,#e8eef8);--muted:light-dark(#4f6283,#93a6c6)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Fredoka,system-ui,sans-serif}
+header{background:#17599f;color:#fff;padding:14px 16px}
+header>div,main{max-width:900px;margin:auto}
+h1{margin:0;font-size:34px;line-height:1.05}
+header p{margin:4px 0 0;opacity:.85}
+main{max-width:900px;margin:auto;padding:14px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:640px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tile{display:flex;flex-direction:column;justify-content:end;align-items:flex-start;text-align:left;min-height:128px;border-radius:18px;padding:12px 14px;color:#fff;text-decoration:none;position:relative;overflow:hidden;border:0;font:inherit;cursor:pointer;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.tile:focus-visible{outline:4px solid #ffb400;outline-offset:3px}
+.tile b{font-size:21px;line-height:1.1;position:relative}
+.tile>span{opacity:.85;font-size:13px;line-height:1.25;position:relative}
+.tile>svg{position:absolute;right:-6px;top:-6px;width:72px;height:72px;opacity:.95}
+.tile .neu{position:absolute;left:10px;top:10px;background:#ffb400;color:#10233a;font:700 13px Fredoka,system-ui,sans-serif;font-style:normal;padding:2px 9px;border-radius:10px}
+.tile .mini{position:absolute;right:8px;top:8px;display:grid;grid-template-columns:repeat(2,30px);gap:4px}
+.tile .mini i{width:30px;height:30px;border-radius:8px;display:block;padding:2px}.tile .mini svg{width:100%;height:100%}
+.zuletzt{margin:0 0 14px}.zuletzt h2{margin:0 0 6px 4px;font-size:18px}
+.zuletzt>div{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.zuletzt .tile{min-height:84px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center}
+.zuletzt .tile>svg{width:36px;height:36px;position:static}.zuletzt .tile b{font-size:14px;line-height:1.1;margin:0;overflow-wrap:anywhere}
+/* Spielegruppen (Plan X8): 3 große Felder + Spielebuch, Antippen = Feld wird groß */
+.gruppen{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.gfeld{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;height:82px;padding:8px 10px;border:0;border-radius:22px;color:#fff;font:inherit;text-align:left;cursor:pointer;overflow:hidden;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.gfeld:focus-visible{outline:4px solid #ffb400;outline-offset:3px}
+.gfeld:active{transform:scale(.97)}
+.gfeld b{font-size:18px;line-height:1.1;position:relative}
+.gfeld.gr-karten{background:#0d4a35}.gfeld.gr-brett{background:#17599f}.gfeld.gr-rekord{background:#8a4300}.gfeld.gr-party{background:#6a2360}.gfeld.gr-knobel{background:#0f6a73}
+.gfeld .gmini{position:absolute;left:9px;top:9px;right:9px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,34px);gap:4px}.gfeld .gmini u{align-self:center;padding-left:2px;font-weight:700;font-size:17px;line-height:1;text-decoration:none}
+.gfeld .gmini i{display:block;aspect-ratio:1;border-radius:8px;padding:1px;box-shadow:0 0 0 1px #ffffff40}.gfeld .gmini svg{width:100%;height:100%;display:block}
+.gfeld .neu{position:absolute;right:8px;bottom:8px;left:auto;top:auto;background:#ffb400;color:#10233a;font:700 13px Fredoka,system-ui,sans-serif;font-style:normal;padding:2px 9px;border-radius:10px}
+.gfeld.tile{min-height:0;justify-content:space-between}.gfeld.tile>svg{position:static;flex:none;width:36px;height:36px;order:1}   /* Name oben, Symbol links unten: unten rechts liegt der runde Chat-Knopf */
+#gruppe{position:fixed;inset:0;z-index:80;background:#000b;display:flex;align-items:center;justify-content:center;padding:14px}
+#gruppe .gin{width:100%;max-width:520px;max-height:100%;overflow:auto;background:var(--bg);color:var(--ink);border-radius:26px;padding:8px 12px 14px;box-shadow:0 10px 40px #0008}
+#gruppe .gkopf{display:flex;align-items:center;justify-content:space-between;margin:0 0 6px 4px}
+#gruppe h2{margin:0;font-size:25px}
+#gruppe .gzu{width:48px;height:48px;border:0;border-radius:24px;background:none;color:var(--ink);font-size:24px;cursor:pointer}
+#gruppe .ggrid{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#gruppe .tile{min-height:118px}#gruppe .tile>svg{width:80px;height:80px}
+.tipp{color:var(--muted);font-size:14px;margin:14px 2px 0}
+.banner{display:block;width:100%;min-height:52px;margin:0 0 14px;border-radius:16px;border:0;background:#0d6b4a;color:#fff;font:600 17px Fredoka,system-ui,sans-serif;cursor:pointer}
+.card{background:light-dark(#fff,#111d31);border-radius:20px;padding:16px;margin:0 0 14px;box-shadow:0 1px 4px #0001}
+.card h2{margin:0 0 8px;font-size:23px}.card h2:not(:first-child){margin-top:18px}.card p{margin:0 0 10px}
+.card button,.card .btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin:0 0 10px;padding:0 16px;border-radius:26px;border:0;background:#17599f;color:#fff;font:600 19px Fredoka,system-ui,sans-serif;cursor:pointer}
+.card button.alt{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--muted)}
+.card button.big{min-height:62px;font-size:22px}
+.card button:disabled{opacity:.5}
+.klein{color:var(--muted);font-size:15px}
+.err{color:#d0342c;font-weight:600;margin:0}.err:empty{display:none}
+.reihe{display:flex;gap:8px}.reihe input{flex:1;min-height:52px;font-size:24px;letter-spacing:.2em;text-transform:uppercase;text-align:center;border:2px solid var(--muted);border-radius:14px;background:none;color:var(--ink)}
+.reihe button{width:auto;margin:0}
+.tisch .kopf{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 8px}
+.tisch .code{font-size:48px;font-weight:700;letter-spacing:.12em;line-height:1.1}
+.tisch small{color:var(--muted)}
+.tisch .qr{width:132px;height:132px;flex:none;background:#fff;border-radius:12px;padding:4px}.tisch .qr svg{width:100%;height:100%;display:block}
+.leute{list-style:none;margin:0;padding:0}
+.leute li{display:flex;align-items:center;gap:10px;min-height:56px;border-bottom:1px solid light-dark(#e3e9f2,#1f2c44)}.leute li:last-child{border:0}
+.leute li>span{flex:1;display:flex;flex-direction:column}.leute small{color:var(--muted);font-size:14px}
+.leute .leer{color:var(--muted)}
+.dot{width:12px;height:12px;border-radius:6px;background:#9aa7ba;flex:none}.dot.on{background:#2fb35a}
+.card .plus{width:48px;height:48px;min-height:0;margin:0;padding:0;font-size:30px;border-radius:24px;background:#0d6b4a}
+.card .klopf{width:auto;flex:0 0 auto;min-height:44px;margin:0;padding:0 14px;font-size:16px;border-radius:22px;background:#17599f}
+#kontobar{display:flex;align-items:center}#gl-btn{position:relative;min-width:48px;min-height:48px;border-radius:24px;border:2px solid #ffffffb0;background:#ffffff1a;color:#fff;font-size:22px;cursor:pointer;margin-right:8px;padding:0}#gl-btn em{position:absolute;right:-6px;top:-8px;background:#d0342c;color:#fff;font:700 14px Fredoka,system-ui,sans-serif;font-style:normal;min-width:24px;height:24px;border-radius:12px;display:flex;align-items:center;justify-content:center;padding:0 6px}
+.ok{font-size:24px;color:#2fb35a;font-weight:700;padding:0 10px}.eing{color:var(--muted);font-size:14px}
+.wahl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.wahl.drei{grid-template-columns:repeat(3,minmax(0,1fr))}.card .wahl.drei .sw b{font-size:14px;overflow-wrap:anywhere}.card .wahl.drei .sw svg{width:36px;height:36px}
+.tw-h{margin:6px 0 8px;font-size:15px;opacity:.75}
+.card .tw-g{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:64px;margin:0 0 8px;padding:8px 12px;border-radius:16px;border:2px solid var(--line,#8884);background:transparent;color:inherit;font-size:18px;font-weight:600;text-align:left}
+.tw-g small{display:block;font-size:13px;font-weight:500;opacity:.7}.tw-g .mini{display:flex;gap:4px}.tw-g .mini i{width:34px;height:34px;border-radius:9px;padding:5px;display:block}.tw-g .mini svg{width:100%;height:100%;position:static;display:block}
+.tw-g[aria-expanded=true]{border-color:#ffb400}
+.tw-g .tw-n{color:#ffb400}
+.card .tw-g .mini i.sw{flex:none;min-height:0;height:34px;padding:5px;position:static;display:block}.card .tw-g .mini i.sw svg{position:static;width:100%;height:100%}
+.card .sw{position:relative;flex-direction:column;align-items:flex-start;justify-content:end;min-height:84px;margin:0;padding:8px 10px;border-radius:14px;overflow:hidden;text-align:left}
+.card .sw svg{position:absolute;right:-4px;top:-4px;width:44px;height:44px}.card .sw b{font-size:17px;position:relative}.card .sw small{font-size:12px;opacity:.85;position:relative}
+.card .sw.an{outline:4px solid #ffb400;outline-offset:2px}.card .sw.an::after{content:"✓";position:absolute;left:8px;top:4px;font-size:22px}
+#sheet{position:fixed;inset:0;z-index:85;background:#0008;display:flex;align-items:flex-end;justify-content:center}
+#sheet .in{background:var(--bg);color:var(--ink);width:100%;max-width:520px;max-height:85vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 16px calc(16px + env(safe-area-inset-bottom))}
+#sheet h2{margin:0 0 10px}#sheet p{margin:0 0 10px}
+#sheet button,#sheet .btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;margin:0 0 8px;border-radius:27px;border:0;background:#17599f;color:#fff;font:600 19px Fredoka,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+#sheet button.alt{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--muted)}
+#sheet input{display:block;width:100%;min-height:52px;font-size:20px;padding:0 12px;border:2px solid var(--muted);border-radius:12px;margin:4px 0 12px;background:none;color:var(--ink)}
+.sw,.card .sw.sw,.mini .sw{background:#4a2a6b}.wv,.card .sw.wv,.mini .wv{background:#8a2450}.sz,.card .sw.sz,.mini .sz{background:#1f5a78}.sm,.card .sw.sm,.mini .sm{background:#2e6b30}.su,.card .sw.su,.mini .su{background:#0f6a73}.mi,.card .sw.mi,.mini .mi{background:#44546a}.zs,.card .sw.zs,.mini .zs{background:#2c4a70}.br,.card .sw.br,.mini .br{background:#0d5a63}.fs,.card .sw.fs,.mini .fs{background:#6b2f6b}
+.k,.card .sw.k,.mini .k{background:#17599f}.v,.card .sw.v,.mini .v{background:#1650c2}.m,.card .sw.m,.mini .m{background:#6b3f17}.s,.card .sw.s,.mini .s{background:#0b3a5b}.w,.card .sw.w,.mini .w{background:#0d4a35}.wa,.card .sw.wa,.mini .wa{background:#7a1f1f}.nn,.card .sw.nn,.mini .nn{background:#1f4e7a}.kr,.card .sw.kr,.mini .kr{background:#4a2a6b}.bu,.card .sw.bu,.mini .bu{background:#7a4b1f}.dr,.card .sw.dr,.mini .dr{background:#2f353b}.bw,.card .sw.bw,.mini .bw{background:#5a3a1a}.gf,.card .sw.gf,.mini .gf{background:#2c4a70}.as,.card .sw.as,.mini .as{background:#1f5a78}.kp,.card .sw.kp,.mini .kp{background:#7a4520}.ap,.card .sw.ap,.mini .ap{background:#1f5a78}.mf,.card .sw.mf,.mini .mf{background:#2e6b30}.bf,.card .sw.bf,.mini .bf{background:#4f7a3c}.wr,.card .sw.wr,.mini .wr{background:#7a4b1f}.mx,.card .sw.mx,.mini .mx{background:#7a1f1f}.wz,.card .sw.wz,.mini .wz{background:#33691e}.pd,.card .sw.pd,.mini .pd{background:#1f5a78}
+footer{max-width:900px;margin:auto;padding:0 16px 24px;color:var(--muted);font-size:14px}
+footer a{color:inherit}
+.titelz{white-space:nowrap}
+.guest main,.guest footer{visibility:hidden}
+/* Kopf: Titel links, ☰ Mein Bereich rechts */
+header{padding:10px 14px}
+.hk{display:flex;align-items:center;gap:10px}.hk>div:first-child{flex:1}
+h1{font-size:30px}
+@media(max-width:420px){header .hk p{display:none}}
+#kontobar:empty{display:none}
+#mein-btn{position:relative;display:flex;align-items:center;gap:8px;min-height:48px;padding:4px 14px 4px 4px;border-radius:26px;border:2px solid #ffffffb0;background:#ffffff1a;color:#fff;font:600 17px Fredoka,system-ui,sans-serif;cursor:pointer;max-width:52vw}
+#mein-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mein-btn b{font-size:22px;line-height:1}
+#kontobar{position:relative}#tk-btn{position:absolute;right:-8px;top:-12px;z-index:2;border:0;padding:0;cursor:pointer;min-width:44px;min-height:44px;background:none;display:flex;align-items:center;justify-content:center;color:#fff;font:700 14px Fredoka,system-ui,sans-serif}#tk-btn::before{content:'';position:absolute;inset:9px;border-radius:13px;background:#d0342c;z-index:-1;box-shadow:0 0 0 2px #1d4f91}
+#mein-btn em{position:absolute;right:-4px;top:-6px;background:#d0342c;color:#fff;font:700 13px Fredoka,system-ui,sans-serif;font-style:normal;min-width:22px;height:22px;border-radius:11px;display:flex;align-items:center;justify-content:center;padding:0 5px}
+.av{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:19px;color:#fff;font:600 21px/1 Fredoka,system-ui,sans-serif;font-style:normal;flex:none;box-shadow:inset 0 0 0 2px #ffffff40}
+.av.gr{width:64px;height:64px;border-radius:32px;font-size:36px}
+/* Person in der Online-Liste: sieht wie ein Knopf aus (Josef 24.12.) */
+.leute .pers{flex:1;width:auto;min-width:0;min-height:54px;margin:6px 0;padding:6px 14px 6px 8px;gap:10px;justify-content:flex-start;text-align:left;line-height:1.2;
+  color:var(--ink);background:light-dark(#e8eef8,#1e2d49);border-radius:18px;box-shadow:0 3px 0 light-dark(#c3d0e6,#0a1322)}
+.leute .pers:active{transform:translateY(3px);box-shadow:none}
+.pers .pn{flex:1;min-width:0;display:flex;flex-direction:column;overflow-wrap:anywhere}.pers .pf{font-style:normal;font-size:26px;color:var(--muted)}
+.avw{position:relative;flex:none;display:flex}.avw .dot{position:absolute;right:-1px;bottom:-1px;border:2px solid light-dark(#fff,#111d31);width:14px;height:14px;border-radius:7px}
+.leute li.mehr{border:0;min-height:0;padding-top:8px}
+.card.online{display:flex;gap:10px;align-items:stretch}.card.online .on-l{flex:1;min-width:0;display:flex;flex-direction:column}
+.card.online .on-l ul{flex:1;display:flex;flex-direction:column}.card.online .on-l li.mehr{margin-top:auto}.card.online .on-l li.mehr button{padding:0 4px;font-size:15px;white-space:nowrap}
+.card.online.breit{flex-direction:column}.card.online.breit .ta-k{order:-1;flex:none}
+.card.online button.ta-k{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:8px;margin:0;padding:10px 8px;border:2px solid #e8b100;border-radius:16px;background:none;color:var(--ink);text-align:left}
+.ta-kopf{font-size:18px;text-align:center}.ta-z{display:flex;align-items:center;gap:8px}.ta-z svg{width:34px;height:34px;flex:none;padding:3px;border-radius:9px;background:#17599f}
+.ta-z>span{display:flex;flex-direction:column;min-width:0}.ta-z b{font-size:15px;line-height:1.15;overflow-wrap:anywhere}.ta-z small{font-size:14px;color:var(--muted);font-weight:600}.ta-z.ok small{color:#2fb35a}.leute li.mehr button{margin:0;min-height:44px;font-size:16px}
+/* Tisch-Zeile */
+.tz .tzr{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.card .tzr>button{margin:0;padding:0 8px;font-size:18px;background:#0d6b4a}
+.tz .reihe input{min-width:0;width:100%;font-size:20px;letter-spacing:.12em}
+.tz .reihe button{padding:0 12px;font-size:18px;background:#0d6b4a}
+.tz .reihe{min-width:0}
+/* Mein Bereich (mein.js) */
+#mein{position:fixed;inset:0;z-index:84;background:var(--bg);color:var(--ink);overflow:auto;-webkit-overflow-scrolling:touch}
+#mein[hidden]{display:none}
+#mein .in{max-width:560px;margin:auto;padding:0 16px calc(24px + env(safe-area-inset-bottom))}
+#mein .mk{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;background:#17599f;color:#fff;margin:0 -16px 14px;padding:8px 16px}
+#mein .mk h2{margin:0;font-size:24px}
+#mein .zu{width:48px;height:48px;border-radius:24px;border:0;background:none;color:#fff;font-size:34px;line-height:1;cursor:pointer}
+#mein .wer{display:flex;align-items:center;gap:14px;margin:0 0 8px}#mein .wer b{display:block;font-size:22px}#mein .wer small{color:var(--muted);font-size:14px}
+#mein h3{margin:18px 0 8px;font-size:19px}
+#m-zeit summary{display:block;list-style:none;cursor:pointer;text-align:center;margin-bottom:8px}
+#m-thema{width:100%;min-height:48px;border-radius:14px;border:0;padding:0 12px;background:light-dark(#fff,#111d31);color:var(--ink);font:600 17px Fredoka,system-ui,sans-serif}
+#mein .farben{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+#mein .farben button{width:44px;height:44px;border-radius:22px;border:3px solid transparent;cursor:pointer}
+#mein .farben button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 3px var(--bg)}
+#mein .emojis{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px}
+#mein .emojis button{height:46px;border-radius:12px;border:2px solid transparent;background:light-dark(#fff,#111d31);font:600 24px/1 Fredoka,system-ui,sans-serif;color:var(--ink);cursor:pointer}
+.av.bildav{overflow:hidden;padding:0}.av.bildav img{width:100%;height:100%;display:block}
+#mein .emojis button img{width:34px;height:34px;display:block;margin:auto}
+#mein .emojis button[aria-pressed=true]{border-color:#ffb400;background:light-dark(#fff3cf,#3a2f10)}
+#mein .sch{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;margin:0 0 8px;padding:8px 12px;border:0;border-radius:14px;background:light-dark(#fff,#111d31);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+#mein .sch:disabled{opacity:.45}#mein .sch.laedt{opacity:.7}#mein .sch span{flex:1;display:flex;flex-direction:column}#mein .sch small{color:var(--muted);font-size:14px;line-height:1.25}
+#mein .sch i{flex:none;width:52px;height:30px;border-radius:15px;background:#9aa7ba;position:relative;transition:background .15s}
+#mein .sch i::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:12px;background:#fff;transition:left .15s}
+#mein .sch[aria-checked=true] i{background:#2fb35a}#mein .sch[aria-checked=true] i::after{left:25px}
+#mein .knopf{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:52px;margin:0 0 8px;border-radius:26px;border:0;background:#17599f;color:#fff;font:600 18px Fredoka,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+#mein .knopf.alt{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--muted)}
+#mein .knopf.sicher{background:#d0342c;color:#fff;box-shadow:none}
+#mein .ver{color:var(--muted);font-size:14px;text-align:center;margin:18px 0 0}
+/* Startseite ohne Scrollen (Josef 23.12.): flacher, ohne die zwei Überschriften */
+header{padding:10px 16px}main{padding:10px}
+main>.card{margin-bottom:10px}main>.card.tz,main>.card.online{padding:10px}
+.tz .err:empty{display:none}.tz form{margin:0}.tz .reihe button{margin:0}
+main .zuletzt{margin-bottom:10px}main .zuletzt .tile{min-height:58px;padding:5px 4px;gap:2px}main .zuletzt .tile>svg{width:26px;height:26px}
+main .gruppen{gap:10px}main .gruppen .gfeld{height:76px}main .gruppen .gfeld.tile{height:76px}
+.card.online button.ta-k{gap:6px;padding:8px}
+</style>
+</head>
+<body>
+<header><div class="hk"><div><h1>Spiele</h1><p>Läuft auch ohne Internet.</p></div><div id="kontobar"></div></div></header>
+<main id="app"><div class="grid">
+<a class="tile k" href="kniffel.html"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="4" fill="#fff"/><g fill="#17599f"><circle cx="8" cy="8" r="1.8"/><circle cx="16" cy="8" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="8" cy="16" r="1.8"/><circle cx="16" cy="16" r="1.8"/></g></svg><b>Kniffel</b><span>Block mit Würfeln</span></a>
+<a class="tile v" href="vier-gewinnt.html"><svg viewBox="0 0 24 24"><circle cx="7" cy="7" r="3.6" fill="#f7c600"/><circle cx="16" cy="7" r="3.6" fill="#e5383b"/><circle cx="7" cy="16" r="3.6" fill="#e5383b"/><circle cx="16" cy="16" r="3.6" fill="#f7c600"/></svg><b>Vier gewinnt</b><span>Zu zweit oder gegen Handy</span></a>
+<a class="tile m" href="muehle.html"><svg viewBox="0 0 24 24" fill="none" stroke="#f0c58f" stroke-width="1.4"><rect x="3" y="3" width="18" height="18"/><rect x="7" y="7" width="10" height="10"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="3" cy="3" r="2.2" fill="#fbf6ec" stroke="none"/><circle cx="17" cy="17" r="2.2" fill="#1f1a16" stroke="#fbf6ec"/></svg><b>Mühle</b><span>Zu zweit oder gegen Handy</span></a>
+<a class="tile s" href="schiffe.html"><svg viewBox="0 0 24 24"><path d="M3 15h18l-3 5H6z" fill="#8c9aa8"/><rect x="9" y="9" width="6" height="6" fill="#8c9aa8"/><path d="M2 21c2-1.4 3-1.4 5 0s3 1.4 5 0 3-1.4 5 0 3 1.4 5 0" stroke="#9fd0f5" stroke-width="1.4" fill="none"/></svg><b>Schiffe versenken</b><span>Gegen Handy oder zu zweit</span></a>
+<a class="tile w" href="stiche.html"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="9" height="13" rx="1.5" fill="#fff" transform="rotate(-12 8 11)"/><rect x="10" y="5" width="9" height="13" rx="1.5" fill="#fff" stroke="#0d4a35" stroke-width=".6" transform="rotate(10 15 11)"/><text x="13.2" y="14" font-size="6" fill="#d42a2a" font-family="sans-serif" transform="rotate(10 15 11)">♥</text></svg><b>Stiche</b><span>Wizard-Block &amp; Kartenspiel</span></a>
+<a class="tile wa" href="watten.html"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2" fill="#fffdf7"/><path d="M12 17C8 13.8 6.6 11.9 6.6 9.8c0-1.7 1.3-2.9 2.9-2.9 1.1 0 2 .6 2.5 1.5.5-.9 1.4-1.5 2.5-1.5 1.6 0 2.9 1.2 2.9 2.9 0 2.1-1.4 4-5.4 7.2z" fill="#d42a2a"/><text x="7" y="7.5" font-size="4.5" font-weight="700" fill="#1a1a1a" font-family="sans-serif">K</text></svg><b>Böhmisch Watten</b><span>Von 20 runter</span></a>
+<a class="tile kr" href="kritisch.html"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2" fill="#fffdf7"/><text x="6.6" y="10.5" font-size="7" font-weight="700" fill="#d42a2a" font-family="sans-serif">K</text><text x="11" y="18.5" font-size="7" font-weight="700" fill="#4a2a6b" font-family="sans-serif">7</text></svg><b>Kritisch Watten</b><span>2 gegen 2 mit Kritischen</span></a>
+<a class="tile nn" href="neunerln.html"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2" fill="#fffdf7"/><text x="8.2" y="15.5" font-size="9" font-weight="700" fill="#2f8f3a" font-family="sans-serif">9</text></svg><b>Neunerln</b><span>Die Neuner passt immer</span></a>
+</div></main>
+<footer id="fuss"></footer>
+<script src="themen.js"></script>
+<script src="info.js"></script>
+<script>document.getElementById('fuss').innerHTML=I.knopf('Laufende Spielstände bleiben auf diesem Gerät, Einstellungen hängen an deinem Account. Zusammen spielen braucht Internet.')</script>
+<script src="auth.js"></script>
+<script type="module" src="konto.js"></script>
+<script type="module" src="tisch.js"></script>
+<script type="module" src="start.js"></script>
+<script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */
+if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let done=false;
+navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!done){done=true;location.reload()}});
+navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{const u=()=>r.update().catch(()=>{});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")u()});setInterval(u,30*60*1000)}).catch(()=>{})}</script>
+</body>
+</html>

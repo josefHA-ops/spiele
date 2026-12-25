@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<script src="testversion.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drei in Reih</title>
+<meta name="claude:search" content="Drei in Reih: zwei Spieler setzen abwechselnd ihre Steine auf ein 3×3-Brett. Wer zuerst drei in einer Reihe hat, gewinnt. Zu zweit an einem Handy, am Tisch mit zwei Handys oder gegen den Computer in drei Stufen.">
+<meta name="theme-color" content="#17599f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef3fb,#08101d);--ink:light-dark(#0e1a2e,#e8eef8);--card:light-dark(#fff,#111d31);
+--line:light-dark(#c9d6ea,#25385a);--slate:#2f353b;--slate2:#1f2428;--chalk:#cfd8dc;--gold:#f4b41a;--tanne:#388e3c;--muted:light-dark(#4f6283,#93a6c6)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Fredoka,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+header{background:var(--slate);color:#fff;padding:16px}
+header div{max-width:1000px;margin:auto;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:end;justify-content:space-between}
+h1{margin:0;font-size:clamp(34px,7vw,50px);line-height:1.05;font-weight:700}
+header p{margin:0;opacity:.85}
+main{max-width:1000px;margin:auto;padding:16px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){main{grid-template-columns:minmax(0,1fr) 300px;align-items:start}}
+#status{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:600;min-height:44px;margin-bottom:10px}
+.chip{width:30px;height:30px;flex:none;display:inline-flex}.chip svg{width:100%;height:100%}
+#board{position:relative;width:min(100%,460px,calc(100svh - 250px));aspect-ratio:1;margin:auto;background:var(--slate);border-radius:16px;padding:10px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);box-shadow:0 8px 0 var(--slate2),inset 0 0 40px #0006}
+.f{position:relative;border:0;background:none;padding:12%;display:flex;align-items:center;justify-content:center;border-radius:8px}
+.f:nth-child(-n+6){border-bottom:3px solid var(--chalk)}.f:not(:nth-child(3n)){border-right:3px solid var(--chalk)}
+.f:hover:not(:disabled){background:#ffffff14}.f:disabled{cursor:default}
+.f:focus-visible{outline:3px solid var(--gold);outline-offset:-6px}
+.f svg{width:100%;height:100%;filter:drop-shadow(0 3px 2px #0006)}
+.f.neu svg{animation:setz .3s ease-out}
+@keyframes setz{from{transform:scale(.3);opacity:0}}
+.f.zuletzt::after{content:'';position:absolute;inset:6%;border-radius:12px;border:2px dashed #ffffffa0}
+.f.tipp::before{content:'';position:absolute;inset:4%;border-radius:12px;border:4px dashed #ffb400}
+#strich{position:absolute;inset:0;pointer-events:none}
+#strich line{stroke:#fff;stroke-width:3;stroke-linecap:round;filter:drop-shadow(0 0 6px #fff)}
+.wenig .f.neu svg{animation:none}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:22px}
+.btn{min-height:44px;padding:0 18px;border-radius:22px;border:2px solid var(--slate);background:var(--card);color:var(--ink);font-weight:600}
+.btn:disabled{opacity:.4;cursor:default}
+aside section{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px;margin-bottom:16px}
+h2{margin:0 0 10px;font-size:22px}
+.score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.score b{display:block;font-size:38px;line-height:1.1}
+.score span{color:var(--muted);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.small{color:var(--muted);font-size:15px;margin:6px 0 0}
+details p{margin:6px 0}
+</style>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Drei in Reih</h1><p>Feld antippen. Drei in einer Reihe gewinnt.</p></div></header>
+<main>
+<section id="play">
+<div id="status"></div>
+<div id="board" role="group" aria-label="Spielbrett"></div>
+<div class="ctl"><button class="btn" id="undo">Rückgängig</button></div>
+</section>
+<aside>
+<section><h2>Spielstand</h2><div class="score" id="score"></div><p class="small">Wer anfängt, wechselt jedes Spiel. Neu einstellen: Menü ☰ oben rechts.</p></section>
+<section><h2>Regeln, wie die App spielt</h2><details><summary>Anzeigen</summary>
+<p>Zwei Spieler setzen abwechselnd einen Stein auf ein freies Feld.</p>
+<p>Wer zuerst drei eigene Steine waagerecht, senkrecht oder schräg in einer Reihe hat, gewinnt.</p>
+<p>Sind alle neun Felder voll und keiner hat drei in einer Reihe, ist es unentschieden.</p>
+<p>Zu zweit an einem Handy, am Tisch mit zwei Handys oder gegen den Computer (Leicht, Mittel, Schwer – Schwer verliert nie).</p>
+</details></section>
+</aside>
+</main>
+<script src="net.js"></script>
+<script src="themen.js"></script>
+<script src="welten/daten.js"></script>
+<script src="welten/szene.js"></script>
+<script src="info.js"></script>
+<script src="auth.js"></script>
+<script src="ablauf.js"></script>
+<script src="live.js"></script>
+<script type="module" src="tisch.js"></script>
+<script src="drei-in-reih/regeln.js"></script>
+<script src="drei-in-reih/computer.js"></script>
+<script src="drei-in-reih/tipp.js"></script>
+<script src="drei-in-reih/anzeige.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const KEY='dr-spiel',A=Ablauf,G=()=>A.tisch&&!A.host;
+const { FELD, linie, frei, SNAME, STEIN }=DR;
+let b=Array(9).fill(0),turn=1,hist=[],win=0,line=[],busy=false,last=-1,sc=[0,0,0],start=1,laeuft=false,gefeiert=-1,tippF=-1;
+const nm=p=>A.name(p-1)||SNAME[p];
+const darf=p=>A.darf(p-1);
+const save=()=>{if(!G())try{localStorage.setItem(KEY,JSON.stringify({b,turn,hist,win,line,sc,start}))}catch(e){}};
+function sync(){if(A.tisch&&A.host)Net.send({t:'state',b,turn,hist,win,line,last,score:sc})}
+function newGame(su){if(su.runde===1)sc=[0,0,0];start=su.start+1;b=Array(9).fill(0);hist=[];win=0;line=[];last=-1;turn=start;busy=false;
+  laeuft=true;save();render();sync();cpuMaybe()}
+function fertig(){A.ende(win===3?{}:{sieger:[win-1],verlierer:[2-win],extra:{zuege:Math.ceil(hist.length/2)}})}
+function play(i){
+  if(b[i]||win)return false;
+  b[i]=turn;hist.push(i);last=i;tippF=-1;
+  Live.ereignis(`${nm(turn)} setzt ${SNAME[turn]} auf ${FELD[i]}`);
+  const l=linie(b,turn);
+  if(l){win=turn;line=l;sc[turn-1]++;Live.ereignis(`${nm(turn)} hat drei in einer Reihe!`)}
+  else if(hist.length===9){win=3;sc[2]++;Live.ereignis('Unentschieden – alle Felder voll.')}
+  else turn=3-turn;
+  save();render();sync();if(win)fertig();return true;
+}
+function cpuMaybe(){
+  if(G()||!laeuft||busy||win||!A.cpu(turn-1)||A.pausiert)return;
+  busy=true;render();
+  setTimeout(()=>{busy=false;if(win||!A.cpu(turn-1)||A.pausiert)return render();play(DR.cpuMove(b,turn,A.setup.spieler[turn-1].stufe||0));
+    cpuMaybe()},A.takt(500));
+}
+function render(){
+  DR.zeichnen({b,turn,hist,win,line,last,sc,laeuft,busy,tippF,nm,darf});
+  last=-1;
+  if(win&&win<3&&gefeiert!==hist.length){gefeiert=hist.length;if(laeuft)setTimeout(()=>Live.konfetti(),350)}else if(!win)gefeiert=-1;
+}
+function undo(){
+  if(!hist.length||busy||A.tisch)return;
+  if(win){sc[win===3?2:win-1]--}
+  do{const i=hist.pop();b[i]=0}while(hist.length&&A.cpu((hist.length%2===0?start:3-start)-1));
+  win=0;line=[];last=-1;tippF=-1;turn=hist.length%2===0?start:3-start;save();render();cpuMaybe();
+}
+$('#board').addEventListener('click',e=>{const t=e.target.closest('.f');if(!t||busy||win||!laeuft)return;const i=+t.dataset.i;
+  if(A.tisch){if(!darf(turn))return;if(!A.host)Net.send({t:'act',a:'play',i});else{play(i);cpuMaybe()}return}
+  if(A.cpu(turn-1)||A.pausiert)return;
+  if(play(i))cpuMaybe()});
+$('#undo').onclick=undo;
+function tipp(k){
+  const p=k+1;if(win||turn!==p||!laeuft)return null;
+  return DR.lernTipp(b,p,(i,r)=>{tippF=i;render();return r});
+}
+A.spiel({so:["Ihr setzt abwechselnd einen Stein auf ein freies Feld.", "Wer zuerst 3 eigene Steine in einer Reihe hat, gewinnt: waagrecht, senkrecht oder schräg.", "Sind alle 9 Felder voll und keiner hat 3 in einer Reihe, ist es unentschieden.", "Zu zweit an einem Handy oder gegen den Computer. Wer anfängt, wechselt jedes Spiel."],
+  id:'drei-in-reih',tipp,net:'drei-in-reih',name:'Drei in Reih',min:2,max:2,einHandy:2,
+  cpu:{stufen:['Leicht','Mittel','Schwer'],standard:1,namen:['Handy']},
+  optionen:[],naechste:'reihum',rundenText:'Wer anfängt, wechselt jedes Spiel.',
+  start:newGame,
+  gast(){laeuft=false;b=Array(9).fill(0);win=0;line=[];render()},
+  fortsetzen(){try{const d=JSON.parse(localStorage.getItem(KEY));if(!d||!d.b)return false;({b,turn,hist,win,line,sc,start}=d);laeuft=true;
+    if(win)gefeiert=hist.length;render();sync();if(win)fertig();else cpuMaybe();return true}catch(e){return false}},
+  cpuUebernimmt(){render();cpuMaybe()},
+  weiter(){render();sync();cpuMaybe()}});
+if(A.tisch){
+  Net.on('join',()=>{if(A.host&&laeuft)sync()});
+  Net.on('msg',(d,from)=>{
+    if(A.host&&d.t==='act'&&d.a==='play'&&laeuft&&!win&&!A.pausiert&&from&&A.idx(from.cid)===turn-1){play(d.i);cpuMaybe()}
+    if(!A.host&&d.t==='state'){b=d.b;turn=d.turn;hist=d.hist;win=d.win;line=d.line;last=d.last;sc=d.score;laeuft=true;render()}
+  });
+  Net.on('change',()=>render());
+}
+render();
+}
+</script>
+<script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */
+if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let done=false;
+navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!done){done=true;location.reload()}});
+navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{const u=()=>r.update().catch(()=>{});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")u()});setInterval(u,30*60*1000)}).catch(()=>{})}</script>
+</body>
+</html>

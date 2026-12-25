@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<script src="testversion.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vier gewinnt</title>
+<meta name="claude:search" content="Vier gewinnt zum Spielen am Handy: rote und gelbe Steine in ein blaues Gitter mit sieben Spalten fallen lassen, wer zuerst vier in einer Reihe hat, gewinnt. Zu zweit an einem Gerät oder gegen das Handy in drei Stufen, mit Rückgängig und Spielstand. Auch bekannt als Connect Four oder Vier in einer Reihe.">
+<meta name="theme-color" content="#17599f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vier-gewinnt/vier-gewinnt.css">
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Vier gewinnt</h1><p>Spalte antippen, Stein fällt. Vier in einer Reihe gewinnt.</p></div></header>
+<main>
+<section id="play">
+<div id="status"></div>
+<div id="board" role="group" aria-label="Spielbrett"></div>
+<div class="ctl"><button class="btn" id="undo">Rückgängig</button></div>
+</section>
+<aside>
+<section><h2>Spielstand</h2><div class="score" id="score"></div><p class="small">Wer anfängt, wechselt jedes Spiel. Neu einstellen: Menü ☰ oben rechts.</p></section>
+</aside>
+</main>
+<script src="net.js"></script>
+<script src="themen.js"></script>
+<script src="welten/daten.js"></script>
+<script src="welten/szene.js"></script>
+<script src="info.js"></script>
+<script src="auth.js"></script>
+<script src="ablauf.js"></script>
+<script src="live.js"></script>
+<script src="vier-gewinnt/regeln.js"></script>
+<script src="vier-gewinnt/computer.js"></script>
+<script src="vier-gewinnt/tipp.js"></script>
+<script src="vier-gewinnt/anzeige.js"></script>
+<script type="module" src="tisch.js"></script>
+<script>
+{
+const {R,C}=VG,$=s=>document.querySelector(s);
+const KEY='vg-spiel';
+// Spielstand: alles, was angezeigt und gespeichert wird
+const s={b:Array(R*C).fill(0),turn:1,hist:[],win:0,line:[],busy:false,last:-1,sc:[0,0,0],start:1,laeuft:false,gefeiert:-1};
+const A=Ablauf,G=()=>A.tisch&&!A.host;   // G = Gast am Tisch (zeigt nur an, was der Gastgeber schickt)
+const nm=p=>A.name(p-1)||(p===1?'Rot':'Gelb');
+const darf=p=>A.darf(p-1);
+const render=()=>VG.zeichne(s,{A,nm,darf});
+const save=()=>{if(!G())try{localStorage.setItem(KEY,JSON.stringify({b:s.b,turn:s.turn,hist:s.hist,win:s.win,line:s.line,sc:s.sc,start:s.start}))}catch(e){}};
+function sync(){if(A.tisch&&A.host)Net.send({t:'state',b:s.b,turn:s.turn,hist:s.hist,win:s.win,line:s.line,last:s.last,score:s.sc})}
+function newGame(su){if(su.runde===1)s.sc=[0,0,0];s.start=su.start+1;s.b=Array(R*C).fill(0);s.hist=[];s.win=0;s.line=[];s.last=-1;s.turn=s.start;s.busy=false;s.laeuft=true;save();render();sync();cpuMaybe()}
+function fertig(){const i=s.win===3?[]:[s.win-1];A.ende(s.win===3?{}:{sieger:i,verlierer:[2-s.win],extra:{zuege:Math.ceil(s.hist.length/2)}})}
+function play(c){
+  const r=VG.reihe(s.b,c);if(r<0||s.win)return false;
+  const i=r*C+c;s.b[i]=s.turn;s.hist.push(i);s.last=i;
+  Live.ereignis(`${nm(s.turn)} wirft in Spalte ${c+1}`);
+  const l=VG.viererReihe(s.b,i);
+  if(l){s.win=s.turn;s.line=l;s.sc[s.turn-1]++;Live.ereignis(`${nm(s.turn)} hat vier in einer Reihe!`)}
+  else if(s.hist.length===R*C){s.win=3;s.sc[2]++}
+  else s.turn=3-s.turn;
+  save();render();sync();if(s.win)fertig();return true;
+}
+
+/* Gegner Computer (Rechnen in computer.js) */
+function cpuMaybe(){
+  if(G()||!s.laeuft||s.busy||s.win||!A.cpu(s.turn-1)||A.pausiert)return;
+  s.busy=true;render();
+  setTimeout(()=>{s.busy=false;if(s.win||!A.cpu(s.turn-1)||A.pausiert)return render();play(VG.zugComputer(s.b,s.turn,(A.setup.spieler[s.turn-1].stufe||0)+1,s.hist.length));cpuMaybe()},A.takt(450));
+}
+
+/* Rückgängig (nur allein): bis wieder ein Mensch dran ist */
+function undo(){
+  if(!s.hist.length||s.busy||A.tisch)return;
+  if(s.win){s.sc[s.win===3?2:s.win-1]--}
+  do{const i=s.hist.pop();s.b[i]=0}while(s.hist.length&&A.cpu((s.hist.length%2===0?s.start:3-s.start)-1));
+  s.win=0;s.line=[];s.last=-1;s.turn=s.hist.length%2===0?s.start:3-s.start;save();render();cpuMaybe();
+}
+
+$('#board').addEventListener('click',e=>{const t=e.target.closest('.col');if(!t||s.busy||s.win||!s.laeuft)return;const c=+t.dataset.c;
+  if(A.tisch){if(!darf(s.turn))return;if(!A.host)Net.send({t:'act',a:'play',c});else{play(c);cpuMaybe()}return}
+  if(A.cpu(s.turn-1)||A.pausiert)return;
+  if(play(c))cpuMaybe()});
+$('#board').addEventListener('keydown',e=>{const t=e.target.closest('.col');if(!t)return;const c=+t.dataset.c;
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const cols=[...document.querySelectorAll('.col')];cols[(c+(e.key==='ArrowRight'?1:6))%7].focus()}});
+$('#undo').onclick=undo;
+
+/* Steckbrief */
+function tipp(i){const p=i+1;if(s.win||s.turn!==p)return null;return VG.tipp(s.b,p,s.hist.length)}
+A.spiel({so:["Ihr werft abwechselnd einen Stein in eine Spalte – er fällt ganz nach unten.", "Wer zuerst 4 eigene Steine in einer Reihe hat, gewinnt: waagrecht, senkrecht oder schräg.", "Ist alles voll und keiner hat 4 in einer Reihe, ist es unentschieden.", "Zu zweit an einem Handy oder gegen den Computer. Wer anfängt, wechselt jedes Spiel."],
+  id:'vier-gewinnt',tipp,net:'vier',name:'Vier gewinnt',min:2,max:2,einHandy:2,
+  cpu:{stufen:['Leicht','Mittel','Schwer'],standard:1,namen:['Handy']},
+  optionen:[],naechste:'reihum',rundenText:'Wer anfängt, wechselt jedes Spiel.',
+  start:newGame,
+  gast(){s.laeuft=false;s.b=Array(R*C).fill(0);s.win=0;s.line=[];render()},
+  fortsetzen(){try{const d=JSON.parse(localStorage.getItem(KEY));if(!d||!d.b)return false;Object.assign(s,{b:d.b,turn:d.turn,hist:d.hist,win:d.win,line:d.line,sc:d.sc,start:d.start});s.laeuft=true;if(s.win)s.gefeiert=s.hist.length;render();sync();if(s.win)fertig();else cpuMaybe();return true}catch(e){return false}},
+  cpuUebernimmt(){render();cpuMaybe()},
+  weiter(){render();sync();cpuMaybe()}});
+/* Online: Gastgeber hält den Spielstand */
+if(A.tisch){
+  Net.on('join',()=>{if(A.host&&s.laeuft)sync()});
+  Net.on('msg',(d,from)=>{
+    if(A.host&&d.t==='act'&&d.a==='play'&&s.laeuft&&!s.win&&!A.pausiert&&from&&A.idx(from.cid)===s.turn-1){play(d.c);cpuMaybe()}
+    if(!A.host&&d.t==='state'){s.b=d.b;s.turn=d.turn;s.hist=d.hist;s.win=d.win;s.line=d.line;s.last=d.last;s.sc=d.score;s.laeuft=true;render()}
+  });
+  Net.on('change',()=>render());
+}
+render();
+}
+</script>
+<script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */
+if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let done=false;
+navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!done){done=true;location.reload()}});
+navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{const u=()=>r.update().catch(()=>{});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")u()});setInterval(u,30*60*1000)}).catch(()=>{})}</script>
+</body>
+</html>

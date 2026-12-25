@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<script src="testversion.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stiche</title>
+<meta name="theme-color" content="#17599f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef4f0,#07140f);--ink:light-dark(#0f2219,#e5f0ea);--card:light-dark(#fff,#10241b);
+--line:light-dark(#c4d8cc,#244636);--band:#0d4a35;--felt:#14603f;--felt2:#0e4a30;--gold:#e0b12f;--red:#d42a2a;--muted:light-dark(#53705f,#94b3a2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Fredoka,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+header{background:var(--band);color:#fff;padding:16px 16px 0}
+header>div{max-width:1000px;margin:auto}
+h1{margin:0;font-size:clamp(34px,7vw,50px);line-height:1.05}
+header p{margin:0;opacity:.85}
+nav{display:flex;gap:4px;margin-top:14px}
+nav button{flex:1 1 0;max-width:240px;min-height:48px;border:0;border-radius:12px 12px 0 0;background:#ffffff22;color:#fff;font-weight:600;font-size:18px}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{max-width:1000px;margin:auto;padding:16px}
+main[hidden]{display:none}
+h2{margin:0 0 8px;font-size:24px}
+.sub{color:var(--muted);margin:0 0 12px}
+.btn{min-height:46px;padding:0 18px;border-radius:23px;border:2px solid var(--band);background:var(--card);color:var(--band);font-weight:600}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .btn{color:#8fdcb6;border-color:#8fdcb6}}
+:root[data-theme=dark] .btn{color:#8fdcb6;border-color:#8fdcb6}
+.btn.main{background:var(--band);color:#fff;border-color:var(--band)}
+.btn:disabled{opacity:.4;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.card{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.seg button{flex:1 1 70px;min-height:46px;border-radius:10px;border:2px solid var(--line);background:none;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+label{display:block;margin-bottom:8px;color:var(--muted)}
+label input{display:block;width:100%;min-height:46px;font-size:17px;padding:0 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:3px}
+.chk{display:flex;align-items:center;gap:10px;color:var(--ink);min-height:44px}
+.chk input{width:24px;height:24px}
+/* Block */
+.prow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.prow:last-child{border:0}
+.prow .nm{flex:1;font-weight:600;font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow small{display:block;color:var(--muted);font-weight:500;font-size:14px}
+.prow small.warn{color:var(--red);font-weight:700}
+.stp{display:flex;align-items:center;gap:6px}
+.stp button{width:46px;height:46px;border-radius:50%;border:2px solid var(--line);background:var(--bg);font-size:24px;font-weight:700;line-height:1}
+.stp b{width:38px;text-align:center;font-size:28px}
+.warn{color:var(--red);font-weight:600}
+.ok{color:var(--band);font-weight:600}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .ok{color:#8fdcb6}}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:center}
+thead th{background:var(--band);color:#fff;position:sticky;top:0}
+td b{font-size:19px}td small{display:block;color:var(--muted);font-size:13px}
+td.hit small{color:var(--band)}td.miss small{color:var(--red)}
+tr.tot td{font-weight:700;background:var(--card)}
+.lead{box-shadow:inset 0 -4px 0 var(--gold)}
+.banner{background:var(--gold);color:#1d1600;border-radius:14px;padding:14px 16px;font-size:22px;font-weight:700;margin-bottom:14px}
+/* Kartenspiel */
+.felt{background:var(--felt);color:#fff;border-radius:18px;padding:14px;box-shadow:inset 0 0 0 6px var(--felt2)}
+.info{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.info b{font-size:19px}
+.seats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:12px}
+.seat{background:#0003;border-radius:12px;padding:6px 10px;border:2px solid transparent}
+.seat.turn{border-color:var(--gold)}
+.seat .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat .d{font-size:14px;opacity:.85}
+.trick{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;min-height:118px;align-items:center;padding:6px 0}
+.trick figure{margin:0;text-align:center;font-size:13px}
+.trick figure.win .pc{box-shadow:0 0 0 4px var(--gold)}
+.msg{text-align:center;font-size:19px;font-weight:600;min-height:30px;margin:4px 0}
+.suits{display:flex;gap:10px;justify-content:center;margin-top:10px}.suits button{width:62px;height:62px;border-radius:50%;border:0;background:#fff;font-size:34px;line-height:1}
+.hand{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:12px}
+.hand button.pc{cursor:pointer;padding:4px 6px}
+.hand button.pc:disabled{opacity:.45;cursor:default;filter:grayscale(.4)}
+.hand button.pc.can{transform:translateY(-6px)}
+.bids{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+.bids button{width:54px;height:54px;border-radius:50%;border:2px solid #fff;background:#fff2;color:#fff;font-size:22px;font-weight:700}
+.bids button:disabled{opacity:.3}
+.trump{display:flex;align-items:center;gap:8px}
+/* Tisch-Layout (kartentisch.js) */
+.kt .trbox{flex:none;text-align:center;font-size:13px;line-height:1.25;margin-right:10px;align-self:center}
+.kt .trbox .pc .r{font-size:27px}.kt .trbox .pc .i{top:31px}.kt .trbox .pc .s{font-size:38px}
+.kt .trbox .pc{margin:0 auto 4px;width:66px;height:96px;box-shadow:0 0 0 3px #fff6,0 4px 10px #0006}
+.kt .trbox b{font-size:15px}.kt .trbox b.rot{color:#ffb3b3}
+.kt .pc.leer{display:flex;align-items:center;justify-content:center;background:#fff3;color:#fff;border-style:dashed}
+.kt .mid{flex:1 1 auto;display:flex;justify-content:center;align-items:center;min-width:0}
+.kt .suits,.kt .bids{margin:0}
+.st-ich{align-items:center}.st-ich .st-wer{font-weight:700;color:var(--f)}.st-ich.dran .st-wer{color:#fff}
+.st-ich .st-g{font:800 28px/1 Fredoka,system-ui,sans-serif;min-width:40px;text-align:center}
+.kt .bids{gap:5px}.kt .bids button{width:44px;height:44px;font-size:19px}.kt .bids.viele button{width:40px;height:40px;font-size:17px}
+.kt .ende{text-align:center;font-size:15px}.kt .ende>b{font-size:19px;display:block;margin-bottom:4px}
+.kt .ende .hit{color:#b9f5d2}.kt .ende .miss{color:#ffc9c9}
+.kt .ende .sieg{color:var(--gold);font-weight:700;font-size:18px;margin:6px 0}
+.kt .ende .btn{margin-top:8px}
+.kt-ich.dran{color:var(--gold)}
+.kt-fan button.pc:disabled{opacity:1;filter:brightness(.72)}
+details{margin-top:12px}summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+.inline{display:inline-flex;gap:8px;align-items:center}
+@media (orientation:landscape) and (max-height:600px){
+header p,header h1{display:none}header{padding-top:6px}
+.trick{min-height:96px}.pc{width:50px;height:72px}
+}
+</style>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a>
+<h1>Stiche</h1><p>Ansagen, Stiche machen, Punkte zählen.</p></div></header>
+<main id="block" hidden></main>
+<main id="spiel" hidden></main>
+<script src="net.js"></script>
+<script src="themen.js"></script>
+<script src="welten/daten.js"></script>
+<script src="welten/japan/karten.js"></script>
+<script src="welten/zeichen.js"></script>
+<script src="welten/blatt.js"></script>
+<script src="welten/szene.js"></script>
+<script src="info.js"></script>
+<script src="auth.js"></script>
+<script src="ablauf.js"></script>
+<script src="live.js"></script>
+<script src="karten.js"></script>
+<script src="kartenbasis.js"></script>
+<script src="kartentisch.js"></script>
+<script type="module" src="tisch.js"></script>
+<script src="stiche/regeln.js"></script>
+<script src="stiche/computer.js"></script>
+<script src="stiche/tipp.js"></script>
+<script src="stiche/spielzug.js"></script>
+<script src="stiche/anzeige.js"></script>
+<script src="stiche/block.js"></script>
+<script src="stiche/online.js"></script>
+<script>
+{
+const {load,$}=KB,A=Ablauf,BOTS=['Hans','Resi','Wastl','Vroni'];
+ST.g=null;ST.B=null;ST.tab='spiel';ST.timer=null;
+function showTab(){$('#block').hidden=ST.tab!=='block';$('#spiel').hidden=ST.tab!=='spiel'}
+const block=r=>r&&r.art==='block';
+
+A.spiel({so:["Jede Runde gibt es eine Karte mehr: Runde 1 eine Karte, Runde 2 zwei Karten und so weiter.", "Vor jeder Runde sagt jeder an, wie viele Stiche er machen wird.", "Die angespielte Farbe musst du geben, wenn du sie hast. Zauberer (höchste Karte) und Narr (niedrigste) darfst du immer legen.", "Trumpf sticht die anderen Farben. Den Trumpf bestimmt die oberste Karte vom Rest.", "Genau getroffen: 20 Punkte plus 10 je Stich. Daneben: 10 Punkte weniger je Stich zu viel oder zu wenig.", "Der Geber wechselt jede Runde. Am Ende gewinnt, wer die meisten Punkte hat."],
+  id:'stiche',tipp:ST.tipp,net:'stiche',name:'Stiche',min:3,max:6,
+  einHandy:r=>block(r)?6:1,
+  cpu:r=>block(r)?null:{namen:BOTS,standard:0},
+  optionen:[
+    {id:'art',name:'Was spielt ihr?',werte:[['karten','Kartenspiel am Handy'],['block','Nur Block (echte Karten)']],standard:'karten'},
+    {id:'laenge',name:'Länge',werte:[[5,'Kurz (5)'],[10,'Mittel (10)'],[99,'Alle Runden']],standard:99,nur:r=>!block(r)},
+    {id:'hook',name:'Ansagen dürfen nicht genau aufgehen',werte:'janein',standard:false},
+    {id:'zero',name:'Ausnahme: 0 darf der Geber immer sagen',werte:'janein',standard:false,nur:r=>block(r)&&r.hook},
+    {id:'c',name:'Punkte fürs Treffen',werte:[[10,'10'],[20,'20'],[30,'30']],standard:20,nur:block},
+    {id:'p',name:'Punkte je Stich',werte:[[5,'5'],[10,'10'],[20,'20']],standard:10,nur:block},
+    {id:'always',name:'Stiche zählen immer',werte:'janein',standard:false,nur:block}],
+  alteRegeln(){const c=load('sp-setup',{}),b=load('wb-setup',{});return {laenge:c.v2&&c.len?c.len:99,hook:!!c.hook,zero:!!b.zero,c:b.c||20,p:b.p||10,always:!!b.always}},
+  naechste:'reihum',rundenText:'Der Geber wechselt jede Runde reihum. Wer anfängt, sagt in Runde 1 zuerst an.',
+  start(su){clearTimeout(ST.timer);ST.tab=block(su.regeln)?'block':'spiel';showTab();if(ST.tab==='block'){ST.g=null;ST.bStart(su);ST.renderBlock()}else{ST.B=null;ST.newGame(su)}},
+  gast(su){ST.tab=block(su.regeln)?'block':'spiel';showTab();ST.g=null;ST.B=null;ST.renderBlock();ST.renderSpiel()},
+  fortsetzen(su){ST.tab=block(su.regeln)?'block':'spiel';showTab();
+    if(ST.tab==='block')return ST.bLaden();
+    ST.g=load('sp-game',null);if(!ST.g||!ST.g.human)return false;if(ST.g.phase==='over')ST.g.gemeldet=0;ST.renderSpiel();ST.gSave();ST.step();return true},
+  cpuUebernimmt(i){if(ST.g){ST.g.human[i]=false;ST.gSave();ST.renderSpiel()}},
+  weiter(){ST.renderBlock();ST.renderSpiel();ST.step()}});
+ST.onlineAn();
+showTab();ST.renderSpiel();
+}
+</script>
+<script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */
+if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let done=false;
+navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!done){done=true;location.reload()}});
+navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{const u=()=>r.update().catch(()=>{});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")u()});setInterval(u,30*60*1000)}).catch(()=>{})}</script>
+</body>
+</html>

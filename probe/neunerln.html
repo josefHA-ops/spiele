@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<script src="testversion.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neunerln</title>
+<meta name="theme-color" content="#17599f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eaf1f8,#081320);--ink:light-dark(#0f2033,#e4edf6);--card:light-dark(#fff,#102336);
+--line:light-dark(#c7d6e6,#23405e);--band:#1f4e7a;--felt:#14603f;--felt2:#0e4a30;--gold:#f0b429;--muted:light-dark(#506b86,#93abc4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Fredoka,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+header{background:var(--band);color:#fff;padding:16px}
+header>div{max-width:1000px;margin:auto}
+h1{margin:0;font-size:clamp(32px,7vw,50px);line-height:1.05}
+header p{margin:0;opacity:.85}
+.wrap{max-width:1000px;margin:auto;padding:16px}
+h2{margin:0 0 8px;font-size:24px}
+.sub{color:var(--muted);margin:0 0 12px}
+.btn{min-height:46px;padding:0 18px;border-radius:23px;border:2px solid var(--band);background:var(--card);color:var(--band);font-weight:600}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .btn{color:#9cc8f0;border-color:#9cc8f0}}
+:root[data-theme=dark] .btn{color:#9cc8f0;border-color:#9cc8f0}
+.btn.main{background:var(--band);color:#fff;border-color:var(--band)}
+.btn:disabled{opacity:.4;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.card{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.seg button{flex:1 1 70px;min-height:46px;border-radius:10px;border:2px solid var(--line);background:none;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+label{display:block;margin-bottom:8px;color:var(--muted)}
+label input{display:block;width:100%;min-height:46px;font-size:17px;padding:0 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:3px}
+.chk{display:flex;align-items:center;gap:10px;color:var(--ink);min-height:44px}.chk input{width:24px;height:24px}
+.felt{background:var(--felt);color:#fff;border-radius:18px;padding:14px;box-shadow:inset 0 0 0 6px var(--felt2)}
+.seats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:12px}
+.seat{background:#0003;border-radius:12px;padding:6px 10px;border:2px solid transparent}
+.seat.turn{border-color:var(--gold)}
+.seat .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat .d{font-size:14px;opacity:.9}
+.mid{display:flex;justify-content:center;align-items:center;gap:22px;padding:10px 0;flex-wrap:wrap}
+.stock{width:58px;height:86px;border-radius:8px;border:2px solid #fff;background:repeating-linear-gradient(45deg,#1f4e7a 0 6px,#2a6aa3 6px 12px);color:#fff;font-weight:700;display:grid;place-items:center;box-shadow:0 2px 0 #0003}
+button.stock:disabled{opacity:.5;cursor:default}
+.stock.muss{animation:muss 1s ease-in-out infinite;border-color:#ffd54a}
+@keyframes muss{0%,100%{box-shadow:0 0 0 3px #ffd54a,0 0 10px 2px #ffd54a99}50%{box-shadow:0 0 0 6px #ffd54a,0 0 22px 8px #ffd54acc}}
+.stock.muss::after{content:'Ziehen';position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);font-size:13px;color:#ffd54a;white-space:nowrap}
+.mitte .stock{position:relative}
+.wish{display:flex;flex-direction:column;align-items:center;font-size:14px;gap:2px}
+.wish svg{width:34px;height:34px;background:#fff;border-radius:50%;padding:4px}
+.msg{text-align:center;font-size:19px;font-weight:600;min-height:30px;margin:4px 0}
+.hand{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:14px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.acts .btn{background:#fff;color:var(--band);border-color:#fff}
+.acts button.suit{width:64px;height:64px;border-radius:50%;border:0;background:#fff;padding:10px}
+.banner{background:var(--gold);color:#1d1600;border-radius:14px;padding:12px 16px;font-size:21px;font-weight:700;margin:10px 0;text-align:center}
+details{margin-top:4px}summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+details li{font-size:15px}
+/* Tisch-Ansicht (Variante A) */
+.tisch{display:flex;flex-direction:column;padding:8px 8px 6px;overflow:hidden;position:relative}
+.opps{position:relative;height:118px;flex:none}
+.opp{position:absolute;transform:translateX(-50%);width:92px;text-align:center;border-radius:12px;padding:3px 2px 4px;background:#0003;border:2px solid transparent;transition:border-color .2s}
+.opp.dran{border-color:var(--f);box-shadow:0 0 12px var(--f);background:#0005}
+.opp .n{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opp .z{font-size:13px;opacity:.9}
+.opp .z b{font-size:15px}
+.mfan{height:34px;position:relative;margin:2px auto 0;width:70px}
+.mfan i{position:absolute;left:50%;bottom:0;width:20px;height:30px;margin-left:-10px;border-radius:3px;border:1px solid #fff;background:repeating-linear-gradient(45deg,#1f4e7a 0 3px,#2a6aa3 3px 6px);transform-origin:50% 120%}
+.opp .verd{display:inline-block;background:var(--gold);color:#1d1600;border-radius:8px;padding:0 5px;font-size:12px;font-weight:700}
+.mitte{flex:1 1 auto;display:flex;justify-content:center;align-items:center;gap:20px;min-height:140px;position:relative}
+.mitte .stock{width:70px;height:104px;font-size:20px}
+#pile{position:relative;flex:none}.rundrang{flex:0 1 300px;min-width:0}.rundrang .ab-rang b{font-size:15px}
+#pile .kc{width:84px;height:124px}#pile .kc .kr{font-size:22px}#pile .kc .ks{width:48px;height:48px}
+.wunsch{position:absolute;right:-34px;top:-22px;width:62px;height:62px;border-radius:50%;background:#fff;padding:8px;box-shadow:0 0 0 4px var(--gold),0 4px 12px #0007}
+.wunsch svg{width:100%;height:100%}
+.wtext{position:absolute;left:3px;right:3px;bottom:3px;text-align:center;border-radius:8px;padding:2px 0;background:#000d;font-weight:700;line-height:1.15;color:var(--gold);font-size:13px}   /* auf der Karte, damit nichts in den Hinweistext darunter ragt */
+.strafe{position:absolute;left:-30px;top:-14px;background:#e5383b;color:#fff;border-radius:16px;padding:2px 10px;font-weight:700;font-size:22px;box-shadow:0 3px 10px #0006}
+.zeile{text-align:center;font-weight:600;font-size:16px;min-height:24px;color:var(--gold);margin:2px 0}
+.tisch .acts{margin-top:4px;min-height:0;flex:none}.tisch .banner{flex:none}.tisch .fan:empty{display:none}
+.tisch .acts .btn{min-height:42px}
+.tisch .acts .btn.klopf{background:var(--gold);border-color:var(--gold);color:#1d1600}
+.tisch .acts .btn.vergessen{background:#e5383b;border-color:#e5383b;color:#fff}
+.ich{display:flex;justify-content:center;gap:10px;font-size:14px;opacity:.9;margin-top:2px}
+.fan{display:flex;justify-content:center;align-items:flex-end;height:128px;padding-top:16px;flex:none;position:relative;z-index:0}.fan{pointer-events:none}.fan .kc{pointer-events:auto}
+.fan .kc{width:64px;height:96px;transform-origin:50% 100%;transform:translateY(var(--y,0)) rotate(var(--r,0deg));transition:transform .15s}
+.fan .kc .ks{width:38px;height:38px}
+.fan button.kc:disabled{opacity:1;filter:brightness(.72)}
+.fan.f2{margin-top:-40px;z-index:1}   /* untere Reihe liegt immer obenauf (Josef 22.12.) */
+.fan .kc .kr{font-size:25px}.fan .kc .ki{top:29px;width:22px;height:22px}
+.fan button.kc.can{transform:translateY(calc(var(--y,0px) - 14px)) rotate(var(--r,0deg));box-shadow:0 0 0 3px #ffd54a,0 3px 8px #0006}
+.tisch.zwei .mitte{min-height:100px}.tisch.zwei .mitte .stock{width:62px;height:92px}.tisch.zwei .fan.f2{margin-bottom:16px}.tisch.zwei #pile .kc{width:72px;height:104px}.tisch.zwei #pile .kc .ks{width:40px;height:40px}   /* Ticket 8: untere Reihe ganz sichtbar */
+.stock.gew{border-color:#ffd54a;box-shadow:0 0 0 4px #ffd54a,0 0 16px #ffd54a;transform:translateY(-6px)}.stock.gew::after{content:'wird geschoben';position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);font-size:13px;color:#ffd54a;white-space:nowrap}
+.fan button.kc.sel{transform:translateY(calc(var(--y,0px) - 22px)) rotate(var(--r,0deg))}
+.tisch .banner{margin:6px 0}
+@media (orientation:landscape) and (max-height:600px){header p,header h1,#netw{display:none}header{padding:6px 16px}}
+</style>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a>
+<h1>Neunerln</h1><p>Farbe oder Wert – die Neuner passt immer.</p></div></header>
+<div class="wrap" id="app"></div>
+<div class="wrap" style="padding-top:0"><details class="card"><summary>Regeln, wie die App spielt</summary>
+<ul>
+<li>32 bayerische Karten, 2–5 Spieler, jeder bekommt 5. Eine Karte wird aufgedeckt.</li>
+<li>Man legt eine Karte gleicher <b>Farbe</b> oder gleichen <b>Werts</b>. Wer nicht kann oder nicht will, zieht eine Karte – danach darf er eine passende Karte legen (die gezogene oder eine andere) oder „Weiter“ tippen.</li>
+<li><b>Neuner:</b> passt auf alles. Wer sie legt, wünscht sich eine Farbe. Der Nächste muss die Farbe bringen oder selbst eine Neuner.</li>
+<li><b>Siebener:</b> der Nächste muss 2 Karten ziehen (falls eingeschaltet: oder mit einer Siebener kontern, dann zieht der Übernächste 4 usw.). Nach dem Ziehen darf er normal weiterspielen.</li>
+<li><b>Sau (Ass):</b> man muss gleich noch eine Karte drauflegen. Kann man nicht, muss man eine ziehen (danach darf man eine passende Karte legen). Das gilt auch, wenn die Sau die letzte Karte war – mit einer Sau wird man nicht fertig.</li>
+<li><b>Achter:</b> der Nächste muss aussetzen. Zu zweit ist man dann gleich nochmal dran.</li>
+<li>Wer zuerst keine Karte mehr hat, gewinnt die Runde.</li>
+</ul>
+<p style="margin:8px 0 4px"><b>Extrem-Modus</b> (beim Start ankreuzen) – alle Regeln oben gelten, dazu:</p>
+<ul>
+<li><b>Zehner:</b> Wer eine Zehner legt, schiebt einem beliebigen Mitspieler verdeckt eine Karte zu: eine eigene, oder wenn er keine will, die oberste vom Stapel. Hat der eine Zehner, darf er sie sofort legen und schiebt die verdeckten Karten (noch immer verdeckt) weiter und legt eine Karte dazu: eine eigene, oder wenn er keine will, die oberste vom Stapel. Wer keine Zehner hat (oder nicht abwehren will), nimmt alle verdeckten Karten auf.</li>
+<li>Danach geht es normal weiter – nach dem, der die letzte Zehner gelegt hat.</li>
+<li><b>Zurückholen:</b> Wer keine Karte mehr hat, hat erst gewonnen, wenn er wieder dran ist, ohne dass ihn vorher jemand zurückgeholt hat – durch zugeschobene Karten, eine Siebener oder den Herz-König. Dann spielt er normal weiter. Eine <b>Sau</b> (nochmal dran) zählt nicht als Runde. Ein <b>Achter</b> zählt dagegen als seine Runde: übersprungen ohne Karten = gewonnen.</li>
+<li><b>Herz-König:</b> der Nächste muss 4 ziehen. Weitergeben geht nur mit der Herz-Siebener (dann +2, also 6). Dann ist Schluss: Der Nächste muss 6 ziehen, auch wenn er eine Siebener hat. Umgekehrt geht es nicht: der Herz-König blockt keine Siebener ab.</li>
+</ul></details></div>
+<script src="net.js"></script>
+<script src="themen.js"></script>
+<script src="welten/daten.js"></script>
+<script src="welten/japan/karten.js"></script>
+<script src="welten/zeichen.js"></script>
+<script src="welten/blatt.js"></script>
+<script src="welten/szene.js"></script>
+<script src="info.js"></script>
+<script src="auth.js"></script>
+<script src="ablauf.js"></script>
+<script src="live.js"></script>
+<script type="module" src="tisch.js"></script>
+<script src="karten.js"></script>
+<script src="kartenbasis.js"></script>
+<script src="neunerln/regeln.js"></script>
+<script src="neunerln/computer.js"></script>
+<script src="neunerln/tipp.js"></script>
+<script src="neunerln/spielzug.js"></script>
+<script src="neunerln/anzeige.js"></script>
+<script src="neunerln/online.js"></script>
+<script>
+{
+const {load,store}=KB,A=Ablauf,BOTS=['Hans','Resi','Wastl','Vroni'];
+NN.cfg=Object.assign({wins:{}},load('nn-cfg',{}));
+NN.g=null;NN.timer=null;NN.altMsg='';
+NN.saveCfg=()=>store('nn-cfg',NN.cfg);
+NN.GAST=()=>A.tisch&&!A.host;
+NN.ME=()=>A.tisch?A.ich:(NN.g?NN.g.human.indexOf(true):0);
+const gSave=()=>{if(NN.GAST())return;if(NN.g&&NN.g.klopf)NN.g.hands.forEach((h,i)=>{if(h.length>2)NN.g.klopf[i]=false});if(NN.g&&NN.g.msg&&NN.g.msg!==NN.altMsg){NN.altMsg=NN.g.msg;Live.ereignis(NN.g.msg)}store('nn-game',NN.g);if(A.tisch)Net.send({t:'game',g:NN.g})};
+NN.gSave=gSave;
+
+A.spiel({so:["Jeder bekommt 5 Karten. Du legst eine Karte mit gleicher Farbe oder gleichem Wert. Kannst oder willst du nicht, ziehst du eine.", "Neuner passt immer, dann wünschst du dir eine Farbe. Siebener: Der Nächste zieht 2. Achter: Der Nächste setzt aus. Sau: Du legst gleich noch eine.", "Hast du nur noch eine Karte, musst du klopfen – sonst gibt es Strafkarten.", "Wer zuerst keine Karten mehr hat, gewinnt. Die nächste Runde beginnt der Verlierer.", "An einem Handy spielt nur einer – die anderen sind Computer oder sitzen mit eigenem Handy am Tisch.", "Siebener kontern: Wer eine Siebener bekommt, darf mit einer Siebener weitergeben – dann zieht der Nächste 4, dann 6 … Extrem-Modus: Zehner schiebt einem Mitspieler verdeckt eine Karte zu, Herz-König heißt 4 ziehen. Mit der Herz-Siebener gibst du ihn weiter: Der Nächste muss 6 ziehen, auch wenn er eine Siebener hat."],
+  id:'neunerln',tipp:NN.tipp,net:'neunerln',name:'Neunerln',min:2,max:5,einHandy:1,
+  cpu:{namen:BOTS,standard:0},
+  optionen:[{id:'konter',name:'Siebener kontern',werte:'janein',standard:true},
+    {id:'strafe',name:'Strafkarten fürs Klopf-Vergessen',werte:[[1,'1'],[2,'2'],[3,'3'],[4,'4']],standard:2},
+    {id:'extrem',name:'Extrem-Modus',werte:'janein',standard:false}],
+  alteRegeln(){const c=load('nn-cfg',{});return {konter:c.konter!==false,extrem:!!c.extrem}},
+  naechste:'verlierer',rundenText:'Jede weitere Runde beginnt der Verlierer (wer die meisten Karten übrig hat).',
+  start(su){clearTimeout(NN.timer);NN.zuruecksetzen();NN.newGame(su)},
+  gast(){NN.g=null;NN.render()},
+  fortsetzen(){NN.g=load('nn-game',null);if(!NN.g||!NN.g.human)return false;if(!NN.g.klopf){NN.g.klopf=Array(NN.g.n).fill(false);NN.g.vg=null;NN.g.strafe=NN.g.strafe||2}NN.render();gSave();NN.step();return true},
+  cpuUebernimmt(i){if(NN.g){NN.g.human[i]=false;gSave();NN.render()}},
+  weiter(){NN.render();NN.step()}});
+NN.onlineAn();
+NN.render();
+}
+</script>
+<script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */
+if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let done=false;
+navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!done){done=true;location.reload()}});
+navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{const u=()=>r.update().catch(()=>{});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")u()});setInterval(u,30*60*1000)}).catch(()=>{})}</script>
+</body>
+</html>
