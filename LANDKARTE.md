@@ -33,7 +33,7 @@ Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (
 | `laufen.js` | Flucht/Fang: Laufbewegung (Beine, Wippen) |
 | `umriss.js` | Rand um die Hauptfigur (Segler, Flucht, Fang), weicher Schatten (Wurm, Fang) |
 | `geister.js` | Flucht/Segler/Fang: Geister und Bruchlandungen früherer Versuche |
-| `zeit-sicht.js` | Mein Bereich: wer meine Spielzeit sehen darf |
+| `zeit-sicht.js` | Mein Bereich: wer meine Spielzeit sehen darf; Spielzeit anfragen und beantworten |
 | `challenge.js` | Tagesaufgabe: Aufgaben, Serie, Joker, Speichern |
 | `challenge-seite.js` | Fenster Tagesaufgabe mit Rangliste |
 | `sicht.js` | Wer sieht wen (Online-Liste, Chat, Einladen, Angeben), Nachfrage nach gemeinsamem Spiel |

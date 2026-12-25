@@ -1,5 +1,6 @@
 /* Fenster „Person“ auf der Startseite (Josef 24.12.2026): Bild in der Online-Liste antippen → Rekorde, Bilanz, Serie, Spielzeit.
-   Spielzeit nur, wenn die Datenbank sie hergibt (zeitfrei/… oder Verwalter); sonst fehlt der Abschnitt einfach. */
+   Spielzeit nur, wenn die Datenbank sie hergibt (zeitfrei/… oder Verwalter); sonst steht dort
+   ein Knopf zum Anfragen (zeit-sicht.js, Josef 25.12.2026). */
 import * as B from './buch.js';
 import * as C from './challenge.js';
 import * as M from './mein.js';
@@ -22,6 +23,9 @@ const CSS = `
 #person p{margin:4px 0;opacity:.8}
 #person .z{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid #8883}
 #person .z b{text-align:right;white-space:nowrap}
+#person .frag{width:100%;min-height:48px;margin-top:4px;border:0;border-radius:24px;background:#2e7d4f;color:#fff;
+  font:600 17px Fredoka,system-ui,sans-serif;cursor:pointer}
+#person .frag:disabled{background:#8883;color:inherit;cursor:default}
 #person .zu{margin:6px 14px calc(12px + env(safe-area-inset-bottom));min-height:50px;border:0;border-radius:25px;background:#17599f;
   color:#fff;font:700 19px Fredoka,system-ui,sans-serif;cursor:pointer}`;
 let el = null, zuF = null, lauf = 0;
@@ -31,7 +35,7 @@ export async function oeffnen(p, status, zu) {   // p = Eintrag der Online-Liste
   if (!el) {
     const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s);
     el = document.createElement('div'); el.id = 'person'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
-    el.onclick = e => { if (e.target === el || e.target.closest('.zu')) schliessen() };
+    el.onclick = e => { const f = e.target.closest('.frag'); if (f) fragen(f); else if (e.target === el || e.target.closest('.zu')) schliessen() };
     document.body.appendChild(el);
   }
   const nr = ++lauf;
@@ -45,20 +49,28 @@ export async function oeffnen(p, status, zu) {   // p = Eintrag der Online-Liste
 }
 export function schliessen() { if (!el || el.hidden) return; lauf++; el.hidden = true; const f = zuF; zuF = null; f && f() }
 
+async function fragen(b) {
+  b.disabled = true;
+  try { await (await import('./zeit-sicht.js')).anfragen(b.dataset.u); b.textContent = 'Angefragt' }
+  catch (e) { console.warn('Spielzeit-Anfrage', e); b.disabled = false; b.textContent = navigator.onLine ? 'Hat nicht geklappt – nochmal' : 'Dafür braucht es Internet' }
+}
+
 async function holen(uid) {
   const [D, { F, R }] = await Promise.all([B.laden(), import('./fb.js')]);
+  let zu = false;
   const [serie, zeit] = await Promise.all([
     F.get(R('challenge/' + uid)).then(s => s.val()).catch(() => null),
-    F.get(R('zeit/' + uid)).then(s => s.val()).catch(() => null)   // nicht freigegeben → gesperrt → kein Abschnitt
+    F.get(R('zeit/' + uid)).then(s => s.val()).catch(() => { zu = true; return null })   // nicht freigegeben → gesperrt
   ]);
-  return { D, serie, zeit };
+  const frage = zu && uid !== D.ich ? await (await import('./zeit-sicht.js')).anfrageStand(F, R, D.ich, uid) : '';
+  return { D, serie, zeit, frage };
 }
 const dauer = s => s < 60 ? 'unter 1 Min' : s < 3600 ? Math.round(s / 60) + ' Min'
   : Math.floor(s / 3600) + ' Std ' + Math.floor((s % 3600) / 60) + ' Min';
 const zeile = (a, b) => `<div class="z"><span>${esc(a)}</span><b>${esc(b)}</b></div>`;
 const teil = (titel, innen) => `<section><h4>${titel}</h4>${innen}</section>`;
 
-function inhalt(p, { D, serie, zeit }) {
+function inhalt(p, { D, serie, zeit, frage }) {
   const titel = (D.rek && D.rek.titel) || {};
   const rek = B.rekordListe(D.rek, SPIELE).filter(r => r.uid === p.uid);
   const r = B.rangliste(D.eintraege, D.namen).find(x => x.key === p.uid) || { partien: 0, siege: 0 };
@@ -74,5 +86,7 @@ function inhalt(p, { D, serie, zeit }) {
     ${v.n ? teil('Ihr zwei', zeile(`Du : ${p.name}`, `${v.a} : ${v.b}`)) : ''}
     ${teil('Rekorde', rek.map(x => zeile(x.name + x.zusatz, `${x.w} ${x.einheit}`)).join('') || '<p>Noch keine.</p>')}
     ${zeiten.length ? teil('Spielzeit', zeile('Gesamt', dauer(zeiten.reduce((a, x) => a + x[1], 0)))
-      + zeiten.map(([id, n]) => zeile(name(id), dauer(n))).join('')) : ''}`;
+      + zeiten.map(([id, n]) => zeile(name(id), dauer(n))).join('')) : ''}
+    ${frage ? teil('Spielzeit', `<button class="frag" data-u="${esc(p.uid)}" ${frage === 'offen' ? 'disabled' : ''}>${frage === 'offen'
+      ? 'Angefragt' : 'Spielzeit anfragen'}</button>`) : ''}`;
 }

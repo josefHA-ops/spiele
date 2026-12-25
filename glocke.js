@@ -4,6 +4,7 @@
        schreibt der Push-Dienst auf dem NUC (rekord, dran, ticket) bzw. der Gastgeber (abgelehnt = Absage aufs Anklopfen)
      - Einladungen (einladungen/<uid>, über tisch.js) mit „Annehmen“ / „Ablehnen“
      - Anklopfen an meinem Tisch (nur Gastgeber, über tisch.js) mit „Reinlassen“ / „Ablehnen“
+     - Spielzeit-Anfragen (zeitanfrage/<uid>, zeit-sicht.js) mit „Erlauben“ / „Nein“, ohne Push
      - neue Spiele in der Sammlung (auf dem Handy gemerkt, im Account gesichert: glocke-spiele)
    Neue Arten: in ART eintragen (Symbol, Sammeltext) und im Push-Dienst bzw. Absender schreiben. */
 import { SPIELE } from './spiele.js';
@@ -17,13 +18,14 @@ const ART = {
   dran: { s: '🎲', viele: n => `Du bist an ${n} Tischen dran` },
   einladung: { s: '✉️' },
   anklopfen: { s: '🚪' },
+  zeit: { s: '⏱️' },
   abgelehnt: { s: '🙅', viele: n => `${n} Absagen` },
   neu: { s: '✨', viele: n => `${n} neue Spiele` },
   info: { s: '📣', viele: n => `${n} Neuigkeiten` },
   ticket: { s: '📝', viele: n => `${n} Antworten auf deine Tickets` }
 };
 
-let fb = null, uid = null, off = null, db = {}, onChange = () => { }, offen = false, auf = null, detail = null, fehler = '';
+let fb = null, uid = null, off = null, db = {}, anfr = {}, onChange = () => { }, offen = false, auf = null, detail = null, fehler = '';
 const lokalGelesen = () => new Set(ls.get('glocke-gelesen') || []);
 function lokalLesen(ids) { const s = lokalGelesen(); ids.forEach(i => s.add(i)); ls.set('glocke-gelesen', [...s].slice(-300)) }
 
@@ -53,6 +55,8 @@ function neueSpiele() {
 function eintraege() {
   const gel = lokalGelesen(), L = [];
   for (const [id, x] of Object.entries(db)) if (x && x.a) L.push({ id, quelle: 'db', art: x.a, kurz: x.k || '', lang: x.l || '', ziel: x.z || '', t: x.t || 0, gelesen: !!x.r, g: x.g || '', vn: x.vn || '' });
+  for (const [von, x] of Object.entries(anfr)) if (x && !x.nein) L.push({ id: 'zeit_' + von, quelle: 'zeit', von, art: 'zeit',
+    kurz: `${x.n || 'Jemand'} möchte deine Spielzeit sehen`, t: x.t || 0, gelesen: gel.has('zeit_' + von + (x.t || '')) });
   const t = T();
   if (t) {
     for (const [from, e] of t.einladungen) L.push({ id: 'einl_' + from, quelle: 'einl', from, art: 'einladung', kurz: `${e.von || 'Jemand'} lädt dich an den Tisch ein`, t: e.t || 0, gelesen: gel.has('einl_' + from + (e.t || '')) });
@@ -63,7 +67,8 @@ function eintraege() {
   if (st && st.info) for (const [iid, tt] of Object.entries(st.info)) { const x = INFOS.find(y => y.id === iid); if (x) L.push({ id: 'info_' + iid, quelle: 'info', art: 'info', kurz: x.k, lang: x.l, t: tt, gelesen: gel.has('info_' + iid) }) }
   return L.sort((a, b) => b.t - a.t);
 }
-const lokalId = x => x.quelle === 'einl' ? 'einl_' + x.from + x.t : x.quelle === 'klopf' ? 'klopf_' + x.von + x.t : x.id;
+const lokalId = x => x.quelle === 'einl' ? 'einl_' + x.from + x.t : x.quelle === 'klopf' ? 'klopf_' + x.von + x.t
+  : x.quelle === 'zeit' ? 'zeit_' + x.von + x.t : x.id;
 export const anzahl = () => eintraege().filter(x => !x.gelesen).length;
 
 async function lesen(L) {
@@ -99,6 +104,7 @@ function zeile(x) {
   let h = `<button class="gl-m${x.gelesen ? '' : ' neu'}" data-g="m" data-id="${esc(x.id)}">${sym} ${esc(x.kurz)}<small>${wann(x.t)}</small></button>`;
   if (x.art === 'einladung') h += `<div class="gl-k"><button class="ja" data-g="einl-ja" data-id="${esc(x.id)}">Annehmen</button><button data-g="einl-nein" data-id="${esc(x.id)}">Ablehnen</button></div>`;
   if (x.art === 'anklopfen') h += `<div class="gl-k"><button class="ja" data-g="klopf" data-id="${esc(x.id)}">Reinlassen / Ablehnen</button></div>`;
+  if (x.art === 'zeit') h += `<div class="gl-k"><button class="ja" data-g="zeit-ja" data-id="${esc(x.id)}">Erlauben</button><button data-g="zeit-nein" data-id="${esc(x.id)}">Nein</button></div>`;
   if (x.art === 'rekord' && /^spiel:/.test(x.ziel)) h += `<div class="gl-k"><button class="ja" data-g="spielen" data-id="${esc(x.id)}">Jetzt spielen</button></div>`;
   return h;
 }
@@ -155,6 +161,12 @@ async function klick(e) {
     if (g === 'einl-ja') return schliessen();
     return zeigen();
   }
+  if (g === 'zeit-ja' || g === 'zeit-nein') {
+    b.disabled = true;
+    try { await (await import('./zeit-sicht.js')).antworte(x.von, g === 'zeit-ja') }
+    catch (err) { console.warn('Spielzeit-Anfrage', err); fehler = navigator.onLine ? 'Hat nicht geklappt. Bitte später nochmal probieren.' : 'Dafür braucht es Internet.' }
+    return zeigen();   // der Eintrag verschwindet über den Lauscher
+  }
   if (g === 'klopf') { lokalLesen([lokalId(x)]); schliessen(); return T().klopfDialog(x.von) }
   if (g === 'spielen') { await lesen([x]); location.href = x.ziel.slice(6); return }
   if (g === 'm') {
@@ -177,7 +189,11 @@ export async function start(cb) {
   try { fb = fb || await import('./fb.js'); await fb.auth.authStateReady() } catch (e) { return }
   const u = fb.auth.currentUser && !fb.auth.currentUser.isAnonymous ? fb.auth.currentUser.uid : null;
   if (u === uid) return onChange();
-  if (off) { off(); off = null } db = {}; uid = u;
-  if (uid) off = fb.F.onValue(fb.R('glocke/' + uid), s => { db = s.val() || {}; if (offen) zeigen(); onChange() }, () => { });
+  if (off) { off(); off = null } db = {}; anfr = {}; uid = u;
+  if (uid) {
+    const hoer = (pfad, f) => fb.F.onValue(fb.R(pfad + uid), s => { f(s.val() || {}); if (offen) zeigen(); onChange() }, () => { });
+    const a = hoer('glocke/', v => { db = v }), z = hoer('zeitanfrage/', v => { anfr = v });
+    off = () => { a(); z() };
+  }
   onChange();
 }
