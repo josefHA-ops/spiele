@@ -4,16 +4,16 @@ import { spitz } from '../spitz.js';
 import { SPIELE } from '../spiele.js';
 import * as Zeit from './spielzeit.js';
 import { Z, esc, admin, bild, bilanz, key, name, sheet, tagText } from './zustand.js';
-import { haeufigster, partie, rangZeilen, rekordeVon, zahlen } from './anzeige.js';
+import { haeufigster, rangZeilen, rekordeVon, zahlen } from './anzeige.js';
 const I = window.I, ZU = '<button class="btn main breit unten" data-x="zu">Zurück</button>';
 const rekordZeile = (r, mitName) => `<div class="zeile"><span class="text"><b>${esc(mitName ? r.wer : r.name)}</b><span>${esc(r.zusatz ? r.zusatz.slice(3) : 'Rekord')}</span></span>
   <strong>${esc(r.w)}<small>${esc(r.einheit)}</small></strong></div>`;
 
 let wer = '', gegen = '';
 export function person(k, g) {
-  const { D } = Z; wer = k; gegen = g || (k === D.ich ? haeufigster(k) : D.ich);
+  const { D } = Z; wer = k; gegen = k === D.ich ? g || haeufigster(k) : D.ich;   // andere nur mit mir vergleichen, nicht untereinander
   const P = B.spielerListe(D.eintraege, D.namen).filter(p => p.key !== k), b = bilanz(k), R = B.rekordListe(D.rek, SPIELE).filter(r => r.uid === k), S = Zeit.stand();
-  if (!P.some(p => p.key === gegen)) gegen = haeufigster(k) || '';
+  if (!P.some(p => p.key === gegen)) gegen = '';
   if (S === null) Zeit.laden().then(() => { const el = document.querySelector('#sheet [data-zeit]'); if (el && wer === k) el.innerHTML = zeit(k) });
   const rein = B.spielerListe(D.eintraege, D.namen).some(p => p.key === k) ? name(k) : ((Array.isArray(S) && S.find(x => x.uid === k)) || {}).name || '?';
   sheet(`<h3>${esc(rein)}${k === D.ich ? ' <small>(du)</small>' : ''}</h3>${zahlen(b)}
@@ -23,8 +23,8 @@ export function person(k, g) {
 export const andererGegner = g => { gegen = g; const el = document.querySelector('#duell'); if (el) el.innerHTML = duell(B.spielerListe(Z.D.eintraege, Z.D.namen).filter(p => p.key !== wer)) };
 function duell(P) {
   const { D } = Z, V = B.vergleich(D.eintraege, D.namen, wer, gegen), na = name(wer), nb = name(gegen), L = V.letztes;
-  const kopf = `<div class="vs"><span>${esc(na)}</span><b>${V.a} : ${V.b}</b><select data-gegen aria-label="Vergleichen mit">${P.map(p =>
-    `<option value="${esc(p.key)}" ${p.key === gegen ? 'selected' : ''}>${esc(spitz(p.key, p.name))}</option>`).join('')}</select></div>`;
+  const kopf = `<div class="vs"><span>${esc(na)}</span><b>${V.a} : ${V.b}</b>${wer === D.ich ? `<select data-gegen aria-label="Vergleichen mit">${P.map(p =>
+    `<option value="${esc(p.key)}" ${p.key === gegen ? 'selected' : ''}>${esc(spitz(p.key, p.name))}</option>`).join('')}</select>` : `<span>${esc(nb)}</span>`}</div>`;
   if (!V.n) return kopf + '<p class="leer">Noch nicht zusammen gespielt.</p>';
   const gew = L.w === 'a' ? na : L.w === 'b' ? nb : null;
   return kopf + Object.entries(V.spiele).sort((x, y) => y[1].n - x[1].n).map(([s, r]) => `<div class="gegen"><b>${r.a}</b><span>${esc(s)}<span class="balken zwei"><u style="flex:${r.a}"></u><i style="flex:${r.gleich}"></i><u style="flex:${r.b}"></u></span></span><b>${r.b}</b></div>`).join('')
@@ -38,8 +38,7 @@ function zeit(k) {
 export function spiel(id) {
   const E = Z.D.eintraege.filter(e => e.spiel === id), R = rekordeVon(id); if (!E.length) return;
   sheet(`<h3>${bild(id)}${esc(E[0].name)}</h3>${R.length ? `<h2>Rekorde</h2><div class="karte">${R.map(r => rekordZeile(r, true)).join('')}</div>` : ''}
-    <h2>Rangliste</h2><div class="karte">${rangZeilen(B.rangliste(E, Z.D.namen), 5)}</div>
-    <h2>Zuletzt gespielt<button class="mehr" data-alle="${esc(id)}">Alle ${E.length} ›</button></h2><div class="karte">${E.slice(0, 3).map(e => partie(e, true)).join('')}</div>${ZU}`);
+    <h2>Rangliste</h2><div class="karte">${rangZeilen(B.rangliste(E, Z.D.namen), 5)}</div>${ZU}`);
 }
 const darfAendern = e => admin() || (e.quelle === 'echt' && e.von === Z.D.ich);
 export function details(id) {

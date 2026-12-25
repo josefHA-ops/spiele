@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Baut die Testversion:  node admin/testversion/bauen.js <Ordner mit der neuen App> <testliste.json> [Ziel, sonst ./probe]
    Kopiert die App-Dateien nach probe/ und setzt testversion.js ein. Danach committen und pushen (nur probe/ ändert sich, die normale App nicht).
-   testliste.json: [{ id, titel, text, seite? }] – id nie wiederverwenden, sonst steht die alte Antwort dort. */
+   testliste.json: [{ id, titel, text, seite? | seiten? [[Text, Link]], wahl? }] – id nie wiederverwenden, sonst steht die alte Antwort dort. */
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const hier = path.resolve(__dirname, '../..'), [von, listeDatei, ziel = path.join(hier, 'probe')] = process.argv.slice(2);
 if (!von || !listeDatei) { console.error('Aufruf: bauen.js <App-Ordner> <testliste.json> [Ziel]'); process.exit(1) }
@@ -22,10 +22,10 @@ for (const f of dateien) {
     if (!t.includes(stand)) throw Error('sw.js: CACHE nicht gefunden');
     t = ersetze(t, "k.startsWith('spiele-') && k !== CACHE", "k.startsWith('probe-') && k !== CACHE", f);
     t = ersetze(t, "if (url.pathname.startsWith(PROBE)) return;", '', f);
-    t = ersetze(t, "const FILES = [", "const FILES = ['testversion.js', 'testliste.js', 'testliste.json', ", f);
+    t = ersetze(t, "const FILES = [", "const FILES = ['testversion.js', 'testliste.js', 'testlagen.js', 'testliste.json', ", f);
   }
   fs.writeFileSync(z, t);
 }
-for (const f of ['testversion.js', 'testliste.js']) fs.copyFileSync(path.join(__dirname, f), path.join(ziel, f));
+for (const f of ['testversion.js', 'testliste.js', 'testlagen.js']) fs.copyFileSync(path.join(__dirname, f), path.join(ziel, f));
 fs.writeFileSync(path.join(ziel, 'testliste.json'), JSON.stringify(liste, null, 1));
 console.log(`Testversion gebaut: ${dateien.length} Dateien, ${liste.length} Punkte, Version ${JSON.parse(fs.readFileSync(path.join(von, 'version.json'))).v}`);

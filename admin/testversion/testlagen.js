@@ -1,0 +1,38 @@
+/* Testversion: fertige Spielsituationen zum Ausprobieren (Josef 25.12.2026). Aufruf: <spiel>.html?lage=<Name>, Link in testliste.json.
+   Läuft vor den Skripten der Seite und legt den Spielstand hin, als wäre man mitten im Spiel. Neu laden = Situation von vorne.
+   Neue Lage: Eintrag in LAGEN (Name → Funktion). Nur in der Testversion, der echte Spielstand bleibt unberührt. */
+(() => {
+  const lage = new URLSearchParams(location.search).get('lage'); if (!lage) return;
+  const ls = { get: k => { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set: (k, v) => localStorage.setItem(k, JSON.stringify(v)) };
+  const ich = ((ls.get('konto') || {}).display || ls.get('net-name') || 'Du').slice(0, 14);
+  /* Aufstellung wie nach „Los!“: ich zuerst, dann die Computer */
+  function laeuft(id, cpus, regeln) {
+    ls.set('net-' + id, null);
+    ls.set('ablauf:' + id, { phase: 'spiel', tisch: null, setup: { spieler: [{ id: 'L0', name: ich, art: 'mensch' }, ...cpus.map((name, i) => ({ id: 'c' + i, name, art: 'cpu', stufe: 1 }))], regeln, start: 0, tisch: false, runde: 1, lauf: 'lage' + Date.now().toString(36) } });
+  }
+  const E = 0, G = 1, H = 2, S = 3, k = (s, r) => ({ s, r });   // Karten: r 0 = Siebener … 6 = Max (König), 7 = Sau
+  function neunerln(haende, oben, mehr) {
+    laeuft('neunerln', ['Hans', 'Resi'], { konter: true, strafe: 2, extrem: true });
+    const weg = [...haende.flat(), ...oben].map(c => c.s + '-' + c.r), rest = [];
+    for (let s = 0; s < 4; s++) for (let r = 0; r < 8; r++) if (!weg.includes(s + '-' + r)) rest.push(k(s, r));
+    for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]] }
+    ls.set('nn-game', { n: 3, names: [ich, 'Hans', 'Resi'], human: [true, false, false], konter: true, extrem: true, strafe: 2, dealer: 2, round: 1, wins: [0, 0, 0],
+      hands: haende, pile: oben, stock: rest, wish: null, pen: 0, penK: false, penZu: false, sub: null, drew: false, drawn: null, phase: 'play', turn: 0, msg: '', last: null,
+      klopf: [false, false, false], vg: null, vgz: [0, 0, 0], ...mehr });
+  }
+  const LAGEN = {
+    /* Resi legt gleich die Herz-7 auf den Max: ich muss 6 ziehen, obwohl ich zwei Siebener habe */
+    'herz7-ich-ziehe'() { neunerln([[k(E, 0), k(S, 0), k(G, 4), k(S, 5)], [k(E, 3), k(G, 5), k(S, 4)], [k(H, 0), k(E, 4), k(G, 1), k(S, 6)]], [k(H, 4), k(H, 6)],
+      { turn: 2, pen: 4, penK: true, last: { p: 1, c: k(H, 6) }, msg: 'Hans legt den Herz-Max – Resi muss 4 ziehen oder die Herz-7 legen' }) },
+    /* Ich habe die Herz-7: Hans muss danach 6 ziehen, obwohl er eine Siebener hat */
+    'herz7-ich-lege'() { neunerln([[k(H, 0), k(E, 4), k(G, 1), k(S, 5)], [k(E, 0), k(E, 3), k(G, 5), k(S, 4)], [k(G, 4), k(E, 5), k(S, 6)]], [k(H, 4), k(H, 6)],
+      { pen: 4, penK: true, last: { p: 2, c: k(H, 6) }, msg: 'Resi legt den Herz-Max – du musst 4 ziehen oder die Herz-7 legen' }) },
+    /* Kniffel: gleich am Würfeln, allein */
+    'kniffel-wuerfeln'() {
+      ls.set('ablauf:kniffel', null); ls.set('net-kniffel', null); ls.set('ablauf-allein:kniffel', { leute: [{ id: 'L0', name: ich }], cpus: [], reihe: [], start: 'L0' });
+      ls.set('regeln-kniffel', { modus: 'digital', tipps: true });
+      const u = setInterval(() => { const b = document.querySelector('#ablauf .los'); if (b) { clearInterval(u); b.click() } }, 100); setTimeout(() => clearInterval(u), 8000);
+    }
+  };
+  if (LAGEN[lage]) LAGEN[lage](); else console.warn('Unbekannte Lage', lage);
+})();

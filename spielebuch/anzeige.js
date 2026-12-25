@@ -1,4 +1,4 @@
-/* Spielebuch: die vier Bereiche Überblick, Rangliste, Spiele, Partien */
+/* Spielebuch: die vier Bereiche Überblick, Rangliste, Spiele; Partien nur für den Verwalter */
 import * as B from '../buch.js';
 import { spitz } from '../spitz.js';
 import { SPIELE } from '../spiele.js';
@@ -51,7 +51,7 @@ function blick() {
     duell = `<h2>Dein häufigster Gegner</h2><div class="karte"><button class="zeile duell" data-wer="${esc(gegner)}"><span class="text"><b>${esc(name(gegner))}</b><span>${V.n} gemeinsame Partien</span></span><strong>${V.a} : ${V.b}</strong><i>›</i></button></div>` }
   return `${b.n ? `<h2>Deine Bilanz</h2><button class="karte flach" data-wer="${esc(D.ich)}">${zahlen(b)}</button>` : ''}
     <h2>Titel</h2><div class="titel">${titel}</div>${duell}
-    <h2>Zuletzt gespielt<button class="mehr" data-tab="partien">Alle ›</button></h2><div class="karte">${D.eintraege.slice(0, 3).map(e => partie(e, true)).join('') || leer()}</div>`;
+    ${D.eintraege.length ? '' : leer()}${admin() ? `<button class="btn breit" data-tab="partien">Partien verwalten ${I.knopf('Nur du siehst diesen Knopf, zum Verbessern und Nachtragen.')}</button>` : ''}`;
 }
 const leer = () => `<p class="leer">Noch keine Partien. ${I.knopf('Spiele in der App tragen sich am Ende selbst ein, nicht gegen den Computer.')}</p>`;
 

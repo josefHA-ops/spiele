@@ -1,11 +1,11 @@
-// Kniffel – Würfeln durch Schütteln (Ticket 36). Probe: nur beim Verwalter (Josef 25.12.), Stufe im Feld über dem Block.
+// Kniffel – Würfeln durch Schütteln (Ticket 36). Für alle, Stärke im Menü ☰. iPhone: aus, bis man es dort einschaltet (fragt um Erlaubnis).
 // Löst nur aus, wenn gerade der Würfel-Knopf da ist; nach jedem Wurf muss das Handy erst kurz ruhig sein.
 (function (KN) {
-  if (!(window.Auth && Auth.konto && Auth.konto.admin)) return;
+  KN.schuettelMenue = () => [];
   const KEY = 'kniffel-schuetteln', STUFEN = [['aus', 'Aus', 0], ['leicht', 'Leicht', 8], ['mittel', 'Mittel', 13], ['fest', 'Fest', 20]];   // Ruck in m/s² ohne Schwerkraft
   const RUCKE = 3, FENSTER = 1000, RUHE = 600;   // so viele Richtungswechsel in dieser Zeit · Pause bis zum nächsten Wurf
-  let stufe = 'mittel', schwer = null, letzter = null, rucke = [], warte = false, laut = 0, kam = false, an = false;
-  try { stufe = localStorage.getItem(KEY) || stufe } catch (e) { }
+  let stufe = 'mittel', schwer = null, letzter = null, rucke = [], warte = false, laut = 0, kam = false, an = false, gemerkt = null;
+  try { gemerkt = localStorage.getItem(KEY); stufe = gemerkt || stufe } catch (e) { }
   const $ = s => document.querySelector(s), grenze = () => (STUFEN.find(s => s[0] === stufe) || STUFEN[2])[2];
   const frei = () => { const o = $('#ablauf'); return !document.hidden && !(o && !o.hidden) && !$('#sheet.open,#ab-sheet,#ab-pause,#ab-ende,#live-log') };
 
@@ -30,18 +30,22 @@
   }
   function hoeren() { if (an) return; an = true; addEventListener('devicemotion', ruck) }
   const D = window.DeviceMotionEvent, fragt = D && typeof D.requestPermission === 'function';   // iPhone: erst nach Antippen erlaubt
+  if (!D) return;
+  if (fragt && !gemerkt) stufe = 'aus';
+  async function erlaubnis() {
+    if (!fragt || an) return true;
+    if (await D.requestPermission().catch(() => '') === 'granted') return true;
+    KN.toast('Bewegung ist nicht erlaubt.'); return false;
+  }
   async function waehle(s) {
     stufe = s; try { localStorage.setItem(KEY, s) } catch (e) { }
-    zeichne(); if (s === 'aus') return;
-    if (fragt && !an) { const ok = await D.requestPermission().catch(() => ''); if (ok !== 'granted') { KN.toast('Bewegung ist nicht erlaubt.'); return } }
+    if (s === 'aus' || !await erlaubnis()) return;
     hoeren(); setTimeout(() => { if (!kam) KN.toast('Dieses Gerät meldet kein Schütteln.') }, 1500);
   }
-  const st = document.createElement('style');
-  st.textContent = '#schuetteln{display:flex;gap:4px;align-items:center;padding:4px 6px}#schuetteln[hidden]{display:none}#schuetteln span{padding:0 4px;font-weight:600;color:var(--blue);white-space:nowrap}#schuetteln button{flex:1;min-height:44px;border:0;border-radius:6px;background:var(--soft);color:var(--ink);font-weight:600;font-size:16px;padding:0}#schuetteln button[aria-pressed=true]{background:var(--blue);color:var(--card)}';
-  const box = document.createElement('section'); box.id = 'schuetteln'; box.className = 'card';
-  function zeichne() { box.innerHTML = '<span>📳</span>' + STUFEN.map(s => `<button data-st="${s[0]}" aria-label="Schütteln: ${s[1]}" aria-pressed="${s[0] === stufe}">${s[1]}</button>`).join('') }
-  box.onclick = e => { const b = e.target.closest('[data-st]'); if (b) { e.stopPropagation(); waehle(b.dataset.st) } };
-  document.head.append(st); $('#dicebox').after(box); zeichne();
-  const zeig = () => { box.hidden = $('#dicebox').hidden }; new MutationObserver(zeig).observe($('#dicebox'), { attributes: true }); zeig();
-  if (D && !fragt) hoeren();
+  KN.schuettelMenue = () => {
+    const i = Math.max(0, STUFEN.findIndex(s => s[0] === stufe)), n = STUFEN[(i + 1) % STUFEN.length];
+    return [{ text: `📳 Schütteln: ${STUFEN[i][1]} (antippen = ${n[1]})`, tipp: () => waehle(n[0]) }];
+  };
+  if (!fragt) hoeren();
+  else if (stufe !== 'aus') addEventListener('click', async () => { if (await erlaubnis()) hoeren() }, { once: true });   // eingeschaltet: beim ersten Tipp auf der Seite wieder anmelden
 })(window.KN = window.KN || {});

@@ -49,7 +49,19 @@
   /* Wer nur über einen Testtisch hier ist, kommt nach dem Tisch von selbst zurück in die echte App */
   let warDa = false;
   if (holen.call(ss, AN) === 'tisch') setInterval(() => { const da = !!localStorage.getItem('tisch'); if (warDa && !da) { warDa = false; setTimeout(beenden, 2000) } else if (da) warDa = true }, 1000);
-  window.Testversion = { schutz, beenden, liste: () => import('./testliste.js').then(m => m.oeffnen()) };
+  if (q.has('lage')) document.write('<script src="testlagen.js"></' + 'script>');   // fertige Spielsituation
+
+  /* Schrift zum Ausprobieren: Die neue Schrift wird unter dem Namen der alten geladen, so ändert sich alles auf einmal */
+  let stil = null;
+  function schriftAn(css) { if (stil) stil.remove(); stil = document.createElement('style'); stil.textContent = css || ''; document.documentElement.appendChild(stil) }
+  async function schrift(name) {
+    if (!name) { localStorage.removeItem('tv-schrift'); return schriftAn('') }
+    const r = await fetch(`https://fonts.googleapis.com/css2?family=${name.replace(/ /g, '+')}:wght@500;600;700&display=swap`); if (!r.ok) throw Error('Schrift ' + r.status);
+    const css = (await r.text()).split(`'${name}'`).join("'Fredoka'"); localStorage.setItem('tv-schrift', JSON.stringify({ name, css })); schriftAn(css);
+  }
+  schrift.jetzt = () => { try { return JSON.parse(localStorage.getItem('tv-schrift')).name } catch (e) { return '' } };
+  try { schriftAn(JSON.parse(localStorage.getItem('tv-schrift')).css) } catch (e) { }
+  window.Testversion = { schutz, beenden, schrift, liste: () => import('./testliste.js').then(m => m.oeffnen()) };
 
   /* Woran man sie erkennt: oranger Rand oben auf jeder Seite, auf der Startseite ein Knopf zur Liste */
   const css = document.createElement('style');

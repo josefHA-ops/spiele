@@ -26,8 +26,8 @@ self.addEventListener('fetch', e => {
   if (/\/version\.json$/.test(url.pathname)) return;   // v62: Versions-Nummer immer frisch aus dem Internet
   if (new URL(e.request.url).origin !== location.origin && !KEEP.test(e.request.url)) return;
   e.respondWith(caches.open(CACHE).then(async c => {
-    const hit = await c.match(e.request, { ignoreSearch: true });
-    const same = new URL(e.request.url).origin === location.origin;
+    const same = url.origin === location.origin;
+    const hit = await c.match(e.request, { ignoreSearch: same });   // bei Google-Schriften steht die Schrift hinter dem „?“
     const net = fetch(same ? new Request(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }) : e.request).then(r => {
       if (r && (r.ok || r.type === 'opaque')) c.put(e.request, r.clone());
       return r;

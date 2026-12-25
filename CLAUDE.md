@@ -49,7 +49,7 @@ Gilt zusätzlich zu /home/claude/projekte/CLAUDE.md (Deutsch, duzen, Josef kann 
 - Texte: Deutsch, Du-Form, kurz. Keine Fachwörter.
 - Wer dran ist, immer über `Live.zug(i)`; was passiert ist, über `Live.ereignis(text)`. Große Ansagen (`Live.gross`) sparsam, nie das Spielfeld lange verdecken.
 - Gegnerzüge sichtbar machen (kurz hervorheben), nicht nur still ändern.
-- Einstellung „Animationen wenig“ respektieren (`Live.viel`).
+- Animationen sind immer an (Josef 25.12.2026), keinen Schalter dafür einbauen.
 - Führt ein Knopf zu einer Stelle weiter unten/oben (Josef 23.12.): immer `hinzeigen()` aus hinzeigen.js (mittig, 3 s goldener Rahmen).
 - Gemeinsame Anpassungen gehören in ui.css, nicht in jede Seite einzeln.
 - Vor dem Push Screenshot bei 360×640 prüfen (Skill `ui-check`).
