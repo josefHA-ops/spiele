@@ -11,12 +11,12 @@ function renderSpiel(){
   KT.vor(el);
   const T=totals(),n=ST.g.n,ph=ST.g.phase,me=ME(),my=ST.g.hands[me]||[];
   const dran=ph==='bid'||ph==='play'?ST.g.turn:ph==='trump'?ST.g.dealer:-1;
-  /* Ticket 10: Sitzkreis im Uhrzeigersinn; beim Ansagen große Ansage-Zahl, im Spiel groß „gemacht/angesagt“ (z. ST.B. 1/2) */
+  /* Ticket 10: Sitzkreis im Uhrzeigersinn; beim Ansagen große Ansage-Zahl, im Spiel groß „gemacht/angesagt“ (z. B. 1/2) */
   const ansage=ph==='trump'||ph==='bid';
   const gross=i=>{const b=ST.g.bids[i];
-    if(b==null)return dran===i&&ph==='bid'?'<span class="kt-ST.g-denkt">…</span>':'<span class="kt-ST.g-frage">?</span>';
+    if(b==null)return dran===i&&ph==='bid'?'<span class="kt-g-denkt">…</span>':'<span class="kt-g-frage">?</span>';
     if(ansage)return`${b}`;
-    const w=ST.g.won[i];return`<span class="${w===b?'kt-ST.g-gut':w>b?'kt-ST.g-drueber':''}">${w}/${b}</span>`};
+    const w=ST.g.won[i];return`<span class="${w===b?'kt-g-gut':w>b?'kt-g-drueber':''}">${w}/${b}</span>`};
   const klein=i=>ansage?(ST.g.bids[i]==null?'sagt noch an':'angesagt'):`${T[i]} P.`;
   let h=`<div class="felt kt">`+KT.kreis({n,me,dran,farbe:i=>Live.farbe(i),name:i=>esc(ST.g.names[i]),gross,klein,
     chip:i=>i===ST.g.dealer?'gibt':(ph==='play'||ph==='trickdone')&&i===ST.g.leader&&ST.g.trick.length?'raus':''});
