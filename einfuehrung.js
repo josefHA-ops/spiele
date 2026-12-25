@@ -27,7 +27,7 @@ const standalone = () => matchMedia('(display-mode: standalone)').matches || nav
 let Z = null;   // {modus:'test'|'echt', i, sb:{…Sandbox der Einrichtung}, art:'neu'|'zweit', fertig}
 const key = m => (m === 'test' ? 'einf-test:' : 'einf:') + (konto() || {}).uid;
 const storeKey = m => m === 'test' ? 'einfuehrung-test' : 'einfuehrung';
-function sichern() { if (!Z || Z.geraet) return; ls.set(key(Z.modus), Z); if (window.Konto) Konto.store.set(storeKey(Z.modus), { ...Z, t: Date.now() }).catch(() => { }) }
+function sichern() { if (!Z || Z.geraet || Z.nochmal) return; ls.set(key(Z.modus), Z); if (window.Konto) Konto.store.set(storeKey(Z.modus), { ...Z, t: Date.now() }).catch(() => { }) }
 
 /* ---------- Schritte ---------- */
 const PUNKTE_T1 = ['name', 'google', 'home', 'bild', 'push', 'mag'];
@@ -175,7 +175,7 @@ function dotsHtml() {
    o.durch = der richtige Tipp geht an die echte App durch (z. B. Feld aufmachen), sonst wird er nur gespielt. o.kap = Themenkarte. */
 function buehne(html, zielSel, fn, text, o = {}) {
   rahmen(); warte = false; stufe = 0; t0 = Date.now(); durchlassen = !!o.durch;
-  el.innerHTML = `<div class="eb${html == null ? ' leer' : ''}${o.kap ? ' kapb' : ''}${o.blau ? ' blau' : ''}">${html || ''}</div><div class="loch" hidden></div><div class="hand" hidden>👆</div><div class="pfeil" hidden></div><div class="blase" hidden></div>${dotsHtml()}${Z.modus === 'test' ? '<button class="x" data-ex="ende">✕ Test</button>' : ''}`;
+  el.innerHTML = `<div class="eb${html == null ? ' leer' : ''}${o.kap ? ' kapb' : ''}${o.blau ? ' blau' : ''}">${html || ''}</div><div class="loch" hidden></div><div class="hand" hidden>👆</div><div class="pfeil" hidden></div><div class="blase" hidden></div>${dotsHtml()}${Z.modus === 'test' ? '<button class="x" data-ex="ende">✕ Test</button>' : Z.nochmal ? '<button class="x" data-ex="ende">✕</button>' : ''}`;
   ziel = zielSel; zielFn = fn;
   if (text) { const b = el.querySelector('.blase'), k = kapitel(); b.innerHTML = `${k ? `<span class="kt">${esc(k)}</span>` : ''}${esc(text)}<button class="tipp" data-ex="tipp">💡 Zeig’s mir</button>`; b.hidden = false }
   cancelAnimationFrame(raf); lage();
@@ -370,10 +370,13 @@ function beenden(fertig) {
 export const laeuft = () => !!Z;
 /* Josef: „Einführung testen“ (Mein Bereich). art: 'neu' | 'zweit' */
 export function testen(art) { if (!konto()) return; Z = { modus: 'test', i: 0, art: art === 'zweit' ? 'zweit' : 'neu', sb: null }; sb(); sichern(); zeige() }
+/* Knopf „Einführung ansehen“ in der Hilfe (Josef 25.12.): nur der Rundgang, jederzeit mit ✕ zu, gespeichert wird nichts */
+function ansehen() { Z = { modus: 'echt', i: 0, art: 'zweit', nochmal: true, sb: null }; Z.i = schritte().indexOf('rundgang'); zeige() }
 /* Beim Öffnen der Startseite: angefangene Einführung fortsetzen (Test oder echt), sonst ggf. starten (nur wenn freigegeben) */
 export async function pruefen() {
   const k = konto(); if (!k || Z) return;
   if (document.querySelector('#konto:not([hidden])')) { clearTimeout(pruefen.t); pruefen.t = setTimeout(pruefen, 1000); return }   // erst nach dem Anmelde-Bildschirm
+  if (location.hash === '#einfuehrung') { history.replaceState(null, '', location.pathname + location.search); return ansehen() }
   const t = ls.get(key('test')) || await (window.Konto ? Konto.store.get('einfuehrung-test').catch(() => null) : null);
   if (t && !t.fertig && k.admin) { Z = { ...t, modus: 'test' }; return zeige() }
   if (!FREI || (navigator.webdriver && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !localStorage.getItem('einf-an'))) return;   // automatische Tests am Testsystem: nur mit einf-an

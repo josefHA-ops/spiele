@@ -12,7 +12,8 @@
    gruss(konto)           optional: kleiner Gruß im Ergebnis-Fenster (HTML), ohne Wirkung auf die Punkte.
    Solo.ereignis(text)    Ereigniszeile.  Solo.laeuft: true, solange gespielt wird (nicht in Pause/Countdown).
    Pause: Knopf ⏸ in der Leiste; automatisch, wenn die App verlassen wird, der Bildschirm ausgeht oder ein Anruf kommt.
-   Das Spielfeld ist in der Pause verdeckt, „Weiter“ startet mit 3-2-1.
+   Das Spielfeld ist in der Pause verdeckt, „Weiter“ startet mit 3-2-1: durchsichtige Zahl, das Feld ist dabei schon zu sehen (Josef 25.12.).
+   Solo.tot(stelle, bild) gleich beim Sturz aufrufen: ab da lässt sich der gespeicherte Lauf nicht mehr weiterspielen, nur noch werten.
    Speichern: solo-lauf:<id> im Handy (übersteht Schließen und Neustart). Beim Öffnen: „Weiterspielen“ oder „Neues Spiel“.
    Ein Lauf zählt genau einmal für die Bestenliste (beim Ende, bei „Aufhören“ oder wenn er durch „Neues Spiel“ verworfen wird).
    Bestenliste: eine je Spiel, mit Account in Firestore bestenliste/<spiel>_<uid> (nur eigener, nur besserer Wert),
@@ -60,7 +61,8 @@ const CSS=`
 #solo-pause h2{margin:0;font-size:34px}#solo-pause p{margin:0;opacity:.9}
 #solo-pause button{min-height:60px;min-width:220px;padding:0 30px;border-radius:30px;border:0;background:#2fb35a;color:#fff;font:700 24px Fredoka,system-ui,sans-serif;cursor:pointer}
 #solo-pause button.alt{min-height:48px;background:none;border:2px solid #ffffff80;font-size:18px}
-#solo-pause .cd{font-size:120px;font-weight:700;line-height:1}
+#solo-pause.zaehlt{background:none}
+#solo-pause .cd{font-size:190px;font-weight:700;line-height:1;opacity:.38;-webkit-text-stroke:3px #0c2340;paint-order:stroke fill}
 #solo-ev .lv{font-size:13px;padding:2px 8px}
 #solo-ev .mn{flex:none;min-height:40px;min-width:44px;border-radius:20px;border:2px solid #ffffffb0;background:none;color:#fff;font:600 20px Fredoka,system-ui,sans-serif;cursor:pointer}
 #solo-lvl{position:fixed;inset:0;z-index:57;pointer-events:none;box-shadow:inset 0 0 0 6px #ffd54a,inset 0 0 28px 10px #ffb300b0;opacity:0}
@@ -148,7 +150,7 @@ function startHtml(){
   ${listeBox()}${S.extra||''}
   </div>`;
 }
-function zeigeStart(){ui();laeuft=false;markVon=null;zielAus();psKnopf();ov.hidden=false;ov.innerHTML=startHtml();ladeListe()}
+function zeigeStart(){const g=ls.get(laufKey());if(g&&!g.stand)verwerfen();ui();laeuft=false;markVon=null;zielAus();psKnopf();ov.hidden=false;ov.innerHTML=startHtml();ladeListe()}
 async function ladeListe(){
   const k=konto();if(!k)return;
   const t=++ladeT;liste=null;malListe();
@@ -238,7 +240,7 @@ function ende(punkte){
 }
 /* laufend speichern (alle 2 s, bei jedem Level und jeder Pause) */
 function speichern(){
-  if(!laeuft||!S.stand||!lauf||aufg)return;
+  if(!laeuft||!S.stand||!lauf||aufg||ausId===lauf)return;
   try{const st=S.stand();if(st)ls.set(laufKey(),{id:lauf,level:lvl,punkte:pkt,stand:st,t:Date.now()})}catch(e){console.warn('Speichern',e)}
 }
 function beginne(stand,id,level,punkte,ab){
@@ -318,22 +320,25 @@ function rangHtml(){
 const toteKey=()=>'solo-tote:'+listId();
 /* je Eintrag {w: Stelle, b: Bild der Figur von damals}; alte Einträge waren nur die Zahl */
 function tote(){return(ls.get(toteKey())||[]).map(x=>typeof x==='number'?{w:x}:x).filter(x=>x&&typeof x.w==='number')}
-function tot(wert,bild){if(!S||!isFinite(wert))return;const a=tote();a.push({w:Math.round(wert),...(bild&&{b:bild})});ls.set(toteKey(),a.slice(-20))}
+/* Sturz: gespeicherten Lauf ohne Spielstand ablegen – wer die App jetzt schließt, kann nicht kurz davor weiterspielen; gewertet wird beim nächsten Öffnen */
+let ausId=null;
+function gestuerzt(){if(!laeuft||!lauf||aufg)return;ausId=lauf;ls.set(laufKey(),{id:lauf,level:lvl,punkte:pkt,t:Date.now()})}
+function tot(wert,bild){gestuerzt();if(!S||!isFinite(wert))return;const a=tote();a.push({w:Math.round(wert),...(bild&&{b:bild})});ls.set(toteKey(),a.slice(-20))}
 function ticket(){if(!konto()){ereignis('Fehler melden geht mit Account (Startseite → Mein Bereich).');return}import('./ticket.js').then(m=>m.oeffnen()).catch(()=>ereignis('Gerade nicht möglich – bitte später nochmal.'))}
-/* Pause: Spielfeld ganz verdeckt; „Weiter“ → 3-2-1 */
+/* Pause: Spielfeld ganz verdeckt; „Weiter“ → 3-2-1 über dem sichtbaren, stehenden Feld */
 const standText=()=>`Level ${lvl} · ${pkt} ${esc(S.einheit)}`;
 function fenster(){let d=document.getElementById('solo-pause');if(!d){d=document.createElement('div');d.id='solo-pause';document.body.appendChild(d)}return d}
 function pause(){
   if(!laeuft)return;speichern();clearTimeout(cdT);
   if(!pausiert){pausiert=true;S.pause&&S.pause()}
-  const d=fenster();
+  const d=fenster();d.className='';
   d.innerHTML=`<h2>Pause ${I.knopf('Dein Lauf ist gespeichert.')}</h2><p>${standText()}</p>${ziele.length&&!aufg?rangHtml():''}<button data-p="weiter">▶ Weiter</button><button class="alt" data-p="aufhoeren">${aufg?'Abbrechen':bleibt()?'Beenden':'Aufhören (zählt)'}</button>${konto()?'<button class="alt tk" data-p="ticket">Fehler melden / Idee</button>':''}`;
   d.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p==='weiter')countdown();if(b.dataset.p==='aufhoeren'){if(!aufg&&!bleibt())return ende(pkt);aufg=0;d.remove();clearInterval(speicherT);history.replaceState(null,'',location.pathname);zeigeStart()}if(b.dataset.p==='ticket')ticket()};
 }
 function countdown(){
-  const d=fenster();d.onclick=null;let n=3;clearTimeout(cdT);
+  const d=fenster();d.onclick=null;d.className='zaehlt';let n=3;clearTimeout(cdT);
   const zeig=()=>{if(n===0){d.remove();pausiert=false;S.weiter&&S.weiter();ereignis('Weiter geht’s!');return}
-    d.innerHTML=`<p>${standText()}</p><div class="cd">${n}</div><p>Mach dich bereit …</p>`;n--;cdT=setTimeout(zeig,800)};
+    d.innerHTML=`<div class="cd">${n}</div>`;n--;cdT=setTimeout(zeig,800)};
   zeig();
 }
 /* App verlassen, Bildschirm aus, Anruf → automatisch Pause */

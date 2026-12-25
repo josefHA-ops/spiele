@@ -116,8 +116,8 @@ function stamm(x,y1,y2){if(y2<=y1)return;if(J)return J.tor(cx,x,y1,y2,AS.SB);cx.
     cx.fill()}
   cx.fillStyle='#0003';cx.fillRect(x+AS.SB-8,y1,8,y2-y1);cx.restore()}
 function kranz(x,y,oben){if(J)return J.kranz(cx,x,y,AS.SB,oben);cx.fillStyle='#2e7d32';cx.beginPath();
-  cx.ellipse(x+AS.SB/2,y,AS.SB/2+6,6,0,0,7);cx.fill();cx.fillStyle='#d32f2f';
-  for(let i=0;i<4;i++){cx.beginPath();cx.arc(x+6+i*12,y,2,0,7);cx.fill()}}
+  const oy=oben?y-10:y;cx.roundRect(x,oy,AS.SB,10,3);cx.fill();cx.fillStyle='#d32f2f';   // genau so breit und hoch wie die Trefferfläche (Josef 25.12.)
+  for(let i=0;i<4;i++){cx.beginPath();cx.arc(x+6+i*12,oy+5,2,0,7);cx.fill()}}
 /* Die Figur jedes Themas (Josef/Steffi 22.12.: alle etwa gleich groß und mittig auf der Trefferfläche, die ist immer 22×14) */
 function figur(g,t){
   if(J)return J.flieger(g,t);
@@ -182,7 +182,7 @@ Solo.spiel({id:'alm-segler',name:'Segler',einheit:'Tore',
   <p>Lenke ihn durch die Lücken zwischen den Toren. Jedes durchflogene Tor zählt 1 Punkt.</p>
   <p>Berührt er ein Tor, den oberen Rand oder den Boden, ist der Flug vorbei. Alle 5 Tore kommt ein neues Level: etwas schneller, die Lücken etwas enger.</p>
   <p>Der Flieger wartet am Anfang, bis du das erste Mal tippst. Tippen geht auf dem großen Knopf unten oder auf dem Bild.</p>
-  <p><b>Level 1:</b> große Lücken, langsam. <b>Ab Level 5:</b> manche Lücken wandern langsam auf und ab, <b>ab Level 8</b> alle. Die Lücken werden nie so eng, dass er nicht mehr durchpasst.</p>
+  <p><b>Level 1:</b> große Lücken, langsam. <b>Ab Level 5:</b> manche Lücken wandern langsam auf und ab, <b>ab Level 8</b> alle. Die Lücken werden nie so eng, dass er nicht mehr durchpasst. Ab 60 Toren wird es nicht mehr schwerer.</p>
   <p>Ist dein Rekord über 40 Tore, darfst du ab 15 Toren starten, über 50 ab 20 Toren.</p>`,
   /* Josef 24.12.: Rekord über 40 Tore → Start bei 15 Toren (Level 4), über 50 → bei 20 (Level 5); die übersprungenen Tore zählen mit */
   sprung:r=>{const p=r>50?20:r>40?15:0;return p?{lv:p/AS.LVT+1,p,text:`Ab ${p} Toren starten`}:null},

@@ -16,9 +16,10 @@ function zug(d){
   render(e.neu,i);
   if(R.tot(z.f)){Solo.ereignis('Kein Zug mehr möglich');const p=z.p;z=null;setTimeout(()=>Solo.ende(p),Solo.viel?1200:300)}
 }
-const b=$('#brett');
-b.addEventListener('pointerdown',e=>{start=[e.clientX,e.clientY];b.setPointerCapture(e.pointerId)});
-b.addEventListener('pointerup',e=>{if(!start)return;const dx=e.clientX-start[0],dy=e.clientY-start[1];start=null;
+/* Wischen auf der ganzen Seite (Josef 23.12.), nur nicht auf Knöpfen und Fenstern */
+addEventListener('pointerdown',e=>{if(e.isPrimary===false)return;start=Solo.laeuft&&!(e.target.closest&&e.target.closest('button,a,input,textarea,#solo,#solo-pause,#ticket'))?[e.clientX,e.clientY]:null});
+addEventListener('pointercancel',()=>{start=null});
+addEventListener('pointerup',e=>{if(!start||e.isPrimary===false)return;const dx=e.clientX-start[0],dy=e.clientY-start[1];start=null;
   if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;zug(Math.abs(dx)>Math.abs(dy)?(dx<0?0:1):(dy<0?2:3))});
 addEventListener('keydown',e=>{const d=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].indexOf(e.key);if(d>=0&&z&&Solo.laeuft){e.preventDefault();zug(d)}});
 Solo.spiel({id:'zahlenschieben',name:'Zahlenschieben',einheit:'Punkte',

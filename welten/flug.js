@@ -17,13 +17,14 @@ const FLIEGER={
 };
 const hintergrund=(cx,WB,WH,FH,t,weg)=>reise(cx,WB,WH,FH,weg,t);
 function flieger(cx,t){(FLIEGER[art]||FLIEGER.papier)(cx,Math.sin(t*11)*6)}
-/* Pfosten eines Tors, in seiner Art gemustert; der Abschluss (kranz) markiert die Öffnung deutlich */
-function tor(cx,x,y1,y2,SB){if(y2<=y1)return;const h=y2-y1,px=x+4,w=SB-8;
-  R(cx,px-1.5,y1,w+3,h,'#00000070');R(cx,px,y1,w,h,c1);cx.save();cx.beginPath();cx.rect(px,y1,w,h);cx.clip();
+/* Pfosten eines Tors, in seiner Art gemustert; der Abschluss (kranz) markiert die Öffnung deutlich.
+   Beides genau auf der Trefferfläche x … x+SB, nichts ragt in die Lücke (Josef 25.12.) */
+function tor(cx,x,y1,y2,SB){if(y2<=y1)return;const h=y2-y1,px=x,w=SB;
+  R(cx,px,y1,w,h,c1);cx.save();cx.beginPath();cx.rect(px,y1,w,h);cx.clip();
   const je=(d,f)=>{for(let y=y1-(y1%d);y<y2;y+=d)f(y)};
   if(stil==='zucker'||stil==='mast')je(28,y=>P(cx,[[px,y],[px+w,y+20],[px+w,y+32],[px,y+12]],c2));
   else if(stil==='bambus')je(34,y=>{R(cx,px,y,w,5,c2);E(cx,px+w-4,y+14,9,3,'#4f9a58',.6)});
-  else if(stil==='kaktus')je(16,y=>{for(const u of [8,20,32])L(cx,[[px+u,y],[px+u+3,y-3]],'#fff6',1.3);R(cx,px+13,y,3,16,c2)});
+  else if(stil==='kaktus')je(16,y=>{for(const u of [8,22,38])L(cx,[[px+u,y],[px+u+3,y-3]],'#fff6',1.3);R(cx,px+13,y,3,16,c2)});
   else if(stil==='stein'||stil==='saeule'){for(let u=px+7;u<px+w-3;u+=10)R(cx,u,y1,3,h,c2);je(52,y=>R(cx,px,y,w,4,c2))}
   else if(stil==='eis')je(30,y=>{P(cx,[[px,y],[px+w*.6,y+14],[px,y+24]],'#ffffffa0');L(cx,[[px+w,y],[px+w*.5,y+28]],c2,2)});
   else if(stil==='rohr'){R(cx,px+6,y1,7,h,'#ffffff70');je(46,y=>{R(cx,px,y,w,8,'#0003');for(const u of [6,w-6])E(cx,px+u,y+4,2,2,c2)})}
@@ -31,9 +32,9 @@ function tor(cx,x,y1,y2,SB){if(y2<=y1)return;const h=y2-y1,px=x+4,w=SB-8;
   else if(stil==='koralle')je(24,y=>{E(cx,px+2,y,8,8,c2);E(cx,px+w-2,y+12,9,9,c2);E(cx,px+w/2,y+6,3,3,'#fff6')});
   else if(stil==='kloetze')je(40,y=>{R(cx,px,y,w,20,c2);E(cx,px+w/2,y+10,6,6,'#ffd23f')});
   else{for(let u=px+9;u<px+w;u+=12)R(cx,u,y1,2.5,h,c2);je(48,y=>E(cx,px+w*.55,y+18,4,6,c2))}
-  R(cx,px+w-8,y1,8,h,'#00000030');cx.restore()}
-function kranz(cx,x,y,SB,oben){const oy=oben?y-10:y;cx.fillStyle=c2;cx.beginPath();cx.roundRect(x-4,oy,SB+8,10,3);cx.fill();cx.strokeStyle='#000000a0';cx.lineWidth=1.5;cx.stroke();
-  R(cx,x,oy+4,SB,2.5,c1)}
+  R(cx,px+w-8,y1,8,h,'#00000030');R(cx,px,y1,1.5,h,'#00000070');R(cx,px+w-1.5,y1,1.5,h,'#00000070');cx.restore()}
+function kranz(cx,x,y,SB,oben){const oy=oben?y-10:y;cx.fillStyle=c2;cx.beginPath();cx.roundRect(x+.75,oy+.75,SB-1.5,8.5,3);cx.fill();cx.strokeStyle='#000000a0';cx.lineWidth=1.5;cx.stroke();
+  R(cx,x+3,oy+4,SB-6,2.5,c1)}
 function bruch(cx,x,y,w){cx.save();cx.translate(x,y);cx.rotate(w);P(cx,[[-9,3],[-3,-6],[2,0],[9,-3],[5,4]],a);P(cx,[[-3,-6],[0,-1],[2,0]],b);cx.restore()}
 Welt.segler={hintergrund,tor,kranz,flieger,bruch};
 })();

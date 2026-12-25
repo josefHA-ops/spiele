@@ -26,12 +26,13 @@ function hintergrund(cx,WB,WH,FH,t,weg){
   for(let y=0;y<2;y++)for(let x=lauf(weg,1,24)-12;x<WB+24;x+=24){cx.beginPath();cx.arc(x+y*12,FH+12+y*11,10,Math.PI,0);cx.stroke()}
   cx.fillStyle='#8e2a22';cx.fillRect(0,FH,WB,3);
 }
-/* Tor-Pfosten: roter Lack mit dunklen Ringen; an der Öffnung ein geschwungener Balken wie beim Torii */
-function tor(cx,x,y1,y2,SB){if(y2<=y1)return;cx.fillStyle='#d9382c';cx.fillRect(x+5,y1,SB-10,y2-y1);
-  cx.fillStyle='#ff7a63';cx.fillRect(x+10,y1,6,y2-y1);cx.fillStyle='#8e1d18';cx.fillRect(x+SB-15,y1,10,y2-y1);
-  cx.fillStyle='#2a1512';for(let y=y1+34;y<y2-20;y+=46)cx.fillRect(x+5,y,SB-10,5)}
-function kranz(cx,x,y,SB,oben){const d=oben?-1:1;cx.fillStyle='#2a1512';cx.beginPath();cx.moveTo(x-9,y+d*1);cx.quadraticCurveTo(x+SB/2,y-d*3,x+SB+9,y+d*1);
-  cx.lineTo(x+SB+4,y+d*8);cx.lineTo(x-4,y+d*8);cx.closePath();cx.fill();cx.fillStyle='#f2b63c';cx.fillRect(x+3,y+d*8-2,SB-6,4)}
+/* Tor-Pfosten: roter Lack mit dunklen Ringen; an der Öffnung ein geschwungener Balken wie beim Torii.
+   Alles genau auf der Trefferfläche x … x+SB, nichts ragt in die Lücke (Josef 25.12.) */
+function tor(cx,x,y1,y2,SB){if(y2<=y1)return;cx.fillStyle='#d9382c';cx.fillRect(x,y1,SB,y2-y1);
+  cx.fillStyle='#ff7a63';cx.fillRect(x+6,y1,6,y2-y1);cx.fillStyle='#8e1d18';cx.fillRect(x+SB-11,y1,11,y2-y1);
+  cx.fillStyle='#2a1512';for(let y=y1+34;y<y2-20;y+=46)cx.fillRect(x,y,SB,5)}
+function kranz(cx,x,y,SB,oben){const d=oben?-1:1;cx.fillStyle='#2a1512';cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+SB,y);
+  cx.lineTo(x+SB,y+d*11);cx.quadraticCurveTo(x+SB/2,y+d*7,x,y+d*11);cx.closePath();cx.fill();cx.fillStyle='#f2b63c';cx.fillRect(x+3,y+d*4-1.5,SB-6,3)}
 /* Papierkranich: Flügel schlagen */
 function flieger(cx,t){const f=Math.sin(t*9)*7;
   P(cx,[[-4,0],[-2,-15-f],[9,-1]],'#d9d3e8');P(cx,[[-12,1],[2,-4],[12,0],[2,6]],'#ffffff');
