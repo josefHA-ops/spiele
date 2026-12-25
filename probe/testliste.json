@@ -21,10 +21,19 @@
   ]
  },
  {
-  "id": "v166-schuetteln",
-  "titel": "Kniffel: Schütteln (Ticket 36)",
-  "text": "Schüttel das Handy statt auf Würfeln zu tippen. Zu leicht oder zu fest? Im Menü ☰ umstellen.",
-  "seite": "kniffel.html?lage=kniffel-wuerfeln"
+  "id": "v166-schuetteln-2",
+  "titel": "Schütteln bei Kniffel und Mäxle",
+  "text": "Schüttel das Handy zum Würfeln. Unter „Schütteln oder tippen?“ stellst du die Stärke ein, sie gilt für beide Spiele.",
+  "seiten": [
+   [
+    "Kniffel",
+    "kniffel.html?lage=kniffel-wuerfeln"
+   ],
+   [
+    "Mäxle",
+    "maexle.html?lage=maexle-wuerfeln"
+   ]
+  ]
  },
  {
   "id": "v166-schrift",

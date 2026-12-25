@@ -37,3 +37,17 @@ html.links .acts{flex-direction:row-reverse}
 
 /* Knöpfe auf dem Kartentisch: weiß mit dunkler Schrift – auch im dunklen Modus (22.12.: war kaum lesbar) */
 body .felt .acts .btn{background:#fff;border-color:#fff;color:var(--band,#10233a)}
+
+/* Würfelspiele: Zeile „Schütteln oder tippen?“ (schuetteln.js) */
+.schuettel{margin:10px 0 0}
+.schuettel[hidden]{display:none}
+.schuettel button{min-height:44px;font:inherit;font-size:16px;font-weight:600;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;cursor:pointer}
+.schuettel .frage{display:flex;align-items:center;gap:8px;width:100%;padding:0 12px;text-align:left}
+.schuettel .frage span{flex:1}.schuettel .frage b{opacity:.75}.schuettel .frage i{font-style:normal;transition:transform .22s}
+.schuettel.offen .frage i{transform:rotate(180deg)}
+.schuettel .auf{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .22s ease-out,visibility 0s .22s}
+.schuettel .auf>div{overflow:hidden;min-height:0}
+.schuettel.offen .auf{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .22s ease-out}
+.schuettel .stufen{display:flex;gap:6px;padding-top:6px}.schuettel .stufen button{flex:1 1 auto;padding:0 6px}
+.schuettel .stufen [aria-pressed=true]{background:#f4b41a;border-color:#f4b41a;color:#2a1c00}
+.schuettel p{margin:6px 2px 0;font-size:15px}.schuettel p:empty{display:none}

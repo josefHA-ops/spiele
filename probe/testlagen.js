@@ -21,6 +21,11 @@
       klopf: [false, false, false], vg: null, vgz: [0, 0, 0], ...mehr });
   }
   const LAGEN = {
+    /* Mäxle: ich bin gleich mit Würfeln dran */
+    'maexle-wuerfeln'() {
+      laeuft('maexle', ['Hans', 'Resi'], {});
+      ls.set('mx-spiel', { z: { n: 3, max: 6, leben: [6, 6, 6], turn: 0, phase: 'wurf', ansage: null, seq: 0, sieger: -1 }, W: {} });
+    },
     /* Resi legt gleich die Herz-7 auf den Max: ich muss 6 ziehen, obwohl ich zwei Siebener habe */
     'herz7-ich-ziehe'() { neunerln([[k(E, 0), k(S, 0), k(G, 4), k(S, 5)], [k(E, 3), k(G, 5), k(S, 4)], [k(H, 0), k(E, 4), k(G, 1), k(S, 6)]], [k(H, 4), k(H, 6)],
       { turn: 2, pen: 4, penK: true, last: { p: 1, c: k(H, 6) }, msg: 'Hans legt den Herz-Max – Resi muss 4 ziehen oder die Herz-7 legen' }) },
