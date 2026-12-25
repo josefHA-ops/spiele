@@ -27,10 +27,11 @@ const CSS = `
 #person .frag{width:100%;min-height:48px;margin-top:4px;border:0;border-radius:24px;background:#2e7d4f;color:#fff;
   font:600 17px Fredoka,system-ui,sans-serif;cursor:pointer}
 #person .frag:disabled{background:#8883;color:inherit;cursor:default}
-#person .nenn{display:flex;gap:8px}#person .nenn input{flex:1;min-width:0;min-height:48px;border:0;border-radius:14px;padding:0 14px;
-  font:17px Fredoka,system-ui,sans-serif;background:light-dark(#e6edf8,#24344f);color:inherit}
-#person .nenn button{min-height:48px;border:0;border-radius:24px;padding:0 16px;background:#17599f;color:#fff;
-  font:600 17px Fredoka,system-ui,sans-serif;cursor:pointer}
+#person .wer{flex:1;min-width:0}#person .nz{display:flex;align-items:center}
+#person .stift{flex:none;width:44px;height:44px;border:0;background:none;font-size:18px;cursor:pointer}
+#person .nenn{display:flex;gap:8px}#person .nenn input{flex:1;min-width:0;min-height:44px;border:0;border-radius:14px;padding:0 12px;
+  font:600 19px Fredoka,system-ui,sans-serif;background:light-dark(#fff,#24344f);color:inherit}
+#person .nenn button{flex:none;width:44px;height:44px;border:0;border-radius:22px;background:#17599f;color:#fff;font-size:20px;cursor:pointer}
 #person .zu{margin:6px 14px calc(12px + env(safe-area-inset-bottom));min-height:50px;border:0;border-radius:25px;background:#17599f;
   color:#fff;font:700 19px Fredoka,system-ui,sans-serif;cursor:pointer}`;
 let el = null, zuF = null, lauf = 0;
@@ -40,16 +41,13 @@ export async function oeffnen(p, status, zu) {   // p = Eintrag der Online-Liste
   if (!el) {
     const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s);
     el = document.createElement('div'); el.id = 'person'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
-    el.onclick = e => { const f = e.target.closest('.frag'); if (f) fragen(f); else if (e.target === el || e.target.closest('.zu')) schliessen() };
+    el.onclick = e => { const f = e.target.closest('.frag'); if (f) fragen(f); else if (e.target.closest('.stift')) stift(e.target.closest('.wer')); else if (e.target === el || e.target.closest('.zu')) schliessen() };
     el.onsubmit = e => { e.preventDefault(); nennen(e.target) };
     document.body.appendChild(el);
   }
   const nr = ++lauf;
   el.setAttribute('aria-label', p.name); el.hidden = false;
-  el.innerHTML = `<div><div class="in"><div class="kopf">${M.bild(p.av, p.name, true)}<div><h3>${esc(p.name)}</h3><small>${esc(status)}</small></div></div>
-    <section><h4>So nenne ich ${esc(p.echt || p.name)} ${window.I ? I.knopf('Das siehst nur du. Leer lassen = normaler Name.') : ''}</h4>
-      <form class="nenn" data-u="${esc(p.uid)}" data-echt="${esc(p.echt || p.name)}"><input maxlength="14" autocomplete="off" aria-label="So nenne ich ${esc(p.echt || p.name)}"
-        placeholder="${esc(p.echt || p.name)}" value="${esc(spitz(p.uid, ''))}"><button>Speichern</button></form></section>
+  el.innerHTML = `<div><div class="in"><div class="kopf">${M.bild(p.av, p.name, true)}<div class="wer" data-u="${esc(p.uid)}" data-echt="${esc(p.echt || p.name)}" data-st="${esc(status)}">${kopf(p.uid, p.echt || p.name, status)}</div></div>
     <div id="person-teil"><p>Lade …</p></div></div><button class="zu">Zurück</button></div>`;
   let html;
   try { html = inhalt(p, await holen(p.uid)) }
@@ -58,11 +56,18 @@ export async function oeffnen(p, status, zu) {   // p = Eintrag der Online-Liste
 }
 export function schliessen() { if (!el || el.hidden) return; lauf++; el.hidden = true; const f = zuF; zuF = null; f && f() }
 
+/* Bleistift neben dem Namen: „So nenne ich …“ (spitz.js). Eigene Bezeichnung gesetzt → der echte Name steht klein darunter */
+const kopf = (uid, echt, status) => { const n = spitz(uid, echt);
+  return `<div class="nz"><h3>${esc(n)}</h3><button class="stift" aria-label="${esc(n)} für mich anders nennen">✏️</button></div><small>${n === echt ? '' : esc(echt) + ' · '}${esc(status)}</small>` };
+function stift(w) {
+  w.innerHTML = `<form class="nenn"><input maxlength="14" autocomplete="off" enterkeyhint="done" aria-label="So nenne ich ${esc(w.dataset.echt)}"
+    placeholder="${esc(w.dataset.echt)}" value="${esc(spitz(w.dataset.u, ''))}"><button aria-label="Speichern">✓</button></form><small>Siehst nur du</small>`;
+  w.querySelector('input').focus();
+}
 async function nennen(f) {
-  const b = f.querySelector('button'), i = f.querySelector('input'); b.disabled = true;
-  try { await setze(f.dataset.u, i.value); i.value = spitz(f.dataset.u, ''); el.querySelector('.kopf h3').textContent = spitz(f.dataset.u, f.dataset.echt); b.textContent = 'Gespeichert ✓' }
-  catch (e) { console.warn('Spitzname', e); b.textContent = navigator.onLine ? 'Nochmal' : 'Kein Internet' }
-  b.disabled = false; i.oninput = () => { b.textContent = 'Speichern' };
+  const w = f.closest('.wer'), b = f.querySelector('button'); b.disabled = true;
+  try { await setze(w.dataset.u, f.querySelector('input').value); w.innerHTML = kopf(w.dataset.u, w.dataset.echt, w.dataset.st) }
+  catch (e) { console.warn('Spitzname', e); b.disabled = false; w.querySelector('small').textContent = navigator.onLine ? 'Hat nicht geklappt – nochmal' : 'Dafür braucht es Internet' }
 }
 async function fragen(b) {
   b.disabled = true;
