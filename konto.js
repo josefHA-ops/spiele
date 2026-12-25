@@ -403,7 +403,8 @@ function createdScreen(code, who, pw, kOk = true) {
   <button class="alt" data-more>Noch einen Account erstellen</button>
   <button data-close>Fertig</button>`);
   const sh = ov.querySelector('[data-share]');
-  if (sh) sh.onclick = () => navigator.share({ title: 'Spiele', text: 'Hallo! Hier ist deine Einladung zu unseren Spielen. Einfach antippen:', url }).catch(() => { });
+  if (sh) sh.onclick = () => navigator.share({ title: 'Spiele', url,
+    text: 'Hallo! Hier ist deine Einladung zu unseren Spielen. Bitte mit Safari oder Chrome öffnen:' }).catch(() => { });
   ov.querySelector('[data-copy]').onclick = async e => { try { await navigator.clipboard.writeText(url); e.target.textContent = 'Kopiert ✓' } catch (x) { e.target.textContent = 'Bitte den Link oben gedrückt halten und kopieren' } };
   ov.querySelector('[data-more]').onclick = () => createScreen();
   ov.querySelector('[data-close]').onclick = hide;
