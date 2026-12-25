@@ -79,7 +79,7 @@ aside h2{margin:0 0 10px;font-size:26px;color:var(--blue)}
 .row .btn{flex:1 1 120px}
 input[type=text],input[type=number]{width:100%;min-height:52px;font:600 24px "Barlow Condensed",sans-serif;padding:0 12px;border:2px solid var(--line);border-radius:6px;background:var(--soft);color:var(--ink);margin-bottom:10px}
 .err{color:#d0342c;min-height:1.4em;margin:-4px 0 6px}
-#left{display:grid;gap:20px}#dicebox:empty{display:none}
+#left{display:grid;gap:20px}#dicebox:empty{display:none}#left .schuettel{margin:0}
 .dz{display:flex;flex-wrap:nowrap;gap:8px;justify-content:center;padding:14px 10px 4px}
 .dz button{width:min(64px,16vw);height:min(64px,16vw);flex:none;border-radius:12px;border:3px solid var(--line);background:var(--card);color:var(--ink);padding:6px;display:grid;place-items:center;position:relative}
 .dz button svg{width:100%;height:100%}
@@ -152,17 +152,18 @@ tr.luecke td,tr.luecke th{height:6px;padding:0;border:0;background:none}   /* Ti
 <script src="kniffel/anzeige.js"></script>
 <script src="kniffel/eingabe.js"></script>
 <script src="kniffel/online.js"></script>
-<script src="kniffel/schuetteln.js"></script>
+<script src="schuetteln.js"></script>
 <script>
 {
 /* Kniffel – Block + digitale Würfel. Ein gemeinsamer Spielstand (Partie p) beim Gastgeber bzw. allein auf diesem Handy.
    p = {id,nr,created,names,s:[{feld:wert}],ord,cids,digital,tipps,w:{dice,held,rolls,wurf,pick,last,antrag}} */
 const A=Ablauf,GAST=()=>A.tisch&&!A.host;
+Schuetteln.an({knopf:'#roll',nach:'#dicebox'});
 KN.parts={};KN.cur=null;KN.akt=null;KN.gemeldet=null;KN.undo=[];KN.wurfGesehen=-1;KN.ctx=null;
 try{KN.akt=localStorage.getItem('kniffel-akt')}catch(e){}
 KN.loadLocal();KN.cur=KN.akt&&KN.parts[KN.akt]?KN.akt:null;
-A.spiel({so:["Wer dran ist, würfelt bis zu 3-mal. Schütteln geht auch (Menü ☰). Würfel antippen = behalten, die anderen werden neu gewürfelt.", "Danach trägst du dein Ergebnis in ein freies Feld im Block ein – jedes Feld nur einmal.", "Oben zählen die gleichen Augen (Einser bis Sechser). Ab 63 Punkten oben gibt es 35 extra.", "Unten: Dreier- und Viererpasch, Full House, kleine und große Straße, Kniffel (5 gleiche) und Chance.", "Wenn alle Felder voll sind, gewinnt, wer die meisten Punkte hat.", "Mehrere können an einem Handy spielen – einfach weiterreichen. Oder du spielst gegen den Computer. Mit echten Würfeln nutzt ihr nur den Block."],
-  id:'kniffel',tipp:KN.lernTipp,menue:()=>KN.schuettelMenue(),net:'kniffel',name:'Kniffel',min:1,max:4,einHandy:4,
+A.spiel({so:["Wer dran ist, würfelt bis zu 3-mal. Würfel antippen = behalten, die anderen werden neu gewürfelt.", "Danach trägst du dein Ergebnis in ein freies Feld im Block ein – jedes Feld nur einmal.", "Oben zählen die gleichen Augen (Einser bis Sechser). Ab 63 Punkten oben gibt es 35 extra.", "Unten: Dreier- und Viererpasch, Full House, kleine und große Straße, Kniffel (5 gleiche) und Chance.", "Wenn alle Felder voll sind, gewinnt, wer die meisten Punkte hat.", "Mehrere können an einem Handy spielen – einfach weiterreichen. Oder du spielst gegen den Computer. Mit echten Würfeln nutzt ihr nur den Block."],
+  id:'kniffel',tipp:KN.lernTipp,net:'kniffel',name:'Kniffel',min:1,max:4,einHandy:4,
   cpu:r=>r.modus==='echt'?null:{stufen:['Leicht','Mittel','Schwer'],standard:1,namen:['Hans','Resi','Wastl','Vroni']},
   optionen:[{id:'modus',name:'Würfel',werte:[['digital','Digitale Würfel'],['echt','Echte Würfel (nur Block)']],standard:'digital'},
     {id:'tipps',name:'Tipps',werte:'janein',standard:true,nur:r=>r.modus!=='echt'}],

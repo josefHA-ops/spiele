@@ -74,6 +74,7 @@ section.regel{background:var(--card);border:2px solid var(--line);border-radius:
 <script src="live.js"></script>
 <script type="module" src="tisch.js"></script>
 <script src="figuren.js"></script>
+<script src="schuetteln.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -185,6 +186,7 @@ function render(){
     else st=dran+(A.cpu(t)||busy?' überlegt …':' entscheidet …')}
   $('#status').innerHTML=st;$('#ansage').innerHTML=an;$('#tisch').innerHTML=tisch;$('#knoepfe').innerHTML=kn;$('#tisch').classList.toggle('wenig',!wd);
 }
+Schuetteln.an({knopf:'#knoepfe [data-a="wurf"]',nach:'#knoepfe'});
 $('#knoepfe').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||!z||busy||A.pausiert)return;const t=z.turn;
   if(b.dataset.c)return aktion('sage',b.dataset.c);
