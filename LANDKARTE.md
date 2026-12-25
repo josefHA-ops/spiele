@@ -28,6 +28,7 @@ Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (
 | `tisch.js` | Tisch: Spieler am gemeinsamen Tisch, auf Startseite und in jedem Spiel |
 | `auth.js` | Zugang, Anmeldung, Versions-Hinweis (`APP_VER`) |
 | `konto.js` | Accounts (Name+Passwort oder Google) |
+| `browser.js` | Einladung in Firefox & Co. geöffnet: erkennt das und baut den Weg nach Safari/Chrome |
 | `info.js` | Kleines ℹ️ neben dem Titel (`I.knopf('Text')`) |
 | `zeit.js` | Spielzeit pro Spiel |
 | `laufen.js` | Flucht/Fang: Laufbewegung (Beine, Wippen) |

@@ -6,6 +6,7 @@
    Spielseiten prüfen nur den gemerkten Account (auth.js), damit sie offline sofort starten. */
 import { F, CFG, EMU, auth, db, R, mailKey } from './fb.js';
 import { ios, schritte } from './homeschritte.js';
+import { andererBrowser } from './browser.js';
 
 const DOMAIN = 'spiele.invalid';            // interne Login-Adresse: name@spiele.invalid (es werden nie Mails verschickt)
 const START = '1234';                        // nur noch im Test-Modus; sonst bekommt jeder Account einen Zufallscode (startCode)
@@ -288,8 +289,23 @@ function done(first, loginName, gmail) {
 async function useInvite(inv) {
   try { await F.updateDoc(F.doc(db, 'invites', inv.code), { used: true, usedAt: F.serverTimestamp() }) } catch (x) { console.warn('Einladung', x) }
 }
-async function inviteFlow(code) {
+/* Einladung in Firefox & Co.: erst nach Safari/Chrome schicken (browser.js) */
+function browserFrage(code, b) {
+  show(`<h1>Einladung</h1><div class="box"><p>Die Anmeldung klappt am besten in <b>${b.name}</b>.</p>
+    <button data-hin>In ${b.name} öffnen</button>
+    <button class="alt" data-copy>Link kopieren</button></div>
+  <p style="text-align:center"><a href="#" data-hier style="color:#fff;opacity:.85;font-size:16px;display:inline-block;padding:12px">Hier weitermachen</a></p>`);
+  ov.querySelector('[data-hin]').onclick = () => { location.href = b.ziel };
+  ov.querySelector('[data-copy]').onclick = e => kopiere(e.target, inviteUrl(code), `Kopiert ✓ Jetzt in ${b.name} einfügen`);
+  return new Promise(res => { ov.querySelector('[data-hier]').onclick = e => { e.preventDefault(); inviteFlow(code, true).then(res) } });
+}
+async function kopiere(knopf, url, fertig) {
+  try { await navigator.clipboard.writeText(url); knopf.textContent = fertig }
+  catch (x) { knopf.insertAdjacentHTML('beforebegin', `<div class="link">${esc(url)}</div>`); knopf.textContent = 'Bitte den Link oben gedrückt halten und kopieren'; knopf.disabled = true }
+}
+async function inviteFlow(code, hier = false) {
   document.documentElement.classList.add('guest');
+  const fremd = !hier && andererBrowser(inviteUrl(code)); if (fremd) return browserFrage(code, fremd);
   show(`<h1>Spiele</h1><div class="box"><p>Einladung wird geöffnet …</p></div>`);
   if (auth.currentUser) {   // auf diesem Handy ist schon jemand angemeldet
     const who = (me && (me.display || me.name)) || 'jemand';
@@ -297,12 +313,12 @@ async function inviteFlow(code) {
       <button data-yes>Weiter mit der Einladung</button><button class="alt" data-no>Abbrechen</button>`);
     return new Promise(res => {
       ov.querySelector('[data-no]').onclick = () => { history.replaceState(null, '', location.pathname); start().then(res) };
-      ov.querySelector('[data-yes]').onclick = async () => { await F.signOut(auth); forget(); inviteFlow(code).then(res) };
+      ov.querySelector('[data-yes]').onclick = async () => { await F.signOut(auth); forget(); inviteFlow(code, hier).then(res) };
     });
   }
   let inv;
   try { const s = await F.getDoc(F.doc(db, 'invites', code)); inv = s.exists() ? { code, ...s.data() } : null }
-  catch (x) { if (/permission/.test(x.code || '')) inv = null; else return show(`<h1>Einladung</h1><div class="box"><p class="err">${esc(say(x))}</p></div><button data-retry>Nochmal versuchen</button>`), ov.querySelector('[data-retry]').onclick = () => inviteFlow(code) }
+  catch (x) { if (/permission/.test(x.code || '')) inv = null; else return show(`<h1>Einladung</h1><div class="box"><p class="err">${esc(say(x))}</p></div><button data-retry>Nochmal versuchen</button>`), ov.querySelector('[data-retry]').onclick = () => inviteFlow(code, hier) }
   if (!inv) {
     history.replaceState(null, '', location.pathname);
     return loginScreen('Dieser Einladungslink ist abgelaufen oder wurde schon benutzt. Bitte frag Josef nach einem neuen Link. Wenn du schon ein Passwort hast, melde dich hier an.');
