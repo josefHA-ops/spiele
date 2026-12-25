@@ -107,7 +107,7 @@ function ziehe(id){
   const p=turn,neu=[];setz(k,turn);hist.push(id);last=id;let n=0;
   for(const [r,c] of nachbarn(k).filter(inn))if(!box[r*N+c]&&seiten(r,c)===4){box[r*N+c]=turn;neu.push(r*N+c);n++}
   Live.ereignis(n?`${nm(turn)} holt ${n===1?'ein Kästchen':n+' Kästchen'}`:`${nm(turn)} zieht einen Strich`);
-  if(box.every(x=>x)){const a=punkte(1),b=punkte(2);win=a>b?1:b>a?2:3;sc[win===3?2:win-1]++;Live.ereignis(win===3?'Unentschieden – alle Kästchen verteilt.':`${nm(win)} gewinnt mit ${Math.max(a,b)} Weiden!`)}
+  if(box.every(x=>x)){const a=punkte(1),b=punkte(2);win=a>b?1:b>a?2:3;sc[win===3?2:win-1]++;Live.ereignis(win===3?'Unentschieden – alle Kästchen verteilt.':`${nm(win)} gewinnt mit ${Math.max(a,b)} Kästchen!`)}
   else if(!n)turn=3-turn;
   zur=win||A.cpu(p-1)||genutzt===p?null:{id,p,b:neu,bis:Date.now()+ZEIT};genutzt=0;
   save();render();sync();if(win)fertig();return true;
