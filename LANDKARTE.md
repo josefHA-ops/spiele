@@ -28,7 +28,7 @@ Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (
 | `net.js` | Online-Verbindung zwischen Handys (Firebase Realtime Database). Enthält `VER` |
 | `tisch.js` | Tisch: Spieler am gemeinsamen Tisch, auf Startseite und in jedem Spiel |
 | `auth.js` | Zugang, Anmeldung, Versions-Hinweis (`APP_VER`) |
-| `konto.js` | Accounts (Name+Passwort oder Google) |
+| `konto.js` | Accounts (nur Google; Einladungslinks intern über Name+Code bis zum Verbinden) |
 | `spitz.js` | „So nenne ich …“: eigene Namen für andere, nur im eigenen Account; nur beim Anzeigen benutzen |
 | `browser.js` | Einladung in Firefox & Co. geöffnet: erkennt das und baut den Weg nach Safari/Chrome |
 | `info.js` | Kleines ℹ️ neben dem Titel (`I.knopf('Text')`) |

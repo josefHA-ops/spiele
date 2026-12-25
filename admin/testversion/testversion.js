@@ -69,7 +69,7 @@
 #tv-knopf{position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:60;min-height:48px;padding:0 18px;border:0;border-radius:24px;
 background:#ff8a00;color:#1d1200;font:700 17px Atkinson Hyperlegible Next,system-ui,sans-serif;box-shadow:0 3px 12px #0006;cursor:pointer}
 html.links #tv-knopf{left:auto;right:12px}
-#mein [data-m=neu],#mein [data-m=kreise],#mein [data-m=glocke],#mein [data-m=google],#mein [data-m=ab]{display:none}`;
+#mein [data-m=neu],#mein [data-m=kreise],#mein [data-m=glocke],#mein [data-m=ab]{display:none}`;
   document.documentElement.appendChild(css);
   addEventListener('DOMContentLoaded', () => {
     if (!/\/(index\.html)?$/.test(location.pathname)) return;

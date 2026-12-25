@@ -5,13 +5,11 @@
 
    Aufruf:  admin/spiele-admin <befehl> ...
      liste                               alle Accounts anzeigen
-     anlegen "Voller Name" [--admin]   Account mit Namen + Startcode, gibt Einladungslink aus
+     anlegen "Voller Name" [--admin]   Account mit Namen, gibt Einladungslink aus
      google  adresse@gmail.com         Google-Adresse freischalten, gibt Einladungslink aus
-     link    "Name"                      neuen Einladungslink (Name + neuer Code, siehe reset)
-     reset   "Name"                      „Passwort zurücksetzen“: Name + neuer Code geht wieder.
-                                         Accounts ohne eigenes Passwort (alle außer Admins): Google-Verbindung wird gelöst,
-                                         beim nächsten Anmelden kommt wieder die Frage „Mit Google verbinden“.
-                                         Admins: Zufallscode, beim nächsten Anmelden neu wählen.
+     link    "Name"                      neuer Einladungslink: löst eine bestehende Google-Verbindung,
+                                         die Person verbindet sich über den Link neu (nur noch Google, 25.12.2026)
+     reset   "Name"                      dasselbe wie link
      sperren "Name" | entsperren "Name"
      loeschen "Name"
      name    "Name" "Neuer Anzeigename"
@@ -111,7 +109,7 @@ const datum = t => t && t.toDate ? t.toDate().toLocaleString('de-DE', { timeZone
       const u = await auth.createUser({ email: mailOf(full), password: PW(pw), displayName: full }).catch(e => die(e.code === 'auth/email-already-exists' ? 'Diesen Namen gibt es schon.' : e.message));
       const isAdmin = process.argv.includes('--admin');
       await db.doc('users/' + u.uid).set({ kind: 'name', fullName: full, nameKey: nameKey(full), display: full.slice(0, 14).trim(), mustSetup: true, status: 'active', admin: isAdmin, created: ts(), by: 'admin-skript' });
-      console.log(`Account „${full}“ angelegt${isAdmin ? ' (Admin)' : ''}. Startcode ${pw}.\nEinladungslink (7 Tage, bis Google verbunden): ${await newInvite({ uid: u.uid, kind: 'name', fullName: full }, pw)}`);
+      console.log(`Account „${full}“ angelegt${isAdmin ? ' (Admin)' : ''}.\nEinladungslink (7 Tage, bis Google verbunden): ${await newInvite({ uid: u.uid, kind: 'name', fullName: full }, pw)}`);
       break;
     }
     case 'google': {
@@ -127,20 +125,15 @@ const datum = t => t && t.toDate ? t.toDate().toLocaleString('de-DE', { timeZone
       if (!a1) die('Name fehlt.');
       const u = await find(a1), pw = u.kind === 'google' ? '' : startCode();
       if (u.kind === 'google') {
-        if (cmd === 'reset') die(`${who(u)} meldet sich mit Google an – da gibt es kein Passwort zum Zurücksetzen.`);
-      } else if (u.admin) {
-        await auth.updateUser(u.uid, { password: PW(pw), disabled: false });
-        await db.doc('users/' + u.uid).update({ mustSetup: true, status: 'active' });
-        await auth.revokeRefreshTokens(u.uid);
+        if (cmd === 'reset') die(`${who(u)} meldet sich mit Google an – nimm „link“.`);
       } else {
-        // Plan Spiele-Optimierung H: Name + Code wieder einschalten (z. B. Google-Konto weg)
+        // Plan Spiele-Optimierung H: Name + Code wieder einschalten (z. B. Google-Konto weg); der Code steckt nur im Link
         const au = await auth.getUser(u.uid), g = au.providerData.some(p => p.providerId === 'google.com');
         await auth.updateUser(u.uid, { email: mailOf(u.fullName), password: PW(pw), disabled: false, ...(g ? { providersToUnlink: ['google.com'] } : {}) });
         await db.doc('users/' + u.uid).update({ status: 'active', ...(u.mustSetup ? {} : { ohnePw: true }) });
         await auth.revokeRefreshTokens(u.uid);
       }
-      const txt = u.kind === 'google' ? '' : u.admin ? `Passwort ist jetzt ${pw} und muss beim nächsten Anmelden neu gewählt werden.\n`
-        : `Anmelden mit Name + Code ${pw} geht wieder (Google-Verbindung gelöst). Beim Anmelden kommt wieder „Mit Google verbinden“.\n`;
+      const txt = u.kind === 'google' ? '' : 'Google-Verbindung gelöst, der Link fragt neu nach Google.\n';
       console.log(`${who(u)}: ${txt}Einladungslink (7 Tage, bis Google verbunden): ${await newInvite(u, pw)}`);
       break;
     }
