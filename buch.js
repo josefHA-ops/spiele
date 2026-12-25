@@ -151,7 +151,7 @@ export function rekordName(rk, spiele) {
   const s = spiele.filter(x => id === x.id || id.startsWith(x.id + '-')).sort((a, b) => b.id.length - a.id.length)[0];
   if (!s) return null;
   const variante = id === 'brezn-wurm-durch' ? ' · durch die Wand' : '';
-  return { name: s.name.replace(/\u00ad/g, ''), zusatz: solo ? variante : ZUSATZ[rest] || '', einheit: solo ? SOLO_EINHEIT[s.id] || 'Punkte' : ART[rest] || '' };
+  return { id: s.id, name: s.name.replace(/\u00ad/g, ''), zusatz: solo ? variante : ZUSATZ[rest] || '', einheit: solo ? SOLO_EINHEIT[s.id] || 'Punkte' : ART[rest] || '' };
 }
 export function rekordListe(rek, spiele) {
   return Object.entries(rek || {}).filter(([k, v]) => k !== 'titel' && v && v.uid && sichtbar(v.uid))

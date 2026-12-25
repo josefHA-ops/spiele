@@ -15,7 +15,7 @@ Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (
 | `paare-duell.html` | Kachel „Alm-Paare“ unter Brett & Würfel: Ablauf-Rahmen, Tisch, Computer; ohne Gegner weiter zu `alm-paare.html` (Levels, Bestenliste, in `spiele.js` `versteckt`) |
 | `schwindler.html`, `wortverbot.html`, `schnellzeichner.html`, `schaetzmeister.html` | Partyspiele (2/3/4–8, Rahmen `party.js`), Teile je in `<id>/`: `spiel.js` (Ablauf, Anzeige), `woerter.js` (Wörter/Fragen) |
 | `sudoku.html`, `minenfeld.html`, `zahlenschieben.html`, `bilderraetsel.html`, `farbensortieren.html` | Knobelspiele allein (Rahmen `solo.js`), Teile je in `<id>/`: `regeln.js` (ohne Anzeige, testbar), `spiel.js` (Anzeige, Bedienung); `bilderraetsel/bilder.js` = Bilder |
-| `spielebuch.html` | Spielebuch (Ergebnisse, Auswertung, Rekorde + 3 Titel; `buch.js`; Titel rechnet `admin/titel.js` im Push-Dienst) |
+| `spielebuch.html`, `spielebuch/` | Spielebuch: seite.js (laden, Klicks), zustand.js (Daten, Helfer, Bogen), anzeige.js (Überblick, Rangliste, Spiele, Partien), blaetter.js (Person mit Direktvergleich, Spiel, Partie, Titel), formular.js (echtes Spiel, Namen zuordnen), spielzeit.js, stil.css (Auswertung: `buch.js`; Titel rechnet `admin/titel.js` im Push-Dienst) |
 | `admin/tische.js` | leere Tische nach 1 Stunde auflösen (läuft im Push-Dienst) |
 
 ## Gemeinsamer Code (wird von mehreren Seiten gebraucht)

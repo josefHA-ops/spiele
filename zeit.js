@@ -4,7 +4,7 @@
    Speicher: im Handy „zeit:<uid>“ = {spiel: Sekunden} (Gesamtstand dieses Geräts). Etwa einmal pro Minute (und beim Verlassen)
    wird der Gesamtstand nach Realtime Database zeit/<uid>/<gerät> geschrieben – immer der ganze Stand, nie hochgezählt:
    so geht nichts doppelt und nichts verloren, auch wenn ein Schreiben scheitert (offline, Regel noch nicht freigeschaltet).
-   Anzeige: spielebuch.html, Reiter „Spielzeit“ (zählt alle Geräte eines Accounts zusammen). */
+   Anzeige: spielebuch.html, Rangliste → „Spielzeit“ (zählt alle Geräte eines Accounts zusammen). */
 (()=>{
 if(window.Zeit)return;
 const ls={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};

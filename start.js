@@ -465,6 +465,6 @@ function neuheit() {
   })).catch(e => console.warn('Vorstellung', e));
 }
 T() && T().on(kennenBald);   // Tisch zu oder Spiel aus
-T() && T().on(() => { if (!P && !document.getElementById('sheet')) render() });
+T() && T().on(() => { if (!document.getElementById('sheet')) render() });
 render();
 titelLaden();

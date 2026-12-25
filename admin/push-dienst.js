@@ -184,7 +184,7 @@ async function titelPruefen(R) {
     for (const [k, v] of Object.entries(sauber)) {
       const alt = stand.titel && stand.titel[k]; if (!alt || alt.uid === v.uid) continue;
       const n = String(v.name || 'Jemand').slice(0, 20), t = TITELNAME[k];
-      await glocke(alt.uid, 'titel_' + k, { a: 'info', k: `${n} hat dir den Titel „${t}“ abgenommen`, l: `${n} ist jetzt ${t}. Hol ihn dir zurück! Alle Titel stehen im Spielebuch unter „Rekorde“.`, z: '', g: 'titel:' + k });
+      await glocke(alt.uid, 'titel_' + k, { a: 'info', k: `${n} hat dir den Titel „${t}“ abgenommen`, l: `${n} ist jetzt ${t}. Hol ihn dir zurück! Alle Titel stehen im Spielebuch.`, z: '', g: 'titel:' + k });
     }
     stand.titel = sauber;
     await rt.ref('rekorde/titel').set(sauber);
