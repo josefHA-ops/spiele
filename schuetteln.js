@@ -37,12 +37,13 @@ window.Schuetteln = (() => {
     zeile.querySelector('.jetzt').textContent = eintrag()[1];
     zeile.querySelectorAll('[data-st]').forEach(b => b.setAttribute('aria-pressed', b.dataset.st === eintrag()[0]));
   }
-  /* Beim iPhone fragt das Handy; wer Nein sagt, bekommt „Nur tippen“ und wird nicht mehr gefragt */
+  /* Beim iPhone fragt das Handy; wer Nein sagt, bekommt „Nur tippen“ und wird erst wieder gefragt,
+     wenn er selbst eine Stärke antippt. Nach Ja muss sich jede Seite neu anmelden (ob das iPhone dabei nochmal fragt, entscheidet es selbst). */
   async function anmelden() {
     if (hoert || fragtGerade || !D) return;
     if (!fragt) return hoeren();
-    fragtGerade = true; const a = await D.requestPermission().catch(() => ''); fragtGerade = false;
-    if (a === 'granted') hoeren(); else if (a === 'denied') { setze('aus'); melde('Dein Handy erlaubt das Schütteln nicht.') }
+    fragtGerade = true; const t = Date.now(), a = await D.requestPermission().catch(() => ''); fragtGerade = false;
+    if (a === 'granted') hoeren(); else if (a === 'denied') { setze('aus'); melde(Date.now() - t > 400 ? 'Schütteln ist aus.' : 'Dein Handy fragt gerade nicht. App ganz schließen, neu öffnen, nochmal antippen.') }
   }
   async function waehle(s) {
     melde(''); setze(s); if (s === 'aus') return;
