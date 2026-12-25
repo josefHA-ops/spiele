@@ -136,7 +136,7 @@ function leave(){tw=false;
 
 /* ---------- Start ---------- */
 function myName(){const n=ls.get('net-name');return (n&&String(n).trim())||(opt&&opt.name&&opt.name())||'Gast'}
-const VER=163;
+const VER=164;
 function ui(){}   // Anzeige macht ablauf.js (Spielvorbereitung, Pause, Menü)
 let neuT=0;
 function neu(){if(!Net.role||!code)return;if(TR.neu)TR.neu();Net.role==='host'?host(true):join(code,true)}
