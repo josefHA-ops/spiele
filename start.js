@@ -118,8 +118,8 @@ window.Startseite = { modus, setzeModus };
 const gruppeNeu = id => !lay.known.includes(id);
 function autoSeite() {
   const felder = GRUPPEN.map(g => {
-    const l = KACHELN.filter(x => x.gruppe === g.id);
-    return `<button class="gfeld gr-${g.id}" data-gr="${g.id}" aria-label="${esc(g.name)}"><span class="mini gmini">${l.map(x => `<i class="${x.farbe}">${x.svg}</i>`).join('')}</span><b>${esc(g.name)}</b>${l.some(x => gruppeNeu(x.id)) ? '<em class="neu">Neu</em>' : ''}</button>`;
+    const l = KACHELN.filter(x => x.gruppe === g.id), z = l.length > 4 ? 3 : 4;   // Josef 25.12.: wenige große Symbole, Rest als „+N“
+    return `<button class="gfeld gr-${g.id}" data-gr="${g.id}" aria-label="${esc(g.name)}"><span class="mini gmini">${l.slice(0, z).map(x => `<i class="${x.farbe}">${x.svg}</i>`).join('')}${l.length > z ? `<u>+${l.length - z}</u>` : ''}</span><b>${esc(g.name)}</b>${l.some(x => gruppeNeu(x.id)) ? '<em class="neu">Neu</em>' : ''}</button>`;
   }).join('');
   const buch = SPIELE.filter(x => x.buch).map(x => `<a class="tile gfeld ${x.farbe}" href="${x.datei}">${x.svg}<b>${esc(x.name)}</b></a>`).join('');
   return `<div class="gruppen" id="gruppen">${felder}${buch}</div>`;
