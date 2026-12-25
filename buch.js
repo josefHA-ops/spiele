@@ -5,6 +5,7 @@
    - Freie Namen (Mitspieler ohne Account) stehen in buchnamen/{schlüssel}; Josef kann sie einem Account zuordnen.
    Eintrag: {spiel, name, datum(ms), quelle:'app'|'echt', von:uid, sp:[{n:Name, u:uid|null, p:Platz, pt:Punkte|null}], s:[Sieger-Index], x:{kniffel:[…], vergessen:[…]}} */
 import './stufen.js';
+import { spitz } from './spitz.js';
 const ls = { get: k => { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } } };
 const AUS = 'buch-ausgang';
 let fb = null;
@@ -56,8 +57,9 @@ setTimeout(senden, 1500);
 
 /* Ticket 9 (Josef 20.12.): Accounts ohne Google-Anmeldung (members/<uid> ohne g) tauchen in Ranglisten, Vergleich und Rekorden nicht auf */
 export const versteckt = new Set();
+let heisst = {};   // uid → aktueller Name (alte Einträge zeigen damit nie einen früheren Namen)
 export async function versteckteLaden() {
-  try { const m = (await fb.F.get(fb.R('members'))).val() || {}; versteckt.clear(); for (const [id, p] of Object.entries(m)) if (!(p && p.g)) versteckt.add(id) } catch (e) { }
+  try { const m = (await fb.F.get(fb.R('members'))).val() || {}; versteckt.clear(); heisst = Object.fromEntries(Object.entries(m).map(([id, p]) => [id, p && p.name])); for (const [id, p] of Object.entries(m)) if (!(p && p.g)) versteckt.add(id) } catch (e) { }
 }
 const sichtbar = k => !versteckt.has(k);
 /* ---------- Lesen / Schreiben für spielebuch.html ---------- */
@@ -70,6 +72,8 @@ export async function laden() {
   await versteckteLaden();
   let rek = {};   // Rekorde und Titel: führt der NUC-Dienst (rekorde/<spiel_art>, rekorde/titel)
   try { rek = (await fb.F.get(fb.R('rekorde'))).val() || {} } catch (e) { console.warn('Rekorde', e) }
+  for (const e of eintraege) e.sp = e.sp.map(s => s.u && heisst[s.u] ? { ...s, n: heisst[s.u] } : s);
+  for (const r of [...Object.values(rek), ...Object.values(rek.titel || {})]) if (r && r.uid && heisst[r.uid]) r.name = heisst[r.uid];
   return { eintraege, namen, ich: u.uid, rek };
 }
 export async function speichern(e, id) {
@@ -153,7 +157,7 @@ export function rekordListe(rek, spiele) {
   return Object.entries(rek || {}).filter(([k, v]) => k !== 'titel' && v && v.uid && sichtbar(v.uid))
     .map(([k, v]) => { const n = rekordName(k, spiele); const id = n && k.slice(k.indexOf('_') + 1); if (!n) return null;
       const lv = k.startsWith('solo_') && Stufen.LEVEL.includes(id) && v.w >= Stufen.BASIS;   // Level + Punkte in einer Zahl
-      return Object.assign(n, { key: k, uid: v.uid, wer: v.name || '?', w: lv ? 'Level ' + Stufen.lv(v.w) : v.w, einheit: lv ? Stufen.punkte(v.w) + ' P.' : n.einheit }) })
+      return Object.assign(n, { key: k, uid: v.uid, wer: spitz(v.uid, v.name || '?'), w: lv ? 'Level ' + Stufen.lv(v.w) : v.w, einheit: lv ? Stufen.punkte(v.w) + ' P.' : n.einheit }) })
     .filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, 'de') || a.zusatz.localeCompare(b.zusatz, 'de'));
 }
 /* Platz aus Punkten (mehr = besser, außer mehrBesser=false); Gleichstand = gleicher Platz */

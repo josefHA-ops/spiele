@@ -43,12 +43,13 @@ const mailKey = m => String(m || '').toLowerCase().replace(/\./g, ',');
 async function abgleich() {
   const users = await db.collection('users').get(), allow = await db.collection('allow').get();
   const members = {}, admins = {}, allowMail = {}, locked = new Set();
+  const alt = (await rt.ref('members').get()).val() || {};   // Bild (av) behalten, das setzt die Person selbst
   for (const d of users.docs) {
     const x = d.data();
     if (x.status !== 'active') { if (x.email) locked.add(x.email); continue }
     let g = x.admin === true;   // Ticket 9: g = mit Google angemeldet → für andere sichtbar
     if (!g) try { g = (await auth.getUser(d.id)).providerData.some(p => p.providerId === 'google.com') } catch (e) { }
-    members[d.id] = { name: (x.display || (x.fullName || '').split(' ')[0] || (x.email || '').split('@')[0] || 'Spieler').slice(0, 20), ...(g ? { g: true } : {}) };
+    members[d.id] = { name: (x.display || x.fullName || (x.email || '').split('@')[0] || 'Spieler').slice(0, 20), ...(g ? { g: true } : {}), ...(alt[d.id] && alt[d.id].av ? { av: alt[d.id].av } : {}) };
     if (x.admin === true) admins[d.id] = true;
   }
   for (const d of allow.docs) if (!locked.has(d.id)) allowMail[mailKey(d.id)] = true;
@@ -109,14 +110,15 @@ const datum = t => t && t.toDate ? t.toDate().toLocaleString('de-DE', { timeZone
       const pw = startCode();
       const u = await auth.createUser({ email: mailOf(full), password: PW(pw), displayName: full }).catch(e => die(e.code === 'auth/email-already-exists' ? 'Diesen Namen gibt es schon.' : e.message));
       const isAdmin = process.argv.includes('--admin');
-      await db.doc('users/' + u.uid).set({ kind: 'name', fullName: full, nameKey: nameKey(full), display: '', mustSetup: true, status: 'active', admin: isAdmin, created: ts(), by: 'admin-skript' });
+      await db.doc('users/' + u.uid).set({ kind: 'name', fullName: full, nameKey: nameKey(full), display: full.slice(0, 14).trim(), mustSetup: true, status: 'active', admin: isAdmin, created: ts(), by: 'admin-skript' });
       console.log(`Account „${full}“ angelegt${isAdmin ? ' (Admin)' : ''}. Startcode ${pw}.\nEinladungslink (7 Tage, bis Google verbunden): ${await newInvite({ uid: u.uid, kind: 'name', fullName: full }, pw)}`);
       break;
     }
     case 'google': {
       const mail = (a1 || '').trim().toLowerCase();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) die('Bitte eine Adresse angeben: google name@gmail.com');
-      await db.doc('allow/' + mail).set({ by: 'admin-skript', created: ts() });
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) die('Bitte eine Adresse angeben: google name@gmail.com "Name"');
+      const gn = (a2 || '').trim().slice(0, 14); if (!gn) die('Name fehlt: google name@gmail.com "Name"');
+      await db.doc('allow/' + mail).set({ by: 'admin-skript', name: gn, created: ts() });
       console.log(`„${mail}“ freigeschaltet.\nEinladungslink (7 Tage, bis Google verbunden): ${await newInvite({ kind: 'google', email: mail })}`);
       break;
     }

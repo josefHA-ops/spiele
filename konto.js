@@ -93,7 +93,8 @@ function remember(uid, d) {
   // Name für Online-Liste und Tisch (Realtime Database); klappt nur, wenn der Account dort eingetragen ist
   const u = auth.currentUser;
   /* Ticket 9 (Josef 20.12.): g = mit Google angemeldet (oder Admin) – erst dann sehen andere den Account (Online, Einladen, Chat, Ranglisten) */
-  if (u && u.uid === uid) F.update(R('members/' + uid), { name: (me.display || me.name.split(' ')[0] || 'Spieler').slice(0, 20), ...(u.providerData.some(p => p.providerId === 'google.com') || me.admin ? { g: true } : {}) }).catch(() => { });
+  /* Den Namen trägt nur der Verwalter ein (Josef 25.12.); ein Google-Account legt sich beim ersten Mal mit dem vorgegebenen Namen selbst an */
+  if (u && u.uid === uid) F.update(R('members/' + uid), { ...(me.kind === 'google' ? { name: (me.display || 'Spieler').slice(0, 20) } : {}), ...(u.providerData.some(p => p.providerId === 'google.com') || me.admin ? { g: true } : {}) }).catch(() => { });
   fire();
 }
 function forget() { me = null; window.Auth && Auth.clear(); bar(); fire() }
@@ -167,8 +168,8 @@ async function afterSignIn(user, invite) {
   const google = user.providerData.some(p => p.providerId === 'google.com');
   if (!d && google) {
     const mail = (user.email || '').toLowerCase();
-    let ok = false;
-    try { ok = (await F.getDoc(F.doc(db, 'allow', mail))).exists() } catch (x) { if (!/permission/.test(x.code || '')) throw x }
+    let ok = false, name = '';
+    try { const s = await F.getDoc(F.doc(db, 'allow', mail)); name = s.exists() && s.data().name || ''; ok = !!name } catch (x) { if (!/permission/.test(x.code || '')) throw x }
     if (!ok) {
       try { await F.deleteUser(user) } catch (x) { await F.signOut(auth) }
       forget();
@@ -176,7 +177,7 @@ async function afterSignIn(user, invite) {
       return loginScreen(want ? `Du hast „${mail}“ gewählt. Freigeschaltet ist aber „${want}“. Bitte nochmal tippen und das richtige Google-Konto wählen.`
         : `Die Google-Adresse „${mail}“ ist nicht freigeschaltet. Hast du schon einen Account? Dann melde dich mit Name und Passwort an und tippe oben auf „Mit Google verbinden“. Sonst frag Josef.`);
     }
-    d = { kind: 'google', email: mail, display: '', mustSetup: true, status: 'active', admin: false };
+    d = { kind: 'google', email: mail, display: name, mustSetup: true, status: 'active', admin: false };
     await F.setDoc(userDoc(user.uid), { ...d, created: F.serverTimestamp() });
   }
   if (!d) { await F.signOut(auth); forget(); return loginScreen('Diesen Account gibt es nicht (mehr). Bitte frag Josef.') }
@@ -191,17 +192,15 @@ async function afterSignIn(user, invite) {
 const hatGoogle = u => !!u && u.providerData.some(p => p.providerId === 'google.com');
 const frageGoogle = (u, d) => d.ohnePw === true && d.admin !== true && !hatGoogle(u);
 
-/* ---------- Erstes Anmelden: Anzeigename (nur Admins zusätzlich eigenes Passwort), danach Google-Frage ---------- */
+/* ---------- Erstes Anmelden: Begrüßung (Namen gibt der Verwalter vor; nur Admins: eigenes Passwort), danach Google-Frage ---------- */
 function setupScreen(user, d, invite) {
   document.documentElement.classList.add('guest');
   const isName = d.kind !== 'google', eigenesPw = isName && d.admin === true;
-  const first = (d.display || (d.fullName || '').split(/\s+/)[0] || '').slice(0, 14);
-  const hallo = invite ? `Hallo <b>${esc(d.fullName || d.email)}</b>! Josef hat dich zu den Spielen eingeladen.` : isName ? `Hallo <b>${esc(d.fullName)}</b>!` : `Angemeldet mit <b>${esc(d.email)}</b>.`;
+  const hallo = `Hallo <b>${esc(d.display || d.fullName)}</b>!${invite ? ' Josef hat dich zu den Spielen eingeladen.' : ''}`;
   show(`<h1>${invite ? 'Willkommen!' : 'Fast fertig!'}</h1>
   <form class="box" data-setup>
-    <p>${hallo} ${eigenesPw ? 'Noch zwei Sachen:' : 'Noch eine Sache:'}</p>
-    <label>${eigenesPw ? '1. ' : ''}Wie sollen dich die anderen nennen?<input data-disp maxlength="14" value="${esc(first)}" data-focus></label>
-    ${eigenesPw ? pwField('2. Dein eigenes Passwort (mindestens 4 Zeichen)', 'new-password') : ''}
+    <p>${hallo}</p>
+    ${eigenesPw ? pwField('Dein eigenes Passwort (mindestens 4 Zeichen)', 'new-password') : ''}
     <p class="err" role="alert"></p>
     <button>Weiter</button>
   </form>
@@ -209,8 +208,7 @@ function setupScreen(user, d, invite) {
   ov.querySelector('[data-cancel]').onclick = async () => { history.replaceState(null, '', location.pathname); await F.signOut(auth); forget(); loginScreen() };
   ov.querySelector('[data-setup]').onsubmit = async e => {
     e.preventDefault();
-    const disp = ov.querySelector('[data-disp]').value.trim().slice(0, 14), b = e.target.querySelector('button');
-    if (!disp) return err('Bitte einen Namen eingeben, z. B. deinen Vornamen.');
+    const b = e.target.querySelector('button');
     let pw = '';
     if (eigenesPw) {
       pw = ov.querySelector('[data-pw]').value;
@@ -220,7 +218,7 @@ function setupScreen(user, d, invite) {
     busy(b, true, 'Speichern …');
     try {
       if (eigenesPw) await F.updatePassword(user, PW(pw));
-      const neu = { display: disp, mustSetup: false, updated: F.serverTimestamp() };
+      const neu = { mustSetup: false, updated: F.serverTimestamp() };
       if (isName && !eigenesPw) neu.ohnePw = true;
       await F.updateDoc(userDoc(user.uid), neu);
       const d2 = { ...d, ...neu };
@@ -356,8 +354,8 @@ function createScreen(kind = 'name') {
     </div>
     <form data-create>
       ${kind === 'name'
-      ? `<label>Vollständiger Name ${I.knopf('Mit dem Link gibt die Person nur ihren Anzeigenamen ein und verbindet dann Google. Ohne Google meldet sie sich mit Name und Startcode an.')}<input data-full autocomplete="off" autocapitalize="words" data-focus></label>`
-      : `<label>Gmail-Adresse ${I.knopf('Nur genau diese Google-Adresse kann sich dann anmelden.')}<input data-mail type="email" autocomplete="off" autocapitalize="none" data-focus></label>`}
+      ? `<label>Name ${I.knopf('So heißt die Person für alle, sie kann das nicht ändern. Ohne Google meldet sie sich mit Name und Startcode an.')}<input data-full maxlength="14" autocomplete="off" autocapitalize="words" data-focus></label>`
+      : `<label>Name ${I.knopf('So heißt die Person für alle, sie kann das nicht ändern.')}<input data-full maxlength="14" autocomplete="off" autocapitalize="words" data-focus></label><label>Gmail-Adresse ${I.knopf('Nur genau diese Google-Adresse kann sich dann anmelden.')}<input data-mail type="email" autocomplete="off" autocapitalize="none"></label>`}
       <div data-kreise></div>
       <p class="err" role="alert"></p>
       <button>Account erstellen</button>
@@ -372,10 +370,10 @@ function createScreen(kind = 'name') {
     e.preventDefault();
     const b = e.target.querySelector('button'), code = randCode();
     const base = { kind, used: false, by: me.uid, created: F.serverTimestamp(), expires: F.Timestamp.fromMillis(Date.now() + DAYS * 864e5) };
+    const full = ov.querySelector('[data-full]').value.trim().replace(/\s+/g, ' ').slice(0, 14).trim();
+    if (!full) return err('Bitte einen Namen eingeben.');
+    if (!nameKey(full)) return err('Bitte einen Namen mit Buchstaben eingeben.');
     if (kind === 'name') {
-      const full = ov.querySelector('[data-full]').value.trim().replace(/\s+/g, ' ');
-      if (!full) return err('Bitte den vollständigen Namen eingeben.');
-      if (!nameKey(full)) return err('Bitte einen Namen mit Buchstaben eingeben.');
       busy(b, true, 'Erstelle …');
       const pw = startCode();
       try {
@@ -386,9 +384,9 @@ function createScreen(kind = 'name') {
         let uid;
         try { uid = (await F.createUserWithEmailAndPassword(a2, mailOf(full), PW(pw))).user.uid; await F.signOut(a2) }
         finally { F.deleteApp(app2).catch(() => { }) }
-        await F.setDoc(userDoc(uid), { kind: 'name', fullName: full, nameKey: nameKey(full), display: '', mustSetup: true, status: 'active', admin: false, created: F.serverTimestamp(), by: me.uid });
+        await F.setDoc(userDoc(uid), { kind: 'name', fullName: full, nameKey: nameKey(full), display: full, mustSetup: true, status: 'active', admin: false, created: F.serverTimestamp(), by: me.uid });
         await F.setDoc(F.doc(db, 'invites', code), { ...base, uid, email: mailOf(full), fullName: full, pw });
-        await F.set(R('members/' + uid), { name: full.split(' ')[0].slice(0, 20) }).catch(x => console.warn('members', x));
+        await F.set(R('members/' + uid), { name: full }).catch(x => console.warn('members', x));
         const kOk = await einteilen('leute/' + uid).then(() => true, x => { console.warn('Kreise', x); return false });
         createdScreen(code, full, pw, kOk);
       } catch (x) { busy(b, false); err(say(x)) }
@@ -397,11 +395,11 @@ function createScreen(kind = 'name') {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) return err('Bitte eine richtige E-Mail-Adresse eingeben, z. B. name@gmail.com.');
       busy(b, true, 'Erstelle …');
       try {
-        await F.setDoc(F.doc(db, 'allow', mail), { by: me.uid, created: F.serverTimestamp() });
+        await F.setDoc(F.doc(db, 'allow', mail), { by: me.uid, name: full, created: F.serverTimestamp() });
         await F.set(R('allowMail/' + mailKey(mail)), true).catch(x => console.warn('allowMail', x));
         const kOk = await einteilen('wartet/' + mailKey(mail)).then(() => true, x => { console.warn('Kreise', x); return false });
         await F.setDoc(F.doc(db, 'invites', code), { ...base, email: mail });
-        createdScreen(code, mail, '', kOk);
+        createdScreen(code, full, '', kOk);
       } catch (x) { busy(b, false); err(say(x)) }
     }
   };

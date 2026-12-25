@@ -7,6 +7,7 @@
    tisch.js trägt dafür vor dem Sprung ins Spiel Rolle + Spiel-Code in localStorage "net-<spiel>" ein. */
 import { SPIELE, SPIEL, byNet } from './spiele.js';
 import { beobachte, merke } from './sicht.js';
+import { spitz } from './spitz.js';
 
 const ls = { get: k => { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } } };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -62,7 +63,7 @@ function onlineList() {
   return Object.entries(online.members).filter(([id, m]) => id !== uid && m && m.g && online.online[id]).map(([id, m]) => {   // Ticket 9: nur Accounts mit Google-Anmeldung
     const c = Object.values(online.online[id] || {}); const on = c.length > 0;
     const x = c.sort((a, b) => (b.t || 0) - (a.t || 0))[0] || {};
-    return { uid: id, name: (x.name || m.name || '?'), on, wo: x.wo || '', tisch: x.tisch || null, av: x.av || m.av || null };
+    return { uid: id, name: spitz(id, m.name || x.name || '?'), echt: m.name || x.name || '?', on, wo: x.wo || '', tisch: x.tisch || null, av: x.av || m.av || null };
   }).sort((a, b) => (b.on - a.on) || a.name.localeCompare(b.name));
 }
 
@@ -92,7 +93,7 @@ function zeigeEinladung() {
      Antippen = Pause (Lauf wird gespeichert) und dann das Einladungsfenster. */
   if (hier && hier.solo && window.Solo && streifenFuer !== 'offen:' + from) { streifen(from, e); return }
   einlOffen = from;
-  modal(`<h2>Einladung</h2><p><b>${esc(e.von)}</b> lädt dich an den Tisch ein.</p>
+  modal(`<h2>Einladung</h2><p><b>${esc(spitz(from, e.von))}</b> lädt dich an den Tisch ein.</p>
     ${tisch ? `<p><small>Du sitzt gerade an einem anderen Tisch (${esc(tisch.code)}). Beim Beitreten verlässt du ihn.</small></p>` : ''}
     <p class="t-err"></p>
     <button data-t="ja">Beitreten</button><button data-t="nein" class="alt">Nein, danke</button>`, async b => {
@@ -133,9 +134,9 @@ function zeigeKlopfen() {
 }
 function klopfDialog(von) {   // Josef 21.12.: Reinlassen sofort; Ablehnen muss man bestätigen, Grund als freier Text (darf leer sein)
   const k = klopf[von]; if (!k) return;
-  modal(`<h2>Anklopfen</h2><p><b>${esc(k.name)}</b> möchte an deinen Tisch.</p><button data-t="ja">Reinlassen</button><button data-t="nein" class="alt">Ablehnen</button><button data-t="x" class="alt">Später</button>`, b => {
+  modal(`<h2>Anklopfen</h2><p><b>${esc(spitz(von, k.name))}</b> möchte an deinen Tisch.</p><button data-t="ja">Reinlassen</button><button data-t="nein" class="alt">Ablehnen</button><button data-t="x" class="alt">Später</button>`, b => {
     if (b === 'x') return modal(null);
-    if (b === 'ja') { klopfAntwort(von, true); modal(null); hinweis(k.name + ' kommt an den Tisch.'); return }
+    if (b === 'ja') { klopfAntwort(von, true); modal(null); hinweis(spitz(von, k.name) + ' kommt an den Tisch.'); return }
     ablehnenDialog(von, k.name);
   });
 }
@@ -189,12 +190,12 @@ function streifen(from, e) {
   const neu = streifenFuer !== from; streifenFuer = from;
   const glocke = () => {
     document.getElementById('tisch-streifen')?.remove();
-    const g = document.createElement('button'); g.id = 'tisch-glocke'; g.textContent = '🔔'; g.setAttribute('aria-label', 'Einladung von ' + e.von + ' ansehen'); g.onclick = auf;
+    const g = document.createElement('button'); g.id = 'tisch-glocke'; g.textContent = '🔔'; g.setAttribute('aria-label', 'Einladung von ' + spitz(from, e.von) + ' ansehen'); g.onclick = auf;
     const bar = document.getElementById('solo-ev'); if (bar) bar.insertBefore(g, bar.querySelector('.ps')); else document.body.appendChild(g);
   };
   if (!neu) return glocke();
   const d = document.createElement('button'); d.id = 'tisch-streifen'; d.setAttribute('role', 'status');
-  d.innerHTML = `🔔 <b>${esc(e.von)}</b> lädt dich an den Tisch ein – <u>antippen</u>`; d.onclick = auf;
+  d.innerHTML = `🔔 <b>${esc(spitz(from, e.von))}</b> lädt dich an den Tisch ein – <u>antippen</u>`; d.onclick = auf;
   document.body.appendChild(d); streifen.t = setTimeout(glocke, 9000);
 }
 

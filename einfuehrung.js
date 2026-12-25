@@ -30,12 +30,11 @@ const storeKey = m => m === 'test' ? 'einfuehrung-test' : 'einfuehrung';
 function sichern() { if (!Z || Z.geraet || Z.nochmal) return; ls.set(key(Z.modus), Z); if (window.Konto) Konto.store.set(storeKey(Z.modus), { ...Z, t: Date.now() }).catch(() => { }) }
 
 /* ---------- Schritte ---------- */
-const PUNKTE_T1 = ['name', 'google', 'home', 'bild', 'push', 'mag'];
+const PUNKTE_T1 = ['google', 'home', 'bild', 'push', 'mag'];
 function schritte() {
   const L = [];
   const zweit = Z.art === 'zweit';
   if (!zweit) {
-    if (Z.modus === 'test' || !(konto() || {}).display) L.push('name');
     if (Z.modus === 'test' || (window.Konto && Konto.kannGoogle && Konto.kannGoogle())) L.push('google');
   } else L.push('willkommen');
   if (Z.modus === 'test' || !standalone()) L.push('home');
@@ -135,7 +134,7 @@ let el = null, ziel = null, zielFn = null, durchlassen = false, stufe = 0, t0 = 
 /* Hilfe-Stufen beim Rundgang: 0 = nur Aufgabe (selbst suchen, selbst scrollen), 1 = Ziel leuchtet bzw. Pfeil „weiter unten“
    (nach 8 s oder 1. falschem Tipp), 2 = zusätzlich die Hand (2. falscher Tipp oder 💡). Kein Abdunkeln, kein automatisches Hinspringen. */
 const TEXT = {
-  name: 'Wie sollen dich die anderen nennen?', google: 'Mit Google meldest du dich leichter an.', home: 'Hol dir die Spiele aufs Handy.',
+  google: 'Mit Google meldest du dich leichter an.', home: 'Hol dir die Spiele aufs Handy.',
   bild: 'Such dir ein Bild aus.', push: 'Bescheid bekommen, wenn jemand einlädt?', mag: 'So magst du es?',
   'gruppe-auf': 'Mach ein Feld auf', 'gruppe-zu': 'Mit ✕ wieder zumachen', 'tisch-auf': 'Mach einen Tisch auf',
   einladen: 'Lade Oma Resi ein', teilen: 'Teil den Link für Leute ohne App', einladung: 'Wastl lädt dich ein – tritt bei',
@@ -246,7 +245,6 @@ function bildVorschau(p, name) { return M.bild(p, name, true) }
 function zeige() {
   if (!Z) return;
   const id = sid(), s = sb();
-  if (id === 'name') return buehne(`<h2>${TEXT.name}</h2><input class="nm" data-feld="name" maxlength="14" value="${esc(s.name)}" aria-label="Dein Name" enterkeyhint="next"><button class="gross" data-e="name-ok">Weiter</button>`, null);
   if (id === 'google') return buehne(`<h2>${TEXT.google}</h2><button class="gross" data-e="google" style="background:#fff;color:#17599f;box-shadow:inset 0 0 0 2px #17599f">G&nbsp; Mit Google verbinden</button><button class="spaeter" data-e="spaeter">Später</button>`, null);
   if (id === 'home') return zeigeHome();
   if (id === 'bild') return buehne(`<h2>${TEXT.bild}</h2><div class="vor">${bildVorschau(s.profil, s.name)}<span>${esc(s.name || 'Du')}</span></div>
@@ -276,11 +274,6 @@ async function bedienen(b) {
   if (!b || warte) return;
   const e = b.dataset.e, s = sb(), test = Z.modus === 'test';
   if (e === 'spaeter') { Z.spaeter = [...new Set([...(Z.spaeter || []), sid()])]; return naechster() }
-  if (e === 'name-ok') {
-    const v = el.querySelector('[data-feld=name]').value.trim().slice(0, 14);
-    if (!v) { el.querySelector('[data-feld=name]').focus(); return }
-    s.name = v; sichern(); return geschafft(null, b);   // echter Name wird bei der Anmeldung gesetzt; im Test nur gemerkt
-  }
   if (e === 'google') {
     if (test) return geschafft(null, b);
     sichern(); try { await Konto.linkGoogle() } catch (x) { } return naechster();

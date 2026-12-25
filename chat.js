@@ -3,6 +3,7 @@
    - Private Chats: zwischen zwei Leuten; Verlauf bleibt gespeichert (privat/<uidA>_<uidB>, Übersicht chats/<uid>/<anderer>)
    Knopf 💬: Startseite unten rechts (mit Account oder am Tisch), in Spielen in der Ereignis-Leiste (live.js, Attribut data-chatknopf).
    Neue Nachrichten poppen kurz auf (antippen öffnet den Chat), kein Ton. Gestartet von tisch.js. */
+import { spitz } from './spitz.js';
 import { chatKarte } from './angeben.js';   // Plan Y: Rekord-Karte in Nachrichten (Feld r)
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const lsg = k => { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } };
@@ -104,7 +105,7 @@ function tischWatch() {
     const m = s.val(); if (!m || typeof m.x !== 'string') return;
     tischMsgs.push(m);
     if (offen === 'tisch') { lss(gelesenKey(), Math.max(m.t || 0, lsg(gelesenKey()) || 0)); zeige() }
-    else if (m.von !== T.uid() && (m.t || 0) > (lsg(gelesenKey()) || 0) && (m.t || 0) > tischStart - 60e3) toast((m.n || '?') + ' (Tisch)', m.x, 'tisch');
+    else if (m.von !== T.uid() && (m.t || 0) > (lsg(gelesenKey()) || 0) && (m.t || 0) > tischStart - 60e3) toast(spitz(m.von, m.n || '?') + ' (Tisch)', m.x, 'tisch');
     badge();
   }, () => { });
 }
@@ -123,7 +124,7 @@ function idxWatch() {
     idx = neu; idxAlt = JSON.parse(JSON.stringify(neu));
     if (alt) for (const [o, c] of Object.entries(neu)) {
       const a = alt[o];
-      if (c && c.neu && (!a || (c.t || 0) > (a.t || 0))) toast('Privat von ' + (c.n || '?'), c.x || '', o);
+      if (c && c.neu && (!a || (c.t || 0) > (a.t || 0))) toast('Privat von ' + spitz(o, c.n || '?'), c.x || '', o);
     }
     if (offen && offen !== 'tisch' && offen !== 'neu' && idx[offen] && idx[offen].neu) gelesen(offen);
     if (document.getElementById('chat-ov') && (offen === null || offen === 'neu')) zeige();
@@ -215,7 +216,7 @@ function auf(ziel) {
 }
 function zu() { const o = document.getElementById('chat-ov'); if (o) o.remove(); offen = null; privOeffnen(null); ichTippe(false); tippZeigen() }
 /* ---------- Tippanzeige ---------- */
-function tippNamen() { const jetzt = Date.now(); return Object.values(tippt).filter(x => jetzt - x.seen < 6000).map(x => x.n) }
+function tippNamen() { const jetzt = Date.now(); return Object.entries(tippt).filter(([, x]) => jetzt - x.seen < 6000).map(([id, x]) => spitz(id, x.n)) }
 function tippZeigen() {
   const n = tippNamen(), txt = n.length ? (n.length === 1 ? n[0] + ' schreibt …' : n.slice(0, -1).join(', ') + ' und ' + n[n.length - 1] + ' schreiben …') : '';
   const ov = document.getElementById('chat-ov'), zeile = ov && ov.querySelector('.tippt');
@@ -257,7 +258,7 @@ function tabs() {
   const priv = Object.entries(idx).sort((a, b) => (b[1].t || 0) - (a[1].t || 0));
   if (offen && offen !== 'tisch' && offen !== 'neu' && !idx[offen]) priv.unshift([offen, { n: nameVon(offen) }]);
   o.querySelector(".ctabs").innerHTML = (tischCode ? `<button data-c="tisch" class="${offen === 'tisch' ? 'an' : ''}">Tisch${tischUngelesen() ? '<i></i>' : ''}</button>` : '')
-    + priv.map(([id, c]) => `<button data-c="p:${esc(id)}" class="${offen === id ? 'an' : ''}">🔒 ${esc(c.n || '?')}${c.neu && offen !== id ? '<i></i>' : ''}</button>`).join('')
+    + priv.map(([id, c]) => `<button data-c="p:${esc(id)}" class="${offen === id ? 'an' : ''}">🔒 ${esc(spitz(id, c.n || '?'))}${c.neu && offen !== id ? '<i></i>' : ''}</button>`).join('')
     + `<button data-c="neu" class="${offen === 'neu' ? 'an' : ''}">+ Privat</button>`;
 }
 async function zeige() {
@@ -269,7 +270,7 @@ async function zeige() {
     titel.textContent = 'Privat schreiben an …'; f.hidden = true; o.querySelector('.del').hidden = true;
     l.innerHTML = '<p class="leer">Lade …</p>';
     const L = await leute(); if (offen !== 'neu') return;
-    l.innerHTML = L.length ? L.map(([id, p]) => `<button class="wer" data-c="p:${esc(id)}" data-n="${esc(p.name)}">${esc(p.name)}<small>${esc(p.wo)}</small></button>`).join('')
+    l.innerHTML = L.length ? L.map(([id, p]) => `<button class="wer" data-c="p:${esc(id)}" data-n="${esc(p.name)}">${esc(spitz(id, p.name))}<small>${esc(p.wo)}</small></button>`).join('')
       : `<p class="leer">Noch niemand da. ${I.knopf('Private Chats gehen mit Leuten am Tisch und mit allen, die einen Account haben.')}</p>`;
     return;
   }
@@ -278,8 +279,8 @@ async function zeige() {
   const tisch = offen === 'tisch', L = tisch ? tischMsgs : privMsgs;
   o.querySelector('.del').hidden = tisch;
   const frage = delFrage && !tisch ? `<div class="frage">Chat mit ${esc(nameVon(offen))} bei dir löschen? ${esc(nameVon(offen))} behält den Verlauf.<div><button data-c="del-ja">Löschen</button><button data-c="del-nein" style="background:#fff;color:#0c2340">Abbrechen</button></div></div>` : '';
-  titel.textContent = tisch ? 'Chat am Tisch (alle)' : '🔒 Privat mit ' + nameVon(offen);
-  l.innerHTML = frage + (L.length ? L.map(m => `<div class="m${m.von === me ? ' ich' : ''}"><small>${m.von === me ? 'Du' : esc(m.n)}</small>${m.r && typeof m.r === 'object' ? chatKarte(m, m.von === me, me) : ''}${esc(m.x)}</div>`).join('')
+  titel.textContent = tisch ? 'Chat am Tisch (alle)' : '🔒 Privat mit ' + spitz(offen, nameVon(offen));
+  l.innerHTML = frage + (L.length ? L.map(m => `<div class="m${m.von === me ? ' ich' : ''}"><small>${m.von === me ? 'Du' : esc(spitz(m.von, m.n))}</small>${m.r && typeof m.r === 'object' ? chatKarte(m, m.von === me, me) : ''}${esc(m.x)}</div>`).join('')
     : `<p class="leer">Noch keine Nachrichten. ${I.knopf(tisch ? 'Alle am Tisch lesen mit. Wird der Tisch aufgelöst, ist der Chat weg.' : 'Nur ihr beide seht diesen Chat. Er bleibt gespeichert.')}</p>`);
   l.scrollTop = l.scrollHeight; tippZeigen();
 }

@@ -10,6 +10,7 @@ import './buch.js';   // Spielebuch: gemerkte Ergebnisse verschicken
 import QR from './qr.js';
 import { naechster, antworte } from './sicht.js';
 import * as M from './mein.js';
+import { spitz, laden as spitzLaden } from './spitz.js';
 import * as GL from './glocke.js';   // Benachrichtigungs-Glocke (Auftrag A, 21.12.)
 
 const app = document.getElementById('app');
@@ -331,9 +332,10 @@ function aufgabeOeffnen() {
   import('./challenge-seite.js').then(m => { rein('aufgabe'); m.oeffnen(() => { raus('aufgabe'); render() }) }).catch(e => console.warn('Tagesaufgabe', e));
 }
 const standVon = p => !p.on ? 'offline' : p.wo === 'am Tisch' ? 'online · am Tisch' : p.wo && p.wo !== 'Startseite' ? 'spielt ' + p.wo : 'online';
+const neuNennen = () => { onlineListe = onlineListe.map(p => ({ ...p, name: spitz(p.uid, p.echt) })); render() };   // spitz.js: „So nenne ich …“
 function personOeffnen(uid) {   // Bild oder Name antippen → Rekorde, Bilanz, Spielzeit (Josef 24.12.)
   const p = onlineListe.find(x => x.uid === uid); if (!p || !who()) return;
-  import('./person.js').then(m => { rein('person'); m.oeffnen(p, standVon(p), () => raus('person')) }).catch(e => console.warn('Person', e));
+  import('./person.js').then(m => { rein('person'); m.oeffnen(p, standVon(p), () => { raus('person'); neuNennen() }) }).catch(e => console.warn('Person', e));
 }
 function onlineHtml() {
   if (!onlineListe.length) return '<li class="leer">Noch niemand da.</li>';
@@ -410,13 +412,13 @@ function tischSeite() {
       ${sp.stimmen ? `<p class="klein">Per Abstimmung gewählt (${sp.stimmen} ${sp.stimmen === 1 ? 'Stimme' : 'Stimmen'}).</p>` : ''}
       ${spaet ? '<p>Das Spiel lief schon, als du dazugekommen bist. Du bist ab dem nächsten Spiel dabei.</p>' : ''}
       <button class="big" data-act="zumspiel">${spaet ? 'Trotzdem mitspielen (wenn Platz frei ist)' : '▶ Zurück ins Spiel'}</button>
-      ${weg.length && !spaet && t.alleinSpielen ? `<p class="klein">${weg.map(([, p]) => esc(p.name)).join(', ')} ${weg.length > 1 ? 'sind' : 'ist'} gerade weg. Solange allein spielen? ${I.knopf('Kommt ' + (weg.length > 1 ? 'jemand' : weg[0][1].name) + ' zurück, geht es automatisch ins Spiel.')}</p>
+      ${weg.length && !spaet && t.alleinSpielen ? `<p class="klein">${weg.map(([id, p]) => esc(spitz(id, p.name))).join(', ')} ${weg.length > 1 ? 'sind' : 'ist'} gerade weg. Solange allein spielen? ${I.knopf('Kommt ' + (weg.length > 1 ? 'jemand' : weg[0][1].name) + ' zurück, geht es automatisch ins Spiel.')}</p>
       <div class="wahl">${t.SOLO.map(s => `<button class="sw ${s.farbe}" data-act="allein" data-g="${s.id}">${s.svg}<b>${esc(s.name)}</b></button>`).join('')}</div>` : ''}
-      ${host ? '' : (d.leute && d.leute[d.host] && d.leute[d.host].da) ? `<p class="klein">🟢 ${esc(d.hostName)} (Gastgeber) ist da.</p>` : `<p class="klein">⚪ ${esc(d.hostName)} (Gastgeber) ist gerade weg – das Spiel wartet, bis er zurück ist.</p>`}`;   /* U2 C */
+      ${host ? '' : (d.leute && d.leute[d.host] && d.leute[d.host].da) ? `<p class="klein">🟢 ${esc(spitz(d.host, d.hostName))} (Gastgeber) ist da.</p>` : `<p class="klein">⚪ ${esc(spitz(d.host, d.hostName))} (Gastgeber) ist gerade weg – das Spiel wartet, bis er zurück ist.</p>`}`;   /* U2 C */
     if (host) spiel += `<h2>${g ? 'Anderes Spiel wählen' : 'Spiel wählen'} ${I.knopf('Alle Handys am Tisch springen dann automatisch ins Spiel.')}</h2>
       ${spielwahl(leute.length)}
       <button class="alt" data-act="abstimmung">Abstimmung starten</button>`;
-    else if (!g) spiel += `<h2>Gleich geht's los ${I.knopf('Dein Handy springt automatisch ins Spiel.')}</h2><p>${esc(d.hostName)} wählt das Spiel.</p>`;
+    else if (!g) spiel += `<h2>Gleich geht's los ${I.knopf('Dein Handy springt automatisch ins Spiel.')}</h2><p>${esc(spitz(d.host, d.hostName))} wählt das Spiel.</p>`;
   }
   const ende = host
     ? (weg ? `<p><b>Tisch wirklich auflösen?</b> Alle werden vom Tisch genommen.</p><button data-act="aufloesen-ja">Ja, Tisch auflösen</button><button class="alt" data-act="nein">Abbrechen</button>`
@@ -424,12 +426,12 @@ function tischSeite() {
     : (weg ? `<p><b>Wirklich verlassen?</b> Zurück kommst du nur mit dem Code${u ? ' oder einer Einladung' : ''}.</p><button data-act="verlassen-ja">Ja, Tisch verlassen</button><button class="alt" data-act="nein">Abbrechen</button>`
       : `<button class="alt" data-act="verlassen">Tisch verlassen</button>`);
   return `<section class="card tisch">
-    <div class="kopf"><div><small data-izeile>Tisch-Code ${I.knopf('Andere scannen den QR-Code mit der Handy-Kamera oder geben den Code ein.')}</small><div class="code">${esc(code)}</div><small>Gastgeber: ${esc(d.hostName)}</small></div>
+    <div class="kopf"><div><small data-izeile>Tisch-Code ${I.knopf('Andere scannen den QR-Code mit der Handy-Kamera oder geben den Code ein.')}</small><div class="code">${esc(code)}</div><small>Gastgeber: ${esc(spitz(d.host, d.hostName))}</small></div>
     <div class="qr" aria-label="QR-Code zum Beitreten">${qrSvg(tischLink(code))}</div></div>
     <button class="alt" data-act="teilen">Einladungs-Link teilen</button>
   </section>
   <section class="card"><h2>Am Tisch (${leute.length})</h2><ul class="leute">${leute.map(([id, p]) =>
-    `<li><i class="dot ${p.da ? 'on' : ''}"></i><span><b>${esc(p.name)}${id === t.uid ? ' (du)' : ''}</b><small>${id === d.host ? 'Gastgeber' : p.gast ? 'Gast' : 'mit Account'}${p.solo ? ' · spielt ' + esc(p.solo) : p.da ? '' : ' · gerade weg'}</small></span></li>`).join('')}</ul></section>
+    `<li><i class="dot ${p.da ? 'on' : ''}"></i><span><b>${esc(spitz(id, p.name))}${id === t.uid ? ' (du)' : ''}</b><small>${id === d.host ? 'Gastgeber' : p.gast ? 'Gast' : 'mit Account'}${p.solo ? ' · spielt ' + esc(p.solo) : p.da ? '' : ' · gerade weg'}</small></span></li>`).join('')}</ul></section>
   <section class="card">${spiel}</section>
   ${u ? `<section class="card"><h2>${host ? 'Online – jetzt einladen' : 'Wer ist online?'}</h2><ul class="leute" id="onl">${onlineHtml()}</ul></section>` : ''}
   <section class="card">${ende}${u ? '<button class="alt" data-act="startseite">Zur Startseite (Tisch bleibt offen)</button>' : ''}</section>`;
@@ -608,7 +610,7 @@ let einstLauf = null;
 document.addEventListener('einst', () => { kopf(); syncEinst() });
 document.addEventListener('tickets-offen', e => { offeneTickets = e.detail; kopf() });   // rote Zahl gleich nachziehen
 document.addEventListener('konto', () => {
-  render(); tischLinkPruefen();
+  render(); tischLinkPruefen(); spitzLaden().then(neu => { if (neu) neuNennen() }).catch(() => { });
   GL.start(kopf);
   if (who() && CH) CH.abgleichen().then(onlineMalen);
   kennenBald();

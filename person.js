@@ -5,6 +5,7 @@ import * as B from './buch.js';
 import * as C from './challenge.js';
 import * as M from './mein.js';
 import { SPIELE } from './spiele.js';
+import { spitz, setze } from './spitz.js';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const CSS = `
 #person[hidden]{display:none}
@@ -26,6 +27,10 @@ const CSS = `
 #person .frag{width:100%;min-height:48px;margin-top:4px;border:0;border-radius:24px;background:#2e7d4f;color:#fff;
   font:600 17px Fredoka,system-ui,sans-serif;cursor:pointer}
 #person .frag:disabled{background:#8883;color:inherit;cursor:default}
+#person .nenn{display:flex;gap:8px}#person .nenn input{flex:1;min-width:0;min-height:48px;border:0;border-radius:14px;padding:0 14px;
+  font:17px Fredoka,system-ui,sans-serif;background:light-dark(#e6edf8,#24344f);color:inherit}
+#person .nenn button{min-height:48px;border:0;border-radius:24px;padding:0 16px;background:#17599f;color:#fff;
+  font:600 17px Fredoka,system-ui,sans-serif;cursor:pointer}
 #person .zu{margin:6px 14px calc(12px + env(safe-area-inset-bottom));min-height:50px;border:0;border-radius:25px;background:#17599f;
   color:#fff;font:700 19px Fredoka,system-ui,sans-serif;cursor:pointer}`;
 let el = null, zuF = null, lauf = 0;
@@ -36,11 +41,15 @@ export async function oeffnen(p, status, zu) {   // p = Eintrag der Online-Liste
     const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s);
     el = document.createElement('div'); el.id = 'person'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
     el.onclick = e => { const f = e.target.closest('.frag'); if (f) fragen(f); else if (e.target === el || e.target.closest('.zu')) schliessen() };
+    el.onsubmit = e => { e.preventDefault(); nennen(e.target) };
     document.body.appendChild(el);
   }
   const nr = ++lauf;
   el.setAttribute('aria-label', p.name); el.hidden = false;
   el.innerHTML = `<div><div class="in"><div class="kopf">${M.bild(p.av, p.name, true)}<div><h3>${esc(p.name)}</h3><small>${esc(status)}</small></div></div>
+    <section><h4>So nenne ich ${esc(p.echt || p.name)} ${window.I ? I.knopf('Das siehst nur du. Leer lassen = normaler Name.') : ''}</h4>
+      <form class="nenn" data-u="${esc(p.uid)}" data-echt="${esc(p.echt || p.name)}"><input maxlength="14" autocomplete="off" aria-label="So nenne ich ${esc(p.echt || p.name)}"
+        placeholder="${esc(p.echt || p.name)}" value="${esc(spitz(p.uid, ''))}"><button>Speichern</button></form></section>
     <div id="person-teil"><p>Lade …</p></div></div><button class="zu">Zurück</button></div>`;
   let html;
   try { html = inhalt(p, await holen(p.uid)) }
@@ -49,6 +58,12 @@ export async function oeffnen(p, status, zu) {   // p = Eintrag der Online-Liste
 }
 export function schliessen() { if (!el || el.hidden) return; lauf++; el.hidden = true; const f = zuF; zuF = null; f && f() }
 
+async function nennen(f) {
+  const b = f.querySelector('button'), i = f.querySelector('input'); b.disabled = true;
+  try { await setze(f.dataset.u, i.value); i.value = spitz(f.dataset.u, ''); el.querySelector('.kopf h3').textContent = spitz(f.dataset.u, f.dataset.echt); b.textContent = 'Gespeichert ✓' }
+  catch (e) { console.warn('Spitzname', e); b.textContent = navigator.onLine ? 'Nochmal' : 'Kein Internet' }
+  b.disabled = false; i.oninput = () => { b.textContent = 'Speichern' };
+}
 async function fragen(b) {
   b.disabled = true;
   try { await (await import('./zeit-sicht.js')).anfragen(b.dataset.u); b.textContent = 'Angefragt' }

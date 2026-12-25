@@ -7,6 +7,7 @@
    Angeben = Rekord-Karte als Nachricht in den privaten Chat (privat/<paar>, zusätzlich Feld r) bzw. in den Tisch-Chat.
    Höchstens 2 Tipps: „Angeben“ → „Schicken“ (alter Halter bzw. zuletzt gewählte Leute sind schon ausgewählt).
    Je Rekord und Person höchstens einmal (angeben-gesendet). Push an den Empfänger macht der Push-Dienst (chats-Übersicht mit „🏆“). */
+import { spitz } from './spitz.js';
 import { SPIEL } from './spiele.js';
 import './stufen.js';
 const ls = { get: k => { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } } };
@@ -115,7 +116,7 @@ export async function oeffnen(r) {
   try {
     const { F, R: RR, auth } = await import('./fb.js'); await auth.authStateReady();
     const { sehe } = await import('./sicht.js'), s = await sehe(F, RR, konto().uid), m = (await F.get(RR('members'))).val() || {};
-    leute = Object.entries(m).filter(([id, p]) => s.has(id) && p && p.g).map(([id, p]) => ({ id, name: String(p.name || '?'), av: p.av || null }))
+    leute = Object.entries(m).filter(([id, p]) => s.has(id) && p && p.g).map(([id, p]) => ({ id, name: String(spitz(id, p.name || '?')), av: p.av || null }))
       .sort((a, b) => (b.id === r.vu) - (a.id === r.vu) || a.name.localeCompare(b.name, 'de'));
   } catch (e) { fehler = 'Gerade kein Internet.' }
   const zuletzt = ls.get('angeben-zuletzt') || [];

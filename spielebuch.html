@@ -78,6 +78,7 @@ label.f input,label.f select{display:block;width:100%;min-height:44px;border-rad
 <script type="module" src="tisch.js"></script>
 <script type="module">
 import * as B from './buch.js';
+import { spitz } from './spitz.js';
 import { SPIELE } from './spiele.js';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -114,7 +115,7 @@ async function ladeZeit() {
     }
     Z = Object.entries(zv).filter(([u]) => mv[u] && (mv[u].g || u === ich)).map(([u, ger]) => {
       const sek = {}; for (const g of Object.values(ger || {})) for (const [sp, v] of Object.entries(g || {})) if (typeof v === 'number') sek[sp] = (sek[sp] || 0) + v;
-      return { uid: u, name: mv[u].name || '?', sek, ges: Object.values(sek).reduce((a, b) => a + b, 0) };
+      return { uid: u, name: spitz(u, mv[u].name || '?'), sek, ges: Object.values(sek).reduce((a, b) => a + b, 0) };
     }).filter(x => x.ges > 0);
   } catch (e) { console.warn('Spielzeit', e); Z = /permission/i.test(e && (e.message || e.code) || '') ? 'gesperrt' : 'fehler' }
   zeichne();
@@ -139,7 +140,7 @@ function gefiltert() {
   const n = new Date(), ab = st.zeit === 'jahr' ? new Date(n.getFullYear(), 0, 1).getTime() : st.zeit === '12m' ? Date.now() - 365 * 864e5 : st.zeit === '30t' ? Date.now() - 30 * 864e5 : 0;
   return D.eintraege.filter(e => e.datum >= ab);
 }
-function namenVon() { const m = {}; for (const p of B.spielerListe(D.eintraege, D.namen)) m[p.key] = p.name; return m }
+function namenVon() { const m = {}; for (const p of B.spielerListe(D.eintraege, D.namen)) m[p.key] = spitz(p.key, p.name); return m }
 function spielOptionen() {
   const m = new Map(); for (const e of D.eintraege) m.set(e.spiel, e.name);
   return [...m].sort((a, b) => a[1].localeCompare(b[1], 'de'));
@@ -156,7 +157,7 @@ function rekordeHTML() {
     const n = B.rekordName(String(v.key || '').replace('|', '_'), SPIELE);
     return t.id === 'serie' ? `${v.w} Siege${n ? ' · ' + n.name : ''}` : n ? n.name : '' };
   const titel = B.TITEL.map(t => { const v = T[t.id], da = v && !B.versteckt.has(v.uid);
-    return `<div class="titel"><i>${t.e}</i><div><strong>${t.name}</strong><small>${t.text}</small></div><span class="${da && v.uid === D.ich ? 'ich' : ''}">${da ? `<b>${esc(v.name)}</b><small>${esc(zusatz(t, v))}</small>` : '<small>noch frei</small>'}</span></div>` }).join('');
+    return `<div class="titel"><i>${t.e}</i><div><strong>${t.name}</strong><small>${t.text}</small></div><span class="${da && v.uid === D.ich ? 'ich' : ''}">${da ? `<b>${esc(spitz(v.uid, v.name))}</b><small>${esc(zusatz(t, v))}</small>` : '<small>noch frei</small>'}</span></div>` }).join('');
   return `<div class="card">${titel}</div><div class="card"><h3>Rekorde</h3>${L.length ? `<table><tr><th>Spiel</th><th>Name</th><th class="z">Rekord</th></tr>
     ${L.map(r => `<tr class="${r.uid === D.ich ? 'ich' : ''}"><td>${esc(r.name)}${r.zusatz ? `<small>${esc(r.zusatz.slice(3))}</small>` : ''}</td><td>${esc(r.wer)}</td><td class="z">${esc(r.w)}<small>${esc(r.einheit)}</small></td></tr>`).join('')}</table>`
     : '<p class="note">Noch keine Rekorde.</p>'}</div>`;
@@ -183,7 +184,7 @@ function zeichne() {
     const P = B.spielerListe(D.eintraege, D.namen);
     if (!st.a || !P.some(p => p.key === st.a)) st.a = (P.find(p => p.key === D.ich) || P[0] || {}).key || '';
     if (!st.b || st.b === st.a || !P.some(p => p.key === st.b)) { const R = B.rangliste(D.eintraege.filter(e => e.sp.some(s => B.schluessel(s, D.namen) === st.a)), D.namen).filter(r => r.key !== st.a); st.b = (R.sort((x, y) => y.partien - x.partien)[0] || P.find(p => p.key !== st.a) || {}).key || '' }
-    const sel = (f, v) => `<select data-f="${f}" aria-label="Spieler">${P.map(p => `<option value="${esc(p.key)}" ${p.key === v ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`;
+    const sel = (f, v) => `<select data-f="${f}" aria-label="Spieler">${P.map(p => `<option value="${esc(p.key)}" ${p.key === v ? 'selected' : ''}>${esc(spitz(p.key, p.name))}</option>`).join('')}</select>`;
     h += filterHTML(false) + `<div class="filter">${sel('a', st.a)}${sel('b', st.b)}</div>`;
     const V = B.vergleich(gefiltert(), D.namen, st.a, st.b), na = N[st.a] || '?', nb = N[st.b] || '?';
     if (!V.n) h += `<div class="card"><p class="note">${esc(na)} und ${esc(nb)} haben in diesem Zeitraum noch nicht zusammen gespielt.</p></div>`;
@@ -200,7 +201,7 @@ function zeichne() {
   if (st.tab === 'partien') {
     const L = gefiltert().filter(e => !st.spiel || e.spiel === st.spiel);
     h += filterHTML() + (L.length ? L.slice(0, 200).map(e => { const o = e.sp.map((s, i) => ({ s, i })).sort((x, y) => (x.s.p || 99) - (y.s.p || 99));
-      return `<button class="partie" data-p="${esc(e.id)}"><span class="q">${e.quelle === 'app' ? 'App' : 'Echt'}</span><b>${esc(e.name)}</b> <small>${datum(e.datum)}</small><br>${o.map(({ s, i }) => `${B.gewonnen(e, i) ? '🏆 ' : ''}${esc(s.n)}${s.pt != null ? ' (' + esc(s.pt) + ')' : ''}`).join(' · ')}</button>` }).join('') + (L.length > 200 ? `<p class="note">Nur die neuesten 200 werden gezeigt.</p>` : '')
+      return `<button class="partie" data-p="${esc(e.id)}"><span class="q">${e.quelle === 'app' ? 'App' : 'Echt'}</span><b>${esc(e.name)}</b> <small>${datum(e.datum)}</small><br>${o.map(({ s, i }) => `${B.gewonnen(e, i) ? '🏆 ' : ''}${esc(spitz(s.u, s.n))}${s.pt != null ? ' (' + esc(s.pt) + ')' : ''}`).join(' · ')}</button>` }).join('') + (L.length > 200 ? `<p class="note">Nur die neuesten 200 werden gezeigt.</p>` : '')
       : '<p class="leer">Keine Partien in diesem Zeitraum.</p>');
   }
   a.innerHTML = h;
@@ -213,7 +214,7 @@ function details(id) {
   const e = D.eintraege.find(x => x.id === id); if (!e) return;
   const o = e.sp.map((s, i) => ({ s, i })).sort((x, y) => (x.s.p || 99) - (y.s.p || 99));
   sheet(`<h3>${esc(e.name)} · ${datum(e.datum)}</h3><p class="note">${e.quelle === 'app' ? 'Automatisch aus der App eingetragen' : 'Echtes Spiel, von Hand eingetragen'}</p>
-  <table><tr><th>Platz</th><th>Name</th><th class="z">Punkte</th></tr>${o.map(({ s, i }) => `<tr><td>${esc(s.p || '–')}.${B.gewonnen(e, i) ? ' 🏆' : ''}</td><td>${esc(s.n)}</td><td class="z">${esc(s.pt ?? '–')}</td></tr>`).join('')}</table>
+  <table><tr><th>Platz</th><th>Name</th><th class="z">Punkte</th></tr>${o.map(({ s, i }) => `<tr><td>${esc(s.p || '–')}.${B.gewonnen(e, i) ? ' 🏆' : ''}</td><td>${esc(spitz(s.u, s.n))}</td><td class="z">${esc(s.pt ?? '–')}</td></tr>`).join('')}</table>
   <div class="row">${darfAendern(e) ? `<button class="btn" data-x="bearbeiten" data-id="${esc(e.id)}">Bearbeiten</button><button class="btn weg" data-x="loeschen" data-id="${esc(e.id)}">Löschen</button>` : ''}<button class="btn" data-x="zu">Schließen</button></div>`);
 }
 /* Formular für echte Spiele (nur Josef) und zum Bearbeiten */

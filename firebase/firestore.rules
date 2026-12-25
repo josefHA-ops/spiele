@@ -30,13 +30,12 @@ service cloud.firestore {
         && request.resource.data.email == request.auth.token.email.lower()
         && request.resource.data.status == 'active'
         && request.resource.data.admin == false
+        && request.resource.data.display == get(/databases/$(db)/documents/allow/$(request.auth.token.email.lower())).data.name
         && request.resource.data.mustSetup == true;
-      // Selbst ändern: nur Anzeigename, "Einrichtung fertig" und "ohne eigenes Passwort" (Plan Spiele-Optimierung H)
+      // Den Namen (display) legt nur Josef fest (25.12.2026). Selbst ändern: nur "Einrichtung fertig" und "ohne eigenes Passwort" (Plan Spiele-Optimierung H)
       allow update: if active() && request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['display', 'mustSetup', 'updated', 'ohnePw'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mustSetup', 'updated', 'ohnePw'])
         && (!('ohnePw' in request.resource.data) || request.resource.data.ohnePw == true)
-        && request.resource.data.display is string
-        && request.resource.data.display.size() > 0 && request.resource.data.display.size() <= 14
         && request.resource.data.mustSetup == false;
       allow update, delete: if isAdmin();
 
