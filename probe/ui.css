@@ -51,3 +51,5 @@ body .felt .acts .btn{background:#fff;border-color:#fff;color:var(--band,#10233a
 .schuettel .stufen{display:flex;gap:6px;padding-top:6px}.schuettel .stufen button{flex:1 1 auto;padding:0 6px}
 .schuettel .stufen [aria-pressed=true]{background:#f4b41a;border-color:#f4b41a;color:#2a1c00}
 .schuettel p{margin:6px 2px 0;font-size:15px}.schuettel p:empty{display:none}
+/* Lange Namen aus einem Wort passen sonst nicht neben „Regeln“ und ☰ */
+@media (max-width:400px){header h1.lang.lang{font-size:16px!important}}

@@ -57,7 +57,7 @@
   async function schrift(name) {
     if (!name) { localStorage.removeItem('tv-schrift'); return schriftAn('') }
     const r = await fetch(`https://fonts.googleapis.com/css2?family=${name.replace(/ /g, '+')}:wght@500;600;700&display=swap`); if (!r.ok) throw Error('Schrift ' + r.status);
-    const css = (await r.text()).split(`'${name}'`).join("'Fredoka'"); localStorage.setItem('tv-schrift', JSON.stringify({ name, css })); schriftAn(css);
+    const css = (await r.text()).split(`'${name}'`).join("'Atkinson Hyperlegible Next'"); localStorage.setItem('tv-schrift', JSON.stringify({ name, css })); schriftAn(css);
   }
   schrift.jetzt = () => { try { return JSON.parse(localStorage.getItem('tv-schrift')).name } catch (e) { return '' } };
   try { schriftAn(JSON.parse(localStorage.getItem('tv-schrift')).css) } catch (e) { }
@@ -67,7 +67,7 @@
   const css = document.createElement('style');
   css.textContent = `html::before{content:"";position:fixed;left:0;right:0;top:0;height:5px;z-index:99998;background:#ff8a00;pointer-events:none}
 #tv-knopf{position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:60;min-height:48px;padding:0 18px;border:0;border-radius:24px;
-background:#ff8a00;color:#1d1200;font:700 17px Fredoka,system-ui,sans-serif;box-shadow:0 3px 12px #0006;cursor:pointer}
+background:#ff8a00;color:#1d1200;font:700 17px Atkinson Hyperlegible Next,system-ui,sans-serif;box-shadow:0 3px 12px #0006;cursor:pointer}
 html.links #tv-knopf{left:auto;right:12px}
 #mein [data-m=neu],#mein [data-m=kreise],#mein [data-m=glocke],#mein [data-m=google],#mein [data-m=ab]{display:none}`;
   document.documentElement.appendChild(css);

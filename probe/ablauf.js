@@ -149,13 +149,13 @@ function leuteSync(){
 
 /* ---------- Oberfläche ---------- */
 const CSS=`
-#ablauf{position:fixed;inset:0;z-index:60;background:#0c2340;color:#fff;overflow:auto;padding:14px 14px 90px;font:17px/1.4 Fredoka,system-ui,sans-serif;-webkit-overflow-scrolling:touch}
+#ablauf{position:fixed;inset:0;z-index:60;background:#0c2340;color:#fff;overflow:auto;padding:14px 14px 90px;font:17px/1.4 Atkinson Hyperlegible Next,system-ui,sans-serif;-webkit-overflow-scrolling:touch}
 #ablauf[hidden]{display:none}
 #ablauf .in{max-width:520px;margin:auto}
 #ablauf h2{margin:0 0 4px;font-size:28px}#ablauf h3{margin:0 0 8px;font-size:19px}
 #ablauf .box{background:#ffffff14;border-radius:16px;padding:12px;margin:0 0 12px}
 #ablauf p{margin:0 0 8px}#ablauf small,#ablauf .k{opacity:.8;font-size:14px}
-#ablauf button{font:600 16px Fredoka,system-ui,sans-serif;cursor:pointer;border:0;border-radius:22px;min-height:44px;padding:0 14px;background:#ffffff26;color:#fff}
+#ablauf button{font:600 16px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer;border:0;border-radius:22px;min-height:44px;padding:0 14px;background:#ffffff26;color:#fff}
 #ablauf button.an{background:#fff;color:#0c2340}
 #ablauf button:disabled{opacity:.45;cursor:default}
 #ablauf .los{display:block;width:100%;min-height:58px;font-size:22px;background:#2fb35a;margin-top:8px}
@@ -194,18 +194,18 @@ const CSS=`
 #ablauf .ab-chip{display:block;width:100%;margin:0 0 8px;min-height:48px;padding:0 6px;background:#fff;color:#0c2340;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;touch-action:pan-y}
 #ablauf .ab-chip:disabled{opacity:1;background:#ffffffd0}
 #ablauf .opt>div:first-child{font-size:18px}
-#ab-menu{position:absolute;top:12px;right:12px;z-index:5;min-width:44px;min-height:40px;border-radius:20px;border:2px solid #ffffffb0;background:none;color:#fff;font:600 20px Fredoka,system-ui,sans-serif;cursor:pointer;padding:0 12px}
-#ab-hilfe{position:absolute;top:50%;transform:translateY(-50%);right:62px;z-index:5;width:60px;height:46px;padding:0;border-radius:14px;border:0;background:#ffd54a;color:#2a1d00;font:700 13px/1.25 Fredoka,system-ui,sans-serif;white-space:pre-line;cursor:pointer}
+#ab-menu{position:absolute;top:12px;right:12px;z-index:5;min-width:44px;min-height:40px;border-radius:20px;border:2px solid #ffffffb0;background:none;color:#fff;font:600 20px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer;padding:0 12px}
+#ab-hilfe{position:absolute;top:50%;transform:translateY(-50%);right:62px;z-index:5;width:60px;height:46px;padding:0;border-radius:14px;border:0;background:#ffd54a;color:#2a1d00;font:700 13px/1.25 Atkinson Hyperlegible Next,system-ui,sans-serif;white-space:pre-line;cursor:pointer}
 header.ab-mit h1{font-size:19px!important;line-height:1.1!important;white-space:normal!important;padding-right:112px}
-#ablauf .ab-kopf h2{flex:1}#ablauf .ab-hilfe{flex:none;min-height:44px;padding:0 14px;border:0;border-radius:22px;background:#ffd54a;color:#2a1d00;font:700 17px Fredoka,system-ui,sans-serif;cursor:pointer}
+#ablauf .ab-kopf h2{flex:1}#ablauf .ab-hilfe{flex:none;min-height:44px;padding:0 14px;border:0;border-radius:22px;background:#ffd54a;color:#2a1d00;font:700 17px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer}
 #ab-sheet .in{max-height:86vh;overflow:auto}#ab-sheet .ab-rt{font-size:17px;margin:0 0 12px}#ab-sheet .ab-rt ul{padding-left:22px}#ab-sheet .ab-rt li{margin:0 0 6px}
-#ab-sheet{position:fixed;inset:0;z-index:95;background:#0008;display:flex;align-items:flex-end;justify-content:center;font:17px/1.4 Fredoka,system-ui,sans-serif}
+#ab-sheet{position:fixed;inset:0;z-index:95;background:#0008;display:flex;align-items:flex-end;justify-content:center;font:17px/1.4 Atkinson Hyperlegible Next,system-ui,sans-serif}
 #ab-sheet .in{background:#0c2340;color:#fff;width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom))}
 #ab-sheet h3{margin:0 0 10px;font-size:22px}#ab-sheet p{margin:0 0 10px}
-#ab-sheet button{display:block;width:100%;min-height:54px;margin:0 0 8px;border-radius:27px;border:0;background:#fff;color:#0c2340;font:600 19px Fredoka,system-ui,sans-serif;cursor:pointer}
+#ab-sheet button{display:block;width:100%;min-height:54px;margin:0 0 8px;border-radius:27px;border:0;background:#fff;color:#0c2340;font:600 19px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer}
 #ab-sheet button.alt{background:none;color:#fff;box-shadow:inset 0 0 0 2px #ffffffb0}
 #ab-sheet .ab-wichtig{background:#ffd23f;color:#10233a;border:3px solid #ff7a00;border-radius:16px;padding:12px 14px;margin:0 0 14px;font-weight:700;font-size:20px;line-height:1.3}
-#ab-ende{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:65;max-width:520px;margin:auto;background:#fff;color:#0c2340;border-radius:20px;padding:12px 14px;box-shadow:0 6px 28px #0009;font:17px/1.35 Fredoka,system-ui,sans-serif;display:flex;flex-direction:column;gap:8px}
+#ab-ende{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:65;max-width:520px;margin:auto;background:#fff;color:#0c2340;border-radius:20px;padding:12px 14px;box-shadow:0 6px 28px #0009;font:17px/1.35 Atkinson Hyperlegible Next,system-ui,sans-serif;display:flex;flex-direction:column;gap:8px}
 #ab-ende b{font-size:21px;text-align:center}
 #ab-ende p{margin:0;text-align:center}#ab-ende .ab-w{font-size:16px}#ab-ende .ab-w span{color:#1f8a43;font-weight:600}
 #ab-ende{max-height:calc(100dvh - 20px);overflow-y:auto}
@@ -215,13 +215,13 @@ header.ab-mit h1{font-size:19px!important;line-height:1.1!important;white-space:
 .ab-rang .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ab-rang small{font-size:13px;opacity:.85}
 #ab-ende .ab-rang b,.ab-rang b{display:inline;margin:0;font-size:18px;text-align:right}
 #ab-ende .ab-neu{background:#e8f1ff;border-radius:12px;padding:6px 8px;font-weight:600}
-#ab-ende button{min-height:48px;border-radius:24px;border:0;background:#e3e8ef;color:#0c2340;font:600 18px Fredoka,system-ui,sans-serif;cursor:pointer}
+#ab-ende button{min-height:48px;border-radius:24px;border:0;background:#e3e8ef;color:#0c2340;font:600 18px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer}
 #ab-ende button.gr{background:#2fb35a;color:#fff;min-height:56px;font-size:21px}#ab-ende button.gr.an{background:#1f8a43}
 #ab-ende button.kl{background:none;min-height:44px;font-weight:500;font-size:17px;text-decoration:underline}
-#ab-pause,#ab-netz{position:fixed;inset:0;z-index:75;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px;font:18px/1.4 Fredoka,system-ui,sans-serif}
+#ab-pause,#ab-netz{position:fixed;inset:0;z-index:75;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px;font:18px/1.4 Atkinson Hyperlegible Next,system-ui,sans-serif}
 #ab-pause>div,#ab-netz>div{background:#0c2340;color:#fff;border-radius:22px;padding:20px 16px;max-width:420px;width:100%}
 #ab-pause h3,#ab-netz h3{margin:0 0 8px;font-size:24px}#ab-pause p,#ab-netz p{margin:0 0 12px}
-#ab-pause button,#ab-netz button{display:block;width:100%;min-height:52px;margin:0 0 8px;border-radius:26px;border:0;background:#fff;color:#0c2340;font:600 18px Fredoka,system-ui,sans-serif;cursor:pointer}
+#ab-pause button,#ab-netz button{display:block;width:100%;min-height:52px;margin:0 0 8px;border-radius:26px;border:0;background:#fff;color:#0c2340;font:600 18px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer}
 #ab-pause button.alt,#ab-netz button.alt{background:none;color:#fff;box-shadow:inset 0 0 0 2px #ffffffb0}
 .ab-weg{display:none!important}`;
 let ov=null;

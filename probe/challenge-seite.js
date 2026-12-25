@@ -5,7 +5,7 @@ import { SPIEL } from './spiele.js';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const CSS = `
 #ta[hidden]{display:none}
-#ta{position:fixed;inset:0;z-index:91;background:#0008;display:flex;align-items:flex-end;justify-content:center;font:17px/1.35 Fredoka,system-ui,sans-serif}
+#ta{position:fixed;inset:0;z-index:91;background:#0008;display:flex;align-items:flex-end;justify-content:center;font:17px/1.35 Atkinson Hyperlegible Next,system-ui,sans-serif}
 #ta>div{background:var(--bg,#eef3fb);color:var(--ink,#0e1a2e);width:100%;max-width:520px;max-height:94vh;display:flex;flex-direction:column;border-radius:22px 22px 0 0}
 #ta .in{overflow:auto;padding:14px 14px 4px}
 #ta h3{margin:0;font-size:23px}#ta .st{margin:4px 0 10px;font-weight:600}
@@ -17,7 +17,7 @@ const CSS = `
 #ta table{width:100%;border-collapse:collapse;margin:8px 0}
 #ta th,#ta td{padding:6px 4px;text-align:right;border-bottom:1px solid #8883}#ta th:first-child,#ta td:first-child{text-align:left}
 #ta tr.ich{color:#b07d00;font-weight:700}
-#ta .zu{margin:6px 14px calc(12px + env(safe-area-inset-bottom));min-height:50px;border:0;border-radius:25px;background:#17599f;color:#fff;font:700 19px Fredoka,system-ui,sans-serif;cursor:pointer}`;
+#ta .zu{margin:6px 14px calc(12px + env(safe-area-inset-bottom));min-height:50px;border:0;border-radius:25px;background:#17599f;color:#fff;font:700 19px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer}`;
 let el = null, zuF = null;
 
 /* Zurück aus einem Spiel: das Handy zeigt die Seite oft unverändert aus dem Speicher → offenes Fenster neu füllen (Josef 23.12.) */

@@ -442,22 +442,22 @@ function go() {   // ins aktuelle Spiel des Tisches
 
 /* ---------- kleine Oberfläche: Fenster, Hinweis, "Tisch"-Knopf auf Spielseiten ---------- */
 const CSS = `
-#tisch-modal{position:fixed;inset:0;z-index:80;background:#0009;display:flex;align-items:center;justify-content:center;padding:16px;font:18px/1.45 Fredoka,system-ui,sans-serif}
+#tisch-modal{position:fixed;inset:0;z-index:80;background:#0009;display:flex;align-items:center;justify-content:center;padding:16px;font:18px/1.45 Atkinson Hyperlegible Next,system-ui,sans-serif}
 #tisch-modal>div{background:#17599f;color:#fff;border-radius:22px;padding:22px 18px;max-width:420px;width:100%;box-shadow:0 10px 40px #0008}
 #tisch-modal h2{margin:0 0 8px;font-size:28px}#tisch-modal p{margin:0 0 12px}
-#tisch-modal button{display:block;width:100%;min-height:58px;border-radius:29px;border:0;background:#fff;color:#17599f;font:600 21px Fredoka,system-ui,sans-serif;margin:0 0 10px;cursor:pointer}
+#tisch-modal button{display:block;width:100%;min-height:58px;border-radius:29px;border:0;background:#fff;color:#17599f;font:600 21px Atkinson Hyperlegible Next,system-ui,sans-serif;margin:0 0 10px;cursor:pointer}
 #tisch-modal button.alt{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px #ffffffb0}
-#tisch-modal .t-eigen{display:block;margin:6px 0 8px;font-size:18px}#tisch-modal .t-eigen input{display:block;width:100%;box-sizing:border-box;margin-top:4px;min-height:48px;border-radius:12px;border:0;padding:0 12px;font:500 18px Fredoka,system-ui,sans-serif;color:#0c2340}
+#tisch-modal .t-eigen{display:block;margin:6px 0 8px;font-size:18px}#tisch-modal .t-eigen input{display:block;width:100%;box-sizing:border-box;margin-top:4px;min-height:48px;border-radius:12px;border:0;padding:0 12px;font:500 18px Atkinson Hyperlegible Next,system-ui,sans-serif;color:#0c2340}
 #tisch-modal .t-err{color:#ffd54a;font-weight:600;min-height:0}
-#tisch-pill{position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:70;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:22px;background:#17599f;color:#fff;font:600 16px Fredoka,system-ui,sans-serif;text-decoration:none;box-shadow:0 3px 12px #0005}
+#tisch-pill{position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:70;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:22px;background:#17599f;color:#fff;font:600 16px Atkinson Hyperlegible Next,system-ui,sans-serif;text-decoration:none;box-shadow:0 3px 12px #0005}
 #live-bar #tisch-pill{position:static;flex:none;min-height:34px;padding:0 10px;font-size:14px;box-shadow:none;background:#ffffff26}
-#tisch-streifen{position:fixed;left:0;right:0;top:0;z-index:75;display:block;width:100%;min-height:44px;border:0;padding:6px 12px calc(6px);background:#ffd54ae6;color:#2a1d00;font:500 16px/1.3 Fredoka,system-ui,sans-serif;text-align:center;cursor:pointer;box-shadow:0 2px 10px #0004;pointer-events:auto}
+#tisch-streifen{position:fixed;left:0;right:0;top:0;z-index:75;display:block;width:100%;min-height:44px;border:0;padding:6px 12px calc(6px);background:#ffd54ae6;color:#2a1d00;font:500 16px/1.3 Atkinson Hyperlegible Next,system-ui,sans-serif;text-align:center;cursor:pointer;box-shadow:0 2px 10px #0004;pointer-events:auto}
 #tisch-glocke{flex:none;min-height:40px;min-width:44px;border-radius:20px;border:0;background:#ffd54a;color:#2a1d00;font-size:20px;cursor:pointer;animation:glocke 1.2s ease 2}
 @keyframes glocke{0%,100%{transform:none}20%{transform:rotate(-14deg)}40%{transform:rotate(12deg)}60%{transform:rotate(-8deg)}}
-#tisch-warte{flex:none;min-height:40px;padding:0 10px;border-radius:20px;border:0;background:#2fb35a;color:#fff;font:600 15px Fredoka,system-ui,sans-serif;cursor:pointer}
+#tisch-warte{flex:none;min-height:40px;padding:0 10px;border-radius:20px;border:0;background:#2fb35a;color:#fff;font:600 15px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer}
 #solo-ev:has(#tisch-warte) #tisch-pill{display:none}
 #solo-ev #tisch-pill{position:static;flex:none;min-height:34px;padding:0 10px;font-size:14px;box-shadow:none;background:#ffffff26}
-#tisch-hinweis{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:90;background:#10233a;color:#fff;padding:12px 18px;border-radius:14px;font:600 17px Fredoka,system-ui,sans-serif;box-shadow:0 4px 18px #0006;max-width:90vw}`;
+#tisch-hinweis{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:90;background:#10233a;color:#fff;padding:12px 18px;border-radius:14px;font:600 17px Atkinson Hyperlegible Next,system-ui,sans-serif;box-shadow:0 4px 18px #0006;max-width:90vw}`;
 let css = false;
 function addCss() { if (css) return; css = true; const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st) }
 function modal(html, onBtn) {

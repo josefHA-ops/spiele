@@ -23,33 +23,33 @@ const CSS = `
 #chat-btn{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:72;width:56px;height:56px;border-radius:28px;border:0;background:#17599f;color:#fff;font-size:26px;box-shadow:0 3px 12px #0005;cursor:pointer}
 [data-chatknopf]{position:relative}
 [data-chatknopf] b,#chat-btn b{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:#e5383b;color:#fff;font:700 12px/18px system-ui;padding:0 4px}
-#chat-ov{position:fixed;inset:0;z-index:96;background:#0008;display:flex;align-items:flex-end;justify-content:center;font:16px/1.4 Fredoka,system-ui,sans-serif}
+#chat-ov{position:fixed;inset:0;z-index:96;background:#0008;display:flex;align-items:flex-end;justify-content:center;font:16px/1.4 Atkinson Hyperlegible Next,system-ui,sans-serif}
 #chat-ov>div{background:#0c2340;color:#fff;width:100%;max-width:520px;height:min(80vh,640px);display:flex;flex-direction:column;border-radius:22px 22px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
 #chat-ov h3{margin:0 0 8px;font-size:22px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 #chat-ov h3 button{border:0;background:#ffffff26;color:#fff;border-radius:18px;min-width:44px;min-height:40px;font-size:20px;cursor:pointer}
 #chat-ov .ctabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;flex:none}
-#chat-ov .ctabs button{flex:none;border:0;border-radius:16px;min-height:36px;padding:0 12px;background:#ffffff1f;color:#fff;font:600 15px Fredoka,system-ui,sans-serif;cursor:pointer;position:relative}
+#chat-ov .ctabs button{flex:none;border:0;border-radius:16px;min-height:36px;padding:0 12px;background:#ffffff1f;color:#fff;font:600 15px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer;position:relative}
 #chat-ov .ctabs button.an{background:#fff;color:#0c2340}
 #chat-ov h3 .hk{display:flex;gap:6px}
-#chat-ov .del{background:#e5383b33;border:0;color:#fff;border-radius:12px;min-height:44px;padding:0 10px;font:600 15px Fredoka,system-ui,sans-serif;cursor:pointer}
+#chat-ov .del{background:#e5383b33;border:0;color:#fff;border-radius:12px;min-height:44px;padding:0 10px;font:600 15px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer}
 #chat-ov .frage{background:#e5383b;color:#fff;border-radius:14px;padding:10px 12px;margin:0 0 8px}
 #chat-ov .frage div{display:flex;gap:8px;margin-top:8px}
-#chat-ov .frage button{flex:1;min-height:44px;border:0;border-radius:12px;font:600 16px Fredoka,system-ui,sans-serif;cursor:pointer}
+#chat-ov .frage button{flex:1;min-height:44px;border:0;border-radius:12px;font:600 16px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer}
 #chat-ov .ctabs button i{position:absolute;top:2px;right:2px;width:9px;height:9px;border-radius:5px;background:#e5383b}
 #chat-ov .ls{flex:1;overflow:auto;min-height:80px;margin:0 0 10px}
 #chat-ov .m{margin:0 0 6px;padding:6px 10px;border-radius:14px;background:#ffffff1f;max-width:85%;word-wrap:break-word}
 #chat-ov .m.ich{margin-left:auto;background:#1e88e5}
 #chat-ov .m small{display:block;opacity:.7;font-size:13px}
 #chat-ov .leer{opacity:.75}
-#chat-ov .wer{display:block;width:100%;text-align:left;min-height:50px;border:0;border-radius:14px;background:#ffffff1f;color:#fff;font:600 18px Fredoka,system-ui,sans-serif;margin:0 0 6px;padding:0 14px;cursor:pointer}
+#chat-ov .wer{display:block;width:100%;text-align:left;min-height:50px;border:0;border-radius:14px;background:#ffffff1f;color:#fff;font:600 18px Atkinson Hyperlegible Next,system-ui,sans-serif;margin:0 0 6px;padding:0 14px;cursor:pointer}
 #chat-ov .wer small{font-weight:400;opacity:.7;margin-left:6px}
 #chat-ov form{display:flex;gap:8px;flex:none}#chat-ov form[hidden]{display:none}
-#chat-ov input{flex:1;min-width:0;min-height:48px;border:0;border-radius:24px;padding:0 14px;font:18px Fredoka,system-ui,sans-serif}
-#chat-ov form button{min-width:84px;min-height:48px;border:0;border-radius:24px;background:#fff;color:#0c2340;font:600 18px Fredoka,system-ui,sans-serif;cursor:pointer}
-.chat-toast{position:fixed;left:50%;top:96px;transform:translateX(-50%);z-index:95;max-width:88vw;background:#0c2340;color:#fff;border-radius:16px;padding:8px 14px;box-shadow:0 6px 24px #0007;font:500 17px/1.3 Fredoka,system-ui,sans-serif;cursor:pointer;animation:chatfade 4s linear forwards}
+#chat-ov input{flex:1;min-width:0;min-height:48px;border:0;border-radius:24px;padding:0 14px;font:18px Atkinson Hyperlegible Next,system-ui,sans-serif}
+#chat-ov form button{min-width:84px;min-height:48px;border:0;border-radius:24px;background:#fff;color:#0c2340;font:600 18px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer}
+.chat-toast{position:fixed;left:50%;top:96px;transform:translateX(-50%);z-index:95;max-width:88vw;background:#0c2340;color:#fff;border-radius:16px;padding:8px 14px;box-shadow:0 6px 24px #0007;font:500 17px/1.3 Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer;animation:chatfade 4s linear forwards}
 .chat-toast b{display:block;font-size:13px;opacity:.75}
 #chat-ov .tippt{font-size:14px;opacity:.8;min-height:20px;margin:-2px 4px 4px}
-#chat-tippt{position:fixed;left:50%;top:96px;transform:translateX(-50%);z-index:94;background:#0c2340e6;color:#fff;border-radius:14px;padding:4px 12px;font:500 15px Fredoka,system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 12px #0005}
+#chat-tippt{position:fixed;left:50%;top:96px;transform:translateX(-50%);z-index:94;background:#0c2340e6;color:#fff;border-radius:14px;padding:4px 12px;font:500 15px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 12px #0005}
 @keyframes chatfade{0%{opacity:0}6%{opacity:1}85%{opacity:1}100%{opacity:0}}`;
 let css = false;
 function addCss() { if (css) return; css = true; const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st) }

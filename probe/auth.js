@@ -60,8 +60,8 @@ async function neueVersion(){
 function sperre(){
   if(document.getElementById('upd-sperre'))return;
   const d=document.createElement('div');d.id='upd-sperre';d.setAttribute('role','alertdialog');d.setAttribute('aria-modal','true');
-  d.style.cssText='position:fixed;inset:0;z-index:99999;background:#0c2340;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;text-align:center;font:600 22px Fredoka,system-ui,sans-serif';
-  d.innerHTML='<div>Neue Version ist da – bitte aktualisieren.</div><button type="button" data-u style="min-height:56px;min-width:220px;border:0;border-radius:16px;background:#f5c542;color:#1b1b1b;font:600 20px Fredoka,system-ui,sans-serif;padding:0 22px">Aktualisieren</button>';
+  d.style.cssText='position:fixed;inset:0;z-index:99999;background:#0c2340;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;text-align:center;font:600 22px Atkinson Hyperlegible Next,system-ui,sans-serif';
+  d.innerHTML='<div>Neue Version ist da – bitte aktualisieren.</div><button type="button" data-u style="min-height:56px;min-width:220px;border:0;border-radius:16px;background:#f5c542;color:#1b1b1b;font:600 20px Atkinson Hyperlegible Next,system-ui,sans-serif;padding:0 22px">Aktualisieren</button>';
   d.querySelector('[data-u]').onclick=async e=>{
     e.target.textContent='Lädt …';e.target.disabled=true;
     try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(x){}

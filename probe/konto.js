@@ -44,7 +44,7 @@ function say(e) {
 
 /* ---------- Oberfläche ---------- */
 const CSS = `
-#konto{position:fixed;inset:0;z-index:60;background:#17599f;color:#fff;overflow:auto;padding:22px 16px 40px;font:18px/1.45 Fredoka,system-ui,sans-serif}
+#konto{position:fixed;inset:0;z-index:60;background:#17599f;color:#fff;overflow:auto;padding:22px 16px 40px;font:18px/1.45 Atkinson Hyperlegible Next,system-ui,sans-serif}
 #konto[hidden]{display:none}
 #konto .in{max-width:440px;margin:auto}
 #konto h1{margin:0 0 6px;font-size:40px;line-height:1.05}
@@ -55,7 +55,7 @@ const CSS = `
 #konto input:not([type=checkbox]){display:block;width:100%;min-height:52px;font-size:20px;padding:0 12px;border:0;border-radius:12px;margin:4px 0 14px;color:#10233a;background:#fff}
 #konto .chk{display:flex;gap:10px;align-items:center;font-weight:500;margin:-4px 0 14px}
 #konto .chk input{width:24px;height:24px}
-#konto button,#konto .btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;padding:0 18px;border-radius:28px;border:0;background:#fff;color:#17599f;font:600 20px Fredoka,system-ui,sans-serif;cursor:pointer;text-decoration:none;margin:0 0 10px}
+#konto button,#konto .btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;padding:0 18px;border-radius:28px;border:0;background:#fff;color:#17599f;font:600 20px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer;text-decoration:none;margin:0 0 10px}
 #konto button.alt{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px #ffffffb0}
 #konto button:disabled{opacity:.6}
 #konto .err{font-weight:600;color:#ffd54a;min-height:1.2em;margin:4px 0 8px}

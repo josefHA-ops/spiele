@@ -10,7 +10,7 @@ const PLUS = bild('<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12
 const HAKEN = bild('<path d="M5 13l4 4L19 7"/>', '#1e8e4a');
 const CSS = `
 .homes{list-style:none;margin:0 0 12px;padding:0;text-align:left}
-.homes li{display:grid;grid-template-columns:28px 48px 1fr;gap:12px;align-items:center;min-height:60px;border:0;font:600 19px/1.25 Fredoka,system-ui,sans-serif}
+.homes li{display:grid;grid-template-columns:28px 48px 1fr;gap:12px;align-items:center;min-height:60px;border:0;font:600 19px/1.25 Atkinson Hyperlegible Next,system-ui,sans-serif}
 .homes b{flex:none;width:28px;font-size:24px;text-align:center}
 .homes svg{width:48px;height:48px;box-sizing:border-box;background:#fff;border-radius:14px;padding:8px}`;
 export function schritte(art) {
