@@ -52,4 +52,4 @@ body .felt .acts .btn{background:#fff;border-color:#fff;color:var(--band,#10233a
 .schuettel .stufen [aria-pressed=true]{background:#f4b41a;border-color:#f4b41a;color:#2a1c00}
 .schuettel p{margin:6px 2px 0;font-size:15px}.schuettel p:empty{display:none}
 /* Lange Namen aus einem Wort passen sonst nicht neben „Regeln“ und ☰ */
-@media (max-width:400px){header h1.lang{font-size:16px!important}}
+@media (max-width:400px){header h1.lang.lang{font-size:16px!important}}
