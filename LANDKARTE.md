@@ -53,7 +53,8 @@ Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (
 | `push.js` | Push-Benachrichtigungen |
 | `mein.js` | „Mein Bereich“ (☰ auf der Startseite) |
 | `angeben.js` | „Mit Rekorden angeben“ |
-| `einfuehrung.js` | Einführung für neue Accounts |
+| `einfuehrung.js` | Kurze Einführung für neue Accounts (App aufs Handy, Bild, Benachrichtigungen) |
+| `tipps.js` | Kurze Tipps beim ersten Öffnen einer Stelle |
 | `start.js` | Startseite (Spieleliste, Kacheln, Tisch) |
 | `themen.js` | 37 Themen (Name, Farbton, 12 Figuren), Zufall/fest/Gastgeber, färbt Seiten und Zeichenflächen um (`Themen.ton`, `Themen.canvas`) |
 | `figuren.js` | Figuren/Bilder der Spiele an einer Stelle: Bayerische Alm hier, andere Themen aus `themen.js` (`Figuren.svg('brezn')`, `Figuren.bild(...)` für Canvas) |
