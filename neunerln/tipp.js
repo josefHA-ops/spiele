@@ -23,10 +23,10 @@ function tipp(i){
     w:'Nach dem Legen hast du nur noch eine Karte. Klopfst du nicht, dürfen die anderen „Vergessen!“ rufen.'};
   if(NN.g.pen>0){
     if(L.length)return{t:`Kontere mit ${KN(L[0])}!`,
-      w:NN.g.penK?'Den Herz-König gibst du nur mit der Herz-Siebener weiter – dann muss der Nächste noch mehr ziehen.'
+      w:NN.g.penK?'Den Herz-König gibst du nur mit der Herz-Siebener weiter – dann muss der Nächste 6 ziehen und darf nicht mehr kontern.'
         :'Mit einer Siebener schiebst du die Strafe weiter – der Nächste muss dann noch mehr ziehen.'};
     return{t:`Du musst ${NN.g.pen} Karten ziehen – tipp auf den Stapel.`,
-      w:'Kontern geht nur mit einer passenden Siebener. Danach darfst du normal weiterspielen.'}}
+      w:NN.g.penZu?'Auf dem Herz-König liegt die Herz-Siebener. Da hilft auch keine Siebener. Danach darfst du normal weiterspielen.':'Kontern geht nur mit einer passenden Siebener. Danach darfst du normal weiterspielen.'}}
   if(!L.length)return NN.g.drew?{t:'Nichts passt – tipp auf „Weiter“.',
     w:'Du hast schon gezogen. Jetzt ist der Nächste dran.'}
       :{t:'Nichts passt – zieh eine Karte vom Stapel.',

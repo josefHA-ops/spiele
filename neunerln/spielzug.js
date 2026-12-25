@@ -18,7 +18,7 @@ function newGame(su){
 function deal(){
   const d=K.shuffle(K.deck());NN.g.round++;
   NN.g.hands=Array.from({length:NN.g.n},()=>d.splice(0,5));
-  NN.g.pile=[d.pop()];NN.g.stock=d;NN.g.wish=null;NN.g.pen=0;NN.g.penK=false;NN.g.chain=false;NN.g.sub=null;NN.g.drew=false;
+  NN.g.pile=[d.pop()];NN.g.stock=d;NN.g.wish=null;NN.g.pen=0;NN.g.penK=false;NN.g.penZu=false;NN.g.sub=null;NN.g.drew=false;
     NN.g.phase='play';
   NN.g.turn=(NN.g.dealer+1)%NN.g.n;NN.g.msg='';NN.g.last=null;NN.g.klopf=Array(NN.g.n).fill(false);NN.g.vg=null;
     NN.g.vgz=Array(NN.g.n).fill(0);NN.g.hands.forEach(sortHand);
@@ -47,8 +47,8 @@ function doPlay(p,c,wish){
   if(!h.length&&c.r!==ACE)msg+=` – ${NN.g.names[p]} hat keine Karten mehr (gewinnt, wenn ihn keiner zurückholt)`;
   if(NN.g.extrem&&c.r===TEN){NN.g.sub={k:'give',p,pack:[],after:p};NN.g.drew=false;NN.g.drawn=null;
     NN.g.msg=msg+' – darf eine Karte verdeckt zuschieben';return}
-  if(c.r===SEVEN){NN.g.pen+=2;NN.g.penK=false;sag(p,`Zieh ${NN.g.pen}!`);msg+=` – ${NN.g.names[(p+1)%NN.g.n]} muss ${NN.g.pen} ziehen`}
-  if(NN.g.extrem&&c.s===HERZ&&c.r===KING){NN.g.pen+=4;NN.g.penK=true;NN.g.chain=true;sag(p,`Zieh ${NN.g.pen}!`);
+  if(c.r===SEVEN){NN.g.pen+=2;NN.g.penZu=!!NN.g.penK;NN.g.penK=false;sag(p,`Zieh ${NN.g.pen}!`);msg+=` – ${NN.g.names[(p+1)%NN.g.n]} muss ${NN.g.pen} ziehen`}
+  if(NN.g.extrem&&c.s===HERZ&&c.r===KING){NN.g.pen+=4;NN.g.penK=true;sag(p,`Zieh ${NN.g.pen}!`);
     msg+=` – ${NN.g.names[(p+1)%NN.g.n]} muss ${NN.g.pen} ziehen`}
   /* Sau: man muss gleich noch eine Karte drauflegen – kann man nicht (auch wenn die Sau die letzte Karte war), muss man ziehen */
   if(c.r===ACE){NN.g.msg=msg+` – ${NN.g.names[p]} muss noch eine Karte drauflegen${h.length?'':' (keine mehr: ziehen)'}`;NN.g.drew=false;
@@ -89,7 +89,7 @@ function doTake(p){const s=NN.g.sub;sag(p,`Ich nehm ${s.pack.length}.`);NN.g.han
   NN.g.msg=`${NN.g.names[p]} hat keine Zehner und nimmt ${s.pack.length} Karte${s.pack.length>1?'n':''}`;endSub()}
 function doDraw(p){
   if(NN.g.pen>0){const k=NN.g.pen;for(let i=0;i<k;i++){const c=drawOne();if(c)NN.g.hands[p].push(c)}NN.g.pen=0;NN.g.penK=false;
-    NN.g.chain=false;sortHand(NN.g.hands[p]);sag(p,`Ich zieh ${k}.`);NN.g.msg=`${NN.g.names[p]} zieht ${k} Karten`;return}
+    NN.g.penZu=false;sortHand(NN.g.hands[p]);sag(p,`Ich zieh ${k}.`);NN.g.msg=`${NN.g.names[p]} zieht ${k} Karten`;return}
   if(NN.g.drew){sag(p,'Ich passe.');NN.g.msg=`${NN.g.names[p]} passt`;nextTurn(false);return}
   const c=drawOne();if(c){NN.g.hands[p].push(c);sortHand(NN.g.hands[p])}
   NN.g.drew=true;NN.g.msg=`${NN.g.names[p]} zieht eine Karte`;

@@ -6,8 +6,9 @@
 const top=()=>NN.g.pile[NN.g.pile.length-1];
 function canPlay(c){
   if(NN.g.sub)return NN.g.sub.k==='resp'&&c.r===TEN;            // Extrem: nur mit einer Zehner abwehren
-  if(NN.g.pen>0){if(NN.g.penK)return c.s===HERZ&&c.r===SEVEN;    // Herz-König nur mit Herz-Siebener weitergeben
-    return (NN.g.konter||NN.g.chain)&&c.r===SEVEN}
+  if(NN.g.pen>0){if(NN.g.penZu)return false;                     // Herz-Siebener lag auf dem Herz-König: 6 ziehen, kein Kontern (Josef 25.12.)
+    if(NN.g.penK)return c.s===HERZ&&c.r===SEVEN;    // Herz-König nur mit Herz-Siebener weitergeben
+    return NN.g.konter&&c.r===SEVEN}
   if(c.r===NINE)return true;
   const t=top();
   if(NN.g.wish!==null)return c.s===NN.g.wish;
