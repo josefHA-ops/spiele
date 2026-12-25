@@ -112,16 +112,16 @@ function male(cx,n,x,y,g,spiegeln){cx.save();cx.translate(x,y);if(spiegeln)cx.sc
   cx.fillStyle='#000';cx.fillText(zeichen(n),0,g*.06);cx.restore()}
 /* „Nochmal“ im Allein-Spiel → anderes Thema (nur bei „Zufällig“). Alle anderen Spiele behalten ihr Thema, auch bei neuer Runde
    und „Nochmal“ (Josef 25.12.: wirkte wie ein Fehler, und alle Handys luden neu). Die Farben werden beim Laden gesetzt,
-   darum lädt die Seite kurz neu. Am Tisch ruft das nur der Gastgeber; die anderen folgen dem Tisch (tisch.js). */
+   darum lädt die Seite kurz neu. Am Tisch nie: dort riss dabei die Verbindung ab. */
 let wechselt=false;
 function neueRunde(){
   if(!spielseite||wechselt)return wechselt;
+  if(window.Ablauf&&Ablauf.tisch)return false;
   if(BY[ls.get('themenwahl')])return false;
   wechselt=true;
   let neu;do neu=zufall();while(neu===id);
-  const amTisch=!!(window.Ablauf&&Ablauf.tisch&&window.Tisch);
-  try{sessionStorage.setItem('thema:'+seite,neu);if(!amTisch)localStorage.removeItem('thema-tisch')}catch(x){}
-  setTimeout(async()=>{try{if(amTisch)await Tisch.thema(neu)}catch(x){}location.reload()},700);
+  try{sessionStorage.setItem('thema:'+seite,neu);localStorage.removeItem('thema-tisch')}catch(x){}
+  setTimeout(()=>location.reload(),700);
   return true;
 }
 window.Themen={LISTE:THEMEN,NAMEN,id,an,name:th.name,ziehen,neueRunde,ton,canvas,zeichen,male};

@@ -232,18 +232,11 @@ function da() {   // "ist gerade da" (grauer Punkt, wenn die App zu ist)
   F.onDisconnect(r).remove().then(() => F.set(r, true)).catch(() => { });
 }
 const ichHost = () => !!(data && uid && data.host === uid);
-/* Themenwechsel je Runde (themen.js): der Gastgeber schreibt das neue Thema in den Tisch, die anderen Handys im Spiel übernehmen es */
-let gesehenThema = null;
+/* Mitten im Spiel lädt kein Handy mehr wegen des Themas neu (Josef 25.12.: dabei riss jedes Mal die Verbindung zum Tisch ab).
+   Wechselt der Gastgeber das Thema (nur noch bei einer alten App-Version), gilt es hier erst beim nächsten Öffnen. */
 function themaFolgen() {
-  const sp = data && data.spiel, g = sp && byNet(sp.net); if (!g || page !== g.datei || !sp.thema) { gesehenThema = null; return }
-  const alt = gesehenThema; gesehenThema = { id: sp.id, thema: sp.thema };
-  if (ichHost() || !window.Themen || (alt ? alt.id !== sp.id || alt.thema === sp.thema : Themen.id === sp.thema)) return;
-  ls.set('thema-tisch', { seite: g.datei, thema: sp.thema }); location.reload();
-}
-async function thema(t) {
-  if (!ichHost() || !data.spiel) return;
-  const g = byNet(data.spiel.net); if (g) ls.set('thema-tisch', { seite: g.datei, thema: t });
-  await F.update(R('tische/' + tisch.code + '/spiel'), { thema: t });
+  const sp = data && data.spiel, g = sp && byNet(sp.net); if (!g || page !== g.datei || !sp.thema || ichHost()) return;
+  ls.set('thema-tisch', { seite: g.datei, thema: sp.thema });
 }
 
 async function open() {   // Tisch eröffnen (nur mit Account)
@@ -508,7 +501,7 @@ window.Tisch = {
   onOnline(f) { onlineH.add(f); boot().then(() => { watchOnline(); f(onlineList()) }); return () => { onlineH.delete(f); if (!onlineH.size) watchOnline() } },
   profil() { presence(); if (isMember() && conn) F.set(R('members/' + uid + '/av'), profil()).catch(() => { }); if (tisch && conn) F.set(R('tische/' + tisch.code + '/leute/' + uid + '/f'), pfarbe()).catch(() => { }) },
   get einladungen() { return einladungen() }, einladungAntwort, get klopfen() { return klopfCode ? Object.entries(klopf).filter(([, k]) => k && !k.ok) : [] }, klopfDialog, anklopfen, get angeklopft() { return ls.get('angeklopft') }, get uid() { return uid },
-  boot, open, join, joinGuest, leave, dissolve, thema, choose, spielEnde, alleinSpielen, SOLO, startVote, vote, endVote, cancelVote, invite, go, hinweis, wecken
+  boot, open, join, joinGuest, leave, dissolve, choose, spielEnde, alleinSpielen, SOLO, startVote, vote, endVote, cancelVote, invite, go, hinweis, wecken
 };
 
 /* Start: Firebase nur laden, wenn es gebraucht wird (Account oder offener Tisch) – allein ohne Account startet alles sofort und offline */
