@@ -97,7 +97,7 @@ const freie=()=>{const a=[];for(let i=0;i<nE();i++)if(!get(kante(i)))a.push(i);r
 const nm=p=>A.name(p-1)||SNAME[p];
 const darf=p=>A.darf(p-1);
 const save=()=>{if(!G())try{localStorage.setItem(KEY,JSON.stringify({N,h,v,box,turn,start,sc,hist,win}))}catch(e){}};
-function sync(){if(A.tisch&&A.host)Net.send({t:'state',N,h,v,box,turn,hist,win,last,score:sc,zur:zurRest()?{id:zur.id,p:zur.p,rest:zurRest()}:null})}
+function sync(){if(A.tisch&&A.host)Net.send({t:'state',N,h,v,box,turn,hist,win,last,score:sc,zur:zurRest()?{id:zur.id,p:zur.p,rest:zurRest()}:null,genutzt})}
 const punkte=p=>box.filter(x=>x===p).length;
 function neuBrett(){h=Array((N+1)*N).fill(0);v=Array(N*(N+1)).fill(0);box=Array(N*N).fill(0);hist=[];win=0;last=-1;zur=null;genutzt=0;clearTimeout(cpuT);busy=false}
 function newGame(su){if(su.runde===1)sc=[0,0,0];N=+(su.regeln&&su.regeln.groesse)||4;start=su.start+1;neuBrett();turn=start;busy=false;laeuft=true;save();render();sync();cpuMaybe()}
@@ -153,7 +153,7 @@ function render(){
   if(!laeuft)s.innerHTML='Warte auf den Start …';
   else if(win===3)s.innerHTML='Unentschieden – alle Kästchen verteilt.';
   else if(win)s.innerHTML=`<span class="chip">${STEIN(win)}</span>${esc(nm(win))} gewinnt!`;
-  else s.innerHTML=`<span class="chip">${STEIN(turn)}</span>${A.tisch&&darf(turn)?'Du bist dran':esc(nm(turn))+' '+(busy||A.cpu(turn-1)?'überlegt …':'ist dran')}`;
+  else s.innerHTML=`<span class="chip">${STEIN(turn)}</span>${A.tisch&&darf(turn)?'Du bist dran':A.tisch&&genutzt===turn?esc(nm(turn))+' nimmt zurück':esc(nm(turn))+' '+(busy||A.cpu(turn-1)?'überlegt …':'ist dran')}`;
   const zu=!laeuft||win||busy||!ich;
   let g=`<svg viewBox="0 0 ${S} ${S}" aria-hidden="false">`;
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){const o=box[r*N+c];if(o)g+=`<rect x="${P(c)}" y="${P(r)}" width="20" height="20" class="w${o}"/><g transform="translate(${P(c)+4} ${P(r)+4}) scale(.3)">${STEIN(o).replace('<svg ','<svg width="40" height="40" ')}</g>`}
@@ -171,7 +171,7 @@ $('#brett').addEventListener('click',e=>{const t=e.target.closest('.e');if(!t||b
   if(A.cpu(turn-1)||A.pausiert)return;
   if(ziehe(i))cpuMaybe()});
 $('#zurueck').onclick=()=>{if(!zurRest()||!darf(zur.p))return;if(G()){zur=null;zurKnopf();Net.send({t:'act',a:'zurueck'})}else zurueck(zur.p)};
-A.spiel({wichtig:"Tipp genau auf die Mitte des Strichs! Er sitzt sofort. Vertippt? Du hast 3 Sekunden für „↶ Zurück“.",
+A.spiel({wichtig:"Tipp genau auf die Mitte des Strichs! Er sitzt sofort. Vertippt? Du hast 3 Sekunden für „↶ Zurück“.",
   so:["Ihr zieht abwechselnd einen Strich zwischen zwei Nachbarpunkten.","Wer den vierten Strich um ein Kästchen zieht, bekommt das Kästchen und darf gleich nochmal.","Sind alle Kästchen verteilt, gewinnt, wer mehr hat.","„↶ Zurück“ geht einmal pro Zug, bis der andere zieht. Der letzte Strich im Spiel gilt immer.","Zu zweit an einem Handy, am Tisch mit zwei Handys oder gegen den Computer."],
   id:'weidezaun',net:'weidezaun',name:'Käsekästchen',min:2,max:2,einHandy:2,
   cpu:{stufen:['Leicht','Mittel','Schwer'],standard:1,namen:['Handy']},
@@ -186,7 +186,7 @@ if(A.tisch){
   Net.on('msg',(d,from)=>{
     if(A.host&&d.t==='act'&&d.a==='zurueck'&&from&&A.idx(from.cid)>=0)zurueck(A.idx(from.cid)+1);
     if(A.host&&d.t==='act'&&d.a==='zug'&&laeuft&&!win&&!A.pausiert&&from&&A.idx(from.cid)===turn-1){ziehe(d.i);cpuMaybe()}
-    if(!A.host&&d.t==='state'){N=d.N;h=d.h;v=d.v;box=d.box;turn=d.turn;hist=d.hist;win=d.win;last=d.last;sc=d.score;zur=d.zur?{id:d.zur.id,p:d.zur.p,bis:Date.now()+d.zur.rest}:null;laeuft=true;render()}
+    if(!A.host&&d.t==='state'){N=d.N;h=d.h;v=d.v;box=d.box;turn=d.turn;hist=d.hist;win=d.win;last=d.last;sc=d.score;zur=d.zur?{id:d.zur.id,p:d.zur.p,bis:Date.now()+d.zur.rest}:null;genutzt=d.genutzt||0;laeuft=true;render()}
   });
   Net.on('change',()=>render());
 }
