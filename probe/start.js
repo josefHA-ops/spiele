@@ -21,7 +21,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0)
 const who = () => (window.Konto && Konto.user) || (window.Auth && Auth.konto) || null;
 
 /* ================= gemerkte Einstellungen im Account ================= */
-const EINST = [...['kniffel', 'vier-gewinnt', 'muehle', 'schiffe', 'stiche', 'watten', 'kritisch', 'neunerln', 'drei-in-reih', 'maexle', 'weidezaun', 'paare-duell', 'schwindler', 'wortverbot', 'schnellzeichner', 'schaetzmeister'].map(i => 'regeln-' + i), 'kniffel-dice', 'nn-cfg', 'wa-cfg', 'kr-cfg', 'karten-gross', 'linkshaender', 'wach', 'profil', 'lernhilfe', 'themenwahl', 'glocke-spiele', 'glocke-gelesen', 'meine-rekorde', 'meine-serien', 'angeben-gesendet', 'angeben-zuletzt', 'neu-spielzeit', 'neu-tagesaufgabe'];   // gemerkte Regeln je Spiel, Kniffel-Würfel, Siege Neunerln/Watten
+const EINST = [...['kniffel', 'vier-gewinnt', 'muehle', 'schiffe', 'stiche', 'watten', 'kritisch', 'neunerln', 'drei-in-reih', 'maexle', 'weidezaun', 'paare-duell', 'schwindler', 'wortverbot', 'schnellzeichner', 'schaetzmeister'].map(i => 'regeln-' + i), 'kniffel-dice', 'nn-cfg', 'wa-cfg', 'kr-cfg', 'karten-gross', 'linkshaender', 'wach', 'profil', 'lernhilfe', 'themenwahl', 'glocke-spiele', 'glocke-gelesen', 'meine-rekorde', 'meine-serien', 'angeben-gesendet', 'angeben-zuletzt', 'neu-spielzeit', 'neu-tagesaufgabe', 'tipps'];   // gemerkte Regeln je Spiel, Kniffel-Würfel, Siege Neunerln/Watten
 const fp = d => JSON.stringify(EINST.map(k => [k, d[k] ?? null]));
 let syncLauf = false;
 async function syncEinst() {
@@ -328,10 +328,15 @@ function kopf() {   // ☰ oben rechts: Mein Bereich (Bild, Name; beim Verwalter
   const gn = u ? GL.anzahl() : 0;
   el.innerHTML = `${u ? `<button id="gl-btn" aria-label="Meldungen${gn ? ': ' + gn + ' neu' : ''}">🔔${gn ? `<em>${gn > 99 ? '99+' : gn}</em>` : ''}</button>` : ''}<button id="mein-btn" aria-label="Mein Bereich">${M.bild(M.profil(), name)}<span>${esc(String(name).split(' ')[0])}${u ? zeichen(T().uid || u.uid) : ''}</span><b aria-hidden="true">☰</b></button>${offeneTickets ? `<button id="tk-btn" aria-label="${offeneTickets} offene Tickets ansehen">${offeneTickets}</button>` : ''}`;
   el.querySelector('#mein-btn').onclick = meinBereich;
-  const gb = el.querySelector('#gl-btn'); if (gb) gb.onclick = () => { if (GL.istOffen()) return; rein('glocke'); GL.oeffnen(() => raus('glocke')) };
+  const gb = el.querySelector('#gl-btn'); if (gb) gb.onclick = () => { if (GL.istOffen()) return; rein('glocke'); GL.oeffnen(() => raus('glocke')); tipps() };
   const tk = el.querySelector('#tk-btn'); if (tk) tk.onclick = () => import('./ticket.js').then(m => m.alleOeffnen());   // rote Zahl = direkt zu den Tickets (Josef 20.12.)
 }
-function meinBereich() { if (M.offen()) return; rein('mein'); M.oeffnen(() => raus('mein')) }
+function meinBereich() { if (M.offen()) return; rein('mein'); M.oeffnen(() => raus('mein')); tipps() }
+/* Kurze Tipps beim ersten Öffnen einer Stelle: nur solange noch welche offen sind (tipps.js) */
+function tipps() { if (who() && localStorage.getItem('tipps')) import('./tipps.js').then(m => m.schau()).catch(() => { }) }
+if (/^#(tipps|einfuehrung)$/.test(location.hash)) {   // Knopf „Tipps nochmal zeigen“ in der Hilfe
+  history.replaceState(null, '', location.pathname + location.search); ls.set('tipps', { da: {} });
+}
 function render() {
   const html = document.documentElement;
   kopf();
@@ -342,7 +347,7 @@ function render() {
   if (amTisch && ss.get('tisch-ansicht') !== 'start') { online(!!u); h = tischSeite() }
   else if (!u) h = '';
   else { online(true); h = tischZeile() + leuteKarte() + startseite() }
-  app.innerHTML = h;
+  app.innerHTML = h; tipps();
 }
 
 /* ================= Zurückwischen (Ticket 1) =================
@@ -483,7 +488,7 @@ document.addEventListener('konto', () => {
 /* Vorstellungen (Josef 23.12.): je einmal pro Account, nur wer die Glocken-Info dazu bekommen hat; höchstens eine auf einmal */
 function neuheit() {
   const u = who(), t = T();
-  if (!u || (t && t.code) || document.querySelector('#einf, #mein:not([hidden]), #glocke:not([hidden]), #ta:not([hidden])')) return;
+  if (!u || (t && t.code) || document.querySelector('#einf, #mein:not([hidden]), #glocke:not([hidden]), #ta:not([hidden]), #tipp')) return;
   const info = (ls.get('glocke-spiele') || {}).info || {};
   const was = ['tagesaufgabe', 'spielzeit'].find(w => info[w] && !ls.get('neu-' + w)); if (!was) return;
   import('./neuheit.js').then(m => m.zeigen(was, ja => {

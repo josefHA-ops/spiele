@@ -160,7 +160,7 @@ const CSS=`
 #ablauf button:disabled{opacity:.45;cursor:default}
 #ablauf .los{display:block;width:100%;min-height:58px;font-size:22px;background:#2fb35a;margin-top:8px}
 #ablauf .seg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}#ablauf .seg button{flex:1 1 auto}
-#ablauf .pl{display:flex;align-items:center;gap:8px;min-height:48px;border-bottom:1px solid #ffffff22}
+#ablauf .pl{display:flex;align-items:center;gap:8px;min-height:48px;padding:0;background:none;border:0;border-bottom:1px solid #ffffff22;border-radius:0}
 #ablauf .pl:last-child{border:0}
 #ablauf .pl .n{flex:1;min-width:0}
 #ablauf .pl .n b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

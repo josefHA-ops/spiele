@@ -483,6 +483,7 @@ function pill() {
   if (bar && p.parentNode !== bar) bar.appendChild(p);
   p.innerHTML = bar ? 'Tisch' : '‹ Tisch';
   p.title = 'Zurück zum Tisch (andere Spiele, Leute einladen)';
+  if (!pill.tipp && localStorage.getItem('tipps')) { pill.tipp = true; import('./tipps.js').then(m => m.schau()).catch(() => { }) }
 }
 
 /* ---------- Push „Du bist dran“ (Schritt 13) ----------
