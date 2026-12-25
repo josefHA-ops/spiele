@@ -10,7 +10,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0)
 const CSS = `
 #person[hidden]{display:none}
 #person{position:fixed;inset:0;z-index:91;background:#0008;display:flex;align-items:flex-end;justify-content:center;
-  font:17px/1.35 Fredoka,system-ui,sans-serif}
+  font:17px/1.35 Atkinson Hyperlegible Next,system-ui,sans-serif}
 #person>div{background:var(--bg,#eef3fb);color:var(--ink,#0e1a2e);width:100%;max-width:520px;max-height:94vh;display:flex;
   flex-direction:column;border-radius:22px 22px 0 0}
 #person .in{overflow:auto;padding:16px 14px 4px}
@@ -25,15 +25,15 @@ const CSS = `
 #person .z{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid #8883}
 #person .z b{text-align:right;white-space:nowrap}
 #person .frag{width:100%;min-height:48px;margin-top:4px;border:0;border-radius:24px;background:#2e7d4f;color:#fff;
-  font:600 17px Fredoka,system-ui,sans-serif;cursor:pointer}
+  font:600 17px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer}
 #person .frag:disabled{background:#8883;color:inherit;cursor:default}
 #person .wer{flex:1;min-width:0}#person .nz{display:flex;align-items:center}
 #person .stift{flex:none;width:44px;height:44px;border:0;background:none;font-size:18px;cursor:pointer}
 #person .nenn{display:flex;gap:8px}#person .nenn input{flex:1;min-width:0;min-height:44px;border:0;border-radius:14px;padding:0 12px;
-  font:600 19px Fredoka,system-ui,sans-serif;background:light-dark(#fff,#24344f);color:inherit}
+  font:600 19px Atkinson Hyperlegible Next,system-ui,sans-serif;background:light-dark(#fff,#24344f);color:inherit}
 #person .nenn button{flex:none;width:44px;height:44px;border:0;border-radius:22px;background:#17599f;color:#fff;font-size:20px;cursor:pointer}
 #person .zu{margin:6px 14px calc(12px + env(safe-area-inset-bottom));min-height:50px;border:0;border-radius:25px;background:#17599f;
-  color:#fff;font:700 19px Fredoka,system-ui,sans-serif;cursor:pointer}`;
+  color:#fff;font:700 19px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer}`;
 let el = null, zuF = null, lauf = 0;
 
 export async function oeffnen(p, status, zu) {   // p = Eintrag der Online-Liste {uid, name, av}

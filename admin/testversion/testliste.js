@@ -1,16 +1,18 @@
-/* Testversion: Liste der Änderungen (testliste.json: id, titel, text, seite oder seiten [[Text, Link]], wahl [[Text, Schrift]]). Je Punkt „Passt“ oder „Passt nicht“ mit Text → users/<uid>/daten/testversion (liest Claude am NUC) */
+/* Testversion: Liste der Änderungen (testliste.json: id, titel, text, seite oder seiten [[Text, Link]], wahl [[Text, Schrift]], texte [[Wo, Vorher, Nachher]]). Je Punkt „Passt“ oder „Passt nicht“ mit Text → users/<uid>/daten/testversion (liest Claude am NUC) */
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const CSS = `
-#tv{position:fixed;inset:0;z-index:95;background:#0009;display:flex;align-items:flex-end;justify-content:center;font:17px/1.35 Fredoka,system-ui,sans-serif}
+#tv{position:fixed;inset:0;z-index:95;background:#0009;display:flex;align-items:flex-end;justify-content:center;font:17px/1.35 Atkinson Hyperlegible Next,system-ui,sans-serif}
 #tv>div{background:light-dark(#fff7ec,#1f1710);color:light-dark(#2a1c08,#f6e9d6);width:100%;max-width:560px;max-height:92dvh;display:flex;flex-direction:column;border-radius:22px 22px 0 0}
 #tv .in{overflow:auto;padding:16px 14px 4px}#tv h3{margin:0 0 10px;font-size:23px}
 #tv section{background:light-dark(#fff,#2c2117);border-radius:16px;padding:12px;margin-bottom:10px}
 #tv h4{margin:0 0 4px;font-size:18px}#tv p{margin:4px 0 8px}
 #tv .r{display:flex;gap:8px;margin-bottom:8px}#tv .r.w,#tv .r.l{flex-wrap:wrap}#tv .r.w button,#tv .r.l a{flex:1 0 40%}#tv [data-w][aria-pressed=true],#tv [data-nimm][aria-pressed=true]{background:#2e7d4f;border-color:#2e7d4f;color:#fff}#tv .alt{width:100%;margin-bottom:10px}#tv button,#tv a{flex:1;display:flex;align-items:center;justify-content:center;min-height:46px;padding:0 10px;border-radius:23px;
-border:2px solid #d97400;background:none;color:inherit;font:600 16px Fredoka,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+border:2px solid #d97400;background:none;color:inherit;font:600 16px Atkinson Hyperlegible Next,system-ui,sans-serif;text-decoration:none;cursor:pointer}
 #tv [aria-pressed=true][data-ok="1"]{background:#2e7d4f;border-color:#2e7d4f;color:#fff}#tv [aria-pressed=true][data-ok="0"]{background:#b3372b;border-color:#b3372b;color:#fff}
 #tv textarea{width:100%;box-sizing:border-box;min-height:76px;margin-top:8px;padding:10px;border-radius:14px;border:2px solid #d97400;background:none;color:inherit;font:inherit}
 #tv .unten{display:flex;gap:8px;padding:8px 14px calc(12px + env(safe-area-inset-bottom))}#tv .unten .main{background:#d97400;color:#fff}
+#tv summary{min-height:44px;display:flex;align-items:center;justify-content:center;border:2px solid #d97400;border-radius:23px;font-weight:600;font-size:16px;cursor:pointer}#tv details{margin-bottom:8px}
+#tv .vn{padding:8px 10px;border-radius:12px;background:#8882}#tv .vn.neu{background:#2e7d4f33}#tv .vn i{display:block;font-size:14px;font-style:normal;opacity:.75}
 #tv small{display:block;min-height:20px;opacity:.8;margin-top:4px}`;
 let el = null, liste = [], antwort = {};
 const speicher = async () => { const { F, db, auth } = await import('./fb.js'); await auth.authStateReady();
@@ -29,8 +31,11 @@ const links = p => p.seiten || (p.seite ? [['Ansehen', p.seite]] : []);
 const wahlHtml = (p, a) => { const jetzt = Testversion.schrift.jetzt();
   return `<div class="r w">${p.wahl.map(([t, w]) => `<button data-w="${esc(w)}" aria-pressed="${jetzt === w}">${esc(t)}</button>`).join('')}</div>
   <div class="r"><button data-nimm aria-pressed="${a.ok === true}">👍 Diese nehmen</button></div>` };
+/* Geänderte Texte: vorher und nachher zum Aufklappen (Josef 25.12.) */
+const texteHtml = p => p.texte ? `<details><summary>Vorher / Nachher</summary>${p.texte.map(([wo, alt, neu]) =>
+  `<p><b>${esc(wo)}</b></p><p class="vn"><i>Vorher</i>${esc(alt)}</p><p class="vn neu"><i>Nachher</i>${esc(neu) || 'Weg'}</p>`).join('')}</details>` : '';
 const punkt = p => { const a = antwort[p.id] || {};
-  return `<section data-id="${esc(p.id)}"><h4>${esc(p.titel)}</h4><p>${esc(p.text)}</p>${links(p).length ? `<div class="r l">${links(p).map(([t, h]) => `<a href="${esc(h)}">${esc(t)} ›</a>`).join('')}</div>` : ''}
+  return `<section data-id="${esc(p.id)}"><h4>${esc(p.titel)}</h4><p>${esc(p.text)}</p>${links(p).length ? `<div class="r l">${links(p).map(([t, h]) => `<a href="${esc(h)}">${esc(t)} ›</a>`).join('')}</div>` : ''}${texteHtml(p)}
   ${p.wahl ? wahlHtml(p, a) : `<div class="r"><button data-ok="1" aria-pressed="${a.ok === true}">👍 Passt</button><button data-ok="0" aria-pressed="${a.ok === false}">👎 Passt nicht</button></div>`}
   ${a.ok === false ? `<textarea maxlength="1000" placeholder="Was soll anders sein?" aria-label="Was soll anders sein?">${esc(a.text)}</textarea>${fertig(p) ? '' : '<div class="r"><button data-fertig>Fertig</button></div>'}` : ''}<small>${p.wahl && a.wahl != null ? 'Gewählt: ' + esc((p.wahl.find(x => x[1] === a.wahl) || [])[0]) : ''}</small></section>` };
 function malen() {

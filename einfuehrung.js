@@ -51,7 +51,7 @@ const teil = id => PUNKTE_T1.includes(id) || id === 'willkommen' ? 1 : 2;
 
 /* ---------- Oberfläche ---------- */
 const CSS = `
-#einf{position:fixed;inset:0;z-index:300;font:17px/1.35 Fredoka,system-ui,sans-serif;touch-action:manipulation;pointer-events:none}
+#einf{position:fixed;inset:0;z-index:300;font:17px/1.35 Atkinson Hyperlegible Next,system-ui,sans-serif;touch-action:manipulation;pointer-events:none}
 #einf .eb,#einf .x{pointer-events:auto}
 #einf .eb{position:absolute;inset:0;background:var(--bg,#eef3fb);color:var(--ink,#0e1a2e);overflow:auto;padding:44px 14px 14px}
 #einf .eb>*{animation:einfRein .35s ease-out both}#einf.ruhig .eb>*,#einf.ruhig .blase,#einf.ruhig .kap{animation:none}
@@ -62,10 +62,10 @@ const CSS = `
 #einf .kap .gr{font-size:52px;line-height:1;text-align:center}#einf .kap h2{text-align:center;margin:8px 0 12px}
 #einf .kap ul{margin:0 0 16px}#einf .kap li{min-height:40px;border:0;font-size:19px;font-weight:600}#einf .kap li::before{content:"•";color:#e0a100;font-size:26px;margin-right:2px}
 #einf .kap small{display:block;text-align:center;opacity:.7;margin:-6px 0 12px}
-#einf .tipp{pointer-events:auto;margin:8px auto 0;display:block;min-height:40px;padding:0 16px;border:0;border-radius:20px;background:#ffd54a;color:#0e1a2e;font:600 16px Fredoka,system-ui,sans-serif;cursor:pointer}
+#einf .tipp{pointer-events:auto;margin:8px auto 0;display:block;min-height:40px;padding:0 16px;border:0;border-radius:20px;background:#ffd54a;color:#0e1a2e;font:600 16px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer}
 #einf .blase .kt{display:block;font-size:13px;font-weight:600;opacity:.6;margin:0 0 2px}
 #einf .blase.nach{background:#2fb35a;color:#fff}
-#einf .pfeil{position:absolute;left:50%;transform:translateX(-50%);padding:8px 16px;border-radius:20px;background:#ffd54a;color:#0e1a2e;font:700 17px Fredoka,system-ui,sans-serif;box-shadow:0 3px 12px #0006;pointer-events:none;animation:einfPfeil 1s ease-in-out infinite}
+#einf .pfeil{position:absolute;left:50%;transform:translateX(-50%);padding:8px 16px;border-radius:20px;background:#ffd54a;color:#0e1a2e;font:700 17px Atkinson Hyperlegible Next,system-ui,sans-serif;box-shadow:0 3px 12px #0006;pointer-events:none;animation:einfPfeil 1s ease-in-out infinite}
 #einf.ruhig .pfeil{animation:none}@keyframes einfPfeil{50%{transform:translateX(-50%) translateY(6px)}}
 #einf .eb.leer{background:none;pointer-events:none}
 #einf .fang{position:absolute;inset:0}
@@ -82,35 +82,35 @@ const CSS = `
 #einf .dots{position:absolute;top:10px;left:0;right:0;display:flex;justify-content:center;gap:6px;pointer-events:none}
 #einf .dots i{width:9px;height:9px;border-radius:5px;background:#ffffff70;box-shadow:0 0 0 1px #0003}#einf .dots i.an{background:#ffd54a;width:22px}
 #einf .eb:not(.leer)~.dots i{background:#9aa7ba}#einf .eb:not(.leer)~.dots i.an{background:#e0a100}
-#einf .x{position:absolute;top:2px;right:4px;min-width:44px;height:40px;padding:0 10px;border:0;border-radius:20px;background:#d0342c;color:#fff;font:600 14px Fredoka,system-ui,sans-serif;cursor:pointer;z-index:3}
+#einf .x{position:absolute;top:2px;right:4px;min-width:44px;height:40px;padding:0 10px;border:0;border-radius:20px;background:#d0342c;color:#fff;font:600 14px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer;z-index:3}
 #einf .haken{position:absolute;font-size:64px;pointer-events:none;animation:einfHaken .6s ease-out forwards}
 @keyframes einfHaken{0%{transform:scale(.3);opacity:0}40%{transform:scale(1.15);opacity:1}100%{transform:scale(1);opacity:1}}
 #einf .konf{position:absolute;width:9px;height:14px;border-radius:2px;pointer-events:none;animation:einfKonf 1s ease-out forwards}
 @keyframes einfKonf{to{transform:translate(var(--dx),var(--dy)) rotate(540deg);opacity:0}}
 #einf h2{margin:0 0 10px;font-size:26px;line-height:1.15}
-#einf .gross{display:flex;align-items:center;justify-content:center;width:100%;min-height:58px;margin:0 0 10px;border:0;border-radius:29px;background:#2fb35a;color:#fff;font:700 21px Fredoka,system-ui,sans-serif;cursor:pointer}
-#einf .spaeter{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;border:0;border-radius:25px;background:none;color:var(--ink,#0e1a2e);box-shadow:inset 0 0 0 2px var(--muted,#4f6283);font:600 18px Fredoka,system-ui,sans-serif;cursor:pointer}
-#einf input.nm{display:block;width:100%;box-sizing:border-box;min-height:56px;margin:0 0 14px;padding:0 14px;border:2px solid var(--muted,#4f6283);border-radius:14px;font:600 22px Fredoka,system-ui,sans-serif;background:light-dark(#fff,#111d31);color:inherit}
+#einf .gross{display:flex;align-items:center;justify-content:center;width:100%;min-height:58px;margin:0 0 10px;border:0;border-radius:29px;background:#2fb35a;color:#fff;font:700 21px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer}
+#einf .spaeter{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;border:0;border-radius:25px;background:none;color:var(--ink,#0e1a2e);box-shadow:inset 0 0 0 2px var(--muted,#4f6283);font:600 18px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer}
+#einf input.nm{display:block;width:100%;box-sizing:border-box;min-height:56px;margin:0 0 14px;padding:0 14px;border:2px solid var(--muted,#4f6283);border-radius:14px;font:600 22px Atkinson Hyperlegible Next,system-ui,sans-serif;background:light-dark(#fff,#111d31);color:inherit}
 #einf .vor{display:flex;align-items:center;gap:12px;margin:0 0 10px;font-size:22px;font-weight:700}
 #einf .vor .av{width:64px;height:64px;font-size:34px}
 #einf .farben{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}#einf .farben button{width:40px;height:40px;border-radius:20px;border:3px solid transparent;cursor:pointer}
 #einf .farben button[aria-pressed=true]{border-color:var(--ink,#0e1a2e);box-shadow:inset 0 0 0 3px var(--bg,#fff)}
 #einf .emojis{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:0 0 12px}#einf .emojis button{height:40px;border-radius:10px;border:2px solid transparent;background:light-dark(#fff,#111d31);font-size:22px;cursor:pointer;padding:0}
 #einf .emojis button[aria-pressed=true]{border-color:#ffb400}
-#einf .seg{display:flex;gap:6px;margin:0 0 10px}#einf .seg button{flex:1;min-height:46px;border:0;border-radius:12px;background:light-dark(#fff,#111d31);color:inherit;font:600 17px Fredoka,system-ui,sans-serif;cursor:pointer}#einf .seg button[aria-pressed=true]{background:#17599f;color:#fff}
+#einf .seg{display:flex;gap:6px;margin:0 0 10px}#einf .seg button{flex:1;min-height:46px;border:0;border-radius:12px;background:light-dark(#fff,#111d31);color:inherit;font:600 17px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer}#einf .seg button[aria-pressed=true]{background:#17599f;color:#fff}
 #einf .eb.blau{background:#17599f;color:#fff}#einf .blau .homes{background:#ffffff1a;border-radius:18px;padding:12px 14px}
 #einf .blau .seg button{background:#ffffff26}#einf .blau .seg button[aria-pressed=true],#einf .blau .gross{background:#fff;color:#17599f}#einf .blau .spaeter{color:#fff;box-shadow:inset 0 0 0 2px #ffffffb0}
-#einf .sch{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;margin:0 0 6px;padding:6px 12px;border:0;border-radius:14px;background:light-dark(#fff,#111d31);color:inherit;font:700 18px Fredoka,system-ui,sans-serif;text-align:left;cursor:pointer}
+#einf .sch{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;margin:0 0 6px;padding:6px 12px;border:0;border-radius:14px;background:light-dark(#fff,#111d31);color:inherit;font:700 18px Atkinson Hyperlegible Next,system-ui,sans-serif;text-align:left;cursor:pointer}
 #einf .sch span{flex:1}#einf .sch i{flex:none;width:52px;height:30px;border-radius:15px;background:#9aa7ba;position:relative}#einf .sch i::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:12px;background:#fff;transition:left .15s}
 #einf .sch[aria-checked=true] i{background:#2fb35a}#einf .sch[aria-checked=true] i::after{left:25px}
 #einf .pv{position:relative;height:96px;margin:0 0 10px;border-radius:14px;background:#0d4a35;overflow:hidden}
-#einf .pv .kar{position:absolute;bottom:8px;width:34px;height:50px;border-radius:6px;background:#fffdf7;color:#d42a2a;font:700 20px/50px Fredoka,system-ui,sans-serif;text-align:center;box-shadow:0 1px 3px #0006;transition:all .25s}
+#einf .pv .kar{position:absolute;bottom:8px;width:34px;height:50px;border-radius:6px;background:#fffdf7;color:#d42a2a;font:700 20px/50px Atkinson Hyperlegible Next,system-ui,sans-serif;text-align:center;box-shadow:0 1px 3px #0006;transition:all .25s}
 #einf .pv.gross .kar{width:44px;height:64px;line-height:64px;font-size:26px}
 #einf .pv .rund{position:absolute;bottom:8px;right:8px;width:40px;height:40px;border-radius:20px;background:#17599f;color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;transition:all .3s}
 #einf .pv.links .rund{right:calc(100% - 48px)}
 #einf .card{background:light-dark(#fff,#111d31);border-radius:20px;padding:14px;margin:0 0 12px;box-shadow:0 1px 4px #0001}
 #einf .card h3{margin:0 0 8px;font-size:21px}
-#einf .card button{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;margin:0 0 8px;border:0;border-radius:25px;background:#17599f;color:#fff;font:600 18px Fredoka,system-ui,sans-serif}
+#einf .card button{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;margin:0 0 8px;border:0;border-radius:25px;background:#17599f;color:#fff;font:600 18px Atkinson Hyperlegible Next,system-ui,sans-serif}
 #einf .card button.alt{background:none;color:inherit;box-shadow:inset 0 0 0 2px var(--muted,#4f6283)}
 #einf .kopf{display:flex;justify-content:space-between;align-items:center;gap:10px}#einf .code{font-size:40px;font-weight:700;letter-spacing:.12em}
 #einf .qr{width:104px;height:104px;background:#fff;border-radius:10px;padding:3px;flex:none}#einf .qr svg{width:100%;height:100%;display:block}
@@ -122,10 +122,10 @@ const CSS = `
 #einf .ok{color:#2fb35a;font-weight:700}
 #einf .wahl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#einf .wahl button{min-height:64px;margin:0;border-radius:14px;justify-content:flex-start;padding:0 10px;gap:8px;font-size:17px}#einf .wahl svg{width:34px;height:34px;flex:none}
 #einf .modal{position:absolute;left:16px;right:16px;top:30%;background:#fff;color:#0e1a2e;border-radius:20px;padding:16px;box-shadow:0 8px 30px #0008}
-#einf .modal button{display:block;width:100%;min-height:52px;margin:8px 0 0;border:0;border-radius:26px;background:#2fb35a;color:#fff;font:700 19px Fredoka,system-ui,sans-serif}#einf .modal button.alt{background:#e3e8ef;color:#0e1a2e}
+#einf .modal button{display:block;width:100%;min-height:52px;margin:8px 0 0;border:0;border-radius:26px;background:#2fb35a;color:#fff;font:700 19px Atkinson Hyperlegible Next,system-ui,sans-serif}#einf .modal button.alt{background:#e3e8ef;color:#0e1a2e}
 #einf .spielbild{position:absolute;inset:0;background:#0c2340;color:#fff;padding:54px 16px 16px}
-#einf .pill{position:absolute;right:10px;bottom:14px;display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:22px;background:#17599f;color:#fff;font:600 16px Fredoka,system-ui,sans-serif;border:0}
-#einf .los{display:block;width:100%;min-height:60px;margin:10px 0;border:0;border-radius:30px;background:#2fb35a;color:#fff;font:700 24px Fredoka,system-ui,sans-serif}
+#einf .pill{position:absolute;right:10px;bottom:14px;display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:22px;background:#17599f;color:#fff;font:600 16px Atkinson Hyperlegible Next,system-ui,sans-serif;border:0}
+#einf .los{display:block;width:100%;min-height:60px;margin:10px 0;border:0;border-radius:30px;background:#2fb35a;color:#fff;font:700 24px Atkinson Hyperlegible Next,system-ui,sans-serif}
 #einf .zeile{display:flex;align-items:center;min-height:48px;border-bottom:1px solid #ffffff22;font-weight:600}
 #einf .ende{text-align:center;padding-top:60px}#einf .ende .gr{font-size:80px;line-height:1}`;
 function css() { if (document.getElementById('einf-css')) return; const s = document.createElement('style'); s.id = 'einf-css'; s.textContent = CSS; document.head.appendChild(s) }

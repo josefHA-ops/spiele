@@ -2,17 +2,17 @@
    Aufruf: Mein Bereich → „Glocke senden“. Schreibt glocke/<uid>/<id> = {a:'info', k, l, t, von} (Regel: nur Admins). */
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const CSS = `
-#gs{position:fixed;inset:0;z-index:95;background:#0008;display:flex;align-items:flex-end;justify-content:center;font:17px/1.4 Fredoka,system-ui,sans-serif}
+#gs{position:fixed;inset:0;z-index:95;background:#0008;display:flex;align-items:flex-end;justify-content:center;font:17px/1.4 Atkinson Hyperlegible Next,system-ui,sans-serif}
 #gs>div{position:relative;background:#fff;color:#14243a;width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
 #gs h3{margin:0 0 8px;font-size:22px}
 #gs .zu{position:absolute;right:6px;top:6px;width:48px;height:48px;border:0;background:none;font-size:24px;color:#14243a;cursor:pointer}
-#gs input,#gs textarea{display:block;width:100%;box-sizing:border-box;border:2px solid #b9c4d4;border-radius:12px;padding:10px;margin:0 0 8px;font:500 17px Fredoka,system-ui,sans-serif;background:#f4f7fb;color:#14243a}
+#gs input,#gs textarea{display:block;width:100%;box-sizing:border-box;border:2px solid #b9c4d4;border-radius:12px;padding:10px;margin:0 0 8px;font:500 17px Atkinson Hyperlegible Next,system-ui,sans-serif;background:#f4f7fb;color:#14243a}
 #gs .ps{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
-#gs .ps button{min-height:44px;border:3px solid transparent;border-radius:22px;padding:0 14px;background:#eef2f8;color:#14243a;font:600 16px Fredoka,system-ui,sans-serif;cursor:pointer}
+#gs .ps button{min-height:44px;border:3px solid transparent;border-radius:22px;padding:0 14px;background:#eef2f8;color:#14243a;font:600 16px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer}
 #gs .ps button[aria-pressed=true]{border-color:#17599f;background:#dbeaff}
-#gs .los{display:block;width:100%;min-height:48px;border:0;border-radius:24px;background:#17599f;color:#fff;font:700 18px Fredoka,system-ui,sans-serif;cursor:pointer}
+#gs .los{display:block;width:100%;min-height:48px;border:0;border-radius:24px;background:#17599f;color:#fff;font:700 18px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer}
 #gs .los:disabled{opacity:.5}
-#gs .alle{border:0;background:none;color:#17599f;font:600 16px Fredoka,system-ui,sans-serif;text-decoration:underline;min-height:44px;cursor:pointer}
+#gs .alle{border:0;background:none;color:#17599f;font:600 16px Atkinson Hyperlegible Next,system-ui,sans-serif;text-decoration:underline;min-height:44px;cursor:pointer}
 #gs .f{color:#b3261e;margin:6px 0 0}#gs .ok{color:#1b7a3a;margin:6px 0 0}`;
 let el = null, leute = [], sel = new Set(), kurz = '', lang = '', meld = '', ok = false, laeuft = false;
 

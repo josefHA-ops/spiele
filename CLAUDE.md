@@ -6,6 +6,8 @@ Gilt zusätzlich zu /home/claude/projekte/CLAUDE.md (Deutsch, duzen, Josef kann 
 - Live: https://josefha-ops.github.io/spiele/ (GitHub Pages, Branch main).
 - Live erst nach Josefs OK (Josef 24.12.2026): Änderungen zuerst im Zweig `werkstatt` (Ordner /home/claude/projekte/spiele-werkstatt),
   Josef probiert sie am Laptop aus, dann nach main übernehmen und pushen. Anleitung: /home/claude/tools/spiele-test/werkstatt/README.md
+- Live nur, wenn Josef es ausdrücklich sagt (25.12.2026): nicht viele einzelne Updates, Änderungen in der Testversion sammeln. Vorschlagen ist erlaubt.
+- Was Josef in der Testversion dazuschreibt, vor dem Ändern im Chat besprechen (25.12.2026).
 - Stand-Doc „Spiele-App – Stand.md“ im Drive (ID 1q4eei5o1TRNjxN_vNrU6QBofOd_2oJG-Cx_Il-pS4uU): vor größeren Änderungen lesen, nach JEDER Änderung aktualisieren.
 
 ## Harte Grenzen
@@ -59,6 +61,7 @@ Gilt zusätzlich zu /home/claude/projekte/CLAUDE.md (Deutsch, duzen, Josef kann 
 
 ## Neuerungen bekanntgeben (Josef 21.12.2026, Plan X9)
 - Bei jeder großen Änderung an der App Josef VORHER fragen: kurze Vorstellung in der App, Info in der Glocke, beides oder nichts. Erst besprechen, dann machen.
+- Vor JEDEM Live-Gang besprechen (Josef 25.12.2026): ob benachrichtigt wird, was drinsteht, nur Glocke oder beides.
 
 ## Pflicht vor jedem Push
 1. Neue Dateien in sw.js `FILES` eintragen.
