@@ -1,5 +1,25 @@
 [
  {
+  "id": "v166-google",
+  "titel": "Anmelden nur mit Google",
+  "text": "Name und Passwort gibt es nicht mehr. Wer noch kein Google verbunden hat, muss das beim nächsten Öffnen tun. Hier siehst du beide Seiten, nur zum Anschauen.",
+  "seiten": [
+   [
+    "Anmelden",
+    "./?lage=anmelden"
+   ],
+   [
+    "Verbinden",
+    "./?lage=google-verbinden"
+   ]
+  ]
+ },
+ {
+  "id": "v166-mein-google",
+  "titel": "Mein Bereich und Account erstellen",
+  "text": "„Mit Google verbinden“ ist aus Mein Bereich weg. „Account erstellen“ fragt jetzt nur, ob du die Gmail-Adresse weißt, ohne Startcode. Das kannst du erst nach dem Live-Gang ausprobieren."
+ },
+ {
   "id": "v166-schrift-2",
   "titel": "Neue Schrift überall",
   "text": "Atkinson ist jetzt auf der Startseite und in allen Spielen eingebaut. Nur Block und Würfelkasten bei Kniffel behalten ihre schmale Schrift.",
