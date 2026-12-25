@@ -20,7 +20,7 @@ export const FREI = true;   // Josef 21.12.2026: „für alle übernehmen“ (v7
 const ls = { get: k => { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } } };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const konto = () => (window.Konto && Konto.user) || null;
-const viel = () => ls.get('animationen') !== 'wenig';
+const viel = () => true;   // Josef 25.12.: immer viele Animationen
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
 /* ---------- Zustand ---------- */
@@ -240,7 +240,7 @@ function konfetti(x, y, n) {
 function naechster() { Z.i++; if (Z.geraet && !['home', 'push'].includes(sid())) return beenden(false); sichern(); zeige() }
 
 /* ---------- Teil 1: Einrichtung ---------- */
-const sb = () => Z.sb || (Z.sb = { name: (konto() || {}).display || (konto() || {}).name || '', profil: M.profil(), karten: ls.get('karten-gross') === true, links: ls.get('linkshaender') === true, anim: viel() });
+const sb = () => Z.sb || (Z.sb = { name: (konto() || {}).display || (konto() || {}).name || '', profil: M.profil(), karten: ls.get('karten-gross') === true, links: ls.get('linkshaender') === true });
 function bildVorschau(p, name) { return M.bild(p, name, true) }
 function zeige() {
   if (!Z) return;
@@ -254,7 +254,7 @@ function zeige() {
   if (id === 'push') return zeigePush();
   if (id === 'mag') return buehne(`<h2>${TEXT.mag}</h2>
     <div class="pv${s.karten ? ' gross' : ''}${s.links ? ' links' : ''}">${['A', 'K', '9'].map((k, i) => `<span class="kar" style="left:${80 + i * (s.karten ? 36 : 28)}px;transform:rotate(${(i - 1) * 8}deg)">${k}</span>`).join('')}<span class="rund">💬</span></div>
-    ${[['karten', 'Karten extra groß'], ['links', 'Linkshänder'], ['anim', 'Viele Animationen']].map(([k, t]) => `<button class="sch" data-e="sch" data-v="${k}" role="switch" aria-checked="${!!s[k]}"><span>${t}</span><i></i></button>`).join('')}
+    ${[['karten', 'Karten extra groß'], ['links', 'Linkshänder']].map(([k, t]) => `<button class="sch" data-e="sch" data-v="${k}" role="switch" aria-checked="${!!s[k]}"><span>${t}</span><i></i></button>`).join('')}
     <button class="gross" data-e="mag-ok">Weiter</button>`, null);
   if (id === 'willkommen') return buehne(`<h2>Willkommen zurück!</h2><p>Deine Einstellungen sind schon da.</p><button class="gross" data-e="weiter">Weiter</button>`, null);
   return zeigeRundgang(id);
@@ -283,9 +283,9 @@ async function bedienen(b) {
   if (e === 'farbe' || e === 'emoji') { s.profil = { ...s.profil, [e === 'farbe' ? 'f' : 'e']: b.dataset.v }; sichern(); return zeige() }
   if (e === 'bild-ok') { if (!test) { ls.set('profil', s.profil); if (window.Tisch && Tisch.profil) Tisch.profil(); document.dispatchEvent(new Event('einst')) } return geschafft(null, b) }
   if (e === 'push') { if (!test) { try { await (await import('./push.js')).an() } catch (x) { } } return geschafft(null, b) }
-  if (e === 'sch') { const k = b.dataset.v; s[k] = !s[k]; sichern(); zeige(); if (k === 'anim' && s.anim) { const r = el.querySelector('.pv').getBoundingClientRect(); konfetti(r.left + r.width / 2, r.top + r.height / 2, 16) } return }
+  if (e === 'sch') { const k = b.dataset.v; s[k] = !s[k]; sichern(); zeige(); return }
   if (e === 'mag-ok') {
-    if (!test) { ls.set('karten-gross', s.karten ? true : null); ls.set('linkshaender', s.links ? true : null); ls.set('animationen', s.anim ? 'viel' : 'wenig'); if (window.Auth && Auth.einst) Auth.einst(); document.dispatchEvent(new Event('einst')) }
+    if (!test) { ls.set('karten-gross', s.karten ? true : null); ls.set('linkshaender', s.links ? true : null); if (window.Auth && Auth.einst) Auth.einst(); document.dispatchEvent(new Event('einst')) }
     return geschafft(null, b);
   }
   if (e === 'weiter') return naechster();

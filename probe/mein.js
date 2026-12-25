@@ -22,15 +22,15 @@ export function bild(p, name, gross) {   // runder Kreis mit Emoji (oder Anfangs
   return `<i class="av${gross ? ' gr' : ''}" style="background:${esc(p.f || '#3d4d66')}" aria-hidden="true">${esc(e)}</i>`;
 }
 const SCHALTER = [
-  ['animationen', 'Viele Animationen', 'Karten fliegen, Konfetti. Aus = ruhiger.'],
   ['lernhilfe', 'Lernhilfe', 'Beim Spielen gibt dir der Knopf ℹ️ einen Tipp. Am Tisch nur, wenn der Gastgeber es erlaubt.'],
   ['wach', 'Bildschirm bleibt an', 'Beim Spielen geht das Handy nicht in den Ruhezustand.'],
   ['karten-gross', 'Karten extra groß', ''],
   ['linkshaender', 'Linkshänder', 'Runde Knöpfe (Chat, Tisch) sitzen unten links.'],
 ];
-const an = k => k === 'animationen' ? ls.get(k) !== 'wenig' : k === 'lernhilfe' ? ls.get(k) !== false : ls.get(k) === true;
+const VON_SELBST = ['lernhilfe', 'wach'];   // an, solange man es nicht ausschaltet
+const an = k => VON_SELBST.includes(k) ? ls.get(k) !== false : ls.get(k) === true;
 function setze(k, v) {
-  if (k === 'animationen') ls.set(k, v ? 'viel' : 'wenig'); else if (k === 'lernhilfe') ls.set(k, v ? null : false); else ls.set(k, v ? true : null);
+  if (VON_SELBST.includes(k)) ls.set(k, v ? null : false); else ls.set(k, v ? true : null);
   if (window.Auth && Auth.einst) Auth.einst();
   document.dispatchEvent(new Event('einst'));   // start.js gleicht mit dem Account ab
 }
