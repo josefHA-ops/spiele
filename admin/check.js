@@ -13,7 +13,7 @@ const fehler = [];
 const lies = f => fs.readFileSync(path.join(root, f), 'utf8');
 
 // Ordner, die NICHT zur App gehören (nicht ausgeliefert, nicht offline gespeichert)
-const NUR_TOOLS = new Set(['admin', 'firebase', 'vorschau', '.claude']);
+const NUR_TOOLS = new Set(['admin', 'firebase', 'vorschau', '.claude', 'probe']);
 const IGNORIERT = new Set(['.git', 'node_modules']);
 // Alle Dateien unter `ordner` (rekursiv), ohne die Ordner in `aus`
 function alleIn(ordner = '', aus = IGNORIERT) {

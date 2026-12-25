@@ -66,7 +66,9 @@ function zeichne(msg) {
     ${gast ? '' : `<div id="m-zeit-teil"><h3>Wer sieht meine Spielzeit? ${I.knopf('Hier gibst du frei, wer deine Spielzeit sieht. Josef sieht als Verwalter alle Zeiten.')}</h3><div id="m-zeit"><p class="hinweis">…</p></div></div>`}
     ${gast ? '' : `<h3>Spielebuch</h3><a class="knopf" href="spielebuch.html">🏆 Ranglisten &amp; Rekorde</a>`}
     <h3>Hilfe</h3><a class="knopf alt" href="hilfe.html">❓ Anleitung &amp; häufige Fragen</a>
-    ${k && k.admin ? `<button class="knopf alt" data-m="einf-neu">🧭 Einführung testen</button><button class="knopf alt" data-m="einf-zweit">🧭 Einführung testen (zweites Handy)</button>` : ''}
+    ${window.Testversion ? '<h3>Testversion</h3><button class="knopf" data-m="tv-liste">🧪 Änderungen durchgehen</button><button class="knopf alt" data-m="tv-ende">Testversion beenden</button>'
+      : k && k.admin ? `<h3>Testversion ${I.knopf('Neues ausprobieren, bevor es alle bekommen. Nichts davon zählt, und dich kann solange niemand einladen.')}</h3><button class="knopf" data-m="tv">🧪 Testversion öffnen</button>` : ''}
+    ${k && k.admin && window.Testversion ? `<button class="knopf alt" data-m="einf-neu">🧭 Einführung testen</button><button class="knopf alt" data-m="einf-zweit">🧭 Einführung testen (zweites Handy)</button>` : ''}
     ${gast ? '' : `<h3>Fehler &amp; Ideen</h3>${k.admin ? '<button class="knopf" data-m="tickets">📋 Tickets ansehen <span id="m-offen"></span></button>' : ''}<button class="knopf${k.admin ? ' alt' : ''}" data-m="ticket">Fehler melden / Idee</button>`}
     ${gast ? '' : `<h3>Account</h3>
     ${kannG ? '<button class="knopf alt" data-m="google">Mit Google verbinden</button>' : ''}
@@ -90,6 +92,9 @@ function klick(e) {
   if (b.dataset.sm) { if (Startseite.modus() !== b.dataset.sm) Startseite.setzeModus(b.dataset.sm); el.querySelectorAll('[data-sm]').forEach(x => x.setAttribute('aria-pressed', x.dataset.sm === Startseite.modus())); return }
   const m = b.dataset.m;
   if (m === 'zu') return schliessen();
+  if (m === 'tv') { location.href = 'probe/?start'; return }
+  if (m === 'tv-liste') { schliessen(); return Testversion.liste() }
+  if (m === 'tv-ende') return Testversion.beenden();
   if (m === 'einf-neu' || m === 'einf-zweit') { schliessen(); return import('./einfuehrung.js').then(x => x.testen(m === 'einf-zweit' ? 'zweit' : 'neu')) }   /* Plan X7: nur Josef, ändert nichts Echtes */
   if (m === 'tickets') { schliessen(); return import('./ticket.js').then(x => x.alleOeffnen()) }
   if (m === 'ticket') { schliessen(); return import('./ticket.js').then(x => x.oeffnen()) }
