@@ -20,10 +20,20 @@ export function partie(e, mitTag) {
   return `<button class="zeile partie" data-p="${esc(e.id)}">${bild(e.spiel)}<span class="text"><b>${esc(e.name)}${e.quelle === 'echt' ? ' <em>am Tisch</em>' : ''}</b>
     <span>${sieger.length ? `<strong>🏆 ${wer(sieger)}</strong>` : 'Unentschieden: '}${rest.length ? (sieger.length ? ' · ' : '') + wer(rest) : ''}</span></span>${mitTag ? `<small>${tagText(e.datum)}</small>` : ''}</button>`;
 }
-export const rangZeilen = R => R.map(r => { const p = Math.round(r.rate * 100);
-  const platz = 1 + R.filter(x => x.rate > r.rate || (x.rate === r.rate && (x.siege > r.siege || (x.siege === r.siege && x.partien > r.partien)))).length;
-  return `<button class="zeile rang${r.key === Z.D.ich ? ' ich' : ''}" data-wer="${esc(r.key)}"><i>${['🥇', '🥈', '🥉'][platz - 1] || platz}</i><span class="text"><b>${esc(name(r.key))}</b>
-    <span>${r.siege} von ${r.partien} gewonnen</span><span class="balken"><u style="width:${p}%"></u></span></span><strong>${p} %</strong></button>` }).join('');
+/* Gewertet wird erst ab 5 Partien (Josef 25.12.2026), sonst steht 1 Sieg aus 1 Partie ganz oben. Wer weniger hat, steht ohne Platz darunter. */
+const AB = 5;
+function rangZeile(r, platz) {
+  const p = Math.round(r.rate * 100);
+  return `<button class="zeile rang${r.key === Z.D.ich ? ' ich' : ''}${platz ? '' : ' ohne'}" data-wer="${esc(r.key)}"><i>${platz ? ['🥇', '🥈', '🥉'][platz - 1] || platz : '–'}</i>
+    <span class="text"><b>${esc(name(r.key))}</b><span>${r.siege} von ${r.partien} gewonnen</span><span class="balken"><u style="width:${p}%"></u></span></span><strong>${p} %</strong></button>`;
+}
+export function rangZeilen(alle, hoechstens = 99) {
+  const R = alle.filter(r => r.partien >= AB), rest = alle.filter(r => r.partien < AB).sort((a, b) => b.partien - a.partien || b.siege - a.siege);
+  const besser = (x, r) => x.rate > r.rate || (x.rate === r.rate && (x.siege > r.siege || (x.siege === r.siege && x.partien > r.partien)));
+  const mehr = rest.slice(0, Math.max(0, hoechstens - R.length));
+  return R.slice(0, hoechstens).map(r => rangZeile(r, 1 + R.filter(x => besser(x, r)).length)).join('')
+    + (mehr.length ? `<p class="trenn">Wertung ab ${AB} Partien</p>${mehr.map(r => rangZeile(r)).join('')}` : '');
+}
 
 /* Wer mit mir (oder einer anderen Person) am meisten gespielt hat */
 export function haeufigster(k) {

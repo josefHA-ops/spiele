@@ -33,6 +33,8 @@ button.karte{border:0;padding:0;text-align:inherit}
 .zeile em{font-style:normal;font-size:13px;font-weight:500;border-radius:8px;padding:1px 7px;background:light-dark(#f0dcb8,#5a3a17);white-space:nowrap}
 .partie .text strong{font-weight:600;color:var(--ink)}
 .rang>i{width:28px;text-align:center;font-size:19px}
+.trenn{margin:0;padding:8px 12px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}.trenn:first-child{border:0}
+.ohne .balken u{opacity:.45}
 .ich{background:light-dark(#fbf0d9,#33281a)}.ich .text>b,.ich>strong{color:var(--stark)}
 .bild{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:var(--band);font-size:20px}
 .bild svg{width:28px;height:28px}

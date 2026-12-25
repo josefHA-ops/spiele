@@ -38,7 +38,7 @@ function zeit(k) {
 export function spiel(id) {
   const E = Z.D.eintraege.filter(e => e.spiel === id), R = rekordeVon(id); if (!E.length) return;
   sheet(`<h3>${bild(id)}${esc(E[0].name)}</h3>${R.length ? `<h2>Rekorde</h2><div class="karte">${R.map(r => rekordZeile(r, true)).join('')}</div>` : ''}
-    <h2>Rangliste</h2><div class="karte">${rangZeilen(B.rangliste(E, Z.D.namen).slice(0, 5))}</div>
+    <h2>Rangliste</h2><div class="karte">${rangZeilen(B.rangliste(E, Z.D.namen), 5)}</div>
     <h2>Zuletzt gespielt<button class="mehr" data-alle="${esc(id)}">Alle ${E.length} ›</button></h2><div class="karte">${E.slice(0, 3).map(e => partie(e, true)).join('')}</div>${ZU}`);
 }
 const darfAendern = e => admin() || (e.quelle === 'echt' && e.von === Z.D.ich);
