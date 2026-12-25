@@ -93,6 +93,26 @@ function teamsAusgleichen(p){   // beim Start: ungleiche Seiten gleicht der Zufa
 }
 /* Spielreihenfolge im Teamspiel: abwechselnd Rot / Blau – Partner sitzen sich gegenüber */
 function teamReihe(p,sp){const t=teamsVon(p),A=sp.filter(x=>t.zu[x.id]===0),B=sp.filter(x=>t.zu[x.id]===1);return[A[0],B[0],A[1],B[1]]}
+/* Am Tisch, aber noch nicht im Spiel verbunden (Josef 25.12.2026): auf diese Leute warten statt den Computer hinzusetzen.
+   „Los!“ ist solange gesperrt; nach WARTE_MS kommt der Knopf „Ohne … starten“. Leere Liste = alle da. '' = Tischdaten laden noch.
+   „da“ zählt hier nicht: beim Wechsel ins Spiel lädt die Seite neu, dann gilt man kurz als weg. */
+const WARTE_MS=10000,DATEN_MS=4000;let ohneWarten=false,prepSeit=0,fehltSeit={},warteUhr=0,warteBild='';
+function fehlende(p,g){
+  if(p.dabei.length>=g.max)return[];   // kein Platz mehr frei
+  const T=window.Tisch,d=T&&T.data;
+  if(!d||!d.leute)return Date.now()-prepSeit<DATEN_MS?['']:[];
+  const kurz=n=>String(n||'').slice(0,16),andere=Object.entries(d.leute).filter(([id,l])=>id!==T.uid&&l&&!l.solo).map(([,l])=>kurz(l.name));
+  const da=Net.peers.map(x=>kurz(x.name)),weg=andere.filter(n=>{const i=da.indexOf(n);if(i<0)return true;da.splice(i,1);return false});
+  return weg.slice(0,Math.max(0,andere.length-Net.peers.length));   // Anzahl zählt mit, falls jemand im Spiel anders heißt
+}
+const wartetLange=p=>(p.warte||[]).every(n=>n&&Date.now()-(fehltSeit[n]||Date.now())>=WARTE_MS);
+function warteStand(){   // bei jeder Änderung am Tisch und jede Sekunde, solange gewartet wird
+  if(!tisch||Net.role!=='host'||phase!=='prep'||!prep)return;
+  auffuellen(prep);
+  const seit={};(prep.warte||[]).forEach(n=>{if(n)seit[n]=fehltSeit[n]||Date.now()});fehltSeit=seit;
+  clearTimeout(warteUhr);if((prep.warte||[]).length)warteUhr=setTimeout(warteStand,1000);
+  const neu=JSON.stringify([prep.warte,wartetLange(prep)]);if(neu!==warteBild){warteBild=neu;Net.send({t:'_prep',prep});zeigePrep()}
+}
 /* Zu wenige Spieler → Computer füllt auf, zu viele → Computer bzw. zuletzt Dazugekommene schauen zu („Los!“ nie gesperrt) */
 function auffuellen(p){
   const g=G(p.regeln);
@@ -102,7 +122,8 @@ function auffuellen(p){
   while(tisch&&spielerVon(p).length>g.max&&p.dabei.length>1)p.dabei.pop();
   if(!tisch&&p.leute.length>g.einHandy){p.leute=p.leute.slice(0,Math.max(1,g.einHandy));p.dabei=p.dabei.filter(id=>p.leute.some(x=>x.id===id))}   // z. B. Stiche zurück auf Kartenspiel: geheime Karten, nur einer am Handy
   if(!g.cpu&&!tisch)while(p.leute.length<Math.min(g.min,g.einHandy)){const id='L'+Date.now().toString(36)+p.leute.length;p.leute.push({id,name:''});p.dabei.push(id)}   // z. B. Stiche „Nur Block“: Mitspieler am Handy statt Computer
-  if(g.cpu)while(spielerVon(p).length<g.min&&p.cpus.length<8)p.cpus.push(Object.assign(cpuNeu(p,p.cpus.length),tisch?{auto:true}:{}));
+  if(tisch&&Net.role==='host')p.warte=ohneWarten?[]:fehlende(p,g);
+  if(g.cpu&&!(p.warte||[]).length)while(spielerVon(p).length<g.min&&p.cpus.length<8)p.cpus.push(Object.assign(cpuNeu(p,p.cpus.length),tisch?{auto:true}:{}));
   if(teamSpiel(p))teamsFuellen(p);
 }
 function pruefe(p){
@@ -155,6 +176,7 @@ const CSS=`
 #ablauf .ab-cpu b{font-size:18px}
 #ablauf .pl input{font-size:18px}#ablauf .pl input::placeholder{color:#7a8797}
 #ablauf .ab-dazu{display:block;width:100%;margin:8px 0 0;min-height:48px;font-size:18px;background:none;box-shadow:inset 0 0 0 2px #ffffff80}
+#ablauf .ab-ohne{display:block;width:100%;min-height:52px;margin-top:10px;background:#ffffff26;color:#fff}
 #ablauf .ab-warte{margin:14px 0 4px;font-size:18px;text-align:center;opacity:.9}
 #ablauf .ab-regelz{display:flex;width:100%;justify-content:space-between;align-items:center;margin:10px 0 0;min-height:48px;padding:0 4px;background:none;color:#ffffffb8;font-weight:500;font-size:17px}
 #ablauf .ab-regelz span:last-child{color:#fff;font-weight:600}
@@ -236,7 +258,7 @@ const hostName=p=>(p.leute[0]&&p.leute[0].name)||'Der Gastgeber';
 function zeigePrep(){
   ui();ov.hidden=false;document.body.classList.add('ab-prep');
   if(seite==='regeln')return zeigeRegeln();
-  const p=prep,host=isHost(),darf=host,r=p.regeln,g=G(r),sp=spielerVon(p),fehler=pruefe(p),team=teamSpiel(p);
+  const p=prep,host=isHost(),darf=host,r=p.regeln,g=G(r),sp=spielerVon(p),warte=(tisch&&p.warte)||[],fehler=warte.length?'':pruefe(p),team=teamSpiel(p);
   let h=`<div class="in"><div class="ab-kopf"><button class="ab-zur" data-a="heim" aria-label="Zurück">‹</button><h2>${esc(S.name)}</h2><button class="ab-hilfe" data-a="hilfe">📖 Regeln</button></div>`;
   h+=`<h3 class="ab-wer">Wer spielt mit?${team?' '+I.knopf('Namen antippen oder rüberschieben = Seite wechseln.'):''}</h3>`;
   if(team){
@@ -251,10 +273,11 @@ function zeigePrep(){
     h+=p.cpus.map((c,i)=>{const st=g.cpu&&g.cpu.stufen;
       return`<div class="pl">${darf&&st?`<button class="n ab-cpu" data-a="stufe" data-i="${i}" aria-label="${esc(c.name)}: Stufe wechseln"><b>🤖 ${esc(c.name)}</b><span>${esc(st[c.stufe]||'')} ⟳</span></button>`
         :`<span class="n"><b>🤖 ${esc(c.name)}</b>${st?`<span>${esc(st[c.stufe]||'')}</span>`:''}</span>`}${darf&&sp.length>g.min?`<button data-a="cweg" data-i="${i}" aria-label="Computer entfernen">✕</button>`:''}</div>`}).join('');
+    if(warte.length)h+=warte.map(n=>`<div class="pl ab-wartet"><span class="n"><b>${n?`Warte auf ${esc(n)} …`:'Verbinde mit dem Tisch …'}</b></span></div>`).join('');
     const mPlatz=!tisch&&p.leute.length<Math.min(g.einHandy,g.max)&&(sp.length<g.max||p.cpus.length);
     if(darf&&((g.cpu&&sp.length<g.max)||mPlatz))h+=`<button class="ab-dazu" data-a="dazu">+ Mitspieler</button>`;
   }
-  h+=darf?`<button class="los" data-a="los" ${fehler?'disabled':''}>Los!</button>${fehler?`<p class="err">${esc(fehler)}</p>`:''}`:`<p class="ab-warte">${esc(hostName(p))} startet gleich.</p>`;
+  h+=darf?`<button class="los" data-a="los" ${fehler||warte.length?'disabled':''}>Los!</button>${warte.length&&wartetLange(p)?`<button class="ab-ohne" data-a="ohne">Ohne ${esc(warte.join(' und '))} starten</button>`:''}${fehler?`<p class="err">${esc(fehler)}</p>`:''}`:`<p class="ab-warte">${esc(hostName(p))} startet gleich.</p>`;
   if(sichtbar(r).length||sp.length>1)h+=`<button class="ab-regelz" data-a="regeln"><span>${tisch&&!host?(istStandard(r)?'Standard-Regeln':'Regeln von '+esc(hostName(p))):(ls.get('regeln-'+S.id)&&!istStandard(r)?'Regeln wie letztes Mal':'Standard-Regeln')}</span><span>${darf?'ändern ›':'ansehen ›'}</span></button>`;
   h+=`</div>`;
   const y=ov.scrollTop;ov.innerHTML=h;ov.scrollTop=y;
@@ -319,6 +342,7 @@ function klick(e){
   if(a==='hoch'||a==='runter')return aendern(p=>{const ids=spielerVon(p).map(x=>x.id),i=ids.indexOf(b.dataset.id),j=a==='hoch'?i-1:i+1;if(j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];p.reihe=ids});
   if(a==='start')return aendern(p=>{p.start=b.dataset.v});
   if(a==='los')return los();
+  if(a==='ohne'){ohneWarten=true;return los()}
 }
 /* Rüberschieben eines Namens (Teamspiel): waagrecht wischen = Seite wechseln */
 function wischStart(e){const c=e.target.closest('.ab-chip');wisch=c&&!c.disabled?{id:c.dataset.id,x:e.clientX}:null}
@@ -331,7 +355,7 @@ function eingabe(e){
 }
 /* ---------- Spiel starten ---------- */
 function los(){
-  const p=prep;auffuellen(p);if(pruefe(p))return zeigePrep();
+  const p=prep;auffuellen(p);if((p.warte||[]).length||pruefe(p))return zeigePrep();
   let sp=spielerVon(p);const team=teamSpiel(p),gewechselt=team?teamsAusgleichen(p):[];
   if(team)sp=teamReihe(p,sp);
   let start=p.start==='zufall'?rnd(sp.length):Math.max(0,sp.findIndex(x=>x.id===p.start));
@@ -407,13 +431,13 @@ function neuStarten(){   // mitten im Spiel: gleiche Leute, gleiche Regeln, von 
 }
 function zurPrep(){
   if(setup&&setup.teams&&prep){const t=teamsVon(prep);setup.spieler.forEach((x,i)=>{const id=x.art==='mensch'&&tisch?x.cid:x.id;if(id)t.zu[id]=setup.teams[i]})}
-  phase='prep';setup=null;wunsch={};aufhoerer={};seite='start';endeInfo=null;pause=[];
+  phase='prep';setup=null;wunsch={};aufhoerer={};seite='start';ohneWarten=false;prepSeit=Date.now();fehltSeit={};endeInfo=null;pause=[];
   if(!prep)prep=neuPrep();
   if(tisch){leuteSync();const alt=ls.get('ablauf-reihe:'+tisch);if(alt&&alt.length)prep.reihe=alt}
   ls.set(KEY(),{phase:'prep',tisch});
   zeigeEnde();pauseUi();
   if(tisch&&Net.role==='host')Net.send({t:'_prep',prep});
-  zeigePrep();
+  zeigePrep();warteStand();
 }
 
 /* ---------- Spielende ---------- */
@@ -586,12 +610,12 @@ function netzFehler(){
   d.onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;if(b.dataset.n==='nochmal')Net.nochmal();if(b.dataset.n==='tisch')heim()};
 }
 /* ---------- Online (nur am Tisch) ---------- */
-function tischHaken(){if(window.Tisch&&Tisch.on){Tisch.on(()=>{if(document.getElementById('ab-pause'))pauseUi()});return}setTimeout(tischHaken,500)}   // U3: Pause-Fenster zeigt, wer allein spielt
+function tischHaken(){if(window.Tisch&&Tisch.on){warteStand();Tisch.on(()=>{warteStand();if(document.getElementById('ab-pause'))pauseUi()});return}setTimeout(tischHaken,500)}   // U3: Pause-Fenster zeigt, wer allein spielt
 function netz(){
   tischHaken();
   Net.on('join',p=>{
     if(Net.role!=='host')return;
-    if(phase==='prep'){leuteSync();Net.send({t:'_prep',prep});zeigePrep();return}
+    if(phase==='prep'){leuteSync();Net.send({t:'_prep',prep});zeigePrep();return warteStand()}
     Net.send({t:'_start',setup,still:true});
     if(phase==='ende'){Net.send({t:'_ende',info:endeInfo});zeigeEnde()}
     const i=setup.spieler.findIndex(x=>x.cid===p.cid);
@@ -600,7 +624,7 @@ function netz(){
   });
   Net.on('leave',p=>{
     if(Net.role!=='host'||!p)return;
-    if(phase==='prep'){leuteSync();Net.send({t:'_prep',prep});zeigePrep();return}
+    if(phase==='prep'){leuteSync();Net.send({t:'_prep',prep});zeigePrep();return warteStand()}
     if(phase==='ende'){delete wunsch[p.cid];zeigeEnde();return}   // nach Spielende: „Nochmal“ geht mit denen, die noch da sind
     const i=setup?setup.spieler.findIndex(x=>x.cid===p.cid&&x.art==='mensch'):-1;
     if(i>=0&&!pause.includes(i)){pause.push(i);Net.send({t:'_pause',pause});pauseUi()}
