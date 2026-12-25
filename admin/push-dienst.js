@@ -126,8 +126,9 @@ db.collection('tickets').onSnapshot(sicher(async q => {
     if (alt === key) continue;
     if (alt === a && alt !== undefined) { stand.tickets[d.id] = key; continue }   // alter Merk-Stand (nur Antwort): nichts nachschicken
     stand.tickets[d.id] = key;
-    if (!a && st === 'neu') continue;
-    const nr = t.nr || d.id, titel = st === 'erledigt' ? `Ticket Nr. ${nr} ist erledigt ✅` : st === 'arbeit' ? `Ticket Nr. ${nr}: Josef arbeitet daran 🔧` : st === 'abgelehnt' ? `Ticket Nr. ${nr}: wird nicht umgesetzt` : st === 'rueckfrage' ? `Rückfrage zu Ticket Nr. ${nr} ❓` : `Antwort zu Ticket Nr. ${nr} 💬`;
+    /* Josef 25.12.: nur Rückfrage oder Ergebnis melden, nie einen Zwischenstand („in Arbeit“). „erledigt“ erst setzen, wenn es live ist. */
+    if (!['rueckfrage', 'erledigt', 'abgelehnt'].includes(st)) continue;
+    const nr = t.nr || d.id, titel = st === 'erledigt' ? `Ticket Nr. ${nr} ist erledigt ✅` : st === 'abgelehnt' ? `Ticket Nr. ${nr}: wird nicht umgesetzt` : `Rückfrage zu Ticket Nr. ${nr} ❓`;
     const GL = { erledigt: 'umgesetzt ✅', abgelehnt: 'nicht umgesetzt', rueckfrage: 'Rückfrage ❓' };
     if (ticketsBereit && t.uid && GL[st] && !(await istAdmin(t.uid))) {
       const kurz = String(t.text || '').split('\n')[0].replace(/\s+/g, ' ').trim(), titelT = kurz.length > 40 ? kurz.slice(0, 38) + '…' : kurz;

@@ -29,6 +29,9 @@ Gilt zusätzlich zu /home/claude/projekte/CLAUDE.md (Deutsch, duzen, Josef kann 
 - Nur lesen, zusammenfassen, Lösung vorschlagen (`admin/spiele-admin tickets`, `ticket <Nr>`).
 - Umsetzen erst nach Josefs OK je Ticket. Keine automatischen Läufe.
 - Status setzen und Antworten verschicken darf Claude ohne Freigabe (Josef 21.12.2026: „is ja nur Familie“). Antworten immer verständlich: Vorher / Jetzt / So geht's, keine Technikbegriffe.
+- Nachricht an den Ersteller (Josef 25.12.2026) NUR bei Rückfrage oder Ergebnis (erledigt/abgelehnt, kurze Info), nie davor.
+  `erledigt` erst setzen, wenn es live ist. „in Arbeit“ meldet nichts.
+- Bearbeitete, noch nicht live gestellte Tickets in der Werkstatt eintragen (tickets.json + vorschau.js, siehe Werkstatt-README).
 - Josefs eigene Tickets: keine Benachrichtigung an ihn.
 - Ticket-Tabelle für Claude Chat: Google-Sheet „Spiele-App – Tickets“ (ID 1ovpK0bt7G3sskNfewIZDazBVZE-Lu2BFzkyfN7hfonI, Drive-Ordner „10 System & Claude“). Nach jedem Ticket-Durchgang aktualisieren (neue Zeilen anhängen, Status/Antwort ändern). Keine Gerätedaten eintragen.
 
