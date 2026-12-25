@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<script src="testversion.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Minenfeld</title>
+<meta name="claude:search" content="Minenfeld allein spielen: Zahlen verraten die Minen. Level für Level voller, mit Bestenliste.">
+<meta name="theme-color" content="#0f6a73">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="knobel.css">
+<link rel="stylesheet" href="ui.css">
+<style>
+:root{--hf:#0f6a73}
+#feld{display:grid;grid-template-columns:repeat(var(--w,8),1fr);gap:3px;width:min(100%,calc((100svh - 260px)*var(--w,8)/var(--h,9)));min-width:260px;margin:auto;touch-action:manipulation}
+#feld button{aspect-ratio:1;border:0;border-radius:7px;background:var(--hf);box-shadow:inset 0 -3px 0 #0004;padding:0;font-size:19px;font-weight:700;color:#fff}
+#feld button.offen{background:var(--card);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink)}
+#feld .n1{color:#1f6fd0!important}#feld .n2{color:#2e7d32!important}#feld .n3{color:#d32f2f!important}#feld .n4,#feld .n5,#feld .n6,#feld .n7,#feld .n8{color:#8e24aa!important}
+#feld .mine{background:var(--card);padding:3px}#feld .mine svg{width:100%;height:100%}#feld .knall{background:#e5383b}
+</style>
+</head>
+<body>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Minenfeld</h1></div></header>
+<main>
+<div class="stand"><span>Punkte: <b id="pk">0</b></span><span id="rest"></span></div>
+<div id="feld" aria-label="Minenfeld"></div>
+<div class="leiste"><button class="knopf" id="modus-a">⛏️ Aufdecken</button><button class="knopf" id="modus-f">🚩 Flagge</button></div>
+</main>
+<script src="themen.js"></script>
+<script src="welten/daten.js"></script>
+<script src="welten/szene.js"></script>
+<script src="info.js"></script>
+<script src="auth.js"></script>
+<script src="figuren.js"></script>
+<script src="stufen.js"></script>
+<script src="solo.js"></script>
+<script type="module" src="tisch.js"></script>
+<script src="minenfeld/regeln.js"></script>
+<script src="minenfeld/spiel.js"></script>
+<script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */
+if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let done=false;
+navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!done){done=true;location.reload()}});
+navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{const u=()=>r.update().catch(()=>{});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")u()});setInterval(u,30*60*1000)}).catch(()=>{})}</script>
+</body>
+</html>

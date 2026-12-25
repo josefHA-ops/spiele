@@ -1,0 +1,19 @@
+[
+ {
+  "id": "v166-gruppen",
+  "titel": "Startseite: feste Gruppen",
+  "text": "Die Spiele liegen für alle in festen Gruppen. Auf jedem Feld stehen vorne die Spiele, die du am meisten spielst. Selbst sortieren gibt es nicht mehr."
+ },
+ {
+  "id": "v166-spielebuch",
+  "titel": "Spielebuch neu",
+  "text": "Unten eine Leiste mit Überblick, Rangliste, Spiele und Partien. Tipp auf eine Person, ein Spiel oder eine Partie für mehr. Gewertet wird erst ab 5 Partien.",
+  "seite": "spielebuch.html"
+ },
+ {
+  "id": "v166-neunerln",
+  "titel": "Neunerln: Herz-7 auf den Max",
+  "text": "Nur im Extrem-Modus: Liegt die Herz-7 auf dem Herz-König, muss der Nächste 6 ziehen, auch wenn er selbst eine 7 hat.",
+  "seite": "neunerln.html"
+ }
+]

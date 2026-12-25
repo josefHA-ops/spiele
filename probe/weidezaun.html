@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<script src="testversion.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Käsekästchen</title>
+<meta name="claude:search" content="Käsekästchen: zwei Spieler ziehen abwechselnd Striche zwischen den Punkten. Wer ein Kästchen schließt, bekommt es und darf nochmal. Wer mehr Kästchen hat, gewinnt. Zu zweit am Handy, am Tisch oder gegen den Computer.">
+<meta name="theme-color" content="#33691e">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef3fb,#08101d);--ink:light-dark(#0e1a2e,#e8eef8);--card:light-dark(#fff,#111d31);--line:light-dark(#c9d6ea,#25385a);--gras:#33691e;--gold:#f4b41a;--tanne:#388e3c;--muted:light-dark(#4f6283,#93a6c6)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Fredoka,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+header{background:var(--gras);color:#fff;padding:16px}
+header div{max-width:1000px;margin:auto;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:end;justify-content:space-between}
+h1{margin:0;font-size:clamp(34px,7vw,50px);line-height:1.05;font-weight:700}
+header p{margin:0;opacity:.85}
+main{max-width:1000px;margin:auto;padding:16px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){main{grid-template-columns:minmax(0,1fr) 300px;align-items:start}}
+#status{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:600;min-height:44px;margin-bottom:6px}
+.chip{width:30px;height:30px;flex:none;display:inline-flex}.chip svg{width:100%;height:100%}
+#brett{width:min(100%,460px,calc(100svh - 270px));aspect-ratio:1;margin:auto;background:#cfe8b5;border-radius:16px;box-shadow:0 8px 0 #7fa35a,inset 0 0 30px #0002;touch-action:manipulation}
+#brett svg{width:100%;height:100%;display:block}
+.e{stroke:transparent;stroke-width:13;stroke-linecap:round;cursor:pointer}.e:hover{stroke:#0002}
+.z{stroke-width:3.6;stroke-linecap:round}.z1{stroke:#b57e00}.z2{stroke:#1f5a22}
+.z.neu{animation:zz .3s ease-out}@keyframes zz{from{stroke-width:9;opacity:.3}}
+.pt{fill:#4e342e}.w1{fill:#f4b41a44}.w2{fill:#38a13c44}
+.wenig .z.neu{animation:none}
+#zurueck{position:relative;overflow:hidden;display:block;margin:20px auto 0;min-width:200px;min-height:52px;padding:0 26px;border:0;border-radius:26px;background:var(--gold);color:#10233a;font-weight:700;font-size:20px}
+#zurueck.weg{visibility:hidden}
+#zurueck i{position:absolute;left:0;bottom:0;height:6px;width:100%;background:#10233a;transform-origin:left;animation:ablaufend linear both}@keyframes ablaufend{to{transform:scaleX(0)}}
+aside section{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px;margin-bottom:16px}
+h2{margin:0 0 10px;font-size:22px}
+.score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.score b{display:block;font-size:38px;line-height:1.1}
+.score span{color:var(--muted);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.small{color:var(--muted);font-size:15px;margin:6px 0 0}
+details p{margin:6px 0}
+</style>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Käsekästchen</h1><p>Striche ziehen, Kästchen holen.</p></div></header>
+<main>
+<section id="play">
+<div id="status"></div>
+<div id="brett" role="group" aria-label="Spielfeld mit Punkten und Strichen"></div>
+<button id="zurueck" class="weg">↶ Zurück<i></i></button>
+</section>
+<aside>
+<section><h2>Spielstand</h2><div class="score" id="score"></div><p class="small" id="weiden"></p></section>
+<section><h2>Regeln, wie die App spielt</h2><details><summary>Anzeigen</summary>
+<p>Zwischen den Punkten ziehst du abwechselnd einen Strich (ein Strich zwischen zwei Nachbarpunkten).</p>
+<p>Wer den vierten Strich um ein Kästchen zieht, bekommt das Kästchen und darf gleich nochmal ziehen.</p>
+<p>Sind alle Kästchen vergeben, gewinnt, wer mehr hat. Gleich viele ist unentschieden.</p>
+<p>Vertippt? „↶ Zurück“ nimmt deinen letzten Strich weg: 3 Sekunden lang, einmal pro Zug und nur, solange der andere noch nicht gezogen hat. Der letzte Strich im Spiel gilt immer.</p>
+<p>Zu zweit an einem Handy, am Tisch mit zwei Handys oder gegen den Computer (Leicht, Mittel, Schwer).</p>
+</details></section>
+</aside>
+</main>
+<script src="net.js"></script>
+<script src="themen.js"></script>
+<script src="welten/daten.js"></script>
+<script src="welten/szene.js"></script>
+<script src="info.js"></script>
+<script src="auth.js"></script>
+<script src="ablauf.js"></script>
+<script src="live.js"></script>
+<script type="module" src="tisch.js"></script>
+<script src="figuren.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const KEY='wz-spiel',A=Ablauf,G=()=>A.tisch&&!A.host;
+/* Spieler 1 = Brezn (gold), Spieler 2 = Tannenzapfen (grün) – Bilder aus figuren.js */
+const STEIN=p=>Figuren.svg(p===1?'brezn':'zapfen'),SNAME=window.Themen&&Themen.an?['',Themen.zeichen('brezn'),Themen.zeichen('zapfen')]:['','Gelb','Grün'];
+let N=4,h=[],v=[],box=[],turn=1,start=1,sc=[0,0,0],hist=[],win=0,laeuft=false,busy=false,last=-1,gefeiert=-1;
+/* „↶ Zurück“ (Josef 25.12.): nur der eigene letzte Strich, 3 s lang bzw. bis der andere zieht, 1× pro Zug; der Computer wartet so lange.
+   zur = {id, p: Spieler, b: dabei geschlossene Kästchen, bis} · genutzt = dieser Spieler hat schon zurückgenommen, sein nächster Strich sitzt */
+const ZEIT=3000,SPIEL=700;let zur=null,genutzt=0,cpuT=0,zurT=0,zurBild='';
+const zurRest=()=>zur?Math.max(0,zur.bis-Date.now()):0;
+/* Kanten: erst waagrechte (N+1 Reihen × N), dann senkrechte (N Reihen × N+1). id → {t,r,c} */
+const nH=()=>(N+1)*N,nE=()=>nH()+N*(N+1);
+const kante=id=>id<nH()?{t:'h',r:Math.floor(id/N),c:id%N}:{t:'v',r:Math.floor((id-nH())/(N+1)),c:(id-nH())%(N+1)};
+const get=(k)=>k.t==='h'?h[k.r*N+k.c]:v[k.r*(N+1)+k.c];
+const setz=(k,p)=>{if(k.t==='h')h[k.r*N+k.c]=p;else v[k.r*(N+1)+k.c]=p};
+const seiten=(r,c)=>[h[r*N+c],h[(r+1)*N+c],v[r*(N+1)+c],v[r*(N+1)+c+1]].filter(x=>x).length;
+const nachbarn=k=>k.t==='h'?[[k.r-1,k.c],[k.r,k.c]]:[[k.r,k.c-1],[k.r,k.c]];
+const inn=([r,c])=>r>=0&&c>=0&&r<N&&c<N;
+const freie=()=>{const a=[];for(let i=0;i<nE();i++)if(!get(kante(i)))a.push(i);return a};
+const nm=p=>A.name(p-1)||SNAME[p];
+const darf=p=>A.darf(p-1);
+const save=()=>{if(!G())try{localStorage.setItem(KEY,JSON.stringify({N,h,v,box,turn,start,sc,hist,win}))}catch(e){}};
+function sync(){if(A.tisch&&A.host)Net.send({t:'state',N,h,v,box,turn,hist,win,last,score:sc,zur:zurRest()?{id:zur.id,p:zur.p,rest:zurRest()}:null,genutzt})}
+const punkte=p=>box.filter(x=>x===p).length;
+function neuBrett(){h=Array((N+1)*N).fill(0);v=Array(N*(N+1)).fill(0);box=Array(N*N).fill(0);hist=[];win=0;last=-1;zur=null;genutzt=0;clearTimeout(cpuT);busy=false}
+function newGame(su){if(su.runde===1)sc=[0,0,0];N=+(su.regeln&&su.regeln.groesse)||4;start=su.start+1;neuBrett();turn=start;busy=false;laeuft=true;save();render();sync();cpuMaybe()}
+function fertig(){A.ende(win===3?{rang:{werte:[punkte(1),punkte(2)]}}:{sieger:[win-1],verlierer:[2-win],punkte:[punkte(1),punkte(2)]})}
+function ziehe(id){
+  const k=kante(id);if(win||get(k))return false;
+  const p=turn,neu=[];setz(k,turn);hist.push(id);last=id;let n=0;
+  for(const [r,c] of nachbarn(k).filter(inn))if(!box[r*N+c]&&seiten(r,c)===4){box[r*N+c]=turn;neu.push(r*N+c);n++}
+  Live.ereignis(n?`${nm(turn)} holt ${n===1?'ein Kästchen':n+' Kästchen'}`:`${nm(turn)} zieht einen Strich`);
+  if(box.every(x=>x)){const a=punkte(1),b=punkte(2);win=a>b?1:b>a?2:3;sc[win===3?2:win-1]++;Live.ereignis(win===3?'Unentschieden – alle Kästchen verteilt.':`${nm(win)} gewinnt mit ${Math.max(a,b)} Kästchen!`)}
+  else if(!n)turn=3-turn;
+  zur=win||A.cpu(p-1)||genutzt===p?null:{id,p,b:neu,bis:Date.now()+ZEIT};genutzt=0;
+  save();render();sync();if(win)fertig();return true;
+}
+/* Gastgeber bzw. allein: letzten Strich zurücknehmen. SPIEL = Zugabe für den Weg übers Netz */
+function zurueck(p){
+  if(!zur||zur.p!==p||win||!laeuft||A.pausiert||Date.now()>zur.bis+SPIEL)return;
+  clearTimeout(cpuT);busy=false;
+  setz(kante(zur.id),0);for(const i of zur.b)box[i]=0;hist.pop();last=hist.length?hist[hist.length-1]:-1;turn=p;zur=null;genutzt=p;
+  Live.ereignis(`${nm(p)} nimmt den Strich zurück`);save();render();sync();
+}
+function zurKnopf(){
+  const b=$('#zurueck'),rest=zurRest(),da=!!rest&&laeuft&&!win&&!A.pausiert&&darf(zur.p),bild=da?hist.length+':'+zur.id:'';
+  b.classList.toggle('weg',!da);if(bild===zurBild)return;zurBild=bild;clearTimeout(zurT);
+  if(da){const i=document.createElement('i');i.style.animationDuration=rest+'ms';b.querySelector('i').replaceWith(i);zurT=setTimeout(zurKnopf,rest+20)}
+}
+/* Computer: Leicht = meist zufällig, Mittel = Weide holen, keine dritte Seite verschenken, Schwer = zusätzlich möglichst kleine Geschenke */
+const dritte=id=>{const k=kante(id);return nachbarn(k).filter(inn).some(([r,c])=>seiten(r,c)===2&&!box[r*N+c])};
+const holt=id=>{const k=kante(id);return nachbarn(k).filter(inn).some(([r,c])=>seiten(r,c)===3&&!box[r*N+c])};
+function geschenk(id){   // wie viele Weiden bekommt der Gegner danach in Folge
+  const k=kante(id);setz(k,9);let n=0,fort=true;const b2=box.slice();
+  while(fort){fort=false;for(let r=0;r<N;r++)for(let c=0;c<N;c++){if(!b2[r*N+c]&&seiten(r,c)===3){b2[r*N+c]=9;n++;fort=true;
+    const f=[[0,r*N+c,'h',r,c],[0,0,'h',r+1,c],[0,0,'v',r,c],[0,0,'v',r,c+1]].map(x=>({t:x[2],r:x[3],c:x[4]})).find(e=>!get(e));if(f)setz(f,9)}}}
+  // zurücksetzen: alle 9 wieder frei
+  h=h.map(x=>x===9?0:x);v=v.map(x=>x===9?0:x);return n}
+const zufall=a=>a[Math.random()*a.length|0];
+function cpuMove(stufe){
+  const f=freie(),hol=f.filter(holt);
+  if(stufe===0){if(hol.length&&Math.random()<.5)return zufall(hol);return zufall(f)}
+  if(hol.length)return zufall(hol);
+  const sicher=f.filter(i=>!dritte(i));if(sicher.length)return zufall(sicher);
+  if(stufe===1)return zufall(f);
+  let best=99,r=[];for(const i of f){const g=geschenk(i);if(g<best){best=g;r=[i]}else if(g===best)r.push(i)}return zufall(r);
+}
+function cpuMaybe(){
+  if(G()||!laeuft||busy||win||!A.cpu(turn-1)||A.pausiert)return;
+  busy=true;render();
+  cpuT=setTimeout(()=>{busy=false;if(win||!A.cpu(turn-1)||A.pausiert)return render();ziehe(cpuMove(A.setup.spieler[turn-1].stufe||0));cpuMaybe()},Math.max(A.takt(Live.viel?550:250),zurRest()+200));
+}
+function render(){
+  Live.zug(laeuft&&!win?turn-1:-1);zurKnopf();
+  const s=$('#status'),ich=A.tisch?darf(turn):!A.cpu(turn-1),S=N*20+20,P=i=>10+i*20;
+  if(!laeuft)s.innerHTML='Warte auf den Start …';
+  else if(win===3)s.innerHTML='Unentschieden – alle Kästchen verteilt.';
+  else if(win)s.innerHTML=`<span class="chip">${STEIN(win)}</span>${esc(nm(win))} gewinnt!`;
+  else s.innerHTML=`<span class="chip">${STEIN(turn)}</span>${A.tisch&&darf(turn)?'Du bist dran':A.tisch&&genutzt===turn?esc(nm(turn))+' nimmt zurück':esc(nm(turn))+' '+(busy||A.cpu(turn-1)?'überlegt …':'ist dran')}`;
+  const zu=!laeuft||win||busy||!ich;
+  let g=`<svg viewBox="0 0 ${S} ${S}" aria-hidden="false">`;
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){const o=box[r*N+c];if(o)g+=`<rect x="${P(c)}" y="${P(r)}" width="20" height="20" class="w${o}"/><g transform="translate(${P(c)+4} ${P(r)+4}) scale(.3)">${STEIN(o).replace('<svg ','<svg width="40" height="40" ')}</g>`}
+  for(let i=0;i<nE();i++){const k=kante(i),p=get(k),x1=k.t==='h'?P(k.c):P(k.c),y1=k.t==='h'?P(k.r):P(k.r),x2=k.t==='h'?P(k.c+1):P(k.c),y2=k.t==='h'?P(k.r):P(k.r+1);
+    if(p)g+=`<line class="z z${p}${i===last&&Live.viel?' neu':''}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+    else if(!zu)g+=`<line class="e" data-i="${i}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`}
+  for(let r=0;r<=N;r++)for(let c=0;c<=N;c++)g+=`<circle class="pt" cx="${P(c)}" cy="${P(r)}" r="2.3"/>`;
+  $('#brett').innerHTML=g+'</svg>';$('#brett').classList.toggle('wenig',!Live.viel);
+  $('#score').innerHTML=`<div><span>${esc(nm(1))}</span><b style="color:#c98a00">${sc[0]}</b></div><div><span>${esc(nm(2))}</span><b style="color:var(--tanne)">${sc[1]}</b></div><div><span>Unentsch.</span><b>${sc[2]}</b></div>`;
+  $('#weiden').textContent=`Kästchen in diesem Spiel: ${esc(nm(1))} ${punkte(1)} · ${esc(nm(2))} ${punkte(2)}`;
+  if(win&&win<3&&gefeiert!==hist.length){gefeiert=hist.length;if(laeuft)setTimeout(()=>Live.konfetti(),350)}else if(!win)gefeiert=-1;
+}
+$('#brett').addEventListener('click',e=>{const t=e.target.closest('.e');if(!t||busy||win||!laeuft)return;const i=+t.dataset.i;
+  if(A.tisch){if(!darf(turn))return;if(!A.host)Net.send({t:'act',a:'zug',i});else{ziehe(i);cpuMaybe()}return}
+  if(A.cpu(turn-1)||A.pausiert)return;
+  if(ziehe(i))cpuMaybe()});
+$('#zurueck').onclick=()=>{if(!zurRest()||!darf(zur.p))return;if(G()){zur=null;zurKnopf();Net.send({t:'act',a:'zurueck'})}else zurueck(zur.p)};
+A.spiel({wichtig:"Tipp genau auf die Mitte des Strichs! Er sitzt sofort. Vertippt? Du hast 3 Sekunden für „↶ Zurück“.",
+  so:["Ihr zieht abwechselnd einen Strich zwischen zwei Nachbarpunkten.","Wer den vierten Strich um ein Kästchen zieht, bekommt das Kästchen und darf gleich nochmal.","Sind alle Kästchen verteilt, gewinnt, wer mehr hat.","„↶ Zurück“ geht einmal pro Zug, bis der andere zieht. Der letzte Strich im Spiel gilt immer.","Zu zweit an einem Handy, am Tisch mit zwei Handys oder gegen den Computer."],
+  id:'weidezaun',net:'weidezaun',name:'Käsekästchen',min:2,max:2,einHandy:2,
+  cpu:{stufen:['Leicht','Mittel','Schwer'],standard:1,namen:['Handy']},
+  optionen:[{id:'groesse',name:'Größe',werte:[[4,'4 × 4 Kästchen'],[5,'5 × 5 Kästchen']],standard:4}],naechste:'reihum',rundenText:'Wer anfängt, wechselt jedes Spiel.',
+  start:newGame,
+  gast(){laeuft=false;neuBrett();render()},
+  fortsetzen(){try{const d=JSON.parse(localStorage.getItem(KEY));if(!d||!d.h)return false;({N,h,v,box,turn,start,sc,hist,win}=d);laeuft=true;if(win)gefeiert=hist.length;render();sync();if(win)fertig();else cpuMaybe();return true}catch(e){return false}},
+  cpuUebernimmt(){render();cpuMaybe()},
+  weiter(){render();sync();cpuMaybe()}});
+if(A.tisch){
+  Net.on('join',()=>{if(A.host&&laeuft)sync()});
+  Net.on('msg',(d,from)=>{
+    if(A.host&&d.t==='act'&&d.a==='zurueck'&&from&&A.idx(from.cid)>=0)zurueck(A.idx(from.cid)+1);
+    if(A.host&&d.t==='act'&&d.a==='zug'&&laeuft&&!win&&!A.pausiert&&from&&A.idx(from.cid)===turn-1){ziehe(d.i);cpuMaybe()}
+    if(!A.host&&d.t==='state'){N=d.N;h=d.h;v=d.v;box=d.box;turn=d.turn;hist=d.hist;win=d.win;last=d.last;sc=d.score;zur=d.zur?{id:d.zur.id,p:d.zur.p,bis:Date.now()+d.zur.rest}:null;genutzt=d.genutzt||0;laeuft=true;render()}
+  });
+  Net.on('change',()=>render());
+}
+neuBrett();render();
+}
+</script>
+<script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */
+if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let done=false;
+navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!done){done=true;location.reload()}});
+navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{const u=()=>r.update().catch(()=>{});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")u()});setInterval(u,30*60*1000)}).catch(()=>{})}</script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<script src="testversion.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Farben sortieren</title>
+<meta name="claude:search" content="Farben sortieren allein spielen: umschütten, bis jedes Glas nur eine Farbe hat. Mit Bestenliste.">
+<meta name="theme-color" content="#0f6a73">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="knobel.css">
+<link rel="stylesheet" href="ui.css">
+<style>
+:root{--hf:#0f6a73}
+#glaeser{display:grid;grid-template-columns:repeat(var(--sp,5),minmax(0,56px));justify-content:center;gap:10px 8px;margin:8px 0 12px}
+.glas{border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:stretch;transition:transform .12s}
+.glas .kron{height:26px;display:flex;justify-content:center}.glas .kron svg{width:26px;height:26px}
+.glas .inhalt{height:min(168px,calc((100svh - 330px)/2));min-height:120px;border:3px solid var(--muted);border-top:0;border-radius:0 0 22px 22px;display:flex;flex-direction:column-reverse;overflow:hidden;background:var(--card)}
+.glas i{height:25%;display:block;box-shadow:inset 0 2px 0 #fff5}
+.glas.an{transform:translateY(-12px)}.glas.an .inhalt{border-color:#f4b41a}
+</style>
+</head>
+<body>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Farben sortieren</h1></div></header>
+<main>
+<div class="stand"><span>Punkte: <b id="pk">0</b></span><span id="zuege"></span></div>
+<div id="glaeser" aria-label="Gläser"></div>
+<div class="leiste"><button class="knopf" id="zurueck">↶ Zurück</button><button class="knopf" id="neu">Von vorne</button></div>
+</main>
+<script src="themen.js"></script>
+<script src="welten/daten.js"></script>
+<script src="welten/szene.js"></script>
+<script src="info.js"></script>
+<script src="auth.js"></script>
+<script src="figuren.js"></script>
+<script src="stufen.js"></script>
+<script src="solo.js"></script>
+<script type="module" src="tisch.js"></script>
+<script src="farbensortieren/regeln.js"></script>
+<script src="farbensortieren/spiel.js"></script>
+<script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */
+if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let done=false;
+navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!done){done=true;location.reload()}});
+navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{const u=()=>r.update().catch(()=>{});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")u()});setInterval(u,30*60*1000)}).catch(()=>{})}</script>
+</body>
+</html>

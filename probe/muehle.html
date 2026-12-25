@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<script src="testversion.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mühle</title>
+<meta name="claude:search" content="Mühle zum Spielen am Handy: auf einem Holzbrett mit drei Quadraten setzt, zieht und springt man weiße und schwarze Steine, drei in einer Reihe sind eine Mühle und man nimmt dem Gegner einen Stein. Zu zweit an einem Gerät oder gegen das Handy in drei Stufen, mit Rückgängig und Spielstand. Auch bekannt als Nine Men's Morris oder Mühlespiel.">
+<meta name="theme-color" content="#17599f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3ebdf,#16100a);--ink:light-dark(#2a1b0e,#f1e6d6);--card:light-dark(#fffaf3,#231a11);
+--line:light-dark(#dcc7a8,#4a3826);--wood:#dfb072;--wood2:#b7834a;--grain:#5a3818;--sel:#1c6fd6;--rem:#e03131;--muted:light-dark(#7a6248,#b39f86);--band:#6b3f17}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Fredoka,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+header{background:var(--band);color:#fff;padding:16px}
+header div{max-width:1000px;margin:auto}
+h1{margin:0;font-size:clamp(34px,7vw,50px);line-height:1.05;font-weight:700}
+header p{margin:0;opacity:.85}
+main{max-width:1000px;margin:auto;padding:16px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){main{grid-template-columns:minmax(0,1fr) 300px;align-items:start}}
+#status{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:600;min-height:44px;margin-bottom:4px}
+#tray{color:var(--muted);font-size:15px;margin-bottom:10px;min-height:22px}
+.st{width:26px;height:26px;border-radius:50%;flex:none;border:2px solid #8a7a66}
+.w{background:#fbf6ec}.b{background:#1f1a16;border-color:#000}
+#board{display:block;width:min(100%,560px,calc(100svh - 250px));margin:auto;aspect-ratio:1;background:var(--wood);border-radius:16px;box-shadow:0 8px 0 var(--wood2);touch-action:manipulation}
+#board .ln{stroke:var(--grain);stroke-width:6;fill:none;stroke-linecap:square}
+#board .pt{fill:var(--grain)}
+#board .hit{fill:transparent;cursor:pointer}
+#board .pc{stroke-width:4}
+#board .pw{fill:#fbf6ec;stroke:#8a7a66}
+#board .pb{fill:#1f1a16;stroke:#000}
+#board .tg{fill:var(--sel);opacity:.55}
+#board .sl{fill:none;stroke:var(--sel);stroke-width:8}
+#board .tipphl{fill:none;stroke:#ffb400;stroke-width:9;stroke-dasharray:14 8}
+#board .rm{fill:none;stroke:var(--rem);stroke-width:7;stroke-dasharray:14 8}
+#board .last{fill:none;stroke:#fff;stroke-width:4;opacity:.8}
+#board .weg{stroke:#fff;stroke-width:6;stroke-dasharray:4 12;stroke-linecap:round;opacity:.75;fill:none}
+#board .vonpt{fill:none;stroke:#fff;stroke-width:4;stroke-dasharray:6 6;opacity:.8}
+#board .zieh{animation:zieh .7s ease-out both}
+@keyframes zieh{from{transform:translate(var(--dx),var(--dy))}}
+#board .neu-set{transform-box:fill-box;transform-origin:center;animation:neuset .5s ease-out both}
+@keyframes neuset{from{transform:scale(1.6);opacity:0}}
+#board .mill{stroke:var(--sel);stroke-width:12;opacity:.45;stroke-linecap:round}
+#board .mill.neu{animation:millneu 1.2s ease-out}
+@keyframes millneu{0%{opacity:0;stroke-width:4}40%{opacity:.95;stroke-width:22}100%{opacity:.45;stroke-width:12}}
+#board .tg.setz{opacity:.28}
+#board .kann{fill:none;stroke:var(--sel);stroke-width:5;stroke-dasharray:6 6;opacity:.8}
+#board .geist{transform-box:fill-box;transform-origin:center;animation:geist 1.4s ease-in forwards}
+#board .kreuz{stroke:var(--rem);stroke-width:9;stroke-linecap:round;transform-box:fill-box;transform-origin:center;animation:geist 1.4s ease-in forwards}
+@keyframes geist{0%{opacity:1;transform:scale(1)}45%{opacity:1;transform:scale(1.18)}100%{opacity:0;transform:scale(.2)}}
+@media(prefers-reduced-motion:reduce){#board .geist,#board .kreuz,#board .mill.neu{animation-duration:.01s}}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:22px}
+.btn{min-height:44px;padding:0 18px;border-radius:22px;border:2px solid var(--band);background:var(--card);color:var(--band);font-weight:600}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .btn{color:#f0c58f;border-color:#f0c58f}}
+:root[data-theme=dark] .btn{color:#f0c58f;border-color:#f0c58f}
+.btn.main{background:var(--band);color:#fff;border-color:var(--band)}
+.btn:disabled{opacity:.4;cursor:default}
+aside section{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px;margin-bottom:16px}
+h2{margin:0 0 10px;font-size:22px}
+.score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.score b{display:block;font-size:38px;line-height:1.1}
+.score span{color:var(--muted);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.seg button{flex:1 1 90px;min-height:44px;border-radius:10px;border:2px solid var(--line);background:none;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+label{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+label input{flex:1;min-height:44px;font-size:16px;padding:0 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg)}
+.small{color:var(--muted);font-size:15px;margin:6px 0 0}
+#lvl[hidden]{display:none}
+details{margin-top:4px}summary{cursor:pointer;font-weight:600;min-height:32px}
+details p{margin:6px 0;font-size:15px}
+@media (orientation:landscape) and (max-height:600px){
+header,aside,#tray{display:none}
+main{display:block;padding:8px 16px}
+#play{display:flex;align-items:center;justify-content:center;gap:24px;height:calc(100svh - 16px)}
+#board{flex:none;width:min(calc(100svh - 36px),calc(100vw - 260px));margin:0}
+#status{flex:0 1 190px;flex-direction:column;text-align:center;margin:0}
+#status .st{width:44px;height:44px}
+.ctl{flex:0 1 190px;margin:0}
+#undo,#play:not(.over) #new{display:none}
+}
+</style>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body data-holz>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Mühle</h1><p>Setzen, ziehen, springen – drei in einer Reihe ist eine Mühle.</p></div></header>
+<main>
+<section id="play">
+<div id="status"></div>
+<div id="tray"></div>
+<svg id="board" viewBox="0 0 700 700" role="group" aria-label="Spielbrett"></svg>
+<div class="ctl"><button class="btn" id="undo">Rückgängig</button></div>
+</section>
+<aside>
+<section><h2>Spielstand</h2><div class="score" id="score"></div><p class="small">Wer anfängt, wechselt jedes Spiel. Neu einstellen: Menü ☰ oben rechts.</p></section>
+<section><h2>Regeln kurz</h2>
+<details><summary>Anzeigen</summary>
+<p><b>Setzen:</b> Jeder hat 9 Steine und setzt abwechselnd einen auf einen freien Punkt.</p>
+<p><b>Ziehen:</b> Danach zieht man einen Stein entlang einer Linie auf einen freien Nachbarpunkt.</p>
+<p><b>Springen:</b> Wer nur noch 3 Steine hat, darf auf jeden freien Punkt springen.</p>
+<p><b>Mühle:</b> Drei eigene Steine in einer Linie – dann nimmt man dem Gegner einen Stein weg. Steine in einer Mühle sind geschützt, außer der Gegner hat nur solche.</p>
+<p><b>Verloren</b> hat, wer nur noch 2 Steine hat oder nicht mehr ziehen kann. Nach 50 Zügen ohne Mühle ist es unentschieden.</p>
+</details></section>
+</aside>
+</main>
+<script src="net.js"></script>
+<script src="themen.js"></script>
+<script src="welten/daten.js"></script>
+<script src="welten/szene.js"></script>
+<script src="info.js"></script>
+<script src="auth.js"></script>
+<script src="ablauf.js"></script>
+<script src="live.js"></script>
+<script type="module" src="tisch.js"></script>
+<script src="muehle/regeln.js"></script>
+<script src="muehle/computer.js"></script>
+<script src="muehle/spielzug.js"></script>
+<script src="muehle/tipp.js"></script>
+<script src="muehle/anzeige.js"></script>
+<script src="muehle/online.js"></script>
+<script>
+{
+const A=Ablauf;
+MU.s={b:Array(24).fill(0),tp:[9,9],turn:1,quiet:0};MU.hist=[];MU.sel=-1;MU.pend=null;MU.over=0;MU.busy=false;MU.last=null;
+MU.sc=[0,0,0];MU.laeuft=false;MU.tippPkt=[];MU.tippZug=0;
+A.spiel({so:["Jeder hat 9 Steine und setzt abwechselnd einen auf einen freien Punkt.", "Danach zieht man einen Stein entlang einer Linie auf einen freien Nachbarpunkt. Mit nur noch 3 Steinen darf man springen.", "Drei eigene Steine in einer Linie sind eine Mühle: Dann nimmst du dem anderen einen Stein weg.", "Verloren hat, wer nur noch 2 Steine hat oder nicht mehr ziehen kann.", "Zu zweit an einem Handy oder gegen den Computer. Wer anfängt, wechselt jedes Spiel."],
+  id:'muehle',tipp:MU.tipp,net:'muehle',name:'Mühle',min:2,max:2,einHandy:2,
+  cpu:{stufen:['Leicht','Mittel','Schwer'],standard:1,namen:['Handy']},
+  optionen:[],naechste:'reihum',rundenText:'Wer anfängt, wechselt jedes Spiel.',
+  start:MU.newGame,
+  gast(){MU.laeuft=false;MU.s={b:Array(24).fill(0),tp:[9,9],turn:1,quiet:0};MU.over=0;MU.render()},
+  fortsetzen(){return MU.laden()},
+  cpuUebernimmt(){MU.render();MU.cpuMaybe()},
+  weiter(){MU.render();MU.sync();MU.cpuMaybe()}});
+MU.onlineAn();
+MU.render();
+}
+</script>
+<script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */
+if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let done=false;
+navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!done){done=true;location.reload()}});
+navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{const u=()=>r.update().catch(()=>{});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")u()});setInterval(u,30*60*1000)}).catch(()=>{})}</script>
+</body>
+</html>
