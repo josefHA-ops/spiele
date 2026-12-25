@@ -15,5 +15,20 @@
   "titel": "Neunerln: Herz-7 auf den Max",
   "text": "Nur im Extrem-Modus: Liegt die Herz-7 auf dem Herz-König, muss der Nächste 6 ziehen, auch wenn er selbst eine 7 hat.",
   "seite": "neunerln.html"
+ },
+ {
+  "id": "v166-online",
+  "titel": "Startseite: Online-Kasten",
+  "text": "Der Kasten bleibt immer gleich groß. Zwei Namen mit „+“ stehen da, „Alle zeigen“ klappt die übrigen auf. Tipp auf einen Namen für mehr."
+ },
+ {
+  "id": "v166-tisch",
+  "titel": "Tisch: einladen",
+  "text": "Öffne einen Tisch. Unter „Am Tisch“ stehen alle, die online sind, mit „+“. „Alle Offline anzeigen“ zeigt den Rest."
+ },
+ {
+  "id": "v166-gaeste",
+  "titel": "Tisch: Gäste einladen",
+  "text": "„Gäste einladen“ klappt QR-Code und Link auf. Den Tisch-Code gibt es nicht mehr. Am besten mit einem zweiten Handy scannen."
  }
 ]

@@ -97,7 +97,7 @@ function zeigeEinladung() {
   if (hier && hier.solo && window.Solo && streifenFuer !== 'offen:' + from) { streifen(from, e); return }
   einlOffen = from;
   modal(`<h2>Einladung</h2><p><b>${esc(spitz(from, e.von))}</b> lädt dich an ${e.probe ? 'einen Testtisch' : 'den Tisch'} ein.</p>
-    ${tisch ? `<p><small>Du sitzt gerade an einem anderen Tisch (${esc(tisch.code)}). Beim Beitreten verlässt du ihn.</small></p>` : ''}
+    ${tisch ? `<p><small>Du sitzt gerade an einem anderen Tisch. Beim Beitreten verlässt du ihn.</small></p>` : ''}
     <p class="t-err"></p>
     <button data-t="ja">Beitreten</button><button data-t="nein" class="alt">Nein, danke</button>`, async b => {
     if (b === 'nein') { await einladungAntwort(from, false); einlOffen = null; modal(null); return }
@@ -258,15 +258,15 @@ async function open() {   // Tisch eröffnen (nur mit Account)
       return code;
     } catch (x) { if (!/permission/i.test(x.message || x.code || '')) throw x }   // Code schon vergeben → anderen nehmen
   }
-  throw new Error('Kein freier Code gefunden. Bitte nochmal tippen.');
+  throw new Error('Das ging gerade nicht. Bitte nochmal tippen.');
 }
 async function join(code, name, gast) {   // gibt Fehlertext zurück oder ''
   await boot();
   code = String(code || '').trim().toUpperCase();
   if (!uid) return 'Bitte zuerst anmelden.';
   let d;
-  try { d = (await F.get(R('tische/' + code))).val() } catch (x) { return /permission/i.test(x.message || '') ? 'Kein Tisch mit diesem Code gefunden.' : 'Keine Internetverbindung.' }
-  if (!d) return 'Kein Tisch mit diesem Code gefunden.';
+  try { d = (await F.get(R('tische/' + code))).val() } catch (x) { return /permission/i.test(x.message || '') ? 'Diesen Tisch gibt es nicht mehr.' : 'Keine Internetverbindung.' }
+  if (!d) return 'Diesen Tisch gibt es nicht mehr.';
   if (d.probe && !TEST) return zurProbe(code);
   if (TEST && !d.probe) return 'Dieser Tisch läuft nicht in der Testversion.';
   name = String(name || (konto() && (konto().display || konto().name.split(' ')[0])) || ls.get('net-name') || 'Gast').trim().slice(0, 14) || 'Gast';
@@ -481,7 +481,7 @@ function pill() {
   if (!p) { p = document.createElement('a'); p.id = 'tisch-pill'; p.href = './'; document.body.appendChild(p) }
   const bar = document.getElementById('live-bar') || document.getElementById('solo-ev');   // in Spielen: klein in der Ereignis-Leiste, damit nichts verdeckt wird
   if (bar && p.parentNode !== bar) bar.appendChild(p);
-  p.innerHTML = bar ? `Tisch <span style="opacity:.8;font-weight:500">${esc(tisch.code)}</span>` : `‹ Tisch <span style="opacity:.8;font-weight:500">${esc(tisch.code)}</span>`;
+  p.innerHTML = bar ? 'Tisch' : '‹ Tisch';
   p.title = 'Zurück zum Tisch (andere Spiele, Leute einladen)';
 }
 
