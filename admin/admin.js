@@ -5,9 +5,8 @@
 
    Aufruf:  admin/spiele-admin <befehl> ...
      liste                               alle Accounts anzeigen
-     anlegen "Voller Name" [--admin] [--ohne-einf]   Account mit Namen + Startcode, gibt Einladungslink aus
-     google  adresse@gmail.com [--ohne-einf]         Google-Adresse freischalten, gibt Einladungslink aus
-                                         --ohne-einf: keine Einführung (Josef erklärt selbst)
+     anlegen "Voller Name" [--admin]   Account mit Namen + Startcode, gibt Einladungslink aus
+     google  adresse@gmail.com         Google-Adresse freischalten, gibt Einladungslink aus
      link    "Name"                      neuen Einladungslink (Name + neuer Code, siehe reset)
      reset   "Name"                      „Passwort zurücksetzen“: Name + neuer Code geht wieder.
                                          Accounts ohne eigenes Passwort (alle außer Admins): Google-Verbindung wird gelöst,
@@ -79,11 +78,10 @@ async function find(q) {
   if (hit.length > 1) die(`„${q}“ ist nicht eindeutig: ` + hit.map(d => d.data().fullName || d.data().email).join(', '));
   return { uid: hit[0].id, ...hit[0].data() };
 }
-const OHNE = process.argv.includes('--ohne-einf') ? { einf: false } : {};
 async function newInvite(u, pw) {
   const c = code();
   const d = u.kind === 'google' ? { kind: 'google', email: u.email } : { kind: 'name', uid: u.uid, email: mailOf(u.fullName), fullName: u.fullName, ...(pw ? { pw } : {}) };
-  await db.doc('invites/' + c).set({ ...d, ...OHNE, used: false, by: 'admin-skript', created: ts(), expires: exp() });
+  await db.doc('invites/' + c).set({ ...d, used: false, by: 'admin-skript', created: ts(), expires: exp() });
   return SITE + '?einladung=' + c;
 }
 const who = u => u.fullName || u.email;
@@ -111,7 +109,7 @@ const datum = t => t && t.toDate ? t.toDate().toLocaleString('de-DE', { timeZone
       const pw = startCode();
       const u = await auth.createUser({ email: mailOf(full), password: PW(pw), displayName: full }).catch(e => die(e.code === 'auth/email-already-exists' ? 'Diesen Namen gibt es schon.' : e.message));
       const isAdmin = process.argv.includes('--admin');
-      await db.doc('users/' + u.uid).set({ kind: 'name', fullName: full, nameKey: nameKey(full), display: '', mustSetup: true, status: 'active', admin: isAdmin, ...OHNE, created: ts(), by: 'admin-skript' });
+      await db.doc('users/' + u.uid).set({ kind: 'name', fullName: full, nameKey: nameKey(full), display: '', mustSetup: true, status: 'active', admin: isAdmin, created: ts(), by: 'admin-skript' });
       console.log(`Account „${full}“ angelegt${isAdmin ? ' (Admin)' : ''}. Startcode ${pw}.\nEinladungslink (7 Tage, bis Google verbunden): ${await newInvite({ uid: u.uid, kind: 'name', fullName: full }, pw)}`);
       break;
     }

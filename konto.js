@@ -192,9 +192,7 @@ const hatGoogle = u => !!u && u.providerData.some(p => p.providerId === 'google.
 const frageGoogle = (u, d) => d.ohnePw === true && d.admin !== true && !hatGoogle(u);
 
 /* ---------- Erstes Anmelden: Anzeigename (nur Admins zusätzlich eigenes Passwort), danach Google-Frage ---------- */
-let ohneEinf = false;   // Josef hat beim Anlegen „Einführung“ ausgeschaltet
 function setupScreen(user, d, invite) {
-  ohneEinf = d.einf === false || !!(invite && invite.einf === false);
   document.documentElement.classList.add('guest');
   const isName = d.kind !== 'google', eigenesPw = isName && d.admin === true;
   const first = (d.display || (d.fullName || '').split(/\s+/)[0] || '').slice(0, 14);
@@ -270,10 +268,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 function done(first, loginName, gmail) {
   history.replaceState(null, '', location.pathname);
-  if (first && me && ohneEinf) {   // ohne Einführung: gilt als erledigt, auch auf anderen Handys nichts anbieten
-    try { localStorage.setItem('einf:' + me.uid, JSON.stringify({ fertig: true, ohne: true, i: 0 })); localStorage.setItem('einf-geraet:' + me.uid, '1') } catch (e) { }
-    store.set('einfuehrung', { fertig: true, ohne: true, i: 0, t: Date.now() }).catch(() => { });
-  } else if (first && me) try { localStorage.setItem('einf-neu:' + me.uid, '1') } catch (e) { }   // Plan X: frisch eingerichteter Account → Einführung
+  if (first && me) try { localStorage.setItem('einf-neu:' + me.uid, '1') } catch (e) { }   // frisch eingerichteter Account → die Person entscheidet selbst über die Einführung (einfuehrung.js)
   if (!first) { hide(); return }
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const share = `<svg viewBox="0 0 24 24" fill="none" stroke="#1a73e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 11v9h14v-9"/></svg>`;
@@ -286,7 +281,7 @@ function done(first, loginName, gmail) {
   ${loginName ? `<p><small>Falls du doch mal gefragt wirst: Dein Name zum Anmelden ist <b>${esc(loginName)}</b>, dazu dein eben gewähltes Passwort.</small></p>` : ''}</div>
   ${standalone() ? '' : `<div class="box"><h2>Tipp: Als App aufs Handy</h2>
     ${installEv ? `<button data-install>Jetzt als App aufs Handy holen</button>` : ''}
-    ${ios ? `<div class="help">${share}<p>Unten in Safari auf das Teilen-Zeichen tippen.</p>${plus}<p>Dann „Zum Home-Bildschirm“ wählen und „Hinzufügen“ tippen.</p>${home}<p>Fertig: Die Spiele sind jetzt ein Symbol auf deinem Handy.</p></div>`
+    ${ios ? `<div class="help">${share}<p>In Safari auf <b>Teilen</b> tippen. Nicht zu sehen? Erst auf die drei Punkte <b>•••</b>, dann „Teilen“.</p>${plus}<p>Etwas nach unten wischen, <b>„Zum Home-Bildschirm“</b> wählen, dann „Hinzufügen“.</p>${home}<p>Fertig: Die Spiele sind jetzt ein Symbol auf deinem Handy.</p></div>`
       : `<div class="help">${dots}<p>Oben rechts im Browser auf die drei Punkte tippen.</p>${plus}<p>Dann „Zum Startbildschirm hinzufügen“ oder „App installieren“ wählen.</p>${home}<p>Fertig: Die Spiele sind jetzt ein Symbol auf deinem Handy.</p></div>`}
   </div>`}
   ${loginName ? `<div class="box"><h2>Auch mit Google anmelden?</h2><p>Wenn du willst, verbinde jetzt dein Google-Konto. Dann kannst du dich später auch mit einem Tipp anmelden.</p><button class="alt" data-link>${G} Mit Google verbinden</button></div>` : ''}
@@ -342,7 +337,7 @@ async function inviteFlow(code) {
 function randCode() { const A = 'abcdefghjkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(14)); return Array.from(r, x => A[x % A.length]).join('') }
 const startCode = () => EMU ? START : randCode().slice(0, 6);
 function inviteUrl(code) { return location.origin + location.pathname.replace(/[^/]*$/, '') + '?einladung=' + code }
-function createScreen(kind = 'name', einf = true) {   // einf = false: Josef erklärt selbst, keine Einführung
+function createScreen(kind = 'name') {
   show(`<h1>Account erstellen</h1>
   <div class="box">
     <p>Wie soll sich die Person anmelden?</p>
@@ -354,7 +349,6 @@ function createScreen(kind = 'name', einf = true) {   // einf = false: Josef erk
       ${kind === 'name'
       ? `<label>Vollständiger Name ${I.knopf('Mit dem Link gibt die Person nur ihren Anzeigenamen ein und verbindet dann Google. Ohne Google meldet sie sich mit Name und Startcode an.')}<input data-full autocomplete="off" autocapitalize="words" data-focus></label>`
       : `<label>Gmail-Adresse ${I.knopf('Nur genau diese Google-Adresse kann sich dann anmelden.')}<input data-mail type="email" autocomplete="off" autocapitalize="none" data-focus></label>`}
-      <label class="chk"><input type="checkbox" data-einf ${einf ? 'checked' : ''}> Einführung ${I.knopf('Aus, wenn du der Person die App selbst zeigst.')}</label>
       <div data-kreise></div>
       <p class="err" role="alert"></p>
       <button>Account erstellen</button>
@@ -363,13 +357,12 @@ function createScreen(kind = 'name', einf = true) {   // einf = false: Josef erk
   <button class="alt" data-close>Zurück</button>`);
   const kBox = ov.querySelector('[data-kreise]'), kreise = import('./kreise.js'); kreise.then(m => m.auswahl(kBox)).catch(() => { });
   const einteilen = async pfad => { const m = await kreise; await m.speichere(pfad, m.gewaehlt(kBox)) };
-  ov.querySelectorAll('[data-k]').forEach(b => b.onclick = () => createScreen(b.dataset.k, ov.querySelector('[data-einf]').checked));
+  ov.querySelectorAll('[data-k]').forEach(b => b.onclick = () => createScreen(b.dataset.k));
   ov.querySelector('[data-close]').onclick = hide;
   ov.querySelector('[data-create]').onsubmit = async e => {
     e.preventDefault();
     const b = e.target.querySelector('button'), code = randCode();
-    const mitEinf = ov.querySelector('[data-einf]').checked;
-    const base = { kind, ...(mitEinf ? {} : { einf: false }), used: false, by: me.uid, created: F.serverTimestamp(), expires: F.Timestamp.fromMillis(Date.now() + DAYS * 864e5) };
+    const base = { kind, used: false, by: me.uid, created: F.serverTimestamp(), expires: F.Timestamp.fromMillis(Date.now() + DAYS * 864e5) };
     if (kind === 'name') {
       const full = ov.querySelector('[data-full]').value.trim().replace(/\s+/g, ' ');
       if (!full) return err('Bitte den vollständigen Namen eingeben.');
@@ -384,7 +377,7 @@ function createScreen(kind = 'name', einf = true) {   // einf = false: Josef erk
         let uid;
         try { uid = (await F.createUserWithEmailAndPassword(a2, mailOf(full), PW(pw))).user.uid; await F.signOut(a2) }
         finally { F.deleteApp(app2).catch(() => { }) }
-        await F.setDoc(userDoc(uid), { kind: 'name', fullName: full, nameKey: nameKey(full), display: '', mustSetup: true, status: 'active', admin: false, ...(mitEinf ? {} : { einf: false }), created: F.serverTimestamp(), by: me.uid });
+        await F.setDoc(userDoc(uid), { kind: 'name', fullName: full, nameKey: nameKey(full), display: '', mustSetup: true, status: 'active', admin: false, created: F.serverTimestamp(), by: me.uid });
         await F.setDoc(F.doc(db, 'invites', code), { ...base, uid, email: mailOf(full), fullName: full, pw });
         await F.set(R('members/' + uid), { name: full.split(' ')[0].slice(0, 20) }).catch(x => console.warn('members', x));
         const kOk = await einteilen('leute/' + uid).then(() => true, x => { console.warn('Kreise', x); return false });

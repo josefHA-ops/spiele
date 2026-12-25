@@ -9,8 +9,8 @@
      Übungstisch mit erfundenen Leuten (Oma Resi, Onkel Wastl): alles nur gespielt, nichts geht in die Datenbank.
    Fortschritt im Account (Konto.store 'einfuehrung') + auf dem Handy: Abbrechen/Neu laden = weiter an derselben Stelle.
    Wer und wann (X7): FREI = false → nur Josef über „Einführung testen“ in Mein Bereich (Test ändert seine echten Einstellungen NICHT,
-     Fortschritt unter 'einfuehrung-test'). Nach Josefs „Einführung freigeben“: FREI = true → neue Accounts automatisch,
-     bestehende einmal als Angebot, zweites Gerät (X6): Einrichtung übernommen, Rundgang überspringbar, Startbildschirm/Benachrichtigungen je Gerät einmal angeboten. */
+     Fortschritt unter 'einfuehrung-test'). Nach Josefs „Einführung freigeben“: FREI = true → neue und bestehende Accounts werden gefragt (Ja / Nein, danke),
+     zweites Gerät (X6): Einrichtung übernommen, Rundgang überspringbar, Startbildschirm/Benachrichtigungen je Gerät einmal angeboten. */
 import * as M from './mein.js';
 import { GRUPPEN, SPIELE, TISCHSPIELE } from './spiele.js';
 import QR from './qr.js';
@@ -265,7 +265,7 @@ function zeigeHome() {
   const share = `<svg viewBox="0 0 24 24" fill="none" stroke="#1a73e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 11v9h14v-9"/></svg>`;
   const plus = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>`;
   const dots = `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>`;
-  const hilfe = a === 'iphone' ? `${share}<span>In Safari unten auf Teilen tippen</span>${plus}<span>„Zum Home-Bildschirm“ wählen</span>` : `${dots}<span>Oben rechts die drei Punkte</span>${plus}<span>„Zum Startbildschirm hinzufügen“</span>`;
+  const hilfe = a === 'iphone' ? `${share}<span>In Safari auf „Teilen“ tippen (sonst erst •••, dann „Teilen“)</span>${plus}<span>Nach unten wischen, „Zum Home-Bildschirm“ wählen</span>` : `${dots}<span>Oben rechts die drei Punkte</span>${plus}<span>„Zum Startbildschirm hinzufügen“</span>`;
   buehne(`<h2>${TEXT.home}</h2><div class="seg"><button data-e="home-art" data-v="iphone" aria-pressed="${a === 'iphone'}">iPhone</button><button data-e="home-art" data-v="android" aria-pressed="${a === 'android'}">Android</button></div>
     <div class="hilfe">${hilfe}</div><button class="gross" data-e="home-ok">Erledigt</button><button class="spaeter" data-e="spaeter">Später</button>`, null);
 }
@@ -383,14 +383,13 @@ export async function pruefen() {
   let e = ls.get(key('echt')); if (!e && window.Konto) e = await Konto.store.get('einfuehrung').catch(() => null);
   if (e && !e.fertig) { Z = { ...e, modus: 'echt' }; return zeige() }
   if (e && e.fertig) return e.ohne ? undefined : geraet();   // ohne: Josef erklärt selbst (beim Anlegen ausgeschaltet)   // schon eingerichtet: auf diesem Gerät einmal Startbildschirm/Benachrichtigungen anbieten (X6)
-  if (!ls.get('einf-neu:' + k.uid)) {   // bestehender Account (nicht gerade erst eingerichtet)   // bestehender Account: einmal als Angebot
-    if (ls.get('einf-angebot:' + k.uid)) return; ls.set('einf-angebot:' + k.uid, 1);
-    Z = { modus: 'echt', i: 0, art: 'zweit', sb: null }; rahmen();
-    return buehne(`<div class="ende"><div class="gr">🧭</div><h2>Kurze Einführung ansehen?</h2><button class="gross" data-e="ang-ja">Ja, zeig her</button><button class="spaeter" data-e="ang-nein">Nein, danke</button></div>`, '[data-e=ang-ja]', () => angebot(true));
-  }
-  Z = { modus: 'echt', i: 0, art: 'neu', sb: null }; sichern(); zeige();
+  // Jeder entscheidet selbst (Josef 25.12.2026): neuer Account wird gefragt, bis er antwortet, bestehender einmal
+  const neu = !!ls.get('einf-neu:' + k.uid);
+  if (!neu) { if (ls.get('einf-angebot:' + k.uid)) return; ls.set('einf-angebot:' + k.uid, 1) }
+  Z = { modus: 'echt', i: 0, art: neu ? 'neu' : 'zweit', sb: null }; rahmen();
+  buehne(`<div class="ende"><div class="gr">🧭</div><h2>Kurze Einführung ansehen?</h2><button class="gross" data-e="ang-ja">Ja, zeig her</button><button class="spaeter" data-e="ang-nein">Nein, danke</button></div>`, '[data-e=ang-ja]', () => angebot(true));
 }
-function angebot(ja) { if (!ja) { Z.fertig = true; sichern(); ls.set('einf-geraet:' + konto().uid, 1); return beenden(false) }   /* „Nein, danke“: auf diesem Handy auch nichts mehr anbieten */ Z.i = schritte().indexOf('rundgang'); sichern(); zeige() }
+function angebot(ja) { if (!ja) { Z.fertig = true; sichern(); ls.set('einf-geraet:' + konto().uid, 1); return beenden(false) }   /* „Nein, danke“: auf diesem Handy auch nichts mehr anbieten */ Z.i = Z.art === 'neu' ? 0 : schritte().indexOf('rundgang'); sichern(); zeige() }
 async function geraet() {
   const k = konto(), gk = 'einf-geraet:' + k.uid; if (ls.get(gk)) return; ls.set(gk, 1);
   let push = false; try { const P = await import('./push.js'); push = (await P.geht()) && !P.istAn() } catch (e) { }
