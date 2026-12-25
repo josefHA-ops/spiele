@@ -69,12 +69,15 @@ function onlineList() {
 
 /* ---------- Einladungen (großes Fenster) ---------- */
 let offEinl = null, einl = {};
+/* Testversion (admin/testversion): Testtische und ihre Einladungen tragen probe:true. Wer dort mitspielt, wechselt automatisch hinein. */
+const TEST = !!window.Testversion;
+const zurProbe = code => { location.href = 'probe/?tisch=' + code; return new Promise(() => { }) };
 function member() {
   if (offEinl) { offEinl(); offEinl = null }
   watchOnline();
   if (!isMember()) return;
   presence();
-  offEinl = F.onValue(R('einladungen/' + uid), s => { einl = s.val() || {}; zeigeEinladung(); emit() }, () => { });
+  offEinl = F.onValue(R('einladungen/' + uid), s => { einl = s.val() || {}; if (TEST) einl = Object.fromEntries(Object.entries(einl).filter(([, e]) => e && e.probe)); zeigeEinladung(); emit() }, () => { });
   meinKlopf();
   if (hier && tisch) F.remove(R('glocke/' + uid + '/dran_' + tisch.code)).catch(() => { });   // „Du bist dran“ erledigt sich, sobald man im Spiel ist
 }
@@ -93,7 +96,7 @@ function zeigeEinladung() {
      Antippen = Pause (Lauf wird gespeichert) und dann das Einladungsfenster. */
   if (hier && hier.solo && window.Solo && streifenFuer !== 'offen:' + from) { streifen(from, e); return }
   einlOffen = from;
-  modal(`<h2>Einladung</h2><p><b>${esc(spitz(from, e.von))}</b> lädt dich an den Tisch ein.</p>
+  modal(`<h2>Einladung</h2><p><b>${esc(spitz(from, e.von))}</b> lädt dich an ${e.probe ? 'einen Testtisch' : 'den Tisch'} ein.</p>
     ${tisch ? `<p><small>Du sitzt gerade an einem anderen Tisch (${esc(tisch.code)}). Beim Beitreten verlässt du ihn.</small></p>` : ''}
     <p class="t-err"></p>
     <button data-t="ja">Beitreten</button><button data-t="nein" class="alt">Nein, danke</button>`, async b => {
@@ -110,6 +113,7 @@ async function einladungAntwort(from, ja) {   // '' = erledigt, sonst Fehlertext
   const weg = () => F.remove(R('einladungen/' + uid + '/' + from)).catch(() => { });
   if (!ja) { await F.set(R('tische/' + e.tisch + '/eingeladen/' + uid), 'nein').catch(() => { }); await weg(); return '' }
   if (tisch) await leave().catch(() => { });
+  if (e.probe && !TEST) { await weg(); return zurProbe(e.tisch) }
   const r = await join(e.tisch, myName(), false);
   await weg(); return r;
 }
@@ -249,7 +253,7 @@ async function open() {   // Tisch eröffnen (nur mit Account)
   for (let i = 0; i < 5; i++) {
     const code = rand(4), name = myName();
     try {
-      await F.set(R('tische/' + code), { host: uid, hostName: name, t: F.dbTime(), leute: { [uid]: { name, gast: false, ab: F.dbTime(), da: true, f: pfarbe() } } });
+      await F.set(R('tische/' + code), { host: uid, hostName: name, t: F.dbTime(), ...(TEST ? { probe: true } : {}), leute: { [uid]: { name, gast: false, ab: F.dbTime(), da: true, f: pfarbe() } } });
       meinTisch = code; setTisch({ code, name });
       return code;
     } catch (x) { if (!/permission/i.test(x.message || x.code || '')) throw x }   // Code schon vergeben → anderen nehmen
@@ -263,6 +267,8 @@ async function join(code, name, gast) {   // gibt Fehlertext zurück oder ''
   let d;
   try { d = (await F.get(R('tische/' + code))).val() } catch (x) { return /permission/i.test(x.message || '') ? 'Kein Tisch mit diesem Code gefunden.' : 'Keine Internetverbindung.' }
   if (!d) return 'Kein Tisch mit diesem Code gefunden.';
+  if (d.probe && !TEST) return zurProbe(code);
+  if (TEST && !d.probe) return 'Dieser Tisch läuft nicht in der Testversion.';
   name = String(name || (konto() && (konto().display || konto().name.split(' ')[0])) || ls.get('net-name') || 'Gast').trim().slice(0, 14) || 'Gast';
   const alt = d.leute && d.leute[uid];
   wegMerken(code, null);
@@ -372,7 +378,7 @@ async function invite(to) {
   if (!tisch || !(ichHost() || meinTisch === tisch.code)) return;   // auch direkt nach dem Eröffnen (Tischdaten evtl. noch nicht geladen)
   await F.update(F.ref(rt), {
     ['tische/' + tisch.code + '/eingeladen/' + to]: 'offen',
-    ['einladungen/' + to + '/' + uid]: { tisch: tisch.code, von: myName(), t: F.dbTime() }
+    ['einladungen/' + to + '/' + uid]: { tisch: tisch.code, von: myName(), t: F.dbTime(), ...(TEST ? { probe: true } : {}) }
   });
 }
 

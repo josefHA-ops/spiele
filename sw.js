@@ -11,16 +11,19 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k.startsWith('spiele-') && k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
 // Fremde Seiten nur für Schriften und die Online-Bibliothek speichern.
 // Anmeldung/Datenbank (Google, Firebase) gehen immer direkt ins Internet.
+const PROBE = new URL('probe/', self.registration.scope).pathname;   // Testversion hat ihren eigenen Offline-Speicher
 const KEEP = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|unpkg\.com)\//;
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  if (/\/version\.json$/.test(new URL(e.request.url).pathname)) return;   // v62: Versions-Nummer immer frisch aus dem Internet
+  const url = new URL(e.request.url);
+  if (url.pathname.startsWith(PROBE)) return;
+  if (/\/version\.json$/.test(url.pathname)) return;   // v62: Versions-Nummer immer frisch aus dem Internet
   if (new URL(e.request.url).origin !== location.origin && !KEEP.test(e.request.url)) return;
   e.respondWith(caches.open(CACHE).then(async c => {
     const hit = await c.match(e.request, { ignoreSearch: true });
