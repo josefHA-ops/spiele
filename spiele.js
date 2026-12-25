@@ -1,6 +1,6 @@
 /* Liste aller Spiele (Startseite, Tisch, Abstimmung). Neues Spiel = hier eine Zeile ergänzen.
    id: fest, nie ändern (steht in den gespeicherten Startseiten) · net: Name im Online-Teil (net.js) · max: Spieler online (inkl. Gastgeber)
-   gruppe: Feld auf der Startseite bei „Automatisch“ (karten | brett | party | knobel | rekord, siehe GRUPPEN) – neue Spiele landen so automatisch richtig */
+   gruppe: Feld auf der Startseite (karten | brett | party | knobel | rekord, siehe GRUPPEN) – neue Spiele landen so automatisch richtig */
 export const SPIELE = [
   { id: "kniffel", datei: "kniffel.html", gruppe: "brett", net: "kniffel", max: 4, name: "Kniffel", info: "Block mit Würfeln", farbe: "k",
     svg: "<svg viewBox=\"0 0 24 24\" fill=\"none\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"4\" fill=\"#fff\"/><g fill=\"#17599f\"><circle cx=\"8\" cy=\"8\" r=\"1.8\"/><circle cx=\"16\" cy=\"8\" r=\"1.8\"/><circle cx=\"12\" cy=\"12\" r=\"1.8\"/><circle cx=\"8\" cy=\"16\" r=\"1.8\"/><circle cx=\"16\" cy=\"16\" r=\"1.8\"/></g></svg>" },
@@ -69,5 +69,5 @@ export const TISCHSPIELE = SPIELE.filter(s => !s.buch && !s.solo);
 export const KACHELN = SPIELE.filter(s => !s.versteckt);
 export const SPIEL = Object.fromEntries(SPIELE.map(s => [s.id, s]));
 export const byNet = n => SPIELE.find(s => s.net === n);
-/* Automatische Spielegruppen auf der Startseite (Plan X8, Josef 21.12.2026) */
+/* Spielegruppen auf der Startseite (Plan X8, Josef 21.12.2026) */
 export const GRUPPEN = [{ id: 'karten', name: 'Karten' }, { id: 'brett', name: 'Brett & Würfel' }, { id: 'party', name: 'Partyspiele' }, { id: 'knobel', name: 'Knobeln' }, { id: 'rekord', name: 'Rekordjagd' }];

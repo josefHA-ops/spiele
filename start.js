@@ -1,9 +1,9 @@
 /* Startseite (Tickets 1–3, 20.12.): EINE Liste
    - Kopf mit ☰ = Mein Bereich (mein.js)
-   - Tisch-Zeile (neuer Tisch / Code eingeben bzw. „zurück zum Tisch“) · Leute online mit „+“ · Spiele & Ordner
-   - eigene Startseite je Account (Reihenfolge, Ordner, Unterordner, "Neu"-Markierung), gespeichert im Account
+   - Tisch-Zeile (neuer Tisch / Code eingeben bzw. „zurück zum Tisch“) · Leute online mit „+“ · Spielegruppen
+   - "Neu"-Markierung je Account (daten/startseite, Feld known; root/modus darin sind alte eigene Ordner, seit 25.12. nicht mehr benutzt)
    - Tisch-Bildschirm mit Code + QR, Spielwahl, Abstimmung, Online-Liste mit "+"
-   - Zurückwischen: schließt Fenster/Ordner, oben auf der Startseite erst Rückfrage „App verlassen?“
+   - Zurückwischen: schließt Fenster, oben auf der Startseite erst Rückfrage „App verlassen?“
    - gemerkte Spiel-Einstellungen werden im Account gespeichert (gleich auf jedem Handy) */
 import { SPIELE, KACHELN, SPIEL, TISCHSPIELE, GRUPPEN } from './spiele.js';
 import './buch.js';   // Spielebuch: gemerkte Ergebnisse verschicken
@@ -19,8 +19,6 @@ const ls = { get: k => { try { return JSON.parse(localStorage.getItem(k)) } catc
 const ss = { get: k => { try { return JSON.parse(sessionStorage.getItem(k)) } catch (e) { return null } }, set: (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, JSON.stringify(v)) } catch (e) { } } };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const who = () => (window.Konto && Konto.user) || (window.Auth && Auth.konto) || null;
-const rid = () => Math.random().toString(36).slice(2, 9);
-const ZURUECK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
 
 /* ================= gemerkte Einstellungen im Account ================= */
 const EINST = [...['kniffel', 'vier-gewinnt', 'muehle', 'schiffe', 'stiche', 'watten', 'kritisch', 'neunerln', 'drei-in-reih', 'maexle', 'weidezaun', 'paare-duell', 'schwindler', 'wortverbot', 'schnellzeichner', 'schaetzmeister'].map(i => 'regeln-' + i), 'kniffel-dice', 'nn-cfg', 'wa-cfg', 'kr-cfg', 'animationen', 'karten-gross', 'linkshaender', 'wach', 'profil', 'lernhilfe', 'themenwahl', 'glocke-spiele', 'glocke-gelesen', 'meine-rekorde', 'meine-serien', 'angeben-gesendet', 'angeben-zuletzt', 'neu-spielzeit', 'neu-tagesaufgabe'];   // gemerkte Regeln je Spiel, Kniffel-Würfel, Siege Neunerln/Watten
@@ -43,7 +41,7 @@ async function syncEinst() {
   } catch (e) { console.warn('Einstellungen', e) } finally { syncLauf = false }
 }
 
-/* ================= eigene Startseite (Ordner + Reihenfolge) ================= */
+/* ================= Startseite im Account: welche Spiele schon bekannt sind („Neu“) ================= */
 let lay = null, layUid = null;
 const neuLayout = () => ({ t: 0, known: SPIELE.map(s => s.id), root: KACHELN.map(s => ({ g: s.id })) });
 function ladeLayout() {
@@ -56,69 +54,27 @@ function ladeLayout() {
   }).catch(() => { });
   return lay;
 }
-let saveT = null;
-function speichere() {
-  lay.t = Date.now(); ls.set('startseite:' + layUid, lay);
-  clearTimeout(saveT); const l = lay; saveT = setTimeout(() => window.Konto && Konto.store.set('startseite', l).catch(e => console.warn('Startseite', e)), 600);
-}
-function ordner(list, id) { for (const it of list) { if (it.f === id) return it; if (it.f) { const x = ordner(it.items, id); if (x) return x } } return null }
-let pfad = ss.get('pfad') || [];
-function aktListe() {
-  let list = lay.root, namen = [];
-  for (const id of pfad) { const o = list.find(x => x.f === id); if (!o) { pfad = []; ss.set('pfad', null); return { list: lay.root, namen: [] } } list = o.items; namen.push(o.name) }
-  return { list, namen };
-}
-function alleOrdner(list = lay.root, vor = '') { const r = []; for (const it of list) if (it.f) { const n = vor ? vor + ' › ' + it.name : it.name; r.push({ o: it, n }, ...alleOrdner(it.items, n)) } return r }
-function ueberall(id, list = lay.root) { return list.some(it => it.g === id || (it.f && ueberall(id, it.items))) }
-function spieleIn(o) { const r = []; (function z(l) { l.forEach(it => it.g ? r.includes(it.g) || r.push(it.g) : z(it.items)) })(o.items); return r.filter(id => SPIEL[id] && !SPIEL[id].versteckt) }
-let shown = [];   // was gerade angezeigt wird (inkl. neuer Spiele oben)
-function zeigeListe() {
-  const { list } = aktListe();
-  const neu = pfad.length ? [] : KACHELN.filter(s => !lay.known.includes(s.id)).map(s => ({ g: s.id, neu: true }));
-  shown = [...neu, ...list.filter(it => it.f || (SPIEL[it.g] && !SPIEL[it.g].versteckt))];
-  return shown;
-}
-function zurueckschreiben(neueReihe, angefasst) {   // shown (umsortiert) → gespeicherte Liste
-  if (angefasst && angefasst.neu) { delete angefasst.neu; if (!lay.known.includes(angefasst.g)) lay.known.push(angefasst.g) }
-  const { list } = aktListe();
-  const rest = neueReihe.filter(x => !x.neu);
-  list.splice(0, list.length, ...rest);
-  speichere();
-}
-
-function kachel(it, i) {
-  if (it.f) {
-    const g = spieleIn(it).slice(0, 4).map(id => `<i class="${SPIEL[id].farbe}">${SPIEL[id].svg}</i>`).join('');
-    const n = it.items.filter(x => !(x.g && SPIEL[x.g] && SPIEL[x.g].versteckt)).length;
-    return `<button class="tile ord" data-i="${i}" data-f="${esc(it.f)}"><span class="mini">${g}</span><b>${esc(it.name)}</b><span>${n === 1 ? '1 Eintrag' : n + ' Einträge'}</span></button>`;
-  }
-  const s = SPIEL[it.g];
-  return `<a class="tile ${s.farbe}" href="${s.datei}" data-i="${i}" draggable="false">${s.svg}<b>${esc(s.name)}</b><span>${esc(s.info)}</span>${it.neu ? '<em class="neu">Neu</em>' : ''}</a>`;
-}
-/* ================= Spielegruppen (Plan X8, Josef 21.12.2026) =================
-   „Automatisch“ (Standard): große Felder Karten / Brett & Würfel / Partyspiele / Knobeln / Rekordjagd (Gruppe steht je Spiel in spiele.js), darunter Spielebuch.
+/* ================= Spielegruppen (Plan X8, Josef 21.12.2026; seit 25.12. fest für alle, kein eigenes Sortieren mehr) =================
+   Große Felder Karten / Brett & Würfel / Partyspiele / Knobeln / Rekordjagd (Gruppe steht je Spiel in spiele.js), daneben Spielebuch.
    Antippen = Feld wird groß (Fenster #gruppe), schließen mit Zurückwischen, Tippen daneben oder ✕.
-   „Selbst sortieren“ = eigene Startseite wie bisher. Wer schon eigene Ordner/Reihenfolge hat, bleibt dort (nichts geht verloren).
-   Gespeichert im Startseiten-Layout des Accounts (lay.modus); ohne Eintrag wird aus dem Layout abgeleitet. */
-function eigeneSortierung(l) {
-  if (l.root.some(x => x.f)) return true;
-  const ist = l.root.filter(x => x.g && SPIEL[x.g] && !SPIEL[x.g].versteckt).map(x => x.g), soll = KACHELN.map(x => x.id).filter(id => ist.includes(id));
-  return ist.join() !== soll.join();
+   Auf dem Feld stehen die meistgespielten Spiele der Person (Spielzeit aller Geräte). Die Reihenfolge gilt, bis die Seite neu lädt: nichts springt um. */
+let meist = null, meistUid = null;
+function meistgespielt() {
+  const u = who(); if (!u) return {};
+  if (meistUid === u.uid && meist) return meist;
+  const k = 'zeit-summe:' + u.uid, hier = ls.get('zeit:' + u.uid) || {}, summe = z => { const m = { ...z }; if (m['alm-paare']) m['paare-duell'] = (m['paare-duell'] || 0) + m['alm-paare']; return m };
+  const alt = ls.get(k); meistUid = u.uid; meist = summe(alt || hier);
+  import('./fb.js').then(async ({ F, R, auth }) => {
+    await auth.authStateReady(); if (!auth.currentUser || auth.currentUser.uid !== u.uid) return;
+    const m = {}; for (const g of Object.values((await F.get(R('zeit/' + u.uid))).val() || {})) for (const [id, n] of Object.entries(g)) if (n > 0) m[id] = (m[id] || 0) + n;
+    ls.set(k, m); if (!alt && meistUid === u.uid) { meist = summe(m); if (document.getElementById('gruppen')) render() }   // nur beim allerersten Mal sofort
+  }).catch(() => { });
+  return meist;
 }
-function modus() { const l = ladeLayout(); if (!l) return 'auto'; return l.modus || (eigeneSortierung(l) ? 'selbst' : 'auto') }
-function setzeModus(m) {
-  const l = ladeLayout(); if (!l || (m !== 'auto' && m !== 'selbst')) return;
-  if (m === 'selbst' && !eigeneSortierung(l))   // noch nichts Eigenes: mit den 3 Gruppen als eigenen Ordnern starten
-    l.root = [...GRUPPEN.map(g => ({ f: rid(), name: g.name, items: KACHELN.filter(x => x.gruppe === g.id).map(x => ({ g: x.id })) })), ...KACHELN.filter(x => !x.gruppe).map(x => ({ g: x.id }))];
-  l.modus = m;
-  while (pfad.length) { pfad.pop(); raus('ordner') } ss.set('pfad', null);
-  speichere(); render();
-}
-window.Startseite = { modus, setzeModus };
 const gruppeNeu = id => !lay.known.includes(id);
 function autoSeite() {
   const felder = GRUPPEN.map(g => {
-    const l = KACHELN.filter(x => x.gruppe === g.id), z = l.length > 4 ? 3 : 4;   // Josef 25.12.: wenige große Symbole, Rest als „+N“
+    const m = meistgespielt(), l = KACHELN.filter(x => x.gruppe === g.id).sort((a, b) => (m[b.id] || 0) - (m[a.id] || 0)), z = l.length > 4 ? 3 : 4;   // Josef 25.12.: wenige große Symbole, Rest als „+N“
     return `<button class="gfeld gr-${g.id}" data-gr="${g.id}" aria-label="${esc(g.name)}"><span class="mini gmini">${l.slice(0, z).map(x => `<i class="${x.farbe}">${x.svg}</i>`).join('')}${l.length > z ? `<u>+${l.length - z}</u>` : ''}</span><b>${esc(g.name)}</b>${l.some(x => gruppeNeu(x.id)) ? '<em class="neu">Neu</em>' : ''}</button>`;
   }).join('');
   const buch = SPIELE.filter(x => x.buch).map(x => `<a class="tile gfeld ${x.farbe}" href="${x.datei}">${x.svg}<b>${esc(x.name)}</b></a>`).join('');
@@ -158,77 +114,8 @@ function zuletztReihe() {
 }
 function startseite() {
   if (!ladeLayout()) return '';
-  if (modus() === 'auto') return zuletztReihe() + autoSeite();
-  const { namen } = aktListe(), items = zeigeListe();
-  return `${namen.length ? '' : zuletztReihe()}${namen.length ? `<div class="pfad"><button class="hoch" data-act="hoch" aria-label="Zurück">${ZURUECK}</button><b>${esc(namen[namen.length - 1])}</b></div>` : ''}
-  <div class="grid" id="grid" data-izeile>${items.map(kachel).join('')}<button class="tile neuord" data-act="neuordner"><b>+ Ordner ${I.knopf('Spiel lange drücken und ziehen = verschieben, auf einen Ordner ziehen = hineinlegen. Lange drücken ohne Ziehen zeigt mehr.')}</b><span>${pfad.length ? 'Unterordner anlegen' : 'Spiele sortieren'}</span></button></div>`;
+  return zuletztReihe() + autoSeite();
 }
-
-/* ---- lange drücken / ziehen ---- */
-let P = null, unterdruecke = false;
-function down(x, y, el) {
-  P = { el, x0: x, y0: y, mode: 'press' };
-  P.timer = setTimeout(() => { if (!P) return; P.mode = 'long'; el.classList.add('lift'); try { navigator.vibrate && navigator.vibrate(25) } catch (e) { } }, 450);
-}
-function move(x, y, ev) {
-  if (!P) return;
-  const d = Math.hypot(x - P.x0, y - P.y0);
-  if (P.mode === 'press') { if (d > 10) { clearTimeout(P.timer); P = null } return }
-  if (ev.cancelable) ev.preventDefault();
-  if (P.mode === 'long' && d > 8) {
-    P.mode = 'drag';
-    const r = P.el.getBoundingClientRect();
-    P.dx = x - r.left; P.dy = y - r.top;
-    P.ghost = P.el.cloneNode(true); P.ghost.classList.add('ghost'); P.ghost.style.width = r.width + 'px'; P.ghost.style.height = r.height + 'px';
-    document.body.appendChild(P.ghost); P.el.classList.add('platz');
-  }
-  if (P.mode !== 'drag') return;
-  P.ghost.style.transform = `translate(${x - P.dx}px,${y - P.dy}px)`;
-  const t = document.elementFromPoint(x, y), z = t && t.closest('#grid [data-i], [data-act=hoch]');
-  document.querySelectorAll('.drop').forEach(e => e.classList.remove('drop'));
-  P.into = null;
-  if (!z || z === P.el) return;
-  const src = shown[+P.el.dataset.i];
-  if (z.dataset.act === 'hoch' || (z.dataset.f && src.g)) { z.classList.add('drop'); P.into = z; return }
-  const kids = [...P.el.parentNode.children];
-  if (kids.indexOf(z) > kids.indexOf(P.el)) z.after(P.el); else z.before(P.el);
-}
-function up() {
-  if (!P) return;
-  clearTimeout(P.timer);
-  const p = P; P = null;
-  p.el.classList.remove('lift', 'platz');
-  if (p.ghost) p.ghost.remove();
-  document.querySelectorAll('.drop').forEach(e => e.classList.remove('drop'));
-  if (p.mode === 'press') return;
-  unterdruecke = true; setTimeout(() => unterdruecke = false, 400);
-  const it = shown[+p.el.dataset.i];
-  if (p.mode === 'long') return menue(it);
-  if (p.into) {
-    const rest = shown.filter(x => x !== it);
-    if (p.into.dataset.act === 'hoch') {
-      const eltern = pfad.length > 1 ? ordner(lay.root, pfad[pfad.length - 2]).items : lay.root;
-      if (!eltern.some(x => it.g ? x.g === it.g : x === it)) eltern.push(it.g ? { g: it.g } : it);
-    } else {
-      const o = ordner(lay.root, p.into.dataset.f);
-      if (!o.items.some(x => x.g === it.g)) o.items.push({ g: it.g });
-    }
-    zurueckschreiben(rest, it);
-  } else {
-    const reihe = [...document.querySelectorAll('#grid [data-i]')].map(e => shown[+e.dataset.i]);
-    zurueckschreiben(reihe, it);
-  }
-  render();
-}
-app.addEventListener('touchstart', e => { const el = e.target.closest('#grid [data-i]'); if (el && e.touches.length === 1) down(e.touches[0].clientX, e.touches[0].clientY, el) }, { passive: true });
-app.addEventListener('touchmove', e => { if (P) move(e.touches[0].clientX, e.touches[0].clientY, e) }, { passive: false });
-app.addEventListener('touchend', up); app.addEventListener('touchcancel', () => { if (P && P.mode === 'press') { clearTimeout(P.timer); P = null } else up() });
-app.addEventListener('mousedown', e => { if (e.button) return; const el = e.target.closest('#grid [data-i]'); if (el) { e.preventDefault(); down(e.clientX, e.clientY, el) } });
-addEventListener('mousemove', e => { if (P) move(e.clientX, e.clientY, e) });
-addEventListener('mouseup', up);
-app.addEventListener('contextmenu', e => { if (e.target.closest('#grid')) e.preventDefault() });
-app.addEventListener('dragstart', e => e.preventDefault());
-app.addEventListener('click', e => { if (unterdruecke && e.target.closest('#grid')) { e.preventDefault(); e.stopPropagation() } }, true);
 
 /* ---- Menü (unten aufklappend) ---- */
 function sheet(html, onAct, frei) {   // frei: ohne Eintrag im Verlauf (Rückfrage „App verlassen?“)
@@ -240,54 +127,6 @@ function sheet(html, onAct, frei) {   // frei: ohne Eintrag im Verlauf (Rückfra
   s.onsubmit = e => { e.preventDefault(); onAct('ok', s) };
   const f = s.querySelector('input'); if (f) setTimeout(() => f.focus(), 50);
 }
-function menue(it) {
-  const { list } = aktListe();
-  if (it.f) {
-    return sheet(`<h2>Ordner „${esc(it.name)}“</h2>
-      <button data-s="umb">Umbenennen</button><button data-s="del" class="alt">Ordner löschen</button><button data-s="x" class="alt">Abbrechen</button>`, a => {
-      if (a === 'x') return sheet(null);
-      if (a === 'umb') return namensDialog('Ordner umbenennen', it.name, n => { it.name = n; speichere(); render() });
-      if (a === 'del') return sheet(`<h2>Ordner „${esc(it.name)}“ löschen?</h2><p>Die Spiele darin bleiben erhalten und liegen dann wieder lose auf der Startseite.</p>
-        <button data-s="ja">Ja, löschen</button><button data-s="x" class="alt">Abbrechen</button>`, b => {
-        if (b === 'ja') {
-          const g = spieleIn(it); list.splice(list.indexOf(it), 1);
-          g.forEach(id => { if (!lay.root.some(x => x.g === id)) lay.root.push({ g: id }) });
-          speichere(); render();
-        }
-        sheet(null);
-      });
-    });
-  }
-  const s = SPIEL[it.g], ziele = alleOrdner().filter(x => x.o.items !== list);
-  sheet(`<h2>${esc(s.name)}</h2>
-    <a class="btn" href="${s.datei}">Spielen</a>
-    ${ziele.length ? `<p>In Ordner legen (bleibt auch hier):</p>${ziele.map((z, i) => `<button class="alt" data-s="o${i}">📁 ${esc(z.n)}${z.o.items.some(x => x.g === it.g) ? ' ✓' : ''}</button>`).join('')}` : ''}
-    <button class="alt" data-s="neu">In neuen Ordner legen</button>
-    ${pfad.length ? '<button class="alt" data-s="raus">Aus diesem Ordner nehmen</button>' : ''}
-    ${it.neu ? '<button class="alt" data-s="behalten">„Neu“-Markierung entfernen</button>' : ''}
-    <button data-s="x" class="alt">Abbrechen</button>`, a => {
-    if (a === 'x') return sheet(null);
-    if (a === 'behalten') { zurueckschreiben(shown, it); sheet(null); return render() }
-    if (a === 'raus') {
-      list.splice(list.indexOf(it), 1);
-      if (!ueberall(it.g)) lay.root.push({ g: it.g });
-      speichere(); sheet(null); return render();
-    }
-    const rein = o => { if (!o.items.some(x => x.g === it.g)) o.items.push({ g: it.g }); if (it.neu) zurueckschreiben(shown, it); else speichere(); render() };
-    if (a === 'neu') return namensDialog('Neuer Ordner', '', n => { const o = { f: rid(), name: n, items: [] }; list.push(o); rein(o) });
-    if (a[0] === 'o') { rein(ziele[+a.slice(1)].o); sheet(null) }
-  });
-}
-function namensDialog(titel, wert, ok) {
-  sheet(`<h2>${esc(titel)}</h2><form><label>Name<input data-n maxlength="24" value="${esc(wert)}" autocomplete="off"></label><p class="err"></p>
-    <button data-s="ok">Speichern</button></form><button data-s="x" class="alt">Abbrechen</button>`, (a, s) => {
-    if (a === 'x') return sheet(null);
-    const n = s.querySelector('[data-n]').value.trim();
-    if (!n) return s.querySelector('.err').textContent = 'Bitte einen Namen eingeben.';
-    sheet(null); ok(n);
-  });
-}
-
 /* ================= Zusammen: Tisch ================= */
 let onlineListe = [], offOnline = null, weg = 0, alleLeute = false;   // weg: Zwischenschritt beim Verlassen/Auflösen
 function online(on) {
@@ -461,14 +300,14 @@ function render() {
   let h;
   if (amTisch && ss.get('tisch-ansicht') !== 'start') { online(!!u); h = tischSeite() }
   else if (!u) h = '';
-  else { if (pfad.length && modus() === 'auto') { pfad = []; ss.set('pfad', null) } online(!pfad.length); h = (pfad.length ? '' : tischZeile() + leuteKarte()) + startseite() }
+  else { online(true); h = tischZeile() + leuteKarte() + startseite() }
   const fokus = document.activeElement && document.activeElement.matches('[data-code]') ? document.activeElement.value : null;
   app.innerHTML = h;
   if (fokus != null) { const c = app.querySelector('[data-code]'); if (c) { c.value = fokus; c.focus() } }
 }
 
 /* ================= Zurückwischen (Ticket 1) =================
-   Jede offene Ebene (Ordner, Menü unten, Mein Bereich) hat einen Eintrag im Verlauf: Zurück schließt sie.
+   Jede offene Ebene (Gruppe, Menü unten, Mein Bereich) hat einen Eintrag im Verlauf: Zurück schließt sie.
    Ganz oben liegt ein „Wächter“: Zurück fragt erst „App verlassen?“. Am Tisch führt Zurück vom Tisch zur Startseite. */
 const ebenen = [];
 let ignorier = 0, frage = false;
@@ -477,7 +316,6 @@ function raus(art) { const i = ebenen.lastIndexOf(art); if (i < 0) return; ebene
 function waechter(st) { if (!ebenen.length && !frage && (!st || st.s === 'basis')) history.pushState({ s: 'wache' }, '') }
 if (!history.state) { history.replaceState({ s: 'basis' }, ''); history.pushState({ s: 'wache' }, '') }
 else if (history.state.s === 'basis') history.pushState({ s: 'wache' }, '');
-pfad.forEach(() => ebenen.push('ordner'));
 addEventListener('popstate', e => {
   if (ignorier) { ignorier--; return waechter(e.state) }
   const art = ebenen.pop();
@@ -487,7 +325,6 @@ addEventListener('popstate', e => {
   else if (art === 'aufgabe') import('./challenge-seite.js').then(m => m.schliessen());
   else if (art === 'person') import('./person.js').then(m => m.schliessen());
   else if (art === 'gruppe') gruppeZu(true);
-  else if (art === 'ordner') { pfad.pop(); ss.set('pfad', pfad); render() }
   else {
     const t = T();
     if (t && t.code && ss.get('tisch-ansicht') !== 'start' && who()) { ss.set('tisch-ansicht', 'start'); render() }
@@ -509,16 +346,12 @@ function verlassenFrage() {
 
 app.addEventListener('click', async e => {
   const gr = e.target.closest('[data-gr]'); if (gr) return gruppeAuf(gr.dataset.gr, gr);
-  const f = e.target.closest('#grid [data-f]');
-  if (f) { pfad.push(f.dataset.f); ss.set('pfad', pfad); rein('ordner'); scrollTo(0, 0); return render() }
   const b = e.target.closest('[data-act]'); if (!b || b.tagName === 'FORM') return;
   const a = b.dataset.act, t = T();
   const fehler = (m) => { const el = document.getElementById('zerr'); if (el) el.textContent = m; else t.hinweis(m) };
   if (a === 'aufgabe') return aufgabeOeffnen();
   if (a === 'person') return personOeffnen(b.dataset.u);
   if (a === 'alle-leute') { alleLeute = !alleLeute; return onlineMalen() }
-  if (a === 'hoch') { pfad.pop(); ss.set('pfad', pfad); raus('ordner'); return render() }
-  if (a === 'neuordner') return namensDialog(pfad.length ? 'Neuer Unterordner' : 'Neuer Ordner', '', n => { aktListe().list.push({ f: rid(), name: n, items: [] }); speichere(); render() });
   if (a === 'eroeffnen') { b.disabled = true; b.textContent = 'Einen Moment …'; try { await t.open(); ss.set('tisch-ansicht', null) } catch (x) { fehler(x.message || 'Hat nicht geklappt.'); b.disabled = false; b.textContent = 'Tisch eröffnen' } return }
   if (a === 'startseite') { ss.set('tisch-ansicht', 'start'); return render() }
   if (a === 'zumtisch') { ss.set('tisch-ansicht', null); return render() }

@@ -61,7 +61,6 @@ function zeichne(msg) {
     <select id="m-thema" aria-label="Thema">${[['zufall', '🎲 Zufällig'], ...Themen.LISTE.map(t => [t.id, (t.f[0] || '🥨') + ' ' + t.name])].map(([v, n]) => `<option value="${v}" ${v === (ls.get('themenwahl') || 'zufall') ? 'selected' : ''}>${n}</option>`).join('')}</select>` : ''}
     <h3>Einstellungen</h3>
     ${SCHALTER.map(([key, t, info]) => `<button class="sch" data-k="${key}" role="switch" aria-checked="${an(key)}"><span><b>${t}${info ? ' ' + I.knopf(info) : ''}</b></span><i></i></button>`).join('')}
-    ${gast || !window.Startseite ? '' : `<h3>Startseite ${I.knopf('Automatisch: Spiele liegen in Gruppen. Selbst sortieren: eigene Ordner und Reihenfolge.')}</h3><div class="seg2">${[['auto', 'Automatisch'], ['selbst', 'Selbst sortieren']].map(([m, t]) => `<button data-sm="${m}" aria-pressed="${Startseite.modus() === m}">${t}</button>`).join('')}</div>`}
     ${gast ? '' : '<h3>Benachrichtigungen</h3><div id="m-push"><p class="hinweis">…</p></div>'}
     ${gast ? '' : `<div id="m-zeit-teil"><h3>Wer sieht meine Spielzeit? ${I.knopf('Hier gibst du frei, wer deine Spielzeit sieht. Josef sieht als Verwalter alle Zeiten.')}</h3><div id="m-zeit"><p class="hinweis">…</p></div></div>`}
     ${gast ? '' : `<h3>Spielebuch</h3><a class="knopf" href="spielebuch.html">🏆 Ranglisten &amp; Rekorde</a>`}
@@ -87,7 +86,6 @@ function klick(e) {
   if (b.dataset.e != null) { ls.set('profil', { ...p, e: b.dataset.e, ...(b.dataset.e === 'phoenix' ? { f: '#111111' } : {}) }); return geaendert() }   // Phönix: gold auf Schwarz
   if (b.dataset.k) { setze(b.dataset.k, !an(b.dataset.k)); b.setAttribute('aria-checked', an(b.dataset.k)); return }
   if (b.dataset.p) return pushKlick(b);
-  if (b.dataset.sm) { if (Startseite.modus() !== b.dataset.sm) Startseite.setzeModus(b.dataset.sm); el.querySelectorAll('[data-sm]').forEach(x => x.setAttribute('aria-pressed', x.dataset.sm === Startseite.modus())); return }
   const m = b.dataset.m;
   if (m === 'zu') return schliessen();
   if (m === 'einf-neu' || m === 'einf-zweit') { schliessen(); return import('./einfuehrung.js').then(x => x.testen(m === 'einf-zweit' ? 'zweit' : 'neu')) }   /* Plan X7: nur Josef, ändert nichts Echtes */

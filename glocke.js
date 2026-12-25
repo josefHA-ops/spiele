@@ -33,7 +33,7 @@ function lokalLesen(ids) { const s = lokalGelesen(); ids.forEach(i => s.add(i));
    Nur für bestehende Accounts: wer die Glocke zum ersten Mal sieht (neuer Account/neues Handy ohne Abgleich), bekommt sie nicht. */
 const INFOS = [
   { id: 'kniffel-cpu', k: 'Neu: Kniffel gegen den Computer', l: 'Bei Kniffel kannst du jetzt gegen den Computer spielen: „+ Mitspieler“ → Computer. Es gibt Leicht, Mittel und Schwer.' },
-  { id: 'gruppen', k: 'Neu: Spielegruppen auf der Startseite', l: 'Deine Spiele liegen in Feldern: Karten, Brett & Würfel, Partyspiele, Knobeln, Rekordjagd. Feld antippen = Spiele zeigen.\n\nLieber selbst sortieren? ☰ Mein Bereich → Startseite.' },
+  { id: 'gruppen', k: 'Neu: Spielegruppen auf der Startseite', l: 'Deine Spiele liegen in Feldern: Karten, Brett & Würfel, Partyspiele, Knobeln, Rekordjagd. Feld antippen = Spiele zeigen.' },
   { id: 'tagesaufgabe', k: 'Neu: Tagesaufgabe', l: 'Jeden Tag 2 Aufgaben. Jeder geschaffte Tag macht es schwerer, 2 verpasste Tage pro Woche sind frei.\n\nStartseite → „🎯 Aufgabe“.' },
   { id: 'spielzeit', k: 'Neu: Deine Spielzeit ist privat', l: 'Wer deine Spielzeit sieht, kannst du selbst freigeben: ☰ Mein Bereich → „Wer sieht meine Spielzeit?“' },
 ];

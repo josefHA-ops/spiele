@@ -307,7 +307,7 @@ function tischHtml(o = {}) {
 }
 function zeigeKap(id) {
   const [ico, titel, punkte] = KAP[id];
-  if (id === 'k-start' && !document.querySelector('#gruppen [data-gr]')) return naechster();   // „Selbst sortieren“: keine Felder
+  if (id === 'k-start' && !document.querySelector('#gruppen [data-gr]')) return naechster();
   buehne(`<div class="kap"><div class="gr">${ico}</div><h2>${esc(titel)}</h2><ul>${punkte.map(x => `<li>${esc(x)}</li>`).join('')}</ul><button class="gross" data-e="weiter">Weiter</button></div>`, null, null, null, { kap: true });
 }
 function zeigeRundgang(id) {
@@ -318,7 +318,7 @@ function zeigeRundgang(id) {
     return buehne(`<div class="kap"><div class="gr">🧭</div><h2>${nur ? 'So geht die App' : 'Eingerichtet ✓'}</h2><small>Jetzt zeig ich dir die App</small><ul><li>Du tippst selbst</li><li>Nicht gefunden? 💡 hilft</li><li>Alles nur zum Üben</li></ul><button class="gross" data-e="start">Los geht’s</button></div>`, null, null, null, { kap: true });
   }
   if (id === 'gruppe-auf') {
-    if (!document.querySelector('#gruppen [data-gr]')) { Z.i++; return naechster() }   // „Selbst sortieren“: Gruppen-Schritte entfallen
+    if (!document.querySelector('#gruppen [data-gr]')) { Z.i++; return naechster() }
     return buehne(null, '#gruppen [data-gr]', () => geschafft(), T, { durch: true });
   }
   if (id === 'gruppe-zu') {
