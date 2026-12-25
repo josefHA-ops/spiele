@@ -81,19 +81,19 @@ function weg(x) { if (x.quelle === 'db' && fb) fb.F.remove(fb.R('glocke/' + uid 
 
 /* ---------- Anzeige ---------- */
 const CSS = `
-#glocke{position:fixed;inset:0;z-index:90;background:#0008;display:flex;align-items:flex-end;justify-content:center;font:17px/1.4 Fredoka,system-ui,sans-serif}
+#glocke{position:fixed;inset:0;z-index:90;background:#0008;display:flex;align-items:flex-end;justify-content:center;font:17px/1.4 Atkinson Hyperlegible Next,system-ui,sans-serif}
 #glocke>div{background:#fff;color:#14243a;width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}
 #glocke h3{margin:0 0 10px;font-size:23px;display:flex;align-items:center;gap:8px}
 #glocke h3 button{margin-left:auto}
 #glocke .gl-leer{text-align:center;color:#53647b;margin:24px 0;font-size:19px}
-#glocke .gl-m{display:block;width:100%;text-align:left;border:0;background:#eef2f8;border-radius:16px;padding:12px 12px;margin:0 0 8px;font:500 18px/1.35 Fredoka,system-ui,sans-serif;color:#14243a;cursor:pointer;min-height:56px}
+#glocke .gl-m{display:block;width:100%;text-align:left;border:0;background:#eef2f8;border-radius:16px;padding:12px 12px;margin:0 0 8px;font:500 18px/1.35 Atkinson Hyperlegible Next,system-ui,sans-serif;color:#14243a;cursor:pointer;min-height:56px}
 #glocke .gl-m.neu{background:#fff6dc;font-weight:700;box-shadow:inset 4px 0 0 #e0a100}
 #glocke .gl-m small{display:block;color:#53647b;font-weight:500;font-size:15px;margin-top:2px}
 #glocke .gl-k{display:flex;gap:8px;margin:-2px 0 10px}
-#glocke .gl-k button,#glocke .gl-x{flex:1;min-height:48px;border-radius:24px;border:0;font:600 17px Fredoka,system-ui,sans-serif;cursor:pointer;background:#e3e8ef;color:#14243a}
+#glocke .gl-k button,#glocke .gl-x{flex:1;min-height:48px;border-radius:24px;border:0;font:600 17px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer;background:#e3e8ef;color:#14243a}
 #glocke .gl-k button.ja,#glocke .gl-x.ja{background:#2fb35a;color:#fff}
 #glocke .gl-x{display:block;width:100%;margin:8px 0 0}
-#glocke .gl-alle{white-space:nowrap;background:none;border:0;color:#17599f;font:600 15px Fredoka,system-ui,sans-serif;text-decoration:underline;min-height:44px;cursor:pointer}
+#glocke .gl-alle{white-space:nowrap;background:none;border:0;color:#17599f;font:600 15px Atkinson Hyperlegible Next,system-ui,sans-serif;text-decoration:underline;min-height:44px;cursor:pointer}
 #glocke .gl-gr{margin:0 0 8px 14px}
 #glocke .gl-lang{white-space:pre-wrap;background:#eef2f8;border-radius:14px;padding:12px;margin:0 0 10px;font-size:18px}
 #glocke .gl-err{color:#b3261e;font-weight:600;margin:0 0 8px}`;

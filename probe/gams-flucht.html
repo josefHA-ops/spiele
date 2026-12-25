@@ -10,19 +10,19 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#eef3fb,#08101d);--ink:light-dark(#0e1a2e,#e8eef8)}
 *{box-sizing:border-box;min-width:0}
 html,body{overscroll-behavior:none}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Fredoka,system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Atkinson Hyperlegible Next,system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 header{background:#3b5e8c;color:#fff;padding:16px}
 header div{max-width:600px;margin:auto}
 h1{margin:0;font-size:30px;line-height:1.05}
 header p{margin:0;opacity:.85}
 #feld{display:block;margin:0 auto;touch-action:none}
 .daumen{max-width:520px;margin:0 auto;padding:6px 8px calc(6px + env(safe-area-inset-bottom));touch-action:none}
-.daumen button{border:0;border-radius:18px;background:#3b5e8c;color:#fff;font:700 26px Fredoka,system-ui,sans-serif;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+.daumen button{border:0;border-radius:18px;background:#3b5e8c;color:#fff;font:700 26px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
 .daumen button:active,.daumen button.an{filter:brightness(1.35)}
 #punkte{display:flex;justify-content:space-between;max-width:520px;margin:0 auto;padding:4px 12px;font-weight:600}
 .zwei{display:flex;gap:22px}   /* Ticket 16 */
@@ -222,7 +222,7 @@ function sturzZeichnen(t){const u=Math.min(1,sturz.t/.9),typ=sturz.typ,mx=GF.GX+
   gams({y:GF.BODEN-GF.GH,duck:false,boden:false,weg:sturz.t*60},t);cx.restore();
   cx.fillStyle='#ffc107';cx.font='700 15px system-ui,sans-serif';
   for(let k=0;k<3;k++)cx.fillText('★',px-6+Math.cos(k*2.1+sturz.t*9)*20,py-30+Math.sin(k*2.1+sturz.t*9)*6);
-  cx.fillStyle='#d32f2f';cx.font='700 22px Fredoka,system-ui,sans-serif';
+  cx.fillStyle='#d32f2f';cx.font='700 22px Atkinson Hyperlegible Next,system-ui,sans-serif';
     cx.fillText(RUFE[typ]||'Autsch!',Math.max(4,px-18),Math.max(22,py-48))}
 const J=window.Welt&&Welt.flucht;   // eigene Welt des Themas
 function mal(){
@@ -255,7 +255,7 @@ function mal(){
     const sy=lande>0?1-lande*2.2:1+Math.min(.2,Math.abs(z.vy)/2600),mx=GF.GX+GF.GB/2;
     cx.save();cx.translate(mx,GF.BODEN);cx.scale(1/sy,sy);cx.translate(-mx,-GF.BODEN);held();cx.restore()}
   else held();
-  if(z.tot){cx.fillStyle='#d32f2f';cx.font='700 22px Fredoka,system-ui,sans-serif';cx.fillText('Autsch!',GF.GX-10,z.y-24)}
+  if(z.tot){cx.fillStyle='#d32f2f';cx.font='700 22px Atkinson Hyperlegible Next,system-ui,sans-serif';cx.fillText('Autsch!',GF.GX-10,z.y-24)}
 }
 /* Steuerung: zwei große Knöpfe (mehrere Finger), Feld antippen = springen, Tasten Leertaste/↑/↓ */
 function setz(){ein.sprung=druck.sprung.size>0;ein.duck=druck.duck.size>0;

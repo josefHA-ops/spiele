@@ -1,5 +1,37 @@
 [
  {
+  "id": "v166-schrift-2",
+  "titel": "Neue Schrift überall",
+  "text": "Atkinson ist jetzt auf der Startseite und in allen Spielen eingebaut. Nur Block und Würfelkasten bei Kniffel behalten ihre schmale Schrift.",
+  "seiten": [
+   [
+    "Startseite",
+    "./"
+   ],
+   [
+    "Watten",
+    "watten.html"
+   ]
+  ]
+ },
+ {
+  "id": "v166-texte-2",
+  "titel": "Kleine Texte",
+  "text": "Hier siehst du, was vorher dastand und was jetzt dasteht.",
+  "texte": [
+   [
+    "ℹ️ bei der Tagesaufgabe",
+    "Rätsel startest du hier, andere Level zählen nur in einem heute neu begonnenen Spiel. Beide am selben Tag schaffen, 2 Tage pro Woche sind frei.",
+    "Starte die Aufgaben hier. Schaffst du beide an einem Tag, wächst deine Serie. 2 Tage pro Woche darfst du auslassen."
+   ],
+   [
+    "ℹ️ ganz unten auf der Startseite",
+    "Laufende Spielstände bleiben auf diesem Gerät, Einstellungen hängen an deinem Account. Zusammen spielen braucht Internet.",
+    ""
+   ]
+  ]
+ },
+ {
   "id": "v166-spielebuch-2",
   "titel": "Spielebuch ohne Partien",
   "text": "Niemand sieht mehr, wer mit wem gespielt hat. Bei anderen steht nur noch der Vergleich mit dir. „Partien verwalten“ unten im Überblick siehst nur du.",
@@ -36,37 +68,9 @@
   ]
  },
  {
-  "id": "v166-schrift",
-  "titel": "Welche Schrift?",
-  "text": "Antippen, dann ändert sich gleich die ganze Testversion. Schau dich um und nimm die beste.",
-  "wahl": [
-   [
-    "Wie bisher",
-    ""
-   ],
-   [
-    "Nunito",
-    "Nunito"
-   ],
-   [
-    "Lexend",
-    "Lexend"
-   ],
-   [
-    "Atkinson",
-    "Atkinson Hyperlegible Next"
-   ]
-  ]
- },
- {
   "id": "v166-wach",
   "titel": "Bildschirm bleibt an",
   "text": "Beim Spielen geht der Bildschirm nicht mehr aus. Abschalten kannst du es in Mein Bereich."
- },
- {
-  "id": "v166-kleines",
-  "titel": "Kleine Texte und Animationen",
-  "text": "Animationen sind immer an, der Schalter ist weg. Neue Texte hinter dem ℹ️ bei der Tagesaufgabe und ganz unten auf der Startseite."
  },
  {
   "id": "v166-gruppen",

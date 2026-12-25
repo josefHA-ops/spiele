@@ -4,7 +4,7 @@
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const CSS = `
 #kreise[hidden]{display:none}
-#kreise{position:fixed;inset:0;z-index:91;background:#0008;display:flex;align-items:flex-end;justify-content:center;font:17px/1.35 Fredoka,system-ui,sans-serif}
+#kreise{position:fixed;inset:0;z-index:91;background:#0008;display:flex;align-items:flex-end;justify-content:center;font:17px/1.35 Atkinson Hyperlegible Next,system-ui,sans-serif}
 #kreise>div{background:var(--bg,#eef3fb);color:var(--ink,#0e1a2e);width:100%;max-width:520px;height:94vh;display:flex;flex-direction:column;
   border-radius:22px 22px 0 0}
 #kreise .in{overflow:auto;padding:14px 14px 4px;flex:1}
@@ -13,16 +13,16 @@ const CSS = `
 #kreise section>b{font-size:19px}#kreise small{opacity:.75}
 #kreise p{margin:4px 0;opacity:.8}
 .kr-ch{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.kr-ch button,#konto .kr-ch button{width:auto;min-height:44px;margin:0;padding:0 14px;border:0;border-radius:22px;font:600 16px Fredoka,system-ui,sans-serif;cursor:pointer;
+.kr-ch button,#konto .kr-ch button{width:auto;min-height:44px;margin:0;padding:0 14px;border:0;border-radius:22px;font:600 16px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer;
   background:light-dark(#dfe7f4,#24344f);color:light-dark(#0e1a2e,#e8eefc)}
 .kr-ch button[aria-pressed=true],#konto .kr-ch button[aria-pressed=true]{background:#0d6b4a;color:#fff;box-shadow:inset 0 0 0 2px #fff}
 .kr-ch button[aria-pressed=true]::before{content:"✓ "}
 #kreise .z{display:flex;align-items:center;gap:8px;min-height:56px}#kreise .z span{flex:1}
-#kreise input{flex:1;min-width:0;min-height:48px;border:0;border-radius:14px;padding:0 14px;font:17px Fredoka,system-ui,sans-serif;
+#kreise input{flex:1;min-width:0;min-height:48px;border:0;border-radius:14px;padding:0 14px;font:17px Atkinson Hyperlegible Next,system-ui,sans-serif;
   background:light-dark(#fff,#24344f);color:inherit}
 #kreise .fuss{padding:8px 14px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
 #kreise .fuss form{display:flex;gap:8px}
-#kreise .k{min-height:48px;border:0;border-radius:24px;padding:0 18px;background:#17599f;color:#fff;font:700 17px Fredoka,system-ui,sans-serif;cursor:pointer}
+#kreise .k{min-height:48px;border:0;border-radius:24px;padding:0 18px;background:#17599f;color:#fff;font:700 17px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer}
 #kreise .k.alt{background:none;color:inherit;box-shadow:inset 0 0 0 2px #8889}#kreise .k.rot{background:#a32b2b}`;
 let el = null, fb = null, D = null, bearb = null, neu = false, meld = '';
 async function boot() { if (!fb) { fb = await import('./fb.js'); await fb.auth.authStateReady() } return fb }

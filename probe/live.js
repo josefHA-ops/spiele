@@ -14,14 +14,14 @@ const A=()=>window.Ablauf;
 const tisch=()=>A()&&A().tisch;
 let log=[],bar=null,rand=null,altZug=null,key='';
 const CSS=`
-#live-bar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:8px;min-height:42px;padding:4px 10px;background:#0c2340;color:#fff;font:600 16px/1.2 Fredoka,system-ui,sans-serif}
+#live-bar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:8px;min-height:42px;padding:4px 10px;background:#0c2340;color:#fff;font:600 16px/1.2 Atkinson Hyperlegible Next,system-ui,sans-serif}
 #live-bar .zug{flex:none;max-width:56%;padding:4px 10px;border-radius:16px;background:#ffffff26;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#live-bar .ev{flex:1;min-width:0;border:0;background:none;color:#fff;font:500 15px/1.25 Fredoka,system-ui,sans-serif;text-align:left;padding:4px 0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.92}
+#live-bar .ev{flex:1;min-width:0;border:0;background:none;color:#fff;font:500 15px/1.25 Atkinson Hyperlegible Next,system-ui,sans-serif;text-align:left;padding:4px 0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.92}
 #live-bar .tipp{flex:none;border:0;background:#ffb400;color:#10233a;border-radius:17px;min-width:40px;min-height:34px;font-size:18px;cursor:pointer}
-#live-tipp{position:fixed;inset:0;z-index:96;background:#0008;display:flex;align-items:flex-end;justify-content:center;font:17px/1.4 Fredoka,system-ui,sans-serif}
+#live-tipp{position:fixed;inset:0;z-index:96;background:#0008;display:flex;align-items:flex-end;justify-content:center;font:17px/1.4 Atkinson Hyperlegible Next,system-ui,sans-serif}
 #live-tipp .in{background:#0c2340;color:#fff;width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom))}
 #live-tipp h3{margin:0 0 6px;font-size:20px}#live-tipp p{margin:0 0 12px}#live-tipp .w{opacity:.85;font-size:16px}
-#live-tipp button{width:100%;min-height:48px;margin:0 0 8px;border-radius:24px;border:0;background:#fff;color:#0c2340;font:600 18px Fredoka,system-ui,sans-serif;cursor:pointer}
+#live-tipp button{width:100%;min-height:48px;margin:0 0 8px;border-radius:24px;border:0;background:#fff;color:#0c2340;font:600 18px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer}
 #live-tipp button.alt{background:none;color:#fff;box-shadow:inset 0 0 0 2px #ffffff80}
 #live-bar .emo{flex:none;border:0;background:#ffffff26;border-radius:16px;min-width:40px;min-height:34px;font-size:18px;cursor:pointer}
 #live-bar .chat{flex:none;position:relative;border:0;background:#ffffff26;border-radius:16px;min-width:40px;min-height:34px;font-size:18px;cursor:pointer;color:#fff}
@@ -29,7 +29,7 @@ const CSS=`
 #live-emos button{border:0;background:none;font-size:28px;min-width:44px;min-height:44px;cursor:pointer}
 #live-rand{position:fixed;inset:0;z-index:30;pointer-events:none;box-shadow:inset 0 0 0 6px var(--f),inset 0 0 26px var(--f);opacity:0;transition:opacity .3s}
 #live-rand.an{opacity:1}
-.live-pop{position:fixed;left:50%;top:38%;z-index:90;transform:translate(-50%,-50%);pointer-events:none;text-align:center;font:700 42px/1.1 Fredoka,system-ui,sans-serif;color:#fff;background:var(--f,#0c2340);padding:18px 28px;border-radius:24px;box-shadow:0 10px 40px #0008;max-width:90vw}
+.live-pop{position:fixed;left:50%;top:38%;z-index:90;transform:translate(-50%,-50%);pointer-events:none;text-align:center;font:700 42px/1.1 Atkinson Hyperlegible Next,system-ui,sans-serif;color:#fff;background:var(--f,#0c2340);padding:18px 28px;border-radius:24px;box-shadow:0 10px 40px #0008;max-width:90vw}
 .live-pop small{display:block;font-size:18px;font-weight:500;opacity:.9;margin-top:4px}
 .live-pop i{display:block;font-style:normal;font-size:84px;line-height:1}
 .live-pop.anim{animation:livepop 1.6s ease forwards}
@@ -38,21 +38,21 @@ const CSS=`
 @keyframes livepop{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}15%{transform:translate(-50%,-50%) scale(1.08);opacity:1}25%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0}}
 @keyframes livefade{0%,80%{opacity:1}100%{opacity:0}}
 @keyframes klopf{0%{transform:translateY(-18px) rotate(-8deg)}70%{transform:translateY(6px) rotate(0)}100%{transform:translateY(0)}}
-.live-emo{position:fixed;z-index:85;pointer-events:none;font:600 15px Fredoka,system-ui,sans-serif;color:#fff;text-align:center;animation:emoauf 2.4s ease-out forwards}
+.live-emo{position:fixed;z-index:85;pointer-events:none;font:600 15px Atkinson Hyperlegible Next,system-ui,sans-serif;color:#fff;text-align:center;animation:emoauf 2.4s ease-out forwards}
 .live-emo i{display:block;font-style:normal;font-size:54px;line-height:1}
 .live-emo span{background:#0c2340cc;border-radius:10px;padding:1px 8px}
 @keyframes emoauf{0%{transform:translateY(30px) scale(.5);opacity:0}15%{transform:translateY(0) scale(1.1);opacity:1}80%{opacity:1}100%{transform:translateY(-120px);opacity:0}}
 .live-kf{position:fixed;top:-20px;z-index:95;width:10px;height:14px;pointer-events:none;animation:kf linear forwards}
 @keyframes kf{to{transform:translateY(110vh) rotate(720deg)}}
-#live-log{position:fixed;inset:0;z-index:96;background:#0008;display:flex;align-items:flex-end;justify-content:center;font:16px/1.4 Fredoka,system-ui,sans-serif}
+#live-log{position:fixed;inset:0;z-index:96;background:#0008;display:flex;align-items:flex-end;justify-content:center;font:16px/1.4 Atkinson Hyperlegible Next,system-ui,sans-serif}
 #live-log>div{background:#0c2340;color:#fff;width:100%;max-width:520px;max-height:75vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 #live-log h3{margin:0 0 8px;font-size:22px}#live-log ol{margin:0 0 12px;padding-left:22px}#live-log li{margin:0 0 4px}
 #live-log li small{opacity:.6;margin-right:6px}
-#live-log button{width:100%;min-height:48px;border-radius:24px;border:0;background:#fff;color:#0c2340;font:600 18px Fredoka,system-ui,sans-serif;cursor:pointer}
-.live-msg{position:fixed;left:50%;top:96px;transform:translateX(-50%);z-index:88;max-width:88vw;background:#0c2340;color:#fff;border-radius:16px;padding:8px 14px;box-shadow:0 6px 24px #0007;font:500 17px/1.3 Fredoka,system-ui,sans-serif;pointer-events:none;animation:livefade 3.5s linear forwards}
+#live-log button{width:100%;min-height:48px;border-radius:24px;border:0;background:#fff;color:#0c2340;font:600 18px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer}
+.live-msg{position:fixed;left:50%;top:96px;transform:translateX(-50%);z-index:88;max-width:88vw;background:#0c2340;color:#fff;border-radius:16px;padding:8px 14px;box-shadow:0 6px 24px #0007;font:500 17px/1.3 Atkinson Hyperlegible Next,system-ui,sans-serif;pointer-events:none;animation:livefade 3.5s linear forwards}
 .live-msg b{display:block;font-size:13px;opacity:.75}
 /* Sprechblasen am Platz (Josef 23.12.) */
-.live-blase{position:fixed;z-index:60;pointer-events:none;max-width:180px;width:max-content;background:#fff;color:#14213d;border-radius:16px;padding:8px 12px;text-align:center;font:700 18px/1.25 Fredoka,system-ui,sans-serif;box-shadow:0 8px 24px #0009;animation:blase .2s ease-out}
+.live-blase{position:fixed;z-index:60;pointer-events:none;max-width:180px;width:max-content;background:#fff;color:#14213d;border-radius:16px;padding:8px 12px;text-align:center;font:700 18px/1.25 Atkinson Hyperlegible Next,system-ui,sans-serif;box-shadow:0 8px 24px #0009;animation:blase .2s ease-out}
 .live-blase i{position:absolute;top:-7px;width:14px;height:14px;background:#fff;transform:rotate(45deg)}
 .live-ring{position:fixed;z-index:59;pointer-events:none;border-radius:14px;box-shadow:0 0 0 4px #ffd54a,0 0 18px #ffd54a}
 @keyframes blase{from{transform:scale(.6);opacity:0}}

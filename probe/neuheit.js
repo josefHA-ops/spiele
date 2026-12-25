@@ -8,13 +8,13 @@ const NEU = {
     knoepfe: [['ja', 'Ansehen'], ['ok', 'Später']] },
 };
 const CSS = `
-#neu{position:fixed;inset:0;z-index:92;background:#0008;display:flex;align-items:flex-end;justify-content:center;font:18px/1.4 Fredoka,system-ui,sans-serif}
+#neu{position:fixed;inset:0;z-index:92;background:#0008;display:flex;align-items:flex-end;justify-content:center;font:18px/1.4 Atkinson Hyperlegible Next,system-ui,sans-serif}
 #neu>div{background:#fff;color:#14243a;width:100%;max-width:520px;border-radius:22px 22px 0 0;text-align:center;padding:18px 16px calc(16px + env(safe-area-inset-bottom))}
 #neu .gr{font-size:52px;line-height:1}
 #neu h3{margin:8px 0;font-size:23px}
 #neu p{margin:0 0 14px}
 #neu ul{list-style:none;margin:0 0 12px;padding:0;text-align:left}#neu li{padding:7px 0;border-bottom:1px solid #e3e8ef;font-weight:600}
-#neu button{display:block;width:100%;min-height:52px;margin:8px 0 0;border:0;border-radius:26px;background:#2fb35a;color:#fff;font:700 19px Fredoka,system-ui,sans-serif;cursor:pointer}
+#neu button{display:block;width:100%;min-height:52px;margin:8px 0 0;border:0;border-radius:26px;background:#2fb35a;color:#fff;font:700 19px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer}
 #neu button+button{background:#e3e8ef;color:#14243a}`;
 
 export function zeigen(welche, fertig) {

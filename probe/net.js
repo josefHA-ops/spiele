@@ -142,7 +142,7 @@ let neuT=0;
 function neu(){if(!Net.role||!code)return;if(TR.neu)TR.neu();Net.role==='host'?host(true):join(code,true)}
 function hinweis(t){   // kleiner Hinweis oben, verschwindet von selbst
   let d=document.getElementById('net-hinweis');
-  if(!d){d=document.createElement('div');d.id='net-hinweis';d.setAttribute('role','status');d.style.cssText='position:fixed;left:50%;top:50px;transform:translateX(-50%);z-index:89;background:#0c2340;color:#fff;border-radius:14px;padding:6px 14px;font:500 16px Fredoka,system-ui,sans-serif;box-shadow:0 3px 14px #0006;pointer-events:none';document.body.appendChild(d)}
+  if(!d){d=document.createElement('div');d.id='net-hinweis';d.setAttribute('role','status');d.style.cssText='position:fixed;left:50%;top:50px;transform:translateX(-50%);z-index:89;background:#0c2340;color:#fff;border-radius:14px;padding:6px 14px;font:500 16px Atkinson Hyperlegible Next,system-ui,sans-serif;box-shadow:0 3px 14px #0006;pointer-events:none';document.body.appendChild(d)}
   d.textContent=t;clearTimeout(hinweis.t);hinweis.t=setTimeout(()=>d.remove(),2500);
 }
 function setup(o){

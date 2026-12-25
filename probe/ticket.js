@@ -8,17 +8,17 @@ import { SPIELE } from './spiele.js';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const STATUS = { neu: 'neu', arbeit: 'in Arbeit', rueckfrage: 'Rückfrage', erledigt: 'erledigt', abgelehnt: 'abgelehnt' };
 const CSS = `
-#ticket{position:fixed;inset:0;z-index:97;background:#0009;display:flex;align-items:flex-end;justify-content:center;font:17px/1.4 Fredoka,system-ui,sans-serif}
+#ticket{position:fixed;inset:0;z-index:97;background:#0009;display:flex;align-items:flex-end;justify-content:center;font:17px/1.4 Atkinson Hyperlegible Next,system-ui,sans-serif}
 #ticket>div{background:#0c2340;color:#fff;width:100%;max-width:520px;max-height:90vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 #ticket h3{margin:0 0 10px;font-size:24px}
 #ticket p{margin:0 0 10px}
 #ticket .seg{display:flex;gap:8px;margin:0 0 10px}
-#ticket .seg button{flex:1;min-height:50px;border-radius:14px;border:2px solid #ffffff60;background:none;color:#fff;font:600 18px Fredoka,system-ui,sans-serif;cursor:pointer}
+#ticket .seg button{flex:1;min-height:50px;border-radius:14px;border:2px solid #ffffff60;background:none;color:#fff;font:600 18px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer}
 #ticket .seg button.an{background:#fff;color:#0c2340;border-color:#fff}
 #ticket label{display:block;margin:0 0 10px;opacity:.9}
-#ticket select,#ticket textarea{display:block;width:100%;margin-top:4px;border:0;border-radius:12px;padding:10px;font:17px Fredoka,system-ui,sans-serif;background:#fff;color:#0c2340}
+#ticket select,#ticket textarea{display:block;width:100%;margin-top:4px;border:0;border-radius:12px;padding:10px;font:17px Atkinson Hyperlegible Next,system-ui,sans-serif;background:#fff;color:#0c2340}
 #ticket textarea{min-height:120px;resize:vertical}
-#ticket .knopf{display:block;width:100%;min-height:54px;border-radius:27px;border:0;background:#fff;color:#0c2340;font:600 19px Fredoka,system-ui,sans-serif;margin:0 0 8px;cursor:pointer}
+#ticket .knopf{display:block;width:100%;min-height:54px;border-radius:27px;border:0;background:#fff;color:#0c2340;font:600 19px Atkinson Hyperlegible Next,system-ui,sans-serif;margin:0 0 8px;cursor:pointer}
 #ticket .knopf.alt{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px #ffffffb0}
 #ticket .err{color:#ffd54a;font-weight:600}
 #ticket .t{background:#ffffff14;border-radius:14px;padding:10px 12px;margin:0 0 8px}
@@ -28,7 +28,7 @@ const CSS = `
 #ticket .t.rf{box-shadow:inset 4px 0 0 #ff9f43}
 #ticket .t.offen{box-shadow:inset 4px 0 0 #ffd54a}
 #ticket .t .k{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-#ticket .t .k button,#ticket .seg2 button{min-height:44px;border-radius:12px;border:0;background:#ffffff26;color:#fff;font:600 15px Fredoka,system-ui,sans-serif;padding:0 12px;cursor:pointer}
+#ticket .t .k button,#ticket .seg2 button{min-height:44px;border-radius:12px;border:0;background:#ffffff26;color:#fff;font:600 15px Atkinson Hyperlegible Next,system-ui,sans-serif;padding:0 12px;cursor:pointer}
 #ticket .t .k button.an,#ticket .seg2 button.an{background:#fff;color:#0c2340}
 #ticket .seg2{display:flex;gap:6px;margin:0 0 10px}
 #ticket pre{white-space:pre-wrap;word-break:break-all;font-size:12px;background:#0006;border-radius:10px;padding:8px;max-height:40vh;overflow:auto;margin:8px 0 0}`;

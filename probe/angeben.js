@@ -55,32 +55,32 @@ export async function nachSpiel(spiel, info, ich) {
 
 /* ---------- Anzeige am Spielende ---------- */
 const CSS = `
-.an-ban{display:flex;align-items:center;gap:10px;border-radius:16px;padding:8px 10px;margin:8px 0;background:#fff3cf;color:#3a2a00;font:600 16px/1.25 Fredoka,system-ui,sans-serif;text-align:left}
+.an-ban{display:flex;align-items:center;gap:10px;border-radius:16px;padding:8px 10px;margin:8px 0;background:#fff3cf;color:#3a2a00;font:600 16px/1.25 Atkinson Hyperlegible Next,system-ui,sans-serif;text-align:left}
 .an-ban span{flex:1}
-#ab-ende .an-ban button,.an-ban button{flex:none;min-height:44px;border:0;border-radius:22px;padding:0 16px;background:#e0a100;color:#fff;font:700 17px Fredoka,system-ui,sans-serif;cursor:pointer}
+#ab-ende .an-ban button,.an-ban button{flex:none;min-height:44px;border:0;border-radius:22px;padding:0 16px;background:#e0a100;color:#fff;font:700 17px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer}
 .an-ban.gross{flex-direction:column;align-items:stretch;text-align:center;font-size:19px;padding:12px}
 #ab-ende .an-ban.gross button,.an-ban.gross button{min-height:54px;font-size:21px}
 #ab-ende .an-ban{margin:4px 0}
-#angeben{position:fixed;inset:0;z-index:95;background:#000b;display:flex;align-items:flex-end;justify-content:center;font:17px/1.35 Fredoka,system-ui,sans-serif}
+#angeben{position:fixed;inset:0;z-index:95;background:#000b;display:flex;align-items:flex-end;justify-content:center;font:17px/1.35 Atkinson Hyperlegible Next,system-ui,sans-serif}
 #angeben>div{position:relative;background:#fff;color:#14243a;width:100%;max-width:520px;max-height:100%;overflow:auto;border-radius:22px 22px 0 0;padding:12px 14px calc(14px + env(safe-area-inset-bottom))}
 #angeben .an-zu{position:absolute;right:6px;top:6px;width:48px;height:48px;border:0;background:none;font-size:24px;color:#14243a;cursor:pointer}
 #angeben .an-karte{margin:0 48px 10px 0;padding:10px 12px;border-radius:16px;background:linear-gradient(135deg,#ffd54a,#ffb400);color:#3a2a00}
 #angeben .an-karte b{display:block;font-size:21px}
-#angeben .an-spruch{display:block;width:100%;min-height:64px;padding:10px 12px;border:2px dashed #b9c4d4;border-radius:14px;background:#f4f7fb;color:#14243a;font:500 18px/1.3 Fredoka,system-ui,sans-serif;text-align:left;cursor:text;resize:none;box-sizing:border-box}
-#angeben .an-anders{display:block;margin:4px 0 8px auto;min-height:44px;border:0;background:none;color:#17599f;font:600 16px Fredoka,system-ui,sans-serif;text-decoration:underline;cursor:pointer}
+#angeben .an-spruch{display:block;width:100%;min-height:64px;padding:10px 12px;border:2px dashed #b9c4d4;border-radius:14px;background:#f4f7fb;color:#14243a;font:500 18px/1.3 Atkinson Hyperlegible Next,system-ui,sans-serif;text-align:left;cursor:text;resize:none;box-sizing:border-box}
+#angeben .an-anders{display:block;margin:4px 0 8px auto;min-height:44px;border:0;background:none;color:#17599f;font:600 16px Atkinson Hyperlegible Next,system-ui,sans-serif;text-decoration:underline;cursor:pointer}
 #angeben .an-leute{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
-#angeben .an-p{display:flex;flex-direction:column;align-items:center;gap:2px;width:72px;min-height:72px;padding:4px 2px;border:3px solid transparent;border-radius:14px;background:#eef2f8;color:#14243a;font:600 13px Fredoka,system-ui,sans-serif;cursor:pointer;overflow:hidden}
+#angeben .an-p{display:flex;flex-direction:column;align-items:center;gap:2px;width:72px;min-height:72px;padding:4px 2px;border:3px solid transparent;border-radius:14px;background:#eef2f8;color:#14243a;font:600 13px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer;overflow:hidden}
 #angeben .an-p .av{width:36px;height:36px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:20px;color:#fff}
 #angeben .an-p .av img{width:30px;height:30px}
 #angeben .an-p span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #angeben .an-p[aria-pressed=true]{border-color:#2fb35a;background:#e3f6e9}
 #angeben .an-p:disabled{opacity:.45}
-#angeben .an-los{display:block;width:100%;min-height:56px;border:0;border-radius:28px;background:#2fb35a;color:#fff;font:700 21px Fredoka,system-ui,sans-serif;cursor:pointer}
+#angeben .an-los{display:block;width:100%;min-height:56px;border:0;border-radius:28px;background:#2fb35a;color:#fff;font:700 21px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer}
 #angeben .an-los:disabled{background:#9aa7ba}
 #angeben .an-err{color:#b3261e;font-weight:600;margin:0 0 8px}
 .chat-rek{display:block;margin:2px 0 0;padding:8px 10px;border-radius:12px;background:linear-gradient(135deg,#ffd54a,#ffb400);color:#3a2a00}
 .chat-rek b{display:block;font-size:17px}
-.chat-rek button{display:block;width:100%;min-height:44px;margin:6px 0 0;border:0;border-radius:22px;background:#2fb35a;color:#fff;font:700 16px Fredoka,system-ui,sans-serif;cursor:pointer}`;
+.chat-rek button{display:block;width:100%;min-height:44px;margin:6px 0 0;border:0;border-radius:22px;background:#2fb35a;color:#fff;font:700 16px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer}`;
 function css() { if (document.getElementById('angeben-css')) return; const s = document.createElement('style'); s.id = 'angeben-css'; s.textContent = CSS; document.head.appendChild(s) }
 /* Grübel-Spiele: der Wert steckt als Level + Punkte in einer Zahl (stufen.js) */
 const zeig = (r, v) => Stufen.LEVEL.includes(r.spiel) ? Stufen.text(v) : v;

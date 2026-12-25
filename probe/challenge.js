@@ -78,6 +78,6 @@ export function meld(spiel, wert, art) {
 function schild(text) {
   const e = document.createElement('div'); e.textContent = text; e.setAttribute('role', 'status');
   e.style.cssText = 'position:fixed;left:12px;right:12px;top:64px;z-index:400;pointer-events:none;background:#ffd54a;color:#2a1d00;'
-    + 'border-radius:16px;padding:12px;text-align:center;font:700 20px Fredoka,system-ui,sans-serif;box-shadow:0 4px 18px #0007';
+    + 'border-radius:16px;padding:12px;text-align:center;font:700 20px Atkinson Hyperlegible Next,system-ui,sans-serif;box-shadow:0 4px 18px #0007';
   document.body.appendChild(e); setTimeout(() => e.remove(), 3500);
 }

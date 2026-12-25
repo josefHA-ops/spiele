@@ -2,7 +2,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#f2eee6,#16130f);--ink:light-dark(#2a2118,#efe7da);--card:light-dark(#fffdf8,#241e17);
 --line:light-dark(#e6dccb,#3a3127);--band:#7a4b1f;--acc:#e0a100;--muted:light-dark(#6d5d47,#b9aa92);--stark:light-dark(#7a4b1f,#f0c46a);--leiste:62px}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.35 Fredoka,system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.35 Atkinson Hyperlegible Next,system-ui,sans-serif}
 button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 header{background:var(--band);color:#fff;padding:16px}
