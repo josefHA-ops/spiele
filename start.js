@@ -1,8 +1,8 @@
 /* Startseite (Tickets 1–3, 20.12.): EINE Liste
    - Kopf mit ☰ = Mein Bereich (mein.js)
-   - Tisch-Zeile (neuer Tisch / Code eingeben bzw. „zurück zum Tisch“) · Leute online mit „+“ · Spielegruppen
+   - Tisch-Zeile (neuer Tisch bzw. „zurück zum Tisch“) · Leute online mit „+“ · Spielegruppen
    - "Neu"-Markierung je Account (daten/startseite, Feld known; root/modus darin sind alte eigene Ordner, seit 25.12. nicht mehr benutzt)
-   - Tisch-Bildschirm mit Code + QR, Spielwahl, Abstimmung, Online-Liste mit "+"
+   - Tisch-Bildschirm: wer da ist, Einladen mit „+“, Gäste per QR-Code/Link, Spielwahl, Abstimmung
    - Zurückwischen: schließt Fenster, oben auf der Startseite erst Rückfrage „App verlassen?“
    - gemerkte Spiel-Einstellungen werden im Account gespeichert (gleich auf jedem Handy) */
 import { SPIELE, KACHELN, SPIEL, TISCHSPIELE, GRUPPEN } from './spiele.js';
@@ -158,13 +158,20 @@ function aufgabeKachel() {
   }
   return `<button class="ta-k" data-act="aufgabe"><b class="ta-kopf">${kopf}</b>${zeilen}</button>`;
 }
-/* Online-Karte neu füllen; niemand zu zeigen → Aufgabe steht daneben (halbe Breite), sonst darüber (ganze Breite) */
+/* Online-Karte neu füllen: Die Karte bleibt immer gleich groß, links höchstens 2 Leute, rechts die Aufgabe (Josef 25.12.) */
 function onlineMalen() {
   const el = document.getElementById('onl'); if (!el) return;
-  el.innerHTML = onlineHtml();
-  const karte = el.closest('.online'); if (!karte) return;
-  karte.classList.toggle('breit', !!el.querySelector('.avw'));
-  const k = karte.querySelector('.ta-k'); if (k) k.outerHTML = aufgabeKachel();
+  if (!el.matches('.online')) { el.innerHTML = tischOnline(); return offlineMalen() }
+  const t = leuteTeile();
+  el.querySelector('.on-n').textContent = t.zahl; el.querySelector('.kurz').innerHTML = t.kurz; el.querySelector('.on-rest').innerHTML = t.rest;
+  const b = el.querySelector('[data-act=alle-leute]'); b.textContent = t.knopf; b.hidden = !t.rest;
+  klappe(el.querySelector('.klapp'), alleLeute && !!t.rest);
+  const k = el.querySelector('.ta-k'); if (k) k.outerHTML = aufgabeKachel();
+}
+/* Auf- und zuklappen mit kurzer Animation (Aussehen: .klapp in index.html) */
+function klappe(el, auf) {
+  if (!el) return;
+  el.classList.toggle('sofort', ls.get('animationen') === 'wenig'); el.classList.toggle('auf', auf); el.inert = !auf;
 }
 addEventListener('pageshow', e => { if (e.persisted && CH) CH.abgleichen().then(onlineMalen) });   // Zurück aus einem Spiel: Kachel nachziehen
 function aufgabeOeffnen() {
@@ -176,26 +183,53 @@ function personOeffnen(uid) {   // Bild oder Name antippen → Rekorde, Bilanz, 
   const p = onlineListe.find(x => x.uid === uid); if (!p || !who()) return;
   import('./person.js').then(m => { rein('person'); m.oeffnen(p, standVon(p), () => { raus('person'); neuNennen() }) }).catch(e => console.warn('Person', e));
 }
-function onlineHtml() {
-  if (!onlineListe.length) return '<li class="leer">Noch niemand da.</li>';
-  const d = T().data, host = T().host, an = onlineListe.filter(p => p.on), aus = onlineListe.length - an.length;
-  const liste = alleLeute ? onlineListe : an;
-  return (an.length ? '' : '<li class="leer">Gerade ist sonst niemand online.</li>') + liste.map(p => {
-    const st = standVon(p);
-    let knopf = '';
-    if (host && d) {
-      const drin = d.leute && d.leute[p.uid], e = d.eingeladen && d.eingeladen[p.uid];
-      knopf = drin ? '<span class="ok" title="ist am Tisch">✓</span>'
-        : e === 'offen' ? '<span class="eing">eingeladen</span>'
-          : `<button class="plus" data-act="einladen" data-u="${esc(p.uid)}" aria-label="${esc(p.name)} einladen">+</button>${e === 'nein' ? '<span class="eing">hat abgelehnt</span>' : ''}`;
-    } else if (p.on && p.tisch && p.tisch !== T().code && who()) {   // Glocke: bei einem offenen Tisch anklopfen (je Tisch nur einmal offen)
-      const a = T().angeklopft;
-      knopf = a && a.code === p.tisch ? '<span class="eing">angeklopft</span>' : `<button class="klopf" data-act="anklopfen" data-c="${esc(p.tisch)}" aria-label="Bei ${esc(p.name)} am Tisch anklopfen">Anklopfen</button>`;
-    } else if (!T().code && who()) knopf = `<button class="plus" data-act="einladen-neu" data-u="${esc(p.uid)}" aria-label="${esc(p.name)} einladen (öffnet einen Tisch)">+</button>`;   // direkt einladen: Tisch geht automatisch auf
-    return `<li><button class="pers" data-act="person" data-u="${esc(p.uid)}" aria-label="${esc(p.name)} ansehen (${esc(st)})">
-      <span class="avw">${M.bild(p.av, p.name)}<i class="dot ${p.on ? 'on' : ''}"></i></span><span class="pn"><b>${esc(p.name)}${zeichen(p.uid)}</b><small>${esc(st)}</small></span><i class="pf" aria-hidden="true">›</i></button>${knopf}</li>`;
-  }).join('') + (aus ? `<li class="mehr"><button class="alt" data-act="alle-leute">${alleLeute ? 'Nur wer online ist' : `Alle zeigen (${aus})`}</button></li>` : '');
+/* Einladen, Anklopfen oder Stand zu einer Person: { knopf, text } */
+function einladeTeil(p, kurz) {
+  const t = T(), d = t.data, u = esc(p.uid), n = esc(p.name);
+  if (t.host && d) {
+    const drin = d.leute && d.leute[p.uid], e = d.eingeladen && d.eingeladen[p.uid];
+    if (drin) return { knopf: '<span class="ok" title="ist am Tisch">✓</span>' };
+    if (e === 'offen') return { text: 'eingeladen' };
+    return { knopf: `<button class="plus" data-act="einladen" data-u="${u}" aria-label="${n} einladen">+</button>`, text: e === 'nein' ? 'hat abgelehnt' : '' };
+  }
+  if (!who()) return {};
+  if (p.on && p.tisch && p.tisch !== t.code) {   // Glocke: bei einem offenen Tisch anklopfen (je Tisch nur einmal offen)
+    if (t.angeklopft && t.angeklopft.code === p.tisch) return { text: 'angeklopft' };
+    return { knopf: `<button class="klopf" data-act="anklopfen" data-c="${esc(p.tisch)}" aria-label="Bei ${n} am Tisch anklopfen">${kurz ? '👋' : 'Anklopfen'}</button>` };
+  }
+  if (!t.code) return { knopf: `<button class="plus" data-act="einladen-neu" data-u="${u}" aria-label="${n} einladen (öffnet einen Tisch)">+</button>` };   // direkt einladen: Tisch geht automatisch auf
+  return {};
 }
+function personHtml(p) {
+  const st = standVon(p), e = einladeTeil(p);
+  return `<li><button class="pers" data-act="person" data-u="${esc(p.uid)}" aria-label="${esc(p.name)} ansehen (${esc(st)})">
+      <span class="avw">${M.bild(p.av, p.name)}<i class="dot ${p.on ? 'on' : ''}"></i></span><span class="pn"><b>${esc(p.name)}${zeichen(p.uid)}</b><small>${esc(st)}</small></span><i class="pf" aria-hidden="true">›</i></button>${e.text ? `<span class="eing">${e.text}</span>` : ''}${e.knopf || ''}</li>`;
+}
+/* Schmale Zeile: Name und „+“. Die kleine Zeile darunter gibt es nur, wenn sie etwas sagt */
+function kurzHtml(p) {
+  const e = einladeTeil(p, true), st = e.text || standVon(p).replace(/^online( · )?/, '');
+  return `<li><button class="pk" data-act="person" data-u="${esc(p.uid)}" aria-label="${esc(p.name)} ansehen (${esc(standVon(p))})"><b>${esc(p.name)}${zeichen(p.uid)}</b>${st ? `<small>${esc(st)}</small>` : ''}</button>${e.knopf || ''}</li>`;
+}
+/* Wer schon dasteht, behält seinen Platz; Neue kommen dahinter (sonst tippt man auf den Falschen) */
+let plaetze = [];
+function onlineJetzt() {
+  const an = onlineListe.filter(p => p.on), da = id => an.some(p => p.uid === id);
+  plaetze = [...plaetze.filter(da), ...an.map(p => p.uid).filter(id => !plaetze.includes(id))];
+  return plaetze.map(id => an.find(p => p.uid === id));
+}
+/* Startseite: die ersten 2 stehen immer da, „Alle zeigen“ klappt die übrigen auf */
+function leuteTeile() {
+  const an = onlineJetzt(), oben = an.slice(0, 2), rest = [...an.slice(2), ...onlineListe.filter(p => !p.on)];
+  return {
+    zahl: an.length || '', kurz: oben.map(kurzHtml).join('') || '<li class="leer">Gerade niemand</li>', rest: rest.map(personHtml).join(''),
+    knopf: alleLeute ? 'Weniger zeigen' : `Alle zeigen (${onlineListe.length})`
+  };
+}
+/* Am Tisch (nur Gastgeber): wer online ist und noch nicht mit am Tisch sitzt; die anderen erst auf Knopfdruck */
+const nichtDa = l => { const da = (T().data || {}).leute || {}; return l.filter(p => !da[p.uid]) };
+const tischOnline = () => nichtDa(onlineJetzt()).map(kurzHtml).join('') || '<li class="leer">Sonst ist gerade niemand online.</li>';
+const tischOffline = () => nichtDa(onlineListe.filter(p => !p.on)).map(kurzHtml).join('') || '<li class="leer">Niemand offline.</li>';
+function offlineMalen() { const el = document.getElementById('offl'); if (el) el.innerHTML = tischOffline() }
 function qrSvg(text) {
   const q = QR(0, 'M'); q.addData(text); q.make();
   return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
@@ -203,11 +237,8 @@ function qrSvg(text) {
 const tischLink = c => location.origin + location.pathname.replace(/[^/]*$/, '') + '?tisch=' + c;
 function tischZeile() {
   const t = T();
-  if (t && t.code) return `<button class="banner" data-act="zumtisch">Du sitzt am Tisch ${esc(t.code)} – zurück zum Tisch</button>`;
-  return `<section class="card tz" aria-label="Zusammen spielen">
-    <div class="tzr"><button data-act="eroeffnen">Neuer Tisch</button>
-    <form class="reihe" data-act="beitreten"><input data-code maxlength="4" placeholder="Code" autocomplete="off" autocapitalize="characters" aria-label="Tisch-Code"><button aria-label="Mit Code beitreten">Los</button></form></div>
-    <p class="err" id="zerr"></p></section>`;
+  if (t && t.code) return '<button class="banner" data-act="zumtisch">Du sitzt am Tisch – zurück zum Tisch</button>';
+  return `<section class="card tz" aria-label="Zusammen spielen"><button data-act="eroeffnen">Neuer Tisch</button><p class="err" id="zerr"></p></section>`;
 }
 /* Spielwahl am Tisch (Josef 22.12., Entwurf A): oben die zuletzt am Tisch gespielten, darunter die Gruppen zum Aufklappen */
 let wahlGruppe = null;
@@ -223,13 +254,30 @@ function spielwahl(n, wahl) {   // wahl = angetippte Spiele bei der Abstimmung; 
       ${wahlGruppe === g.id ? `<div class="wahl">${g.l.map(knopf).join('')}</div>` : ''}`).join('')}`;
 }
 function leuteKarte() {
-  const breit = onlineListe.some(p => alleLeute || p.on);
-  return `<section class="card online${breit ? ' breit' : ''}"><div class="on-l"><h2>Online</h2><ul class="leute" id="onl">${onlineHtml()}</ul></div>${who() ? aufgabeKachel() : ''}</section>`;
+  const t = leuteTeile(), auf = alleLeute && t.rest;
+  return `<section class="card online" id="onl"><div class="on-z"><div class="on-l"><h2>Online <span class="on-n">${t.zahl}</span></h2><ul class="leute kurz">${t.kurz}</ul>
+    <button class="alt" data-act="alle-leute"${t.rest ? '' : ' hidden'}>${t.knopf}</button></div>${who() ? aufgabeKachel() : ''}</div>
+    <div class="klapp${auf ? ' auf' : ''}"${auf ? '' : ' inert'}><div><ul class="leute on-rest">${t.rest}</ul></div></div></section>`;
+}
+/* Oben am Tisch: wer da ist, wer noch kommen kann, „Gäste einladen“ mit QR-Code und Link (Josef 25.12.) */
+let gaesteAuf = false, offlineAuf = false;
+const klappHtml = (id, auf, inhalt) => `<div class="klapp${auf ? ' auf' : ''}" id="${id}"${auf ? '' : ' inert'}><div>${inhalt}</div></div>`;
+const offlineText = () => offlineAuf ? 'Offline ausblenden' : 'Alle Offline anzeigen';
+function tischKopf(d, leute) {
+  const t = T(), laden = t.host && who();
+  return `<section class="card tisch"><h2>Am Tisch (${leute.length})</h2>
+    <ul class="leute kurz">${leute.map(([id, p]) => `<li><i class="dot ${p.da ? 'on' : ''}"></i><span><b>${esc(spitz(id, p.name))}${id === t.uid ? ' (du)' : ''}</b><small>${id === d.host ? 'Gastgeber' : p.gast ? 'Gast' : 'mit Account'}${p.solo ? ' · spielt ' + esc(p.solo) : p.da ? '' : ' · gerade weg'}</small></span></li>`).join('')}</ul>
+    ${laden ? `<h3 class="tw-h">Einladen</h3><ul class="leute kurz" id="onl">${tischOnline()}</ul>` : ''}
+    <div class="einl${laden ? ' zwei' : ''}">${laden ? `<button class="alt" data-act="offline" aria-expanded="${offlineAuf}">${offlineText()}</button>` : ''}
+      <button class="alt" data-act="gaeste" aria-expanded="${gaesteAuf}">Gäste einladen</button></div>
+    ${laden ? klappHtml('offl-k', offlineAuf, `<ul class="leute kurz" id="offl">${tischOffline()}</ul>`) : ''}
+    ${klappHtml('gaeste-k', gaesteAuf, `<div class="qr" role="img" aria-label="QR-Code zum Beitreten">${qrSvg(tischLink(t.code))}</div>
+      <p class="klein">Mit der Handy-Kamera scannen</p><button data-act="teilen">Einladungs-Link teilen</button>`)}</section>`;
 }
 function tischSeite() {
-  const t = T(), d = t.data, code = t.code, host = t.host, u = who();
-  if (!d) return `<section class="card"><h2>Tisch ${esc(code)}</h2><p>${t.online ? 'Lade Tisch …' : 'Keine Internetverbindung. Der Tisch braucht Internet.'}</p>
-    ${weg ? `<p><b>Wirklich verlassen?</b> ${t.info.host ? 'Dein Tisch wird aufgelöst, sobald wieder Internet da ist.' : `Zurück kommst du nur mit dem Code${u ? ' oder einer Einladung' : ''}.`}</p>
+  const t = T(), d = t.data, host = t.host, u = who();
+  if (!d) return `<section class="card"><h2>Dein Tisch</h2><p>${t.online ? 'Lade Tisch …' : 'Keine Internetverbindung. Der Tisch braucht Internet.'}</p>
+    ${weg ? `<p><b>Wirklich verlassen?</b> ${t.info.host ? 'Dein Tisch wird aufgelöst, sobald wieder Internet da ist.' : 'Zurück kommst du nur mit einer Einladung oder dem QR-Code.'}</p>
     <button data-act="verlassen-ja">Ja, Tisch verlassen</button><button class="alt" data-act="nein">Abbrechen</button>` : '<button class="alt" data-act="verlassen">Tisch verlassen</button>'}</section>`;
   const leute = Object.entries(d.leute || {}).sort((a, b) => (a[1].ab || 0) - (b[1].ab || 0));
   const ich = d.leute[t.uid] || {}, sp = d.spiel, abst = d.abst;
@@ -262,17 +310,10 @@ function tischSeite() {
   const ende = host
     ? (weg ? `<p><b>Tisch wirklich auflösen?</b> Alle werden vom Tisch genommen.</p><button data-act="aufloesen-ja">Ja, Tisch auflösen</button><button class="alt" data-act="nein">Abbrechen</button>`
       : `<button class="alt" data-act="aufloesen">Tisch auflösen</button>`)
-    : (weg ? `<p><b>Wirklich verlassen?</b> Zurück kommst du nur mit dem Code${u ? ' oder einer Einladung' : ''}.</p><button data-act="verlassen-ja">Ja, Tisch verlassen</button><button class="alt" data-act="nein">Abbrechen</button>`
+    : (weg ? `<p><b>Wirklich verlassen?</b> Zurück kommst du nur mit einer Einladung oder dem QR-Code.</p><button data-act="verlassen-ja">Ja, Tisch verlassen</button><button class="alt" data-act="nein">Abbrechen</button>`
       : `<button class="alt" data-act="verlassen">Tisch verlassen</button>`);
-  return `<section class="card tisch">
-    <div class="kopf"><div><small data-izeile>Tisch-Code ${I.knopf('Andere scannen den QR-Code mit der Handy-Kamera oder geben den Code ein.')}</small><div class="code">${esc(code)}</div><small>Gastgeber: ${esc(spitz(d.host, d.hostName))}</small></div>
-    <div class="qr" aria-label="QR-Code zum Beitreten">${qrSvg(tischLink(code))}</div></div>
-    <button class="alt" data-act="teilen">Einladungs-Link teilen</button>
-  </section>
-  <section class="card"><h2>Am Tisch (${leute.length})</h2><ul class="leute">${leute.map(([id, p]) =>
-    `<li><i class="dot ${p.da ? 'on' : ''}"></i><span><b>${esc(spitz(id, p.name))}${id === t.uid ? ' (du)' : ''}</b><small>${id === d.host ? 'Gastgeber' : p.gast ? 'Gast' : 'mit Account'}${p.solo ? ' · spielt ' + esc(p.solo) : p.da ? '' : ' · gerade weg'}</small></span></li>`).join('')}</ul></section>
+  return `${tischKopf(d, leute)}
   <section class="card">${spiel}</section>
-  ${u ? `<section class="card"><h2>${host ? 'Online – jetzt einladen' : 'Wer ist online?'}</h2><ul class="leute" id="onl">${onlineHtml()}</ul></section>` : ''}
   <section class="card">${ende}${u ? '<button class="alt" data-act="startseite">Zur Startseite (Tisch bleibt offen)</button>' : ''}</section>`;
 }
 
@@ -301,9 +342,7 @@ function render() {
   if (amTisch && ss.get('tisch-ansicht') !== 'start') { online(!!u); h = tischSeite() }
   else if (!u) h = '';
   else { online(true); h = tischZeile() + leuteKarte() + startseite() }
-  const fokus = document.activeElement && document.activeElement.matches('[data-code]') ? document.activeElement.value : null;
   app.innerHTML = h;
-  if (fokus != null) { const c = app.querySelector('[data-code]'); if (c) { c.value = fokus; c.focus() } }
 }
 
 /* ================= Zurückwischen (Ticket 1) =================
@@ -352,18 +391,20 @@ app.addEventListener('click', async e => {
   if (a === 'aufgabe') return aufgabeOeffnen();
   if (a === 'person') return personOeffnen(b.dataset.u);
   if (a === 'alle-leute') { alleLeute = !alleLeute; return onlineMalen() }
-  if (a === 'eroeffnen') { b.disabled = true; b.textContent = 'Einen Moment …'; try { await t.open(); ss.set('tisch-ansicht', null) } catch (x) { fehler(x.message || 'Hat nicht geklappt.'); b.disabled = false; b.textContent = 'Tisch eröffnen' } return }
+  if (a === 'offline') { offlineAuf = !offlineAuf; b.textContent = offlineText(); b.setAttribute('aria-expanded', offlineAuf); return klappe(document.getElementById('offl-k'), offlineAuf) }
+  if (a === 'gaeste') { gaesteAuf = !gaesteAuf; b.setAttribute('aria-expanded', gaesteAuf); return klappe(document.getElementById('gaeste-k'), gaesteAuf) }
+  if (a === 'eroeffnen') { b.disabled = true; b.textContent = 'Einen Moment …'; try { await t.open(); ss.set('tisch-ansicht', null) } catch (x) { fehler(x.message || 'Hat nicht geklappt.'); b.disabled = false; b.textContent = 'Neuer Tisch' } return }
   if (a === 'startseite') { ss.set('tisch-ansicht', 'start'); return render() }
   if (a === 'zumtisch') { ss.set('tisch-ansicht', null); return render() }
   if (a === 'teilen') {
     const url = tischLink(t.code);
-    if (navigator.share) return navigator.share({ title: 'Spiele', text: 'Komm an meinen Spieltisch! Code ' + t.code + ':', url }).catch(() => { });
+    if (navigator.share) return navigator.share({ title: 'Spiele', text: 'Komm an meinen Spieltisch!', url }).catch(() => { });
     try { await navigator.clipboard.writeText(url); b.textContent = 'Link kopiert ✓' } catch (x) { b.textContent = url }
     return;
   }
   if (a === 'einladen-neu') {   // Account direkt einladen: erst Tisch eröffnen, dann einladen
     b.disabled = true;
-    try { if (!t.code) await t.open(); await t.invite(b.dataset.u); ss.set('tisch-ansicht', null); render(); t.hinweis('Tisch ' + t.code + ' ist offen – Einladung ist verschickt.') }
+    try { if (!t.code) await t.open(); await t.invite(b.dataset.u); ss.set('tisch-ansicht', null); render(); t.hinweis('Dein Tisch ist offen – Einladung ist verschickt.') }
     catch (x) { fehler(x.message || 'Einladen hat nicht geklappt.'); b.disabled = false }
     return;
   }
@@ -398,18 +439,6 @@ app.addEventListener('click', async e => {
     return render();
   }
 });
-app.addEventListener('submit', async e => {
-  if (!e.target.matches('[data-act=beitreten]')) return;
-  e.preventDefault();
-  const code = e.target.querySelector('[data-code]').value.trim().toUpperCase(), el = document.getElementById('zerr'), b = e.target.querySelector('button');
-  if (code.length !== 4) return el.textContent = 'Bitte den 4-stelligen Code eingeben.';
-  el.textContent = ''; b.disabled = true; b.textContent = '…';
-  const r = await T().join(code, null, false);
-  b.disabled = false; b.textContent = 'Beitreten';
-  if (r) return el.textContent = r;
-  ss.set('tisch-ansicht', null);
-});
-
 /* Tisch-Link (?tisch=CODE) nach dem Anmelden: direkt an den Tisch */
 async function tischLinkPruefen() {
   const c = sessionStorage.getItem('tisch-link');
