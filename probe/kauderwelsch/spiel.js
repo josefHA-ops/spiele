@@ -41,17 +41,21 @@ box.addEventListener('click',e=>{
 },true);
 /* Ganze Seite nutzen, ohne Scrollen: Höhe bis zum unteren Rand, Schrift so groß, wie sie hineinpasst */
 function einpassen(){
-  const hoch=innerHeight-(box.getBoundingClientRect().top+scrollY)-12;
+  const hoch=innerHeight-(box.getBoundingClientRect().top+scrollY)-12,anders=box.querySelector(':scope>[data-anders]'),frei=hoch-(anders?anders.offsetHeight:0);
   box.style.minHeight='';box.style.setProperty('--zeichen',1);
   const kwb=box.querySelector('.kwb');if(!kwb)return;
-  for(let g=kwb.querySelector('.voll')?2.4:1.7;g>=.8;g-=.05){box.style.setProperty('--zeichen',g.toFixed(2));if(kwb.offsetHeight<=hoch&&kwb.scrollWidth<=kwb.clientWidth)break}
+  for(let g=kwb.querySelector('.blase.voll')?2.2:1.7;g>=.8;g-=.05){box.style.setProperty('--zeichen',g.toFixed(2));if(kwb.offsetHeight<=frei&&kwb.scrollWidth<=kwb.clientWidth)break}
   box.style.minHeight=hoch+'px';
 }
 addEventListener('resize',einpassen);
-const kaputt=(z,esc,voll)=>`<div class="karte kw${voll?' voll':''}"><p>${esc(z.satz.kaputt)}</p></div>`;
-const seite=(oben,unten)=>`<div class="kwb"><div class="kwo">${oben}</div><div class="kwu">${unten}</div></div>`;
-const ticker=(z,api)=>`<p class="ticker">👑 ${z.war.map((x,i)=>`<span${i===z.boss?' class="an"':''}>${api.esc(api.nm(i))} ${x}</span>`).join(' ')}</p>`;
-const fenster=(text,ja,nein)=>`<div class="kwf"><div class="karte" role="dialog" aria-modal="true"><p class="gross">${text}</p>${ja}${nein}</div></div>`;
+const FARBEN=['#e5383b','#1e88e5','#2e9d4a','#8e44ad','#e67700','#00838f','#c2185b','#5d4037'];
+const punkt=(i,api)=>`<i class="wer" style="background:${FARBEN[i%8]}">${api.esc([...api.nm(i)][0]||'?')}</i>`;
+/* Bühne: Sprechblase, darunter der Schreihals und daneben Text oder Tipps */
+const blase=(inhalt,art='')=>`<div class="blase ${art}">${inhalt}</div>`;
+const figur=(daneben,art='')=>`<div class="unten ${art}">${Schreihals()}<div>${daneben}</div></div>`;
+const seite=(oben,unten,art='')=>`<div class="kwb ${art}"><div class="kwo">${oben}</div><div class="kwu">${unten}</div></div>`;
+const ticker=(z,api)=>`<p class="ticker">${z.war.map((x,i)=>`<span${i===z.boss?' class="an"':''}>${i===z.boss?'👑 ':''}${api.esc(api.nm(i))} ${x}</span>`).join(' ')}</p>`;
+const fenster=(text,ja,nein)=>`<div class="kwf"><div class="zettel" role="dialog" aria-modal="true"><p class="gross">${text}</p>${ja}${nein}</div></div>`;
 function beenden(z){
   if(!z.endet)return'<button class="knopf schmal" data-a="endet">Spiel beenden</button>';
   const n=nochSaetze(z);
@@ -62,36 +66,37 @@ function sieger(z,nm){
   const best=Math.max(...z.punkte),g=z.punkte.map((p,i)=>p===best?i:-1).filter(i=>i>=0);
   return g.length===z.punkte.length?'Unentschieden!':`🎉 ${g.map(nm).join(' und ')} ${g.length>1?'gewinnen':'gewinnt'}!`;
 }
-const liste=(z,api)=>`<div class="liste kwl">${z.punkte.map((p,i)=>i).sort((a,b)=>z.punkte[b]-z.punkte[a]).map(i=>
-  `<div class="zeile${z.aus&&z.aus.wer===i?' gut':''}"><b>${api.esc(api.nm(i))}</b><span>👑 ${z.war[i]}</span><span>${z.punkte[i]} P</span></div>`).join('')}</div>`;
+const liste=(z,api)=>`<div class="kwl${z.punkte.length>4?' zwei':''}">${z.punkte.map((p,i)=>i).sort((a,b)=>z.punkte[b]-z.punkte[a]).map(i=>
+  `<div${z.aus&&z.aus.wer===i?' class="gut"':''}>${punkt(i,api)}<b>${api.esc(api.nm(i))}</b><span>${z.punkte[i]}</span></div>`).join('')}</div>`;
 
 function ansichtStart(z,ich,api){
   const {esc,nm}=api,darf=!api.tisch||ich===z.boss,du=api.tisch&&darf;
-  return seite(`<div class="karte"><div class="fig">${Figuren.svg('zauberhut')}</div><p class="gross">${du?'Du bist':esc(nm(z.boss))+' ist'} der erste Rundenboss</p></div>`,
+  return seite(blase('<p class="satz">Hähwas Hassch Tuhg Sahkt</p>','voll')+figur(`<p class="ruf">${du?'Du bist':esc(nm(z.boss))+' ist'} der erste Rundenboss</p>`,'gross'),
     darf?`<button class="knopf voll" data-a="los">${api.tisch?'Los':'Ich bin '+esc(nm(z.boss))+': Los'}</button>`:'');
 }
 /* Rundenboss: Lösung, kaputter Satz, Tipps, Knöpfe (Josef 26.12.). Am einen Handy hält er es selbst und liest vor. */
 function ansichtRaten(z,ich,p,api){
-  const {esc,nm}=api,boss=!api.tisch||ich===z.boss,geheim=api.tisch?p:z.g,ende=ticker(z,api)+beenden(z);
-  if(!boss)return seite(`<p class="klein">Rundenboss: ${esc(nm(z.boss))}</p>`+kaputt(z,esc,true),ende);
+  const {esc,nm}=api,boss=!api.tisch||ich===z.boss,geheim=api.tisch?p:z.g,ende=ticker(z,api)+beenden(z),satz=`<p class="satz">${esc(z.satz.kaputt)}</p>`;
+  if(!boss)return seite(blase(satz,'voll')+figur(`<p class="ruf">Was heißt das?</p><p class="leise">${esc(nm(z.boss))} ist Rundenboss</p>`,'gross'),ende);
   const da=!!geheim.loesung,rater=z.war.map((_,i)=>i).filter(i=>i!==z.boss);
-  const wahl=rater.length===1?`<div class="reihe"><button class="knopf voll" data-a="wer" data-v="${rater[0]}">Erraten ✓</button><button class="knopf" data-a="keiner">Nicht geschafft</button></div>`
-    :`<div class="wahl w3">${rater.map(i=>`<button class="knopf voll" data-a="wer" data-v="${i}">✓ ${esc(nm(i))}</button>`).join('')}
-      <button class="knopf" style="grid-column:span ${3-rater.length%3}" data-a="keiner">Keiner erraten</button></div>`;
-  return seite((da?`<p class="loesung">${esc(geheim.loesung)}</p>`:'')+kaputt(z,esc)+
-    (da?`<div class="karte kwt"><p>💡 ${esc(geheim.tipps[0])}</p><p>💡 ${esc(geheim.tipps[1])}</p></div>`:''),wahl+ende);
+  const wahl=rater.length===1?`<div class="reihe"><button class="knopf voll" data-a="wer" data-v="${rater[0]}">✓ Erraten</button><button class="knopf" data-a="keiner">Nicht geschafft</button></div>`
+    :`<div class="wahl w${rater.length===2?2:3}">${rater.map(i=>`<button class="knopf name" data-a="wer" data-v="${i}">${punkt(i,api)}<b>${esc(nm(i))}</b></button>`).join('')}
+      <button class="knopf" style="grid-column:${rater.length===2?'1/-1':'span '+(3-rater.length%3)}" data-a="keiner">Keiner erraten</button></div>`;
+  return seite((da?`<div class="loesung"><small>Lösung</small>${esc(geheim.loesung)}</div>`:'')+blase(satz)+
+    figur(da?geheim.tipps.map((t,i)=>`<p class="tipp"><b>Tipp ${i+1}</b> ${esc(t)}</p>`).join(''):''),wahl+ende,z.war.length>4?'viele':'');
 }
 function ansichtAus(z,ich,api){
   const {esc,nm}=api,ende=z.phase==='schluss',n=naechster(z);
-  const satz=z.aus?`<div class="karte"><p class="klein">${esc(z.satz.kaputt)}</p><p class="gross">${esc(z.aus.loesung)}</p>
-    <p class="klein">${z.aus.wer>=0?`Punkt für ${esc(nm(z.aus.wer))}`:'Keiner erraten'}</p></div>`:'';
-  if(ende)return`<div class="karte"><span class="wort">${esc(sieger(z,nm))}</span></div>`+satz+liste(z,api);
-  if(z.fertig)return seite(satz+liste(z,api),!api.tisch||ich===z.boss?
+  const satz=z.aus?blase(`<p class="alt">${esc(z.satz.kaputt)}</p><p class="satz">${esc(z.aus.loesung)}</p>`,'voll'):'';
+  const ruf=t=>figur(`<p class="ruf">${t}</p>`),viele=z.war.length>4?'viele':'';
+  if(ende)return seite(satz+ruf(esc(sieger(z,nm)))+liste(z,api),'',viele);
+  const oben=satz+ruf(z.aus.wer>=0?`Punkt für ${esc(nm(z.aus.wer))}!`:'Keiner erraten')+liste(z,api);
+  if(z.fertig)return seite(oben,!api.tisch||ich===z.boss?
     fenster('Alle waren gleich oft Rundenboss. Spiel beenden?','<button class="knopf voll" data-a="fertig">Ja, beenden</button>','<button class="knopf" data-a="doch">Weiterspielen</button>')
-    :`<p class="gross">Warte auf ${esc(nm(z.boss))} …</p>`);
+    :`<p class="leise">Warte auf ${esc(nm(z.boss))} …</p>`,viele);
   const darf=!api.tisch||ich===n;
-  return seite(satz+liste(z,api),(darf?`<button class="knopf voll" data-a="weiter">${api.tisch?'Du bist Rundenboss: Weiter':`Ich bin ${esc(nm(n))}: Weiter`}</button>`
-    :`<p class="gross">Nächster Rundenboss: ${esc(nm(n))}</p>`)+beenden(z));
+  return seite(oben,(darf?`<button class="knopf voll" data-a="weiter">${api.tisch?'Du bist Rundenboss: Weiter':`Ich bin ${esc(nm(n))}: Weiter`}</button>`
+    :`<p class="leise">Nächster Rundenboss: ${esc(nm(n))}</p>`)+beenden(z),viele);
 }
 
 Party.spiel({id:'kauderwelsch',name:'Kauderwelsch',min:2,max:8,feier:5000,

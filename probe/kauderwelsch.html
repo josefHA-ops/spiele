@@ -14,24 +14,53 @@
 <link rel="stylesheet" href="party.css">
 <link rel="stylesheet" href="ui.css">
 <style>
-:root{--hf:#a3431c}
-main{padding-bottom:0}
+:root{--hf:#a3341c;--tinte:#24123a;--gelb:#ffd23f}
+body{background:var(--hf);background:oklch(from var(--hf) .45 min(calc(c * 1.9),.17) h);color:#fff}
+main{padding:10px 14px 0}
 #inhalt{display:flex;flex-direction:column}
-.kwb{flex:1;display:flex;flex-direction:column;gap:6px}
-.kwo{flex:1;display:flex;flex-direction:column;justify-content:space-evenly}
-.kwo .karte{margin:4px 0;padding:10px 12px}
-.loesung{margin:2px 0;text-align:center;font-weight:700;font-size:calc(20px*var(--zeichen,1));line-height:1.2}
-.kw{flex:0 1 auto}.kw p{margin:0;font-weight:700;font-size:calc(25px*var(--zeichen,1));line-height:1.3;word-spacing:.22em}
-.kw.voll{flex:1;display:flex;align-items:center;justify-content:center}
-.kwt p{margin:3px 0;text-align:left;font-size:calc(15px*var(--zeichen,1));line-height:1.3}
-.ticker{display:flex;flex-wrap:wrap;gap:1px 10px;justify-content:center;margin:5px 0 0;font-size:14px;line-height:1.25;color:var(--muted)}
-.ticker .an{color:var(--ink);font-weight:700}
-.wahl.w3{grid-template-columns:repeat(3,1fr);gap:6px}.wahl .knopf{min-height:46px;font-size:16px;padding:0 6px}
-.wahl [data-a=keiner]{white-space:normal;line-height:1.1}
-.kwu .reihe .knopf{margin-top:0}.knopf.schmal{min-height:44px;font-size:16px;margin-top:5px}
-.kwl{gap:4px}.kwl .zeile{min-height:36px;padding:3px 12px}
+#inhalt p{margin:0}
+.kwb{flex:1;display:flex;flex-direction:column;gap:10px}
+.kwo{flex:1;display:flex;flex-direction:column;gap:10px}
+.loesung{background:var(--gelb);color:var(--tinte);border-radius:16px;padding:5px 14px 8px;text-align:center;font-weight:700;font-size:calc(9px + 11px*var(--zeichen,1));line-height:1.2}
+.loesung small{display:block;font-size:13px;font-weight:600;opacity:.75}
+.blase{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:#fff;color:var(--tinte);border-radius:28px;padding:14px;text-align:center;box-shadow:0 6px 0 #0003}
+.blase::after{content:"";position:absolute;left:52px;bottom:-21px;width:38px;height:22px;background:#fff;clip-path:polygon(0 0,100% 0,8% 100%)}
+.satz{font-weight:700;font-size:calc(25px*var(--zeichen,1));line-height:1.25;word-spacing:.2em}
+.alt{font-size:16px;opacity:.7}
+.unten{display:flex;align-items:center;gap:12px;padding-top:8px}
+.unten>div{flex:1}
+.schrei{flex:none;width:88px;height:88px;overflow:visible}
+.gross .schrei{width:min(42vw,170px);height:min(42vw,170px)}
+.maul{transform-origin:60px 60px;animation:maul 1.5s ease-in-out infinite}
+.blick{transform-origin:60px 42px;animation:blick 4s infinite}
+@keyframes maul{0%,55%,100%{transform:none}10%,30%{transform:scaleY(.62)}20%,42%{transform:scale(1.04,1.05)}}
+@keyframes blick{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
+.ruf{font-size:24px;font-weight:700;line-height:1.15}
+.leise{font-size:16px;opacity:.9}.kwu>.leise{text-align:center;padding:10px 0;font-size:18px;font-weight:600}
+.tipp{font-size:calc(9px + 6px*var(--zeichen,1));line-height:1.25}.tipp+.tipp{margin-top:6px!important;padding-top:6px;border-top:1px solid #fff5}
+.tipp b{color:var(--gelb)}
+.knopf{margin:0;border:0;background:#ffffff2e;color:#fff;min-height:54px}
+.knopf.voll{background:var(--gelb);color:var(--tinte);font-weight:700;font-size:20px;box-shadow:0 4px 0 #0003}
+.knopf:active{transform:translateY(2px)}
+.reihe .knopf{line-height:1.1;padding:0 10px}
+.wahl{gap:8px}.wahl.w3{grid-template-columns:repeat(3,1fr)}
+.wahl .knopf{padding:0 8px;font-size:17px;min-height:50px;white-space:normal;line-height:1.1}
+.wahl .name{display:flex;align-items:center;gap:6px;background:#fff;color:var(--tinte);box-shadow:0 4px 0 #0003}
+.name b{flex:1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wer{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;color:#fff;font:700 15px/1 Atkinson Hyperlegible Next,system-ui,sans-serif}
+.ticker{display:flex;flex-wrap:wrap;gap:0 12px;justify-content:center;padding-top:9px;font-size:14px;line-height:1.3;color:#fffc}
+.ticker .an{color:#fff;font-weight:700}
+.knopf.schmal{background:none;color:#fff;min-height:44px;font-size:16px;font-weight:600}
+.kwl{display:grid;gap:5px}.kwl.zwei{grid-template-columns:1fr 1fr}
+.kwl div{display:flex;align-items:center;gap:8px;background:#ffffff24;border-radius:20px;padding:4px 14px 4px 5px;min-height:36px;font-size:17px}
+.kwl b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kwl span{font-weight:700;font-size:20px}
+.kwl .gut{background:var(--gelb);color:var(--tinte)}
+.viele .kwo,.viele.kwb{gap:7px}.viele .blase{padding:8px 12px}.viele .wahl{gap:6px}.viele .wahl .knopf{min-height:44px;font-size:15px;padding:0 6px}
+.viele .wer{width:24px;height:24px;font-size:13px}.viele .schrei{width:72px;height:72px}.viele .ticker{padding-top:6px;font-size:13px;line-height:1.2}
 .kwf{position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:flex-end;padding:16px 16px 28px}
-.kwf .karte{width:100%;max-width:480px;margin:0 auto;padding:16px}
+.zettel{display:grid;gap:10px;width:100%;max-width:480px;margin:0 auto;padding:20px 16px 16px;border-radius:28px;background:#fff;color:var(--tinte)}
+.zettel .gross{padding:0 0 6px}.zettel .knopf:not(.voll){background:#24123a14;color:var(--tinte)}
+#inhalt>[data-anders]{background:none;color:#fff;min-height:44px;font-size:16px;font-weight:600}
 </style>
 </head>
 <body>
@@ -52,6 +81,7 @@ main{padding-bottom:0}
 <script src="geheim.js"></script>
 <script src="party.js"></script>
 <script src="kauderwelsch/saetze.js"></script>
+<script src="kauderwelsch/figur.js"></script>
 <script src="kauderwelsch/spiel.js"></script>
 <script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */
 if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let done=false;
