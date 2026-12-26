@@ -33,9 +33,9 @@ function foldGrund(p){
 }
 const canFold=p=>WA.g.phase==='decide'&&WA.g.turn===p&&!foldGrund(p);
 function zielErreicht(){const z=R().ziel;return z==='genau'?WA.g.score.some(s=>s===0):WA.g.score.some(s=>s<=0)}
-function anwenden(p,d){const alt=WA.g.score[p];WA.g.score[p]+=d;
-  if(R().ziel==='genau'&&WA.g.score[p]<0)WA.g.score[p]=R().drueber==='bleibt'?alt:-WA.g.score[p]}   // zu viel: Überschuss wieder drauf – oder Punkte bleiben stehen (Regel)
+function neuerStand(alt,d,r){const x=alt+d;return r.ziel==='genau'&&x<0?(r.drueber==='bleibt'?alt:-x):x}   // auch für den Schreibblock (block.js)
+function anwenden(p,d){WA.g.score[p]=neuerStand(WA.g.score[p],d,R())}   // zu viel: Überschuss wieder drauf – oder Punkte bleiben stehen (Regel)
 function sortHand(h){KB.sortHandKrit(h)}
 const istUp=c=>WA.g.up&&c.s===WA.g.up.s&&c.r===WA.g.up.r;
-  Object.assign(WA, { mult, R, ledVon, power, winner, legal, nextActive, tauschMax, foldGrund, canFold, zielErreicht, anwenden, sortHand, istUp });
+  Object.assign(WA, { mult, R, ledVon, power, winner, legal, nextActive, tauschMax, foldGrund, canFold, zielErreicht, neuerStand, anwenden, sortHand, istUp });
 })(window.WA = window.WA || {});

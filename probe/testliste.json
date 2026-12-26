@@ -1,8 +1,23 @@
 [
  {
+  "id": "v166-watten-block",
+  "titel": "Watten: Nur Block",
+  "text": "Für echte Karten: oben „Nur Block“ wählen, Namen eintragen, Los. Nach jedem Spiel tippst du bei jedem die Stiche an oder „raus“, die App rechnet. „Kurz vor Schluss“ ist eine fertige Situation.",
+  "seiten": [
+   [
+    "Von Anfang an",
+    "watten.html"
+   ],
+   [
+    "Kurz vor Schluss",
+    "watten.html?lage=watten-block"
+   ]
+  ]
+ },
+ {
   "id": "entwurf-profilbilder",
   "titel": "Entwurf: Profilbilder zum Freischalten",
-  "text": "54 Bilder mit eigenen Farben. Tipp auf ein Bild, dann siehst du es groß und so klein wie in der Liste. Freischalten kann man noch nichts.",
+  "text": "54 Bilder mit eigenen Farben. Tipp auf ein Bild, dann siehst du es groß und so klein wie in der Liste. Freischalten kann man noch nichts. Neu: Die Bilder sind schwerer zu bekommen (Segler 50, 85 und 130 Tore).",
   "seite": "entwurf-profilbilder.html"
  },
  {

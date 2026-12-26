@@ -24,9 +24,10 @@ async function keySenden(){if(!A.tisch||A.host||!Geheim.geht||Date.now()-keyZeit
 function onlineAn(){
   if(!A.tisch)return;
   let gSeq=0;
-  Net.on('join',()=>{if(A.host&&WA.g)sendeSpiel();else keySenden()});
+  Net.on('join',()=>{if(A.host&&WA.B)Net.send({t:'block',B:WA.B});else if(A.host&&WA.g)sendeSpiel();else keySenden()});
   const gastMsg=async(d,from,nochmal=0)=>{
     if(A.host&&d.t==='key'&&from&&from.cid&&d.k&&d.k.x&&d.k.y){gastKey[from.cid]={x:String(d.k.x),y:String(d.k.y)};sendeSpiel();return}
+    if(d.B&&(A.host?d.t==='act'&&d.a==='block'&&WA.B&&from&&A.idx(from.cid)>=0&&!A.pausiert:d.t==='block'))return WA.blockVonTisch(d.B);
     if(A.host&&d.t==='act'&&WA.g){const p=from?A.idx(from.cid):-1;if(p>=0&&!A.pausiert)WA.act(d.a,p,d);return}
     if(!A.host&&d.t==='game'&&d.g){
       const s=d.g.seq||0;if(s&&s<=gSeq)return;

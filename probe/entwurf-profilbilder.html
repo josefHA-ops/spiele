@@ -24,7 +24,7 @@ button b{display:block;font-size:16px;line-height:1.15;margin-top:6px;overflow-w
 <div id="gr" hidden role="dialog" aria-modal="true"><div></div></div>
 <script type="module">
 import { BILDER, svg } from './profilbilder.js';
-const bed = (s, b) => s.art === 'level' ? `Level ${b[1]}` : `${b[1]} Siege`, m = document.getElementById('m'), g = document.getElementById('gr');
+const bed = (s, b) => s.einheit ? `${b[1]} ${s.einheit}` : s.art === 'level' ? `Level ${b[1]}` : `${b[1]} Siege`, m = document.getElementById('m'), g = document.getElementById('gr');
 const teil = art => BILDER.map((s, i) => s.art !== art ? '' : [s, i]).filter(Boolean);
 const knopf = (s, i, b, j) => `<button data-i="${i}" data-j="${j}"><span class="b${s.art === 'level' && j === 2 ? ' gold' : ''}">${svg(b)}</span><b>${b[0]}</b><small>${s.art === 'level' ? bed(s, b) : `${s.spiel}<br>${bed(s, b)}`}</small></button>`;
 m.innerHTML = `<h2>Allein-Spiele: wächst mit dem Level</h2>${teil('level').map(([s, i]) => `<section><h3>${s.spiel}</h3><div class="r">${s.b.map((b, j) => knopf(s, i, b, j)).join('')}</div></section>`).join('')}
