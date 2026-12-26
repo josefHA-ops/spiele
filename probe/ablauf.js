@@ -8,7 +8,7 @@
        einHandy,                          // so viele Menschen gehen an EINEM Handy (weiterreichen)
        cpu: {stufen:[…], standard, namen:[…]} | null,   // Computergegner
        teams: false | (regeln)=>bool,     // Teamspiel 2 gegen 2: zwei Spalten Rot | Blau, am Anfang ausgelost, jeder schiebt seinen Namen selbst
-       optionen: [{id, name, werte:[[wert,'Text'],…] | 'janein', standard, nur:(r)=>bool}],
+       optionen: [{id, name, werte:[[wert,'Text'],…] | 'janein', standard, nur:(r)=>bool, vorne:true (steht gleich bei „Wer spielt mit?“)}],
        naechste: 'reihum'|'gewinner'|'verlierer'|null,  // wer beginnt das nächste Spiel; null = Gastgeber legt fest
        so: ['Stichpunkt', …],            // „So geht das Spiel“ auf der Startseite (4–6 kurze Punkte, Alltagssprache)
        wichtig: 'Text',                   // freiwillig: auffälliger gelber Kasten ganz oben in den Regeln
@@ -57,7 +57,7 @@ function neuPrep(){
 /* Tagesaufgabe (Josef 23.12.): Link „…html#aufgabe<Stärke>“ → Aufstellung gegen den Computer fertig vorbelegt, Kartenspiele stark gekürzt.
    Die gemerkten Regeln und Mitspieler bleiben unverändert (regeln.aufgabe = kurzes Spiel). */
 const AUFGABE=(()=>{const m=/^#aufgabe(\d)$/.exec(location.hash);return m?+m[1]:null})();
-const KURZ={kritisch:{ziel:3},watten:{start:5,ziel:'null'},maexle:{leben:3},stiche:{art:'karten',laenge:3},kniffel:{modus:'digital'}};
+const KURZ={kritisch:{ziel:3},watten:{art:'karten',start:5,ziel:'null'},maexle:{leben:3},stiche:{art:'karten',laenge:3},kniffel:{modus:'digital'}};
 function aufgabePrep(){
   const regeln={...gemerkt(),...KURZ[S.id],aufgabe:1},g=G(regeln);
   const p={leute:[{id:'L0',name:meinName()}],dabei:['L0'],cpus:[],reihe:[],regeln,start:'zufall'};
@@ -262,6 +262,7 @@ function zeigePrep(){
   if(seite==='regeln')return zeigeRegeln();
   const p=prep,host=isHost(),darf=host,r=p.regeln,g=G(r),sp=spielerVon(p),warte=(tisch&&p.warte)||[],fehler=warte.length?'':pruefe(p),team=teamSpiel(p);
   let h=`<div class="in"><div class="ab-kopf"><button class="ab-zur" data-a="heim" aria-label="Zurück">‹</button><h2>${esc(S.name)}</h2><button class="ab-hilfe" data-a="hilfe">📖 Regeln</button></div>`;
+  h+=sichtbar(r).filter(o=>o.vorne).map(o=>optHtml({...o,name:''},r[o.id],darf?'opt':null)).join('');   // vorne: gleich hier wählbar statt unter „Regeln ändern“
   h+=`<h3 class="ab-wer">Wer spielt mit?${team?' '+I.knopf('Namen antippen oder rüberschieben = Seite wechseln.'):''}</h3>`;
   if(team){
     const t=teamsVon(p);
@@ -289,7 +290,7 @@ function personZeile(p,x,darf){   // am Tisch: Gastgeber tippt an, wer mitspielt
   return`<div class="pl"><span class="n"><b>${esc(x.name)}${me?' (du)':''}</b></span>${darf?`<button data-a="dabei" data-id="${esc(x.id)}" class="${ja?'an':''}">${ja?'spielt mit ✓':'schaut zu'}</button>`:`<span class="ab-st">${ja?'spielt mit':'schaut zu'}</span>`}</div>`;
 }
 function zeigeRegeln(){
-  const p=prep,darf=isHost(),r=p.regeln,sp=spielerVon(p),team=teamSpiel(p),opts=sichtbar(r);
+  const p=prep,darf=isHost(),r=p.regeln,sp=spielerVon(p),team=teamSpiel(p),opts=sichtbar(r).filter(o=>!o.vorne);
   let h=`<div class="in"><div class="ab-kopf"><button class="ab-zur" data-a="fertig" aria-label="Zurück">‹</button><h2>Regeln</h2></div>`;
   h+=opts.map(o=>optHtml(o,r[o.id],darf?'opt':null)).join('');
   if(sp.length>2&&!team){

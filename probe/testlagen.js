@@ -53,6 +53,15 @@
     /* Ich habe die Herz-7: Hans muss danach 6 ziehen, obwohl er eine Siebener hat */
     'herz7-ich-lege'() { neunerln([[k(H, 0), k(E, 4), k(G, 1), k(S, 5)], [k(E, 0), k(E, 3), k(G, 5), k(S, 4)], [k(G, 4), k(E, 5), k(S, 6)]], [k(H, 4), k(H, 6)],
       { pen: 4, penK: true, last: { p: 2, c: k(H, 6) }, msg: 'Resi legt den Herz-Max – du musst 4 ziehen oder die Herz-7 legen' }) },
+    /* Watten mit echten Karten: nur mitschreiben, kurz vor Schluss */
+    'watten-block'() {
+      ls.set('net-watten', null);
+      ls.set('ablauf:watten', { phase: 'spiel', tisch: null, setup: { spieler: [ich, 'Mitspieler 1', 'Mitspieler 2'].map((name, i) => ({ id: 'L' + i, name, art: 'mensch' })),
+        regeln: { art: 'block', ziel: 'genau', drueber: 'drauf' }, start: 1, tisch: false, runde: 1, lauf: 'lage-watten' } });
+      ls.set('buch-gesendet', [...(ls.get('buch-gesendet') || []).filter(x => x !== 'lage-watten'), 'lage-watten']);   // Probe-Ergebnis nicht ins echte Spielebuch
+      ls.set('wa-block', { names: [ich, 'Mitspieler 1', 'Mitspieler 2'], first: 0, start: 20, rules: { ziel: 'genau', drueber: 'drauf' },
+        runden: [{ herz: true, st: [3, 2, 0] }, { herz: false, st: [2, 1, 2] }, { herz: true, st: [4, 1, null] }], cur: { herz: false, st: [-1, -1, -1] } });
+    },
     /* Kniffel: gleich am Würfeln, allein */
     'kniffel-wuerfeln'() {
       ls.set('ablauf:kniffel', null); ls.set('net-kniffel', null); ls.set('ablauf-allein:kniffel', { leute: [{ id: 'L0', name: ich }], cpus: [], reihe: [], start: 'L0' });

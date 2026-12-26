@@ -7,6 +7,7 @@
 function render(){
   Live.zug(WA.g&&(WA.g.phase==='decide'||WA.g.phase==='play')?WA.g.turn:-1);
   const el=$('#app'),online=A.tisch;
+  if(WA.B)return WA.blockZeigen(el);   // nur mitschreiben (block.js)
   if(!WA.g){const W=Object.entries(WA.cfg.wins);
     el.innerHTML=`<div class="card"><p class="sub">Warte auf den Start …</p>${W.length?`<p class="sub">Gewonnene Spiele: ${W.map(([k,v])=>`${esc(k)} ${v}`).join(' · ')}</p>`:''}</div>`;return}
   KT.vor(el);
