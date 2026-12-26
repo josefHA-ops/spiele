@@ -27,5 +27,8 @@ for (const f of dateien) {
   fs.writeFileSync(z, t);
 }
 for (const f of ['testversion.js', 'testliste.js', 'testlagen.js']) fs.copyFileSync(path.join(__dirname, f), path.join(ziel, f));
+/* Entwürfe zum Anschauen (admin/entwurf): kommen nur in die Testversion, nie in die normale App */
+const entwurf = path.join(von, 'admin/entwurf');
+if (fs.existsSync(entwurf)) for (const f of fs.readdirSync(entwurf)) fs.copyFileSync(path.join(entwurf, f), path.join(ziel, f));
 fs.writeFileSync(path.join(ziel, 'testliste.json'), JSON.stringify(liste, null, 1));
 console.log(`Testversion gebaut: ${dateien.length} Dateien, ${liste.length} Punkte, Version ${JSON.parse(fs.readFileSync(path.join(von, 'version.json'))).v}`);
