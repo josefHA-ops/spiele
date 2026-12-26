@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="de"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Entwurf Profilbilder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef3fb,#0c1626);--ink:light-dark(#0e1a2e,#e8eef8);--k:light-dark(#fff,#16243b);--m:light-dark(#4f6283,#a9b8d0)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.35 'Atkinson Hyperlegible Next',system-ui,sans-serif}
+header{background:#17599f;color:#fff;padding:12px 16px}header a{color:#fff;text-decoration:none;display:inline-block;padding:8px 0}h1{margin:0;font-size:26px}
+main{max-width:620px;margin:auto;padding:14px 14px 110px}h2{margin:22px 0 10px;font-size:21px}h2:first-child{margin-top:4px}
+section{background:var(--k);border-radius:20px;padding:12px;margin:0 0 12px}h3{margin:0 0 8px;font-size:18px}
+.r{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+button{display:block;align-self:start;font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:4px 0;text-align:center;min-width:0}
+button b{display:block;font-size:16px;line-height:1.15;margin-top:6px;overflow-wrap:break-word;hyphens:auto}button small{display:block;color:var(--m);font-size:14px;line-height:1.3}
+.b{display:block;width:88px;height:88px;border-radius:50%;overflow:hidden;margin:auto}.b svg{display:block;width:100%;height:100%}
+.b.gold{box-shadow:0 0 0 3px var(--k),0 0 0 6px #e8b100}
+#gr{position:fixed;inset:0;background:#0009;display:flex;align-items:flex-end;justify-content:center;z-index:5}#gr[hidden]{display:none}
+#gr>div{background:var(--k);width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:20px 16px calc(16px + env(safe-area-inset-bottom));text-align:center}
+#gr>div>.b{width:190px;height:190px}#gr h3{font-size:24px;margin:16px 0 2px}#gr p{margin:0 0 14px;color:var(--m)}
+.zeile{display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:14px;padding:8px 12px;margin:0 0 14px;text-align:left}.zeile .b{width:36px;height:36px;margin:0}.zeile b{flex:1}
+#zu{width:100%;min-height:52px;border-radius:26px;background:#17599f;color:#fff;font-weight:700;font-size:19px}
+</style></head><body>
+<header><a href="./">‹ Alle Spiele</a><h1>Entwurf: Profilbilder</h1></header><main id="m"></main>
+<div id="gr" hidden role="dialog" aria-modal="true"><div></div></div>
+<script type="module">
+import { BILDER, svg } from './profilbilder.js';
+const bed = (s, b) => s.art === 'level' ? `Level ${b[1]}` : `${b[1]} Siege`, m = document.getElementById('m'), g = document.getElementById('gr');
+const teil = art => BILDER.map((s, i) => s.art !== art ? '' : [s, i]).filter(Boolean);
+const knopf = (s, i, b, j) => `<button data-i="${i}" data-j="${j}"><span class="b${s.art === 'level' && j === 2 ? ' gold' : ''}">${svg(b)}</span><b>${b[0]}</b><small>${s.art === 'level' ? bed(s, b) : `${s.spiel}<br>${bed(s, b)}`}</small></button>`;
+m.innerHTML = `<h2>Allein-Spiele: wächst mit dem Level</h2>${teil('level').map(([s, i]) => `<section><h3>${s.spiel}</h3><div class="r">${s.b.map((b, j) => knopf(s, i, b, j)).join('')}</div></section>`).join('')}
+  <h2>Mitspiel-Spiele: für Siege</h2><section><div class="r">${teil('siege').map(([s, i]) => knopf(s, i, s.b[0], 0)).join('')}</div></section>`;
+m.onclick = e => { const x = e.target.closest('[data-i]'); if (!x) return; const s = BILDER[x.dataset.i], b = s.b[x.dataset.j];
+  g.firstElementChild.innerHTML = `<span class="b">${svg(b)}</span><h3>${b[0]}</h3><p>${s.spiel} · ${bed(s, b)}</p><div class="zeile"><span class="b">${svg(b)}</span><b>So klein in der Liste</b></div><button id="zu">Schließen</button>`; g.hidden = false };
+g.onclick = e => { if (e.target === g || e.target.id === 'zu') g.hidden = true };
+</script></body></html>

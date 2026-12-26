@@ -1,5 +1,11 @@
 [
  {
+  "id": "entwurf-profilbilder",
+  "titel": "Entwurf: Profilbilder zum Freischalten",
+  "text": "54 Bilder mit eigenen Farben. Tipp auf ein Bild, dann siehst du es groß und so klein wie in der Liste. Freischalten kann man noch nichts.",
+  "seite": "entwurf-profilbilder.html"
+ },
+ {
   "id": "v166-einfuehrung",
   "titel": "Kurze Einführung",
   "text": "Neue Leute sehen nur noch drei Seiten: App aufs Handy, Bild, Benachrichtigungen. Alles andere kommt als kurzer Tipp, wenn sie eine Stelle zum ersten Mal öffnen. Wer die App schon kennt, sieht keine Tipps.",
