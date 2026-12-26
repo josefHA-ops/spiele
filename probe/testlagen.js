@@ -62,7 +62,7 @@
       ls.set('wa-block', { names: [ich, 'Mitspieler 1', 'Mitspieler 2'], first: 0, start: 20, rules: { ziel: 'genau', drueber: 'drauf' },
         runden: [{ herz: true, st: [3, 2, 0] }, { herz: false, st: [2, 1, 2] }, { herz: true, st: [4, 1, null] }], cur: { herz: false, st: [-1, -1, -1] } });
     },
-    /* Kauderwelsch zu viert an einem Handy, Resi hat vorhin beenden gedrückt: noch 2 Sätze bis zum regulären Ende */
+    /* Kauderwelsch zu viert an einem Handy, Beenden ist schon gedrückt: noch 2 Sätze, dann kommt das Fenster */
     'kauderwelsch-schluss'() {
       const namen = [ich, 'Resi', 'Hans', 'Vroni'];
       ls.set('net-kauderwelsch', null);
