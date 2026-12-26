@@ -23,7 +23,10 @@ Vorher: Josef hat das Spiel freigegeben (Name, Regeln, Spielerzahl). Eigenes Spi
 6b. **Themen** (37 Stück, Pflicht): `themen.js` einbinden, Figuren nur über `figuren.js`. Zeichnet das Spiel selbst oder hat es Karten,
    zusätzlich die Dateien aus `welten/` (siehe LANDKARTE.md, Vorbild brezn-fang.html bzw. watten.html). Spielname ohne Bayern-/Alm-Bezug.
    Test: `tests/welten.js` (alle Themen) und `tests/bogen.js` (Übersichtsbild).
+6c. **Allein-Spiel**: Rahmen `solo.js` (Felder im Kopf der Datei), in `spiele.js` `solo: true`. Die id in `bestOk` (firebase/firestore.rules) ergänzen
+   und Regeln erst nach Josefs OK deployen, sonst landet nichts in der Bestenliste. Varianten mit eigener Liste heißen `<id>-<variante>`.
+   Bleibt das Level erhalten: in `stufen.js` eintragen.
 7. **Offline**: Datei(en) in sw.js `FILES`, `CACHE`, net.js `VER`, auth.js `APP_VER` und version.json +1. Neue Dateien in `LANDKARTE.md` eintragen.
 8. **Prüfen**: `PATH=/home/claude/tools/node/bin:$PATH node admin/check.js` → CHECK OK. Dann Skill `ui-check` (360×640). Ein Playwright-Test im Scratchpad: allein gegen Computer bis Spielende; bei Online-Spiel zwei Browser am Tisch.
 9. **Regeltext** „Regeln, wie die App spielt“ auf der Seite, kurz, Du-Form.
-10. **Abschluss**: commit + push, Stand-Doc (Spieletabelle, Zeitstempel) und Verlauf nur anhängen, Josef kurz erklären, was er testen soll.
+10. **Abschluss**: commit im Zweig `werkstatt`, in die Testversion bringen (Bauweg in tools/spiele-test/PLAN.md), live nur auf Josefs Wort. Danach Stand-Doc (Spieletabelle, Zeitstempel) und Verlauf nur anhängen, Josef kurz erklären, was er testen soll.

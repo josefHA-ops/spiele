@@ -1,6 +1,7 @@
 # Code-Landkarte der Spiele-App
 
 Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (gebündelt, ~400 KB) nie komplett lesen.
+Wie ein Baustein benutzt wird, steht im Kopf der Datei selbst (z. B. Steckbrief in `ablauf.js`, `solo.js`, `party.js`).
 
 ## Seiten (HTML im Hauptordner)
 | Datei | Was ist das |
@@ -11,8 +12,8 @@ Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (
 | `kniffel.html` (Teile in `kniffel/`), `muehle.html` (Teile in `muehle/`), `schiffe.html` (Teile in `schiffe/`), `drei-in-reih.html` (Teile in `drei-in-reih/`) | Brett- und Würfelspiele, je eine Seite |
 | `stiche.html`, `watten.html`, `kritisch.html`, `neunerln.html` | Kartenspiele, je eine Seite (Karten über `karten.js`, Tisch über `kartentisch.js`). Beide Watten immer mit bayerischem Blatt, ohne Themen-Karten; Teile in `stiche/`, `watten/`, `neunerln/` und `kritisch/` |
 | `brezn-wurm.html`, `gams-flucht.html`, `alm-segler.html`, `kistl-packer.html`, `alm-paare.html`, `merkfolge.html`, `brezn-fang.html`, `wortraten.html` | Allein-Spiele (Rahmen `solo.js`) |
-| `maexle.html`, `weidezaun.html` | Würfel-Bluffspiel (2–4) und Zäune-Ziehen (2), beide mit Ablauf-Rahmen, Tisch und Computer |
-| `paare-duell.html` | Kachel „Alm-Paare“ unter Brett & Würfel: Ablauf-Rahmen, Tisch, Computer; ohne Gegner weiter zu `alm-paare.html` (Levels, Bestenliste, in `spiele.js` `versteckt`) |
+| `maexle.html`, `weidezaun.html` | Mäxle, Würfel-Bluffspiel (2–4), und Käsekästchen (2), beide mit Ablauf-Rahmen, Tisch und Computer |
+| `paare-duell.html` | Kachel „Paare“ unter Brett & Würfel: Ablauf-Rahmen, Tisch, Computer; ohne Gegner weiter zu `alm-paare.html` (Levels, Bestenliste, in `spiele.js` `versteckt`) |
 | `schwindler.html`, `wortverbot.html`, `schnellzeichner.html`, `schaetzmeister.html`, `kauderwelsch.html` | Partyspiele (2/3/4–8, Rahmen `party.js`), Teile je in `<id>/`: `spiel.js` (Ablauf, Anzeige), `woerter.js` (Wörter/Fragen; Kauderwelsch: `saetze.js`, Figur `figur.js`, Aussehen in kauderwelsch.html, prüfen mit `admin/kauderwelsch-pruefen.js`) |
 | `sudoku.html`, `minenfeld.html`, `zahlenschieben.html`, `bilderraetsel.html`, `farbensortieren.html` | Knobelspiele allein (Rahmen `solo.js`), Teile je in `<id>/`: `regeln.js` (ohne Anzeige, testbar), `spiel.js` (Anzeige, Bedienung); `bilderraetsel/bilder.js` = Bilder |
 | `probe/` | Testversion der App (nur gebaut, NIE von Hand ändern): `admin/testversion/bauen.js`; fertige Spielsituationen in `admin/testversion/testlagen.js`; Schutz in `admin/testversion/testversion.js`, Liste in `testliste.js` |
@@ -89,7 +90,7 @@ Zuerst hier nachschauen, dann nur die betroffenen Dateien lesen. `firebase.js` (
 | `muehle/` | Teile von Mühle (Spielstand in `MU.s`, Zustand `MU.hist/over/last/sc…`): `regeln.js` (Brett, Mühlen, Setzen/Ziehen/Springen, Zugliste, Ergebnis), `computer.js` (Bewertung und Suche), `spielzug.js` (neues Spiel, Zug, Antippen, Zurück, Speichern), `tipp.js` (Lernhilfe), `anzeige.js` (Brett zeichnen), `online.js` (Tisch) |
 | `kniffel/` | Teile von Kniffel (Zustand in `KN.parts/cur/akt/…`, Partie `p`): `regeln.js` (Felder, Punkte zählen, Würfelwerte, Tipp-Feld, Sieger), `spielzug.js` (Partie anlegen, Würfeln, Halten, Eintragen, Abstimmen, Speichern), `computer.js` (Computergegner in 3 Stufen), `tipp.js` (Lernhilfe), `anzeige.js` (Würfel, Block, Siege/Partien), `eingabe.js` (Antippen, Eingabe-Fenster), `online.js` (Tisch) |
 | `schiffe/` | Teile von Schiffe versenken (Spielstand in `SV.G`, Stand `SV.sc`): `regeln.js` (Flotte, Felder, Platzieren, Versenkt), `computer.js` (wohin der Computer schießt), `spielzug.js` (Aufstellen, Schießen, Wechsel, Spielende, Speichern, Weitermachen), `tipp.js` (Lernhilfe), `anzeige.js` (Meer zeichnen, Effekte), `eingabe.js` (Antippen), `online.js` (Tisch) |
-| `admin/` | Werkzeuge für Josef (nicht ausgeliefert): `check.js` (Prüfung vor Push), `spiele-admin`, Push-Dienst, `sicherung.sh` (jede Nacht 03:15, nach `~/sicherung-spiele/`, 30 Tage) |
+| `admin/` | Werkzeuge für Josef (nicht ausgeliefert): `check.js` (Prüfung vor Push), `spiele-admin` (Accounts, Tickets; Befehle im Kopf von `admin.js`), `push-dienst.js` (Push, Glocke, Rekorde, Titel, Kreise; Aufgaben im Kopf), `entwurf/` (Profilbilder), `sicherung.sh` (jede Nacht 03:15, nach `~/sicherung-spiele/`, 30 Tage) |
 | `firebase/` | Firebase-Regeln, Bau-Skript, Quelle für `firebase.js` (nicht ausgeliefert) |
 | `vorschau/` | Entwürfe (nicht ausgeliefert) |
 | `.claude/skills/` | Anleitungen für Claude (`neues-spiel`, `ui-check`) |

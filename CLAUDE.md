@@ -2,13 +2,16 @@
 
 Gilt zusätzlich zu /home/claude/projekte/CLAUDE.md (Deutsch, duzen, Josef kann nicht programmieren, Stand-Doc pflegen).
 
-## Wo
-- Live: https://josefha-ops.github.io/spiele/ (GitHub Pages, Branch main).
-- Live erst nach Josefs OK (Josef 24.12.2026): Änderungen zuerst im Zweig `werkstatt` (Ordner /home/claude/projekte/spiele-werkstatt),
-  Josef probiert sie am Laptop aus, dann nach main übernehmen und pushen. Anleitung: /home/claude/tools/spiele-test/werkstatt/README.md
-- Live nur, wenn Josef es ausdrücklich sagt (25.12.2026): nicht viele einzelne Updates, Änderungen in der Testversion sammeln. Vorschlagen ist erlaubt.
-- Was Josef in der Testversion dazuschreibt, vor dem Ändern im Chat besprechen (25.12.2026).
-- Stand-Doc „Spiele-App – Stand.md“ im Drive (ID 1q4eei5o1TRNjxN_vNrU6QBofOd_2oJG-Cx_Il-pS4uU): vor größeren Änderungen lesen, nach JEDER Änderung aktualisieren.
+## Wo steht was
+- Live: https://josefha-ops.github.io/spiele/ (GitHub Pages, Branch main). Arbeitsstand: Zweig `werkstatt`, Ordner /home/claude/projekte/spiele-werkstatt.
+- Was dran ist, Bauweg, Live-Gang: /home/claude/tools/spiele-test/PLAN.md. Dateien: `LANDKARTE.md`. Tests: README.txt dort. Werkstatt: werkstatt/README.md dort.
+- Was die App kann: Drive „Spiele-App – Stand.md“ (ID 1q4eei5o1TRNjxN_vNrU6QBofOd_2oJG-Cx_Il-pS4uU). Was wann war: „Spiele-App – Verlauf“.
+- Jede Info nur an EINER Stelle, sonst verweisen (Josef 26.12.2026).
+
+## Live-Gang
+- Änderungen zuerst in Werkstatt und Testversion sammeln. Live nur, wenn Josef es ausdrücklich sagt; vorschlagen ist erlaubt.
+- Was Josef in der Testversion dazuschreibt, vor dem Ändern im Chat besprechen.
+- Vor JEDEM Live-Gang mit Josef besprechen: ob benachrichtigt wird, was drinsteht, nur Glocke oder auch eine Vorstellung in der App.
 
 ## Harte Grenzen
 - Reines HTML/CSS/JavaScript, kein Framework. Nur firebase.js ist gebündelt (`bash firebase/build.sh`).
@@ -23,7 +26,7 @@ Gilt zusätzlich zu /home/claude/projekte/CLAUDE.md (Deutsch, duzen, Josef kann 
 - Wer sieht wen: Aufbau steht oben in `sicht.js`, `kreise.js` und `admin/kreise.js`; gesperrt wird in `firebase/database.rules.json`.
 - Kreisnamen und Einteilung NIE in Code, Commits, Tests im Repo oder Texte der App (Repo ist öffentlich). Nur der Verwalter sieht sie.
 - Neue Funktion, bei der Leute einander sehen oder anschreiben: `sehe()` aus sicht.js benutzen und die Datenbank-Regel mitziehen.
-- Rekorde und Ranglisten sieht jeder; mit Tisch-Code darf jeder mit jedem spielen.
+- Rekorde und Ranglisten sieht jeder; am Tisch darf jeder mit jedem spielen (Tisch-Code, ab v166 QR-Code oder Link).
 
 ## Code-Regeln (Aufräumen, Josef 21.12.2026)
 - Zuerst `LANDKARTE.md` lesen, dann nur die betroffenen Dateien. `firebase.js` nie komplett lesen.
@@ -59,16 +62,13 @@ Gilt zusätzlich zu /home/claude/projekte/CLAUDE.md (Deutsch, duzen, Josef kann 
 - Vor dem Push Screenshot bei 360×640 prüfen (Skill `ui-check`).
 - Keine sichtbaren Erklärtexte (Josef 21.12.2026, Plan Z6): höchstens ein kleines i neben dem Titel (gemeinsamer Baustein info.js: `I.knopf('Text')`, Aussehen steht mit drin, auf jeder Seite vor auth.js eingebunden), Text dahinter höchstens 2 kurze Sätze. Sofort sichtbar bleiben nur Fehlermeldungen, Warnungen (Löschen, Abmelden, Abbrechen), Hinweise, warum etwas gerade nicht geht, und kurze Leer-Meldungen. Gilt für alles Neue.
 
-## Neuerungen bekanntgeben (Josef 21.12.2026, Plan X9)
-- Bei jeder großen Änderung an der App Josef VORHER fragen: kurze Vorstellung in der App, Info in der Glocke, beides oder nichts. Erst besprechen, dann machen.
-- Vor JEDEM Live-Gang besprechen (Josef 25.12.2026): ob benachrichtigt wird, was drinsteht, nur Glocke oder beides.
-
 ## Pflicht vor jedem Push
 1. Neue Dateien in sw.js `FILES` eintragen.
 2. `CACHE` in sw.js ('spiele-vNN'), `VER` in net.js, `APP_VER` in auth.js und `version.json` um 1 erhöhen, alle gleich.
 3. `PATH=/home/claude/tools/node/bin:$PATH node admin/check.js` muss „CHECK OK“ melden. Läuft auch automatisch vor jedem `git push` (Hook `.git/hooks/pre-push`, nicht im Repo; schlägt er fehl, wird nicht gepusht).
 4. Betroffene Tests laufen lassen: /home/claude/tools/spiele-test (siehe README.txt dort; nicht im Repo).
-5. Stand-Doc aktualisieren (Spieletabelle, Zeitstempel). Den Verlauf (Commit, Datum) nur ANHÄNGEN in „Spiele-App – Verlauf“, nicht komplett lesen.
+5. Stand-Doc aktualisieren (nur was die App jetzt kann, keine „LIVE am …“-Einträge; Zeitstempel). Version, Datum, Commit nur im Verlauf ANHÄNGEN
+   (ID 1IB8YcyXRtQV9DOn3M6OpwLi2urlE7yFafFqT0Xb3T2w), ihn nicht komplett lesen.
 6. Josef in Alltagssprache sagen, was sich ändert und was er ausprobieren soll.
 
 ## Skills
