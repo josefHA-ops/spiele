@@ -62,6 +62,15 @@
       ls.set('wa-block', { names: [ich, 'Mitspieler 1', 'Mitspieler 2'], first: 0, start: 20, rules: { ziel: 'genau', drueber: 'drauf' },
         runden: [{ herz: true, st: [3, 2, 0] }, { herz: false, st: [2, 1, 2] }, { herz: true, st: [4, 1, null] }], cur: { herz: false, st: [-1, -1, -1] } });
     },
+    /* Kauderwelsch zu viert an einem Handy, Resi hat vorhin beenden gedrückt: noch 2 Sätze bis zum regulären Ende */
+    'kauderwelsch-schluss'() {
+      const namen = [ich, 'Resi', 'Hans', 'Vroni'];
+      ls.set('net-kauderwelsch', null);
+      ls.set('ablauf:kauderwelsch', { phase: 'spiel', tisch: null, setup: { spieler: namen.map((name, i) => ({ id: 'L' + i, name, art: 'mensch' })), regeln: { edition: 'familie' }, start: 0, tisch: false, runde: 1, lauf: 'lage-kauderwelsch' } });
+      ls.set('buch-gesendet', [...(ls.get('buch-gesendet') || []).filter(x => x !== 'lage-kauderwelsch'), 'lage-kauderwelsch']);
+      ls.set('party-kauderwelsch', { rest: 0, z: { punkte: [2, 1, 2, 0], phase: 'raten', edition: 'familie', boss: 2, war: [2, 2, 1, 1], endet: 1, aus: null, satz: { id: 'F15', kaputt: 'Daasch Tept Ehrb Är' },
+        g: { loesung: 'Da steppt der Bär', tipps: ['Hier ist richtig was los.', 'Zottelig, tanzt aber besser als du.'] } } });
+    },
     /* Kniffel: gleich am Würfeln, allein */
     'kniffel-wuerfeln'() {
       ls.set('ablauf:kniffel', null); ls.set('net-kniffel', null); ls.set('ablauf-allein:kniffel', { leute: [{ id: 'L0', name: ich }], cpus: [], reihe: [], start: 'L0' });

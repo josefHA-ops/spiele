@@ -13,6 +13,7 @@ Regel (Josef, 22.12.2026): Bei jedem neuen Spiel / jeder neuen App hier gleich I
 | Schwindler | eigene Wörter der Familie · Thema wählbar · zwei Schwindler ab 6 Spielern |
 | Wortverbot | Karten zu Bayern/Familie · Schwierigkeitsstufen |
 | Schnellzeichner | mehr Begriffe · Stufen leicht/schwer · Bildergalerie am Ende · dickere/dünnere Stifte |
+| Kauderwelsch | Sätze nach Josefs Urteil über die 20 Testsätze: Familie 4×50, FSK 18 8×50 · Sätze aus der Familie einreichen |
 | Schätzmeister | Fragen jährlich neu erzeugen und prüfen (fragen/) · mehr Themen · Schwierigkeitsstufe (nur sehr Bekanntes) |
 | Sudoku | Schwierigkeit wählbar · Rätsel des Tages: Rangliste der Familie |
 | Minenfeld | größere Felder zum Zoomen · Feld des Tages (wie Sudoku/Wortraten, tages.js) · Zeitwertung als Spielart |
