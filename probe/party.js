@@ -1,4 +1,4 @@
-/* Gemeinsamer Rahmen der Partyspiele (Schwindler, Wortverbot, Schnellzeichner, Schätzmeister).
+/* Gemeinsamer Rahmen der Partyspiele (Schwindler, Wortverbot, Schnellzeichner, Schätzmeister, Kauderwelsch).
    Läuft über ablauf.js: am Tisch mit eigenen Handys oder an EINEM Handy zum Weitergeben.
    Party.spiel({
      id, name, min, max, so:[…], optionen:[…],
@@ -10,6 +10,8 @@
      dran(z)                    → Spieler, der gerade an der Reihe ist, sonst -1
      zeit(z, api)               Uhr abgelaufen · nach(z, ich, p, api) nach dem Zeichnen · funk(z, i, d) → true (laufende Daten, z. B. Striche)
      neustartRunde(z)           Spieler wurde rausgenommen: laufende Runde neu beginnen
+     entfernt(z, i)             davor: eigene Listen je Spieler um Platz i kürzen (punkte macht der Rahmen)
+     info() / gastInfo(cid, d)  Gast schickt beim Dazukommen etwas mit (z. B. bekannte Sätze) / Gastgeber nimmt es an
    })
    api: nm(i), tisch, n, darf(i, k) (darf der Tippende für Spieler k handeln?), uhr(ms), sag(text). Ende: z.phase='schluss'.
    Knöpfe: data-a="aktion" data-v="wert"; data-lies="k" nimmt den Inhalt von <input data-k="k">. */
@@ -27,11 +29,11 @@ function zieh(name,liste){
 function spiel(S){
   const A=Ablauf,KEY='party-'+S.id,G=()=>A.tisch&&!A.host;
   let z=null,laeuft=false,ende=0,offen='',mein=null,hk=null,seq=0,letzte=0,syncNr=0;
-  const keys={};
+  const keys={},meldeSchluessel=k=>Net.send({t:'key',k,info:S.info?S.info():null});
   let feiert=null;
   const nm=i=>A.name(i)||('Spieler '+(i+1));
   const api={nm,esc,zieh,misch,get tisch(){return A.tisch},get n(){return z?z.punkte.length:0},
-    darf:(i,k)=>A.tisch?i===k:(i===-1||i===k),uhr:ms=>{ende=ms?Date.now()+ms:0},sag:t=>Live.ereignis(t),
+    cid:i=>A.setup.spieler[i]&&A.setup.spieler[i].cid,darf:(i,k)=>A.tisch?i===k:(i===-1||i===k),uhr:ms=>{ende=ms?Date.now()+ms:0},sag:t=>Live.ereignis(t),
     get rest(){return ende?Math.max(0,Math.ceil((ende-Date.now())/1000)):0},get restMs(){return ende?Math.max(0,ende-Date.now()):0},funk:d=>funk(d),zeichne:()=>render()};
   const save=()=>{if(!G()&&z)try{localStorage.setItem(KEY,JSON.stringify({z,rest:ende?ende-Date.now():0}))}catch(e){}};
   const offenZ=()=>{const o=Object.assign({},z);delete o.g;o.rest=ende?Math.max(0,ende-Date.now()):0;return o};
@@ -106,17 +108,17 @@ function spiel(S){
   A.spiel({id:S.id,net:S.id,name:S.name,min:S.min,max:S.max,einHandy:S.max,cpu:null,so:S.so,optionen:S.optionen||[],naechste:'reihum',
     rundenText:'Wer anfängt, wechselt jedes Spiel.',
     start:neuStart,
-    gast(){laeuft=true;z=null;mein=null;ende=0;render();Geheim.schluessel().then(k=>Net.send({t:'key',k}))},
+    gast(){laeuft=true;z=null;mein=null;ende=0;render();Geheim.schluessel().then(meldeSchluessel)},
     fortsetzen(){try{const d=JSON.parse(localStorage.getItem(KEY));if(!d||!d.z||d.z.punkte.length!==A.setup.spieler.length)return false;
       z=d.z;laeuft=true;ende=d.rest>0?Date.now()+d.rest:0;offen='';if(S.uhrStart)S.uhrStart(z,api);render();sync();melden();return true}catch(e){return false}},
-    entfernen(i){if(!z)return;z.punkte.splice(i,1);api.uhr(0);offen='';S.neustartRunde(z,api);update()},
+    entfernen(i){if(!z)return;z.punkte.splice(i,1);if(S.entfernt)S.entfernt(z,i);api.uhr(0);offen='';S.neustartRunde(z,api);update()},
     weiter(){render();sync()}});
   if(A.tisch){
     Net.on('join',()=>{if(A.host&&laeuft)sync()});
     Net.on('msg',async(d,from)=>{
       if(A.host){
         if(!from)return;
-        if(d.t==='key'){keys[from.cid]=d.k;sync();return}
+        if(d.t==='key'){keys[from.cid]=d.k;if(S.gastInfo)S.gastInfo(from.cid,d.info);sync();return}
         const i=A.idx(from.cid);if(i<0||!z||!laeuft||A.pausiert)return;
         if(d.t==='act'&&S.aktion(z,i,d.a,d.v,api))update();
         if(d.t==='funk'&&S.funk&&S.funk(z,i,d.d)){save();S.empfang&&S.empfang(z,d.d);Net.send({t:'funk',d:d.d,von:from.cid})}
@@ -126,7 +128,7 @@ function spiel(S){
         const box=d.p&&d.p[Net.cid],geheim=box?await Geheim.auf(d.hk,box):null;
         if(d.nr<letzte)return;
         z=d.z;laeuft=true;ende=z.rest?Date.now()+z.rest:0;if(geheim)mein=geheim;
-        if(!box&&A.ich>=0)Geheim.schluessel().then(k=>Net.send({t:'key',k}));
+        if(!box&&A.ich>=0)Geheim.schluessel().then(meldeSchluessel);
         render();
       }
     });

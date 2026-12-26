@@ -1,5 +1,20 @@
 [
  {
+  "id": "v166-kauderwelsch",
+  "titel": "Neues Spiel: Kauderwelsch",
+  "text": "Kaputte Sätze laut vorlesen, bis jemand den echten Satz hört. Drin sind nur die 20 Testsätze. Schreib dazu, welche zu leicht, zu schwer oder nicht lustig sind. „Kurz vor Schluss“ zeigt das Beenden.",
+  "seiten": [
+   [
+    "Von Anfang an",
+    "kauderwelsch.html"
+   ],
+   [
+    "Kurz vor Schluss",
+    "kauderwelsch.html?lage=kauderwelsch-schluss"
+   ]
+  ]
+ },
+ {
   "id": "v166-watten-block",
   "titel": "Watten: Nur Block",
   "text": "Für echte Karten: oben „Nur Block“ wählen, Namen eintragen, Los. Nach jedem Spiel tippst du bei jedem die Stiche an oder „raus“, die App rechnet. „Kurz vor Schluss“ ist eine fertige Situation.",
