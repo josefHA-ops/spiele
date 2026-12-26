@@ -60,14 +60,14 @@ Gilt zusätzlich zu /home/claude/projekte/CLAUDE.md (Deutsch, duzen, Josef kann 
   „Schütteln oder tippen?“, darunter aufklappbar die Stärken, Standard Mittel, für alle.
 - Führt ein Knopf zu einer Stelle weiter unten/oben (Josef 23.12.): immer `hinzeigen()` aus hinzeigen.js (mittig, 3 s goldener Rahmen).
 - Gemeinsame Anpassungen gehören in ui.css, nicht in jede Seite einzeln.
-- Vor dem Push Screenshot bei 360×640 prüfen (Skill `ui-check`).
+- Vor dem Push bei sichtbaren Änderungen Screenshot bei 360×640 prüfen (Skill `ui-check`).
 - Keine sichtbaren Erklärtexte (Josef 21.12.2026, Plan Z6): höchstens ein kleines i neben dem Titel (gemeinsamer Baustein info.js: `I.knopf('Text')`, Aussehen steht mit drin, auf jeder Seite vor auth.js eingebunden), Text dahinter höchstens 2 kurze Sätze. Sofort sichtbar bleiben nur Fehlermeldungen, Warnungen (Löschen, Abmelden, Abbrechen), Hinweise, warum etwas gerade nicht geht, und kurze Leer-Meldungen. Gilt für alles Neue.
 
 ## Pflicht vor jedem Push
 1. Neue Dateien in sw.js `FILES` eintragen.
 2. `CACHE` in sw.js ('spiele-vNN'), `VER` in net.js, `APP_VER` in auth.js und `version.json` um 1 erhöhen, alle gleich.
 3. `PATH=/home/claude/tools/node/bin:$PATH node admin/check.js` muss „CHECK OK“ melden. Läuft auch automatisch vor jedem `git push` (Hook `.git/hooks/pre-push`, nicht im Repo; schlägt er fehl, wird nicht gepusht).
-4. Betroffene Tests laufen lassen: /home/claude/tools/spiele-test (siehe README.txt dort; nicht im Repo).
+4. `python3 /home/claude/tools/spiele-test/test.py` (nur die betroffenen Tests; `alles` vor dem Live-Gang). Beim Bauen nicht mehr testen als nötig, siehe README.txt dort.
 5. Stand-Doc aktualisieren (nur was die App jetzt kann, keine „LIVE am …“-Einträge; Zeitstempel). Version, Datum, Commit nur im Verlauf ANHÄNGEN
    (ID 1IB8YcyXRtQV9DOn3M6OpwLi2urlE7yFafFqT0Xb3T2w), ihn nicht komplett lesen.
 6. Josef in Alltagssprache sagen, was sich ändert und was er ausprobieren soll.
