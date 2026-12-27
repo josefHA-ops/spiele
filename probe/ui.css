@@ -53,3 +53,13 @@ body .felt .acts .btn{background:#fff;border-color:#fff;color:var(--band,#10233a
 .schuettel p{margin:6px 2px 0;font-size:15px}.schuettel p:empty{display:none}
 /* Lange Namen aus einem Wort passen sonst nicht neben „Regeln“ und ☰ */
 @media (max-width:400px){header h1.lang.lang{font-size:16px!important}}
+/* Schütteln als Feld links im Würfel-Knopf (schuetteln.js, „imKnopf“) */
+.dact{position:relative;align-items:center}
+.dact .btn.mit-sk{flex:1 1 100%;padding-left:66px;padding-right:66px}
+.sk{position:absolute;left:8px;top:2px;bottom:6px;z-index:2;width:66px;display:flex;align-items:center;justify-content:center;gap:5px;padding:0;border:0;border-right:2px solid #0004;background:none;color:#000a;font-size:18px;cursor:pointer}
+.sk i{display:flex;align-items:flex-end;gap:2px}.sk u{width:4px;height:8px;background:currentColor;opacity:.25}.sk u:nth-child(2){height:12px}.sk u:nth-child(3){height:16px}
+.sk[data-st=leicht] u:nth-child(1),.sk[data-st=mittel] u:nth-child(-n+2),.sk[data-st=fest] u{opacity:1}
+.sk-wahl{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;justify-content:center;background:var(--card);padding:0 8px}
+.sk-wahl div{display:flex;gap:6px}.sk-wahl button{flex:1 1 auto;min-height:46px;padding:0 4px;font:inherit;font-size:16px;font-weight:600;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;cursor:pointer}
+.sk-wahl [aria-pressed=true]{background:#f4b41a;border-color:#f4b41a;color:#2a1c00}
+.sk-wahl p{margin:2px 0 0;font-size:14px;text-align:center}.sk-wahl p:empty{display:none}
