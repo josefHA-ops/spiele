@@ -48,8 +48,8 @@ label input{display:block;width:100%;min-height:46px;font-size:17px;padding:0 10
 .bd .c:nth-child(odd){background:var(--sea2)}
 .bd .c.ship{background:var(--ship)}
 .bd .c.hit{background:var(--hit)}
-.bd .c.sk{background:var(--sunk)}
-.bd .c.hit::after,.bd .c.sk::after{content:"";position:absolute;inset:22%;background:linear-gradient(45deg,transparent 42%,#fff 42% 58%,transparent 58%),linear-gradient(-45deg,transparent 42%,#fff 42% 58%,transparent 58%)}
+.bd .c.versenkt{background:var(--sunk)}
+.bd .c.hit::after,.bd .c.versenkt::after{content:"";position:absolute;inset:22%;background:linear-gradient(45deg,transparent 42%,#fff 42% 58%,transparent 58%),linear-gradient(-45deg,transparent 42%,#fff 42% 58%,transparent 58%)}
 .bd .c.miss::after{content:"";position:absolute;inset:36%;border-radius:50%;background:var(--ink);opacity:.55}
 .bd .c.auto::after{opacity:.2}
 .bd .c.last{outline:3px solid var(--acc);outline-offset:-3px;z-index:1}

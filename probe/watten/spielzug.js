@@ -1,14 +1,14 @@
 // Watten – Spielablauf: Geben, Tauschen, Aussteigen, Karte spielen, Stich, Spielende; Schrittsteuerung und Aktionen.
 (function (WA) {
   const K = Karten, A = Ablauf;
-  const { mult, R, ledVon, power, winner, legal, nextActive, tauschMax, foldGrund, canFold, zielErreicht, anwenden, sortHand, istUp } = WA;
+  const { mult, ledVon, power, winner, legal, nextActive, tauschMax, foldGrund, canFold, zielErreicht, sortHand, istUp } = WA;
   const { botDecide, botCard } = WA, { KRIT, kritIdx, istKrit } = KB;
 const sag=(p,t)=>Live.sag&&Live.sag(p,t),warte=ms=>Math.max(ms,Live.sagRest?Live.sagRest()+300:0);
 /* ---------- Ablauf ---------- */
 function newGame(su){
   const n=su.spieler.length,r=su.regeln||{};
   WA.g={v:3,n,names:su.spieler.map(x=>x.name),human:su.spieler.map(x=>x.art==='mensch'),
-     rules:{tausch:r.tausch!=='nein',ziel:r.ziel==='null'?'null':'genau',drueber:r.drueber==='bleibt'?'bleibt':'drauf'},
+     rules:{tausch:r.tausch!=='nein'},
      score:Array(n).fill(+su.regeln.start||20),outRow:Array(n).fill(0),
      dealer:(su.start+n-1)%n,handNo:0,log:[]};   // wer anfängt, ist im 1. Spiel als Erster dran
   deal();WA.gSave();WA.render();step();
@@ -64,12 +64,12 @@ function collect(){
   handEnde(WA.g.names.map((_,p)=>WA.g.folded[p]?null:(WA.g.won[p]?-WA.g.won[p]*m:5*m)));
 }
 function handEnde(res){
-  const alt=WA.g.score.slice();res.forEach((d,p)=>{if(d!==null)anwenden(p,d)});
+  const alt=WA.g.score.slice();res.forEach((d,p)=>{if(d!==null)WA.g.score[p]+=d});
   WA.g.folded.forEach((f,p)=>{if(!f)WA.g.outRow[p]=0});
   WA.g.log.push({ts:WA.g.ts,up:WA.g.up,res,score:WA.g.score.slice(),alt,aus:WA.g.aussetzer});
   if(zielErreicht()){
-    const z=R().ziel,min=Math.min(...WA.g.score);
-    WA.g.winners=WA.g.names.map((_,p)=>p).filter(p=>z==='genau'?WA.g.score[p]===0:WA.g.score[p]===min);
+    const min=Math.min(...WA.g.score);
+    WA.g.winners=WA.g.names.map((_,p)=>p).filter(p=>WA.g.score[p]===min);
     WA.g.phase='over';
     if(!WA.GAST()){WA.g.winners.forEach(p=>{const nm=WA.g.names[p];WA.cfg.wins[nm]=(WA.cfg.wins[nm]||0)+1});WA.saveCfg()}
   }else WA.g.phase='handend';

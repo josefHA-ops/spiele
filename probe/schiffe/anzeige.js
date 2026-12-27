@@ -8,7 +8,7 @@ function boardHTML(pl,o){
   let h=`<div class="bd${o.small?' sm':''}${o.cls?' '+o.cls:''}" ${o.style?`style="${o.style}"`:''} role="group" aria-label="${o.label}"><span class="lb"></span>${[...L].map(l=>`<span class="lb">${l}</span>`).join('')}`;
   for(let r=0;r<10;r++){h+=`<span class="lb">${r+1}</span>`;
     for(let c=0;c<10;c++){const i=r*10+c,si=pl.at[i],v=pl.shots[i];let k='c';
-      if(v===2)k+=sunk(pl,si)?' sk':' hit';else if(v)k+=' miss'+(v===3?' auto':'');else if(si>=0&&o.reveal)k+=' ship';
+      if(v===2)k+=sunk(pl,si)?' versenkt':' hit';else if(v)k+=' miss'+(v===3?' auto':'');else if(si>=0&&o.reveal)k+=' ship';
       if(o.last===i)k+=' last';if(o.prev&&o.prev.includes(i))k+=o.bad?' bad':' prev';
       h+=`<button class="${k}" data-b="${o.id}" data-i="${i}" aria-label="${coord(i)}${v===2?' Treffer':v?' Wasser':''}" ${o.click&&(!v||o.id==='setup')?'':'disabled'}></button>`}}
   return h+'</div>';

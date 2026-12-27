@@ -57,9 +57,9 @@
     'watten-block'() {
       ls.set('net-watten', null);
       ls.set('ablauf:watten', { phase: 'spiel', tisch: null, setup: { spieler: [ich, 'Mitspieler 1', 'Mitspieler 2'].map((name, i) => ({ id: 'L' + i, name, art: 'mensch' })),
-        regeln: { art: 'block', ziel: 'genau', drueber: 'drauf' }, start: 1, tisch: false, runde: 1, lauf: 'lage-watten' } });
+        regeln: { art: 'block' }, start: 1, tisch: false, runde: 1, lauf: 'lage-watten' } });
       ls.set('buch-gesendet', [...(ls.get('buch-gesendet') || []).filter(x => x !== 'lage-watten'), 'lage-watten']);   // Probe-Ergebnis nicht ins echte Spielebuch
-      ls.set('wa-block', { names: [ich, 'Mitspieler 1', 'Mitspieler 2'], first: 0, start: 20, rules: { ziel: 'genau', drueber: 'drauf' },
+      ls.set('wa-block', { names: [ich, 'Mitspieler 1', 'Mitspieler 2'], first: 0, start: 20,
         runden: [{ herz: true, st: [3, 2, 0] }, { herz: false, st: [2, 1, 2] }, { herz: true, st: [4, 1, null] }], cur: { herz: false, st: [-1, -1, -1] } });
     },
     /* Kauderwelsch zu viert an einem Handy, Beenden ist schon gedrückt: noch 2 Sätze, dann kommt das Fenster */

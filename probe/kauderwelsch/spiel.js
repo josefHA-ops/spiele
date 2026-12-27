@@ -84,10 +84,14 @@ function sieger(z,nm){
 const liste=(z,api)=>`<div class="kwl${z.punkte.length>4?' zwei':''}">${z.punkte.map((p,i)=>i).sort((a,b)=>z.punkte[b]-z.punkte[a]).map(i=>
   `<div${z.aus&&z.aus.wer===i?' class="gut"':''}>${punkt(i,api)}<b>${api.esc(api.nm(i))}</b><span>${z.punkte[i]}</span></div>`).join('')}</div>`;
 
+/* Vor dem ersten Satz (Josef 27.12.2026): wer Rundenboss ist und wer rät; los geht es, wenn der Rundenboss auf „Starten“ tippt */
 function ansichtStart(z,ich,api){
-  const {esc,nm}=api,darf=!api.tisch||ich===z.boss,du=api.tisch&&darf;
-  return seite(blase('<p class="satz">Hähwas Hassch Tuhg Sahkt</p>','voll')+figur(`<p class="ruf">${du?'Du bist':esc(nm(z.boss))+' ist'} der erste Rundenboss</p>`,'gross'),
-    darf?`<button class="knopf voll" data-a="los">${api.tisch?'Los':'Ich bin '+esc(nm(z.boss))+': Los'}</button>`:'');
+  const {esc,nm}=api,darf=!api.tisch||ich===z.boss,rater=z.war.map((_,i)=>i).filter(i=>i!==z.boss),chef=esc(nm(z.boss));
+  const wer=i=>`<span>${punkt(i,api)}${esc(nm(i))}</span>`;
+  const text=api.tisch&&ich>=0?(darf?'Du bist Rundenboss!':'Du musst raten!'):`${chef} fängt an`;
+  return seite(blase(`<p class="rolle">👑 Rundenboss</p><p class="leute chef">${wer(z.boss)}</p><p class="rolle">${rater.length>1?'Raten müssen':'Raten muss'}</p>
+    <p class="leute">${rater.map(wer).join('')}</p>`,'voll start')+figur(`<p class="ruf">${text}</p>`,'gross anfang'),
+    darf?`<button class="knopf voll" data-a="los">${api.tisch?'Starten':`Ich bin ${chef}: Starten`}</button>`:`<p class="leise">Warte auf ${chef} …</p>`,z.war.length>4?'viele':'');
 }
 /* Rundenboss: Lösung, kaputter Satz, Tipps, Knöpfe (Josef 26.12.). Am einen Handy hält er es selbst und liest vor. */
 function ansichtRaten(z,ich,p,api){
