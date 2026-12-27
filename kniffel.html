@@ -110,6 +110,7 @@ thead th.turn{background:light-dark(#fff4cc,#3a3000)}
 #dicebox .eintrag{margin:8px 10px 2px;text-align:center;font-size:24px;line-height:1.3;font-weight:600}#dicebox .eintrag b{font-size:30px}
 #dicebox .tipp{color:light-dark(#8a5a00,#ffd166)}
 #dicebox .dact{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:6px 10px 10px}
+@media(max-height:860px){#dicebox .dact{padding:2px 10px 4px}#dicebox .note{margin:10px 10px 2px}}   /* 27.12.: Block passt bei 390×820 */
 #dicebox .dact .btn{min-width:0;flex:1 1 40%;min-height:48px;font-size:19px}
 #dicebox .dact .btn.klein{flex-basis:100%;min-height:40px;font-size:16px}
 @media(max-height:700px){#dicebox{position:sticky;top:42px;z-index:4;box-shadow:0 4px 10px #0003}#dicebox .wer{font-size:18px;padding:3px 10px}#dicebox .dz{padding:6px 8px 0}#dicebox .dz button{width:min(52px,14vw);height:min(52px,14vw)}#dicebox .note{margin:8px 10px 2px;font-size:15px}#dicebox .dact{padding:4px 10px 6px}#dicebox .dact .btn{min-height:44px}}   /* 20.12.: kleine Handys – Würfel bleiben oben stehen, der Block scrollt darunter */
@@ -158,7 +159,7 @@ tr.luecke td,tr.luecke th{height:6px;padding:0;border:0;background:none}   /* Ti
 /* Kniffel – Block + digitale Würfel. Ein gemeinsamer Spielstand (Partie p) beim Gastgeber bzw. allein auf diesem Handy.
    p = {id,nr,created,names,s:[{feld:wert}],ord,cids,digital,tipps,w:{dice,held,rolls,wurf,pick,last,antrag}} */
 const A=Ablauf,GAST=()=>A.tisch&&!A.host;
-Schuetteln.an({knopf:'#roll',nach:'#dicebox'});
+Schuetteln.an({knopf:'#roll',nach:'#dicebox',unter:'#game'});   // unter dem Block: oben fehlte der Platz (Josef 27.12.)
 KN.parts={};KN.cur=null;KN.akt=null;KN.gemeldet=null;KN.undo=[];KN.wurfGesehen=-1;KN.ctx=null;
 try{KN.akt=localStorage.getItem('kniffel-akt')}catch(e){}
 KN.loadLocal();KN.cur=KN.akt&&KN.parts[KN.akt]?KN.akt:null;
