@@ -46,7 +46,7 @@ function renderDice(){
   let knopf='';
   if(darf){
     if(w.pick)knopf=`<button class="btn main" id="enter" ${v?'':'hidden'}>Eintragen (${v})</button><button class="btn" id="strike">Streichen</button>${A.tisch&&andere(p,t).length?'<button class="btn klein" id="antrag">Abweichung beantragen</button>':''}`;
-    else knopf=`<button class="btn main" id="roll" ${w.rolls>=3?'disabled':''}>${w.rolls?w.rolls>=3?'Feld im Block antippen':'Nochmal würfeln':'Würfeln'}</button>`;
+    else knopf=`<button class="btn main" id="roll" ${w.rolls>=3?'disabled':''}>${w.rolls?w.rolls>=3?'Feld im Block antippen':`Nochmal (${w.rolls+1}/3)`:'Würfeln'}</button>`;
   }
   const tk=p.tipps&&w.rolls&&darf&&!w.pick?tipp(p,t):null;
   let info;
