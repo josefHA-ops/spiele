@@ -1,4 +1,4 @@
-/* Nur Testversion (Josef 27.12.2026): 20 neue Kauderwelsch-Sätze zum Durchspielen, Aufruf kauderwelsch.html?lage=kauderwelsch-neu.
+/* Nur Testversion (Josef 27.12.2026): 20 neue Kauderwelsch-Sätze zum Durchspielen, Aufruf kauderwelsch-neu.html.
    Ersetzt nur hier die Satzliste. Nach jedem Satz drei Knöpfe (zu leicht / gut / zu schwer), dazu wird die Zeit gemerkt
    → users/<uid>/daten/testversion, Eintrag „kw-paket1“ (liest Claude am NUC). */
 (() => {
@@ -24,25 +24,26 @@
     ["X90", "Hinauf Zugaben Wirds Wischen Vieh Rund Fünfte Fummel", "Im Aufzug haben wir zwischen vier und fünf gefummelt", "Dann ging im falschen Moment die Tür auf.", "Es geht um zwei, die nicht bis zur Wohnung warten konnten."],
     ["X98", "Dass Wonne Möbel Schaukel Deute Fährt Dichte Klang Samt", "Das Wohnmobil schaukelt heute verdächtig langsam", "Der Nachbar dreht das Radio lauter.", "Es geht um Sex auf dem Campingplatz."]
   ];
-  const VOR = 1000, KEY = 'kauderwelsch-gesehen2', LOG = 'kw-paket1', P = document.createElement('div');
+  const VOR = 1000, LOG = 'kw-paket1', P = document.createElement('div'), M = document.createElement('div');
   const lies = k => { try { return JSON.parse(localStorage.getItem(k)) || {} } catch (e) { return {} } };
-  /* Plätze 1001–1020: So stören weder eigene noch fremde „kenn ich schon“-Listen. Die leeren Plätze davor gelten als gesehen. */
-  const text = 'x|x|x|x\n'.repeat(VOR) + SAETZE.map(s => s.slice(1).join('|')).join('\n');
+  /* Kennungen F1001–F1020, damit alte „kenn ich schon“-Listen nicht stören: spiel.js liest die Liste mit split/filter/map */
+  const text = { split: () => ({ filter: () => ({ map: f => SAETZE.map((x, i) => f(x.slice(1).join('|'), VOR + i)) }) }) };
   Object.defineProperty(window, 'KAUDERWELSCH', { get: () => ({ familie: text, fsk18: '' }), set() { } });
-  const g = lies(KEY); if (!g.paket1) { const neu = { paket1: 1 }; for (let i = 1; i <= VOR; i++) neu['F' + i] = 9e9; localStorage.setItem(KEY, JSON.stringify(neu)) }
   const log = lies(LOG); let jetzt = null, warte = null;
   async function sichern() {
     localStorage.setItem(LOG, JSON.stringify(log));
     try { const { F, db, auth } = await import(new URL('fb.js', location.href)); await auth.authStateReady(); const u = auth.currentUser; if (!u || u.isAnonymous) return;
       await F.setDoc(F.doc(db, 'users', u.uid, 'daten', 'testversion'), { v: { [LOG]: { text: JSON.stringify(log), t: Date.now() } } }, { merge: true }) } catch (e) { console.warn('Kauderwelsch-Probe', e) }
   }
+  M.id = 'kw-marke'; M.textContent = '🧪 Neue Probesätze';
   P.id = 'kw-urteil'; P.hidden = true;
   P.innerHTML = `<style>#kw-urteil:not([hidden]){position:fixed;left:0;right:0;top:0;z-index:90;display:flex;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 10px 10px;background:#24123a}
+#kw-marke{position:fixed;left:50%;bottom:calc(4px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:91;padding:2px 12px;border-radius:12px;background:#ff8a00;color:#1d1200;font:700 14px Atkinson Hyperlegible Next,system-ui,sans-serif;pointer-events:none}
 #kw-urteil button{flex:1;min-height:48px;border:0;border-radius:24px;background:#ffd23f;color:#24123a;font:700 17px Atkinson Hyperlegible Next,system-ui,sans-serif}</style>
 <button data-u="leicht">Zu leicht</button><button data-u="gut">Gut</button><button data-u="schwer">Zu schwer</button>`;
   P.onclick = e => { const b = e.target.closest('[data-u]'); if (!b || !warte) return; log[warte].urteil = b.dataset.u; warte = null; P.hidden = true; sichern() };
   function schau() {
-    const box = document.querySelector('#inhalt'); if (!box) return; if (!P.isConnected) document.body.append(P);
+    const box = document.querySelector('#inhalt'); if (!box) return; if (!P.isConnected) document.body.append(P, M); M.hidden = !!box.querySelector('.satz');
     const alt = box.querySelector('.alt'), satz = box.querySelector('.satz'), finde = e => e && SAETZE.find(s => s[1] === e.textContent);
     const a = finde(alt), s = !alt && finde(satz);
     if (s && (!jetzt || jetzt.id !== s[0])) { jetzt = { id: s[0], t: Date.now() }; warte = null; P.hidden = true }
