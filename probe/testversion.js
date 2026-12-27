@@ -49,6 +49,7 @@
   /* Wer nur über einen Testtisch hier ist, kommt nach dem Tisch von selbst zurück in die echte App */
   let warDa = false;
   if (holen.call(ss, AN) === 'tisch') setInterval(() => { const da = !!localStorage.getItem('tisch'); if (warDa && !da) { warDa = false; setTimeout(beenden, 2000) } else if (da) warDa = true }, 1000);
+  if (/\/kauderwelsch\.html$/.test(location.pathname) && !q.has('lage')) document.write('<script src="kauderwelsch-probe.js"></' + 'script>');   // Probesätze (admin/entwurf)
   if (q.has('lage')) document.write('<script src="testlagen.js"></' + 'script>');   // fertige Spielsituation
 
   /* Schrift zum Ausprobieren: Die neue Schrift wird unter dem Namen der alten geladen, so ändert sich alles auf einmal */

@@ -71,8 +71,6 @@
       ls.set('party-kauderwelsch', { rest: 0, z: { punkte: [2, 1, 2, 0], phase: 'raten', edition: 'familie', boss: 2, war: [2, 2, 1, 1], endet: 1, aus: null, satz: { id: 'F15', kaputt: 'Daasch Tept Ehrb Är' },
         g: { loesung: 'Da steppt der Bär', tipps: ['Hier ist richtig was los.', 'Zottelig, tanzt aber besser als du.'] } } });
     },
-    /* Kauderwelsch: 20 neue Sätze zum Durchspielen (admin/entwurf/kauderwelsch-probe.js) */
-    'kauderwelsch-neu'() { document.write('<script src="kauderwelsch-probe.js"></' + 'script>') },
     /* Stiche, letzte Runde mit 15 Karten: ich sage an (16 Knöpfe, muss auf kleine Handys passen) */
     'stiche-15'() {
       laeuft('stiche', ['Hans', 'Resi'], { hook: false });
