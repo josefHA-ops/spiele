@@ -71,6 +71,14 @@
       ls.set('party-kauderwelsch', { rest: 0, z: { punkte: [2, 1, 2, 0], phase: 'raten', edition: 'familie', boss: 2, war: [2, 2, 1, 1], endet: 1, aus: null, satz: { id: 'F15', kaputt: 'Daasch Tept Ehrb Är' },
         g: { loesung: 'Da steppt der Bär', tipps: ['Hier ist richtig was los.', 'Zottelig, tanzt aber besser als du.'] } } });
     },
+    /* Stiche, letzte Runde mit 15 Karten: ich sage an (16 Knöpfe, muss auf kleine Handys passen) */
+    'stiche-15'() {
+      laeuft('stiche', ['Hans', 'Resi'], { hook: false });
+      const d = []; for (let s = 0; s < 4; s++) for (let v = 1; v <= 13; v++) d.push({ s, r: v });
+      ls.set('sp-game', { n: 3, names: [ich, 'Hans', 'Resi'], human: [true, false, false], round: 15, max: 15, v2: 1, hook: false, dealer: 2, turn: 0, leader: 0, phase: 'bid',
+        hands: [0, 1, 2].map(i => d.filter((_, j) => j % 3 === i).slice(0, 15)), bids: [null, null, null], won: [0, 0, 0], trick: [], trump: { s: 2, r: 5 }, ts: 2,
+        hist: [], msg: '' });
+    },
     /* Kniffel: gleich am Würfeln, allein */
     'kniffel-wuerfeln'() {
       ls.set('ablauf:kniffel', null); ls.set('net-kniffel', null); ls.set('ablauf-allein:kniffel', { leute: [{ id: 'L0', name: ich }], cpus: [], reihe: [], start: 'L0' });
