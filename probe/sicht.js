@@ -8,6 +8,10 @@ export async function sehe(F, R, uid) {
   await Promise.all(Object.keys(k).filter(id => k[id] === 'ja' && !s.has(id)).map(id => F.get(R('online/' + id)).then(() => s.add(id), () => { })));
   return s;
 }
+/* Wer gilt als online (Josef 27.12.)? Im Hintergrund noch 10 Minuten (weg = seit wann). Im Vordergrund meldet sich das Gerät
+   alle 5 Minuten (t); bleibt das 15 Minuten aus, ist es ein hängengebliebener Eintrag. */
+export const WEG_NACH = 10 * 60e3, PULS = 5 * 60e3;
+export const istDa = (x, jetzt) => !!x && (x.weg ? jetzt - x.weg < WEG_NACH : jetzt - (x.t || 0) < 3 * PULS);
 /* Laufend: ruft f(online) auf, online = { <uid>: Geräte } nur für sichtbare Leute. Rückgabe beendet alles. */
 export function beobachte(F, R, uid, f) {
   let sieht = {}, kennen = {}, aus = false; const lauscher = {}, da = {};
