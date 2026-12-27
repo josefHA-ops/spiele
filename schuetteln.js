@@ -31,10 +31,10 @@ window.Schuetteln = (() => {
   }
   const D = window.DeviceMotionEvent, fragt = !!D && typeof D.requestPermission === 'function';   // iPhone: erst nach Antippen erlaubt
   const hoeren = () => { if (!hoert) { hoert = true; addEventListener('devicemotion', ruck) } };
-  const melde = t => { const s = zeile ? zeile.querySelector('[role=status]') : $('.sk-wahl p'); if (s) s.textContent = t };
+  const melde = t => { const s = zeile ? zeile.querySelector('[role=status]') : $('.schuettel-wahl p'); if (s) s.textContent = t };
   function setze(s) { stufe = s; try { localStorage.setItem(KEY, s) } catch (e) { } zeig() }
   function zeig() {
-    if (!zeile) { const k = $('.sk'), w = $('.sk-wahl'); if (k) k.dataset.st = eintrag()[0];
+    if (!zeile) { const k = $('.schuettel-knopf'), w = $('.schuettel-wahl'); if (k) k.dataset.st = eintrag()[0];
       if (w) w.querySelectorAll('[data-st]').forEach(b => b.setAttribute('aria-pressed', b.dataset.st === eintrag()[0])); return }
     zeile.querySelector('.jetzt').textContent = eintrag()[1];
     zeile.querySelectorAll('[data-st]').forEach(b => b.setAttribute('aria-pressed', b.dataset.st === eintrag()[0]));
@@ -55,12 +55,12 @@ window.Schuetteln = (() => {
   /* „imKnopf“ (Josef 27.12., Beispiel C): statt der Zeile ein Feld links im Würfel-Knopf; antippen legt die Stärken über den Knopf.
      Der Würfelkasten wird bei jedem Zug neu geschrieben, darum setzt ein Beobachter das Feld jedes Mal wieder ein. */
   function feld() {
-    const k = $(S.knopf); if (!k || k.parentElement.querySelector('.sk')) return;
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'sk'; b.setAttribute('aria-label', 'Schütteln oder tippen?');
+    const k = $(S.knopf); if (!k || k.parentElement.querySelector('.schuettel-knopf')) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'schuettel-knopf'; b.setAttribute('aria-label', 'Schütteln oder tippen?');
     b.innerHTML = '📳<i aria-hidden="true"><u></u><u></u><u></u></i>';
     k.classList.add('mit-sk'); k.before(b); zeig();
     b.onclick = e => { e.stopPropagation();
-      const w = document.createElement('div'); w.className = 'sk-wahl';
+      const w = document.createElement('div'); w.className = 'schuettel-wahl';
       w.innerHTML = `<div>${STUFEN.map(([id, n]) => `<button type="button" data-st="${id}">${n}</button>`).join('')}</div><p role="status"></p>`;
       b.parentElement.append(w); zeig();
       w.onclick = async ev => { ev.stopPropagation(); const t = ev.target.closest('[data-st]'); if (!t) return w.remove();
@@ -72,7 +72,7 @@ window.Schuetteln = (() => {
     if (S.imKnopf) {
       new MutationObserver(feld).observe(nach, { childList: true, subtree: true }); feld();
       if (!fragt) anmelden();
-      else addEventListener('click', e => { if (stufe !== 'aus' && frei() && !e.target.closest('.sk,.sk-wahl')) anmelden() });
+      else addEventListener('click', e => { if (stufe !== 'aus' && frei() && !e.target.closest('.schuettel-knopf,.schuettel-wahl')) anmelden() });
       return;
     }
     zeile = document.createElement('section'); zeile.className = 'schuettel';
