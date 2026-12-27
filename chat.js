@@ -9,6 +9,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0)
 const lsg = k => { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } };
 const lss = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } };
 const MAX = 200;
+const wann = t => t ? new Date(t).toLocaleString('de-DE', { day: 'numeric', month: 'numeric', ...(new Date(t).getFullYear() !== new Date().getFullYear() ? { year: '2-digit' } : {}), hour: '2-digit', minute: '2-digit' }) : '';
 
 let T = null;            // Schnittstelle aus tisch.js: {F, R, uid(), tisch(), data(), name(), member(), isIndex}
 let tischCode = null, offTisch = null, tischMsgs = [], tischStart = 0;
@@ -40,6 +41,7 @@ const CSS = `
 #chat-ov .m{margin:0 0 6px;padding:6px 10px;border-radius:14px;background:#ffffff1f;max-width:85%;word-wrap:break-word}
 #chat-ov .m.ich{margin-left:auto;background:#1e88e5}
 #chat-ov .m small{display:block;opacity:.7;font-size:13px}
+#chat-ov .m time{display:block;text-align:right;opacity:.55;font-size:11px;line-height:1.2;margin-top:1px}
 #chat-ov .leer{opacity:.75}
 #chat-ov .wer{display:block;width:100%;text-align:left;min-height:50px;border:0;border-radius:14px;background:#ffffff1f;color:#fff;font:600 18px Atkinson Hyperlegible Next,system-ui,sans-serif;margin:0 0 6px;padding:0 14px;cursor:pointer}
 #chat-ov .wer small{font-weight:400;opacity:.7;margin-left:6px}
@@ -280,7 +282,7 @@ async function zeige() {
   o.querySelector('.del').hidden = tisch;
   const frage = delFrage && !tisch ? `<div class="frage">Chat mit ${esc(nameVon(offen))} bei dir löschen? ${esc(nameVon(offen))} behält den Verlauf.<div><button data-c="del-ja">Löschen</button><button data-c="del-nein" style="background:#fff;color:#0c2340">Abbrechen</button></div></div>` : '';
   titel.textContent = tisch ? 'Chat am Tisch (alle)' : '🔒 Privat mit ' + spitz(offen, nameVon(offen));
-  l.innerHTML = frage + (L.length ? L.map(m => `<div class="m${m.von === me ? ' ich' : ''}"><small>${m.von === me ? 'Du' : esc(spitz(m.von, m.n))}</small>${m.r && typeof m.r === 'object' ? chatKarte(m, m.von === me, me) : ''}${esc(m.x)}</div>`).join('')
+  l.innerHTML = frage + (L.length ? L.map(m => `<div class="m${m.von === me ? ' ich' : ''}"><small>${m.von === me ? 'Du' : esc(spitz(m.von, m.n))}</small>${m.r && typeof m.r === 'object' ? chatKarte(m, m.von === me, me) : ''}${esc(m.x)}${!tisch && m.t ? `<time>${wann(m.t)}</time>` : ''}</div>`).join('')
     : `<p class="leer">Noch keine Nachrichten. ${I.knopf(tisch ? 'Alle am Tisch lesen mit. Wird der Tisch aufgelöst, ist der Chat weg.' : 'Nur ihr beide seht diesen Chat. Er bleibt gespeichert.')}</p>`);
   l.scrollTop = l.scrollHeight; tippZeigen();
 }
