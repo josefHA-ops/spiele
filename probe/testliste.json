@@ -180,5 +180,17 @@
   "id": "v166-gaeste",
   "titel": "Tisch: Gäste einladen",
   "text": "„Gäste einladen“ klappt QR-Code und Link auf. Den Tisch-Code gibt es nicht mehr. Am besten mit einem zweiten Handy scannen."
+ },
+ {
+  "id": "v166-kniffel-platz",
+  "titel": "Kniffel: alles auf einen Blick",
+  "text": "„Schütteln oder tippen?“ steht jetzt unter dem Block. Oben passt die Endsumme wieder auf den Bildschirm.",
+  "seite": "kniffel.html?lage=kniffel-wuerfeln"
+ },
+ {
+  "id": "v166-stiche-15",
+  "titel": "Stiche: 15 Karten ansagen",
+  "text": "Auf kleinen Handys stehen die Ansage-Knöpfe enger, damit man nicht mehr scrollen muss. Auf größeren Handys sieht es aus wie vorher.",
+  "seite": "stiche.html?lage=stiche-15"
  }
 ]

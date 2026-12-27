@@ -55,7 +55,7 @@ window.Schuetteln = (() => {
     zeile = document.createElement('section'); zeile.className = 'schuettel';
     zeile.innerHTML = `<button type="button" class="frage" aria-expanded="false"><span>📳 Schütteln oder tippen?</span><b class="jetzt"></b><i aria-hidden="true">▾</i></button>
       <div class="auf"><div><div class="stufen">${STUFEN.map(([id, n]) => `<button type="button" data-st="${id}">${n}</button>`).join('')}</div><p role="status"></p></div></div>`;
-    nach.after(zeile); zeig();
+    (S.unter && $(S.unter) || nach).after(zeile); zeig();   // „unter“: woanders hinstellen, wenn oben kein Platz ist
     const kopf = zeile.querySelector('.frage');
     kopf.onclick = () => { const auf = zeile.classList.toggle('offen'); kopf.setAttribute('aria-expanded', auf); melde('') };
     zeile.querySelector('.stufen').onclick = e => { const b = e.target.closest('[data-st]'); if (b) waehle(b.dataset.st) };
