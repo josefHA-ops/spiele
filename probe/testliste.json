@@ -192,5 +192,17 @@
   "titel": "Kniffel: Endsumme ganz zu sehen",
   "text": "Auf deinem Handy war die Endsumme unten noch angeschnitten. Jetzt sind Name und Hinweiszeile über den Würfeln weg, dadurch passt alles.",
   "seite": "kniffel.html?lage=kniffel-wuerfeln"
+ },
+ {
+  "id": "v166-chat-zeit",
+  "titel": "Private Chats: Datum und Uhrzeit",
+  "text": "Unter jeder Nachricht steht klein, wann sie kam. Öffne unten 💬 und einen privaten Chat.",
+  "seite": "./"
+ },
+ {
+  "id": "v166-online-weg",
+  "titel": "Online nur, wer wirklich da ist",
+  "text": "Nach 10 Minuten im Hintergrund gilt man als offline, hängengebliebene Einträge zählen nicht mehr. Ganz wirkt das erst live.",
+  "seite": "./"
  }
 ]
