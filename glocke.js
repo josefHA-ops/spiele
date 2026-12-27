@@ -5,9 +5,9 @@
      - Einladungen (einladungen/<uid>, über tisch.js) mit „Annehmen“ / „Ablehnen“
      - Anklopfen an meinem Tisch (nur Gastgeber, über tisch.js) mit „Reinlassen“ / „Ablehnen“
      - Spielzeit-Anfragen (zeitanfrage/<uid>, zeit-sicht.js) mit „Erlauben“ / „Nein“, ohne Push
-     - neue Spiele in der Sammlung (auf dem Handy gemerkt, im Account gesichert: glocke-spiele)
+     - INFOS unten: nur was Josef ausdrücklich ankündigen will (gesehen: glocke-spiele, im Account gesichert).
+       Neue Spiele melden sich NICHT von selbst (Josef 27.12.2026: „17 neue Spiele“ nach einem einzigen neuen)
    Neue Arten: in ART eintragen (Symbol, Sammeltext) und im Push-Dienst bzw. Absender schreiben. */
-import { SPIELE } from './spiele.js';
 
 const ls = { get: k => { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } } };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -20,7 +20,6 @@ const ART = {
   anklopfen: { s: '🚪' },
   zeit: { s: '⏱️' },
   abgelehnt: { s: '🙅', viele: n => `${n} Absagen` },
-  neu: { s: '✨', viele: n => `${n} neue Spiele` },
   info: { s: '📣', viele: n => `${n} Neuigkeiten` },
   ticket: { s: '📝', viele: n => `${n} Antworten auf deine Tickets` }
 };
@@ -37,17 +36,15 @@ const INFOS = [
   { id: 'tagesaufgabe', k: 'Neu: Tagesaufgabe', l: 'Jeden Tag 2 Aufgaben. Jeder geschaffte Tag macht es schwerer, 2 verpasste Tage pro Woche sind frei.\n\nStartseite → „🎯 Aufgabe“.' },
   { id: 'spielzeit', k: 'Neu: Deine Spielzeit ist privat', l: 'Wer deine Spielzeit sieht, kannst du selbst freigeben: ☰ Mein Bereich → „Wer sieht meine Spielzeit?“' },
 ];
-/* ---------- neue Spiele: beim ersten Mal alles als bekannt merken (keine Meldung), danach nur Neues ---------- */
-function neueSpiele() {
-  const ids = SPIELE.filter(s => !s.buch).map(s => s.id), st = ls.get('glocke-spiele');
-  if (!st || !Array.isArray(st.bekannt)) { ls.set('glocke-spiele', { bekannt: ids, neu: {}, infoBekannt: INFOS.map(x => x.id), info: {} }); return }
-  const n = ids.filter(i => !st.bekannt.includes(i));
+/* ---------- beim ersten Mal alle INFOS als bekannt merken (keine Meldung), danach nur Neues ---------- */
+function neueInfos() {
+  const st = ls.get('glocke-spiele');
+  if (!st || !Array.isArray(st.bekannt)) { ls.set('glocke-spiele', { bekannt: [], infoBekannt: INFOS.map(x => x.id), info: {} }); return }
   let geaendert = false;
   if (!Array.isArray(st.infoBekannt)) { st.infoBekannt = []; st.info = {} }
   INFOS.filter(x => !st.infoBekannt.includes(x.id)).forEach(x => { st.infoBekannt.push(x.id); st.info[x.id] = Date.now(); geaendert = true });
   for (const [i, t] of Object.entries(st.info || {})) if (Date.now() - t > 30 * TAG) { delete st.info[i]; geaendert = true }
-  if (n.length) { n.forEach(i => st.neu[i] = Date.now()); st.bekannt = [...st.bekannt, ...n]; geaendert = true }
-  for (const [i, t] of Object.entries(st.neu || {})) if (Date.now() - t > 30 * TAG) { delete st.neu[i]; geaendert = true }
+  if (st.neu) { delete st.neu; geaendert = true }
   if (geaendert) ls.set('glocke-spiele', st);
 }
 
@@ -63,7 +60,6 @@ function eintraege() {
     for (const [von, k] of t.klopfen) L.push({ id: 'klopf_' + von, quelle: 'klopf', von, art: 'anklopfen', kurz: `${k.name || 'Jemand'} klopft an deinem Tisch an`, t: k.t || 0, gelesen: gel.has('klopf_' + von + (k.t || '')) });
   }
   const st = ls.get('glocke-spiele');
-  if (st && st.neu) for (const [gid, tt] of Object.entries(st.neu)) { const s = SPIELE.find(x => x.id === gid); if (s) L.push({ id: 'neu_' + gid, quelle: 'neu', art: 'neu', kurz: `Neu: ${s.name}`, ziel: 'spiel:' + s.datei, t: tt, gelesen: gel.has('neu_' + gid), g: 'neu' }) }
   if (st && st.info) for (const [iid, tt] of Object.entries(st.info)) { const x = INFOS.find(y => y.id === iid); if (x) L.push({ id: 'info_' + iid, quelle: 'info', art: 'info', kurz: x.k, lang: x.l, t: tt, gelesen: gel.has('info_' + iid) }) }
   return L.sort((a, b) => b.t - a.t);
 }
@@ -184,7 +180,7 @@ export const istOffen = () => offen;
 /* ---------- Start: nur mit Account ---------- */
 export async function start(cb) {
   onChange = cb || onChange;
-  neueSpiele();
+  neueInfos();
   const t = T(); if (t && t.on && !start.tisch) { start.tisch = true; t.on(() => { if (offen) zeigen(); onChange() }) }
   try { fb = fb || await import('./fb.js'); await fb.auth.authStateReady() } catch (e) { return }
   const u = fb.auth.currentUser && !fb.auth.currentUser.isAnonymous ? fb.auth.currentUser.uid : null;
