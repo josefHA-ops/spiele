@@ -27,8 +27,8 @@ import { BILDER, svg } from './profilbilder.js';
 const bed = (s, b) => s.einheit ? `${b[1]} ${s.einheit}` : s.art === 'level' ? `Level ${b[1]}` : `${b[1]} Siege`, m = document.getElementById('m'), g = document.getElementById('gr');
 const teil = art => BILDER.map((s, i) => s.art !== art ? '' : [s, i]).filter(Boolean);
 const knopf = (s, i, b, j) => `<button data-i="${i}" data-j="${j}"><span class="b${s.art === 'level' && j === 2 ? ' gold' : ''}">${svg(b)}</span><b>${b[0]}</b><small>${s.art === 'level' ? bed(s, b) : `${s.spiel}<br>${bed(s, b)}`}</small></button>`;
-m.innerHTML = `<h2>Allein-Spiele: wächst mit dem Level</h2>${teil('level').map(([s, i]) => `<section><h3>${s.spiel}</h3><div class="r">${s.b.map((b, j) => knopf(s, i, b, j)).join('')}</div></section>`).join('')}
-  <h2>Mitspiel-Spiele: für Siege</h2><section><div class="r">${teil('siege').map(([s, i]) => knopf(s, i, s.b[0], 0)).join('')}</div></section>`;
+const feld = ([s, i]) => `<section><h3>${s.spiel}</h3><div class="r">${s.b.map((b, j) => knopf(s, i, b, j)).join('')}</div></section>`;
+m.innerHTML = `<h2>Allein-Spiele: wächst mit dem Level</h2>${teil('level').map(feld).join('')}<h2>Mitspiel-Spiele: für Siege</h2>${teil('siege').map(feld).join('')}`;
 m.onclick = e => { const x = e.target.closest('[data-i]'); if (!x) return; const s = BILDER[x.dataset.i], b = s.b[x.dataset.j];
   g.firstElementChild.innerHTML = `<span class="b">${svg(b)}</span><h3>${b[0]}</h3><p>${s.spiel} · ${bed(s, b)}</p><div class="zeile"><span class="b">${svg(b)}</span><b>So klein in der Liste</b></div><button id="zu">Schließen</button>`; g.hidden = false };
 g.onclick = e => { if (e.target === g || e.target.id === 'zu') g.hidden = true };

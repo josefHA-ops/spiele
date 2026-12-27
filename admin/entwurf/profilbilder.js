@@ -1,29 +1,17 @@
-/* ENTWURF (Josef 26.12.2026, Notizen 7/8): Profilbilder zum Freischalten. Eigene Zeichnungen, Feld 100×100, sichtbar ist der Kreis.
+/* ENTWURF (Josef 26./27.12.2026): 5 Profilbilder je Spiel zum Freischalten. Eigene Zeichnungen, Feld 100×100, sichtbar ist der Kreis.
    Je Bild: [Name, Bedingung, Farbe, zweite Farbe | '', Zeichnung]. Nur die Testversion zeigt sie, in der App ist noch nichts eingebaut. */
-const auge = (x, y, r = 4) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#1c1c28"/><circle cx="${x + r * .35}" cy="${y - r * .35}" r="${r * .35}" fill="#fff"/>`;
-const augen = (x, y, d = 9, r = 4) => auge(x - d, y, r) + auge(x + d, y, r);
-const mund = (x, y, b = 7, c = '#1c1c28') => `<path d="M${x - b} ${y}q${b} ${b * 1.1} ${b * 2} 0" stroke="${c}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
-const p = (d, f, mehr = '') => `<path d="${d}" fill="${f}" ${mehr}/>`;
-const l = (d, s, w = 3) => `<path d="${d}" stroke="${s}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
-const k = (x, y, r, f, mehr = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${mehr}/>`;
-const e = (x, y, a, b, f, mehr = '') => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" ${mehr}/>`;
-const r = (x, y, b, h, rx, f, mehr = '') => `<rect x="${x}" y="${y}" width="${b}" height="${h}" rx="${rx}" fill="${f}" ${mehr}/>`;
-const t = (x, y, g, f, s) => `<text x="${x}" y="${y}" font-size="${g}" font-weight="800" text-anchor="middle" fill="${f}" font-family="Atkinson Hyperlegible Next,sans-serif">${s}</text>`;
-const krone = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})">${p('M-16 0L-19-17-8-9 0-21 8-9 19-17 16 0z', '#ffd23f', 'stroke="#c98a00" stroke-width="2" stroke-linejoin="round"')}${k(0, -6, 2.5, '#e5383b')}</g>`;
-const stern = (x, y, s = 1, f = '#fff') => `<path transform="translate(${x} ${y}) scale(${s})" d="M0-7Q1-1 7 0 1 1 0 7-1 1-7 0-1-1 0-7z" fill="${f}"/>`;
-const pixel = (zeilen, farben, g = 7) => { const b = zeilen[0].length, x0 = 50 - b * g / 2, y0 = 50 - zeilen.length * g / 2; return zeilen.map((z, y) => [...z].map((c, x) => farben[c] ? `<rect x="${x0 + x * g}" y="${y0 + y * g}" width="${g + .3}" height="${g + .3}" fill="${farben[c]}"/>` : '').join('')).join('') };
-const wuerfel = (x, y, g, n, dreh = 0, f = '#fff', pf = '#1c1c28') => {
-  const P = { 1: [[.5, .5]], 2: [[.27, .27], [.73, .73]], 5: [[.25, .25], [.75, .25], [.5, .5], [.25, .75], [.75, .75]], 6: [[.27, .22], [.27, .5], [.27, .78], [.73, .22], [.73, .5], [.73, .78]] }[n];
-  return `<g transform="translate(${x} ${y}) rotate(${dreh} ${g / 2} ${g / 2})">${r(0, 0, g, g, g * .2, f, 'stroke="#0003" stroke-width="1.5"')}${P.map(([a, b]) => k(a * g, b * g, g * .09, pf)).join('')}</g>` };
+import { auge, augen, mund, p, l, k, e, r, t, krone, stern, pixel, wuerfel, kachel } from './bild-zeichnen.js';
+import { ALLEIN } from './bild-allein.js';
+import { KARTEN } from './bild-karten.js';
+import { PARTY } from './bild-party.js';
 
 /* Ziege/Gams/Steinbock: gleicher Kopf, Hörner wachsen */
 const gams = (fell, hell, hoerner) => hoerner + p('M24 44Q10 38 8 46 16 58 30 54zM76 44Q90 38 92 46 84 58 70 54z', fell)
   + p('M50 28C34 28 27 40 29 54 31 72 40 88 50 88S69 72 71 54C73 40 66 28 50 28z', fell) + p('M50 32C44 42 44 60 41 74 42 84 46 88 50 88S58 84 59 74C56 60 56 42 50 32z', hell)
   + augen(50, 53, 14, 4.5) + e(50, 78, 6, 4, '#2b1a10');
-const kachel = (zahl, f, sf, g, mehr = '') => r(18, 24, 64, 58, 12, '#0002') + r(18, 20, 64, 58, 12, f) + t(50, 49 + g * .36, g, sf, zahl) + mehr;
 const karte = (x, y, d, innen) => `<g transform="translate(${x} ${y}) rotate(${d})">${r(-15, -22, 30, 44, 5, '#fffdf7', 'stroke="#0002" stroke-width="1.5"')}${innen}</g>`;
 
-export const BILDER = [
+const ERSTE = [
   { spiel: 'Wurm', art: 'level', b: [
     ['Würmchen', 5, '#c5e8a4', '', p('M-20 76Q50 58 120 76V120H-20z', '#7a4b2a') + e(50, 71, 21, 6, '#4e2d17') + p('M37 72V42a13 13 0 0 1 26 0V72q-13 5-26 0z', '#f08a8f') + l('M38 60q12 5 24 0M38 51q12 4 24 0', '#d4666e', 2.5) + augen(50, 39, 5.5, 3.6) + mund(50, 45, 4)],
     ['Schlange', 8, '#ffd97a', '', l('M22 80H74Q86 80 84 70 82 62 70 62H38Q26 62 28 53 30 46 42 46H54', '#2e9d4a', 14) + l('M26 80H72M40 62H68', '#8fdc7f', 4) + e(58, 36, 19, 15, '#2e9d4a') + augen(60, 33, 8, 4) + l('M76 40h10l4-3M86 40l4 3', '#e5383b', 2.5)],
@@ -93,6 +81,42 @@ export const BILDER = [
   { spiel: 'Schnellzeichner', art: 'siege', b: [['Farbpalette', 3, '#0e4f63', '#ffcf8a', p('M50 16C24 16 10 34 12 54 14 76 34 88 50 86 60 84 54 72 60 68 70 62 88 72 90 50 90 30 74 16 50 16z', '#e8c08c', 'stroke="#a87840" stroke-width="2.5"') + k(32, 36, 7, '#e5383b') + k(52, 28, 7, '#ffd23f') + k(72, 38, 7, '#2e9d4a') + k(24, 56, 7, '#2f8fe0') + augen(48, 50, 9, 4) + mund(48, 58, 6) + '<g transform="rotate(38 72 72)">' + r(69, 50, 7, 42, 3, '#6b3f17') + r(68, 44, 9, 9, 1, '#b9c3cf') + p('M68 44Q66 34 72.500 26 79 34 77 44z', '#c2458f') + '</g>']] },
   { spiel: 'Schätzmeister', art: 'siege', b: [['Kristallkugel', 3, '#17104a', '#4fd1ff', p('M26 80H74L80 92H20z', '#c98a00') + r(28, 74, 44, 9, 4, '#ffd23f') + k(50, 46, 32, '#7a5cff') + k(50, 46, 32, 'none', 'stroke="#cfc4ff" stroke-width="2.5"') + p('M22 56Q36 44 50 56T78 54Q72 78 50 78 28 76 22 56z', '#b06bff') + t(50, 58, 34, '#fff', '?') + e(35, 28, 8, 5, '#fffc', 'transform="rotate(-35 35 28)"') + stern(70, 32, .8, '#ffe14d') + stern(14, 22, .7) + stern(88, 66, .7)]] }
 ];
+/* Grenzen der 5 Stufen (Josef 27.12.2026): Level, beim Segler Tore, bei Mitspiel-Spielen Siege gegen echte Leute.
+   Sie gelten statt der Zahlen in den Zeichnungen. */
+export const GRENZEN = {
+  'Wurm': [5, 8, 12, 16, 20],
+  'Flucht': [10, 20, 30, 40, 50],
+  'Segler': [50, 85, 130, 180, 250],
+  'Kisten-Packer': [4, 7, 10, 13, 16],
+  'Paare': [3, 5, 7, 9, 12],
+  'Merkfolge': [8, 15, 25, 40, 60],
+  'Fang': [10, 18, 26, 34, 42],
+  'Wortraten': [5, 12, 25, 40, 60],
+  'Sudoku': [5, 10, 20, 35, 50],
+  'Minenfeld': [6, 12, 25, 40, 60],
+  'Zahlenschieben': [5, 6, 7, 8, 9],
+  'Bilderrätsel': [8, 15, 30, 50, 75],
+  'Farben sortieren': [8, 15, 30, 50, 75],
+  'Böhmisch Watten': [10, 25, 50, 100, 200],
+  'Kritisch Watten': [10, 25, 50, 100, 200],
+  'Neunerln': [10, 25, 50, 100, 200],
+  'Stiche': [5, 15, 30, 60, 100],
+  'Kniffel': [5, 15, 30, 60, 100],
+  'Vier gewinnt': [5, 15, 30, 60, 100],
+  'Mühle': [5, 15, 30, 60, 100],
+  'Schiffe versenken': [5, 15, 30, 60, 100],
+  'Mäxle': [5, 15, 30, 60, 100],
+  'Drei in Reih': [3, 10, 25, 50, 100],
+  'Käsekästchen': [3, 10, 25, 50, 100],
+  'Schwindler': [3, 10, 25, 50, 100],
+  'Wortverbot': [3, 10, 25, 50, 100],
+  'Schnellzeichner': [3, 10, 25, 50, 100],
+  'Schätzmeister': [3, 10, 25, 50, 100],
+  'Kauderwelsch': [3, 10, 25, 50, 100],
+};
+const NEU = { ...ALLEIN, ...KARTEN, ...PARTY };
+export const BILDER = [...ERSTE, { spiel: 'Kauderwelsch', art: 'siege', b: [] }]
+  .map(s => ({ ...s, b: [...s.b, ...NEU[s.spiel]].map((b, i) => [b[0], GRENZEN[s.spiel][i], ...b.slice(2)]) }));
 let nr = 0;
 /* fertiges Bild als SVG; der Kreis kommt vom Behälter */
 export function svg([name, , f, g, z]) {
