@@ -6,7 +6,7 @@
    Die Spiele selbst laufen übergangsweise noch über ihren eigenen Online-Teil (net.js):
    tisch.js trägt dafür vor dem Sprung ins Spiel Rolle + Spiel-Code in localStorage "net-<spiel>" ein. */
 import { SPIELE, SPIEL, byNet } from './spiele.js';
-import { beobachte, merke } from './sicht.js';
+import { beobachte, merke, istDa, PULS } from './sicht.js';
 import { spitz } from './spitz.js';
 
 const ls = { get: k => { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } } };
@@ -35,6 +35,7 @@ async function boot() {
     uid = n; if (!uid && tisch && !isIndex) setTisch(null);
     member(); watch(); nachholen();
   });
+  F.onValue(F.ref(rt, '.info/serverTimeOffset'), s => { uhrVersatz = s.val() || 0 });
   F.onValue(F.ref(rt, '.info/connected'), s => { conn = s.val() === true; if (conn) { presence(); da(); nachholen() } emit() });
 }
 const isMember = () => !!(uid && auth.currentUser && !auth.currentUser.isAnonymous && konto() && konto().uid === uid);
@@ -48,20 +49,29 @@ const profil = () => { const p = ls.get('profil'); return p && p.e ? { e: String
 function presence() {
   if (!isMember() || !conn) return;
   const r = R('online/' + uid + '/' + cid);
-  F.onDisconnect(r).remove().then(() => F.set(r, { name: myName().slice(0, 20), wo: wo(), tisch: tisch ? tisch.code : null, t: F.dbTime(), av: profil() })).catch(() => { });
+  F.onDisconnect(r).remove().then(() => F.set(r, { name: myName().slice(0, 20), wo: wo(), tisch: tisch ? tisch.code : null, t: F.dbTime(), weg: wegSeit, av: profil() })).catch(() => { });
 }
-let offOnline = [], online = { members: {}, online: {} };
+let wegSeit = document.visibilityState === 'hidden' ? Date.now() : null, uhrVersatz = 0;   // weg: seit wann die App im Hintergrund ist
+const jetztServer = () => Date.now() + uhrVersatz;
+document.addEventListener('visibilitychange', () => {
+  wegSeit = document.visibilityState === 'hidden' ? jetztServer() : null;
+  if (fb && uid) presence();
+});
+setInterval(() => { if (fb && uid && !wegSeit) presence() }, PULS);
+let offOnline = [], online = { members: {}, online: {} }, nachsehen = 0;
 const onlineH = new Set();
 function watchOnline() {   // Liste "Wer ist online" (nur wenn jemand sie anzeigt)
   offOnline.forEach(f => f()); offOnline = [];
+  clearInterval(nachsehen);
   if (!isMember() || !onlineH.size) return;
   const neu = (k, v) => { online[k] = v; onlineH.forEach(f => f(onlineList())) };
   online.online = {};
+  nachsehen = setInterval(() => onlineH.forEach(f => f(onlineList())), 60e3);   // „offline“ entsteht auch ohne Änderung in der Datenbank
   offOnline.push(F.onValue(R('members'), s => neu('members', s.val() || {}), () => { }), beobachte(F, R, uid, o => neu('online', o)));   // nur sichtbare Leute (sicht.js)
 }
 function onlineList() {
   return Object.entries(online.members).filter(([id, m]) => id !== uid && m && m.g && online.online[id]).map(([id, m]) => {   // Ticket 9: nur Accounts mit Google-Anmeldung
-    const c = Object.values(online.online[id] || {}); const on = c.length > 0;
+    const c = Object.values(online.online[id] || {}).filter(x => istDa(x, jetztServer())); const on = c.length > 0;
     const x = c.sort((a, b) => (b.t || 0) - (a.t || 0))[0] || {};
     return { uid: id, name: spitz(id, m.name || x.name || '?'), echt: m.name || x.name || '?', on, wo: x.wo || '', tisch: x.tisch || null, av: x.av || m.av || null };
   }).sort((a, b) => (b.on - a.on) || a.name.localeCompare(b.name));
