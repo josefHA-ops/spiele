@@ -99,6 +99,13 @@ tr.tot td{font-weight:700;background:var(--card)}
 .st-ich .st-g{font:800 28px/1 Atkinson Hyperlegible Next,system-ui,sans-serif;min-width:40px;text-align:center}
 .kt .bids{gap:5px}.kt .bids button{width:44px;height:44px;font-size:19px}.kt .bids.viele button{width:40px;height:40px;font-size:17px}
 @media(max-height:700px){.kt .bids.viele{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}.kt .bids.viele button{width:100%;border-radius:20px}}
+@media(min-height:701px){
+.kt .kt-mitte.breit{flex-direction:column;align-items:stretch;gap:8px}.kt .breit .trbox{display:flex;align-items:center;justify-content:center;gap:10px;margin:0}
+.kt .breit .trbox .pc{margin:0;width:48px;height:68px}.kt .breit .trbox .pc .r{font-size:20px}.kt .breit .trbox .pc .i{top:23px}.kt .breit .trbox .pc .s{font-size:26px}
+.kt .breit .trbox svg.s,.kt .breit .trbox .pc .s svg{max-width:26px;max-height:26px}
+.kt .breit .bids.viele{display:grid;grid-template-columns:repeat(var(--spalten),1fr);gap:6px;width:100%}
+.kt .breit .bids.viele button{width:100%;height:56px;border-radius:14px;font-size:24px}
+}
 .kt .ende{text-align:center;font-size:15px}.kt .ende>b{font-size:19px;display:block;margin-bottom:4px}
 .kt .ende .hit{color:#b9f5d2}.kt .ende .miss{color:#ffc9c9}
 .kt .ende .sieg{color:var(--gold);font-weight:700;font-size:18px;margin:6px 0}

@@ -22,9 +22,10 @@ function renderSpiel(){
     chip:i=>i===ST.g.dealer?'gibt':(ph==='play'||ph==='trickdone')&&i===ST.g.leader&&ST.g.trick.length?'raus':''});
   /* Mitte: Trumpf groß links, daneben Stich bzw. Ansage-/Trumpfauswahl */
   const trTxt=ST.g.ts>=0?`<b class="${ST.g.ts>=2?'rot':''}">${SU[ST.g.ts]} ${SN[ST.g.ts]}</b>`:ph==='trump'?'<b>Geber wählt</b>':'<b>kein Trumpf</b>';
-  h+=`<div class="kt-mitte"><div class="trbox">${ST.g.trump?cardHTML(ST.g.trump):'<div class="pc leer">–</div>'}<div>Trumpf<br>${trTxt}</div></div><div class="mid">`;
+  const gross16=ph==='bid'&&ST.g.turn===me&&ST.g.round>9;   /* viele Ansagen: Trumpf oben, darunter 3 Reihen große Knöpfe */
+  h+=`<div class="kt-mitte${gross16?' breit':''}"><div class="trbox">${ST.g.trump?cardHTML(ST.g.trump):'<div class="pc leer">–</div>'}<div>Trumpf<br>${trTxt}</div></div><div class="mid">`;
   if(ph==='trump'&&ST.g.dealer===me)h+=`<div class="suits">${SU.map((s,i)=>`<button data-trump="${i}" aria-label="${SN[i]}" style="color:${i>=2?'#d42a2a':'#111'}">${s}</button>`).join('')}</div>`;
-  else if(ph==='bid'&&ST.g.turn===me){const f=forbiddenBid(me);h+=`<div class="bids${ST.g.round>9?" viele":""}">${Array.from({length:ST.g.round+1},(_,b)=>`<button data-bid="${b}" ${b===f?'disabled title="geht nicht auf"':''}>${b}</button>`).join('')}</div>`}
+  else if(ph==='bid'&&ST.g.turn===me){const f=forbiddenBid(me);h+=`<div class="bids${ST.g.round>9?" viele":""}" style="--spalten:${Math.max(6,Math.ceil((ST.g.round+1)/3))}">${Array.from({length:ST.g.round+1},(_,b)=>`<button data-bid="${b}" ${b===f?'disabled title="geht nicht auf"':''}>${b}</button>`).join('')}</div>`}
   else if(ph==='roundend'||ph==='over'){
     const last=ST.g.hist[ST.g.hist.length-1];
     h+=`<div class="ende"><b>${ph==='over'?'Spiel vorbei!':'Runde vorbei'}</b>${A.rangliste({namen:ST.g.names,werte:T,ich:me,
