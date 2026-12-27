@@ -192,5 +192,11 @@
   "titel": "Stiche: 15 Karten ansagen",
   "text": "Auf kleinen Handys stehen die Ansage-Knöpfe enger, damit man nicht mehr scrollen muss. Auf größeren Handys sieht es aus wie vorher.",
   "seite": "stiche.html?lage=stiche-15"
+ },
+ {
+  "id": "entwurf-schuettel-knopf",
+  "titel": "Entwurf: Schütteln im Würfeln-Knopf",
+  "text": "Vier Beispiele (A bis D). Schreib mir, welches du willst.",
+  "seite": "schuettel-knopf.html"
  }
 ]
