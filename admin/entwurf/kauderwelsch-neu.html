@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<!-- Nur Testversion: Kopie von kauderwelsch.html mit den 20 neuen Sätzen. Eigene Adresse, damit kein alter Zwischenspeicher greift. -->
+<script src="testversion.js"></script>
+<script src="kauderwelsch-probe.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kauderwelsch</title>
+<meta name="claude:search" content="Kauderwelsch: kaputte Sätze laut vorlesen, bis jemand den echten Satz hört. 2 bis 8 Spieler, der Rundenboss vergibt den Punkt.">
+<meta name="theme-color" content="#a3431c">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="party.css">
+<link rel="stylesheet" href="ui.css">
+<style>
+:root{--hf:#a3341c;--tinte:#24123a;--gelb:#ffd23f}
+body{background:var(--hf);background:oklch(from var(--hf) .45 min(calc(c * 1.9),.17) h);color:#fff}
+main{padding:10px 14px 0}
+#inhalt{display:flex;flex-direction:column}
+#inhalt p{margin:0}
+.kwb{flex:1;display:flex;flex-direction:column;gap:10px}
+.kwo{flex:1;display:flex;flex-direction:column;gap:10px}
+.loesung{background:var(--gelb);color:var(--tinte);border-radius:16px;padding:5px 14px 8px;text-align:center;font-weight:700;font-size:calc(9px + 11px*var(--zeichen,1));line-height:1.2}
+.loesung small{display:block;font-size:13px;font-weight:600;opacity:.75}
+.blase{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:#fff;color:var(--tinte);border-radius:28px;padding:14px;text-align:center;box-shadow:0 6px 0 #0003}
+.blase::after{content:"";position:absolute;left:52px;bottom:-21px;width:38px;height:22px;background:#fff;clip-path:polygon(0 0,100% 0,8% 100%)}
+.satz{font-weight:700;font-size:calc(25px*var(--zeichen,1));line-height:1.25;word-spacing:.2em}
+.alt{font-size:16px;opacity:.7}
+.rolle{font-size:18px;font-weight:600;opacity:.75}.leute+.rolle{margin-top:14px!important}
+.leute{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;font-weight:700;font-size:calc(9px + 9px*var(--zeichen,1));line-height:1.2}
+.leute.chef{font-size:calc(10px + 13px*var(--zeichen,1))}.leute span{display:inline-flex;align-items:center;gap:8px;overflow-wrap:anywhere}
+.unten{display:flex;align-items:center;gap:12px;padding-top:8px}
+.unten>div{flex:1}
+.schrei{flex:none;width:88px;height:88px;overflow:visible}
+.gross .schrei{width:min(42vw,170px);height:min(42vw,170px)}
+.gross.anfang .schrei{width:min(36vw,150px);height:min(36vw,150px)}
+.maul{transform-origin:60px 60px;animation:maul 1.5s ease-in-out infinite}
+.blick{transform-origin:60px 42px;animation:blick 4s infinite}
+@keyframes maul{0%,55%,100%{transform:none}10%,30%{transform:scaleY(.62)}20%,42%{transform:scale(1.04,1.05)}}
+@keyframes blick{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
+.ruf{font-size:24px;font-weight:700;line-height:1.15}
+.leise{font-size:16px;opacity:.9}.kwu>.leise{text-align:center;padding:10px 0;font-size:18px;font-weight:600}
+.tipp{font-size:calc(9px + 6px*var(--zeichen,1));line-height:1.25}.tipp+.tipp{margin-top:6px!important;padding-top:6px;border-top:1px solid #fff5}
+.tipp b{color:var(--gelb)}
+.knopf{margin:0;border:0;background:#ffffff2e;color:#fff;min-height:54px}
+.knopf.voll{background:var(--gelb);color:var(--tinte);font-weight:700;font-size:20px;box-shadow:0 4px 0 #0003}
+.knopf:active{transform:translateY(2px)}
+.reihe .knopf{line-height:1.1;padding:0 10px}
+.wahl{gap:8px}.wahl.w3{grid-template-columns:repeat(3,1fr)}
+.wahl .knopf{padding:0 8px;font-size:17px;min-height:50px;white-space:normal;line-height:1.1}
+.wahl .name{display:flex;align-items:center;gap:6px;background:#fff;color:var(--tinte);box-shadow:0 4px 0 #0003}
+.name b{flex:1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wer{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;color:#fff;font:700 15px/1 Atkinson Hyperlegible Next,system-ui,sans-serif}
+.habs{min-height:84px;font-size:28px!important;border-radius:24px}.knopf.habs:disabled{background:#ffffff2e;color:#fff;opacity:1;box-shadow:none;font-size:20px!important}
+.dran>div{display:flex;align-items:center;gap:12px}.uhr{flex:none;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--gelb);color:var(--tinte);font-size:36px;line-height:1}
+.gross.dran .schrei{width:min(30vw,120px);height:min(30vw,120px)}.wahl .zuletzt{background:var(--gelb)}
+.ticker{display:flex;flex-wrap:wrap;gap:0 12px;justify-content:center;padding-top:9px;font-size:14px;line-height:1.3;color:#fffc}
+.ticker .an{color:#fff;font-weight:700}
+.knopf.schmal{background:none;color:#fff;min-height:44px;font-size:16px;font-weight:600}
+.kwl{display:grid;gap:5px}.kwl.zwei{grid-template-columns:1fr 1fr}
+.kwl div{display:flex;align-items:center;gap:8px;background:#ffffff24;border-radius:20px;padding:4px 14px 4px 5px;min-height:36px;font-size:17px}
+.kwl b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kwl span{font-weight:700;font-size:20px}
+.kwl .gut{background:var(--gelb);color:var(--tinte)}
+.viele .kwo,.viele.kwb{gap:7px}.viele .blase{padding:8px 12px}.viele .wahl{gap:6px}.viele .wahl .knopf{min-height:44px;font-size:15px;padding:0 6px}
+.viele .wer{width:24px;height:24px;font-size:13px}.viele .schrei{width:72px;height:72px}.viele .ticker{padding-top:6px;font-size:13px;line-height:1.2}
+.kwf{position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:flex-end;padding:16px 16px 28px}
+.zettel{display:grid;gap:10px;width:100%;max-width:480px;margin:0 auto;padding:20px 16px 16px;border-radius:28px;background:#fff;color:var(--tinte)}
+.zettel .gross{padding:0 0 6px}.zettel .knopf:not(.voll){background:#24123a14;color:var(--tinte)}
+#inhalt>[data-anders]{background:none;color:#fff;min-height:44px;font-size:16px;font-weight:600}
+</style>
+</head>
+<body>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Kauderwelsch</h1></div></header>
+<main>
+<div id="inhalt"></div>
+</main>
+<script src="net.js"></script>
+<script src="themen.js"></script>
+<script src="welten/daten.js"></script>
+<script src="welten/szene.js"></script>
+<script src="info.js"></script>
+<script src="auth.js"></script>
+<script src="ablauf.js"></script>
+<script src="live.js"></script>
+<script type="module" src="tisch.js"></script>
+<script src="figuren.js"></script>
+<script src="geheim.js"></script>
+<script src="party.js"></script>
+<script src="kauderwelsch/saetze.js"></script>
+<script src="kauderwelsch/figur.js"></script>
+<script src="kauderwelsch/spiel.js"></script>
+<script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */
+if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let done=false;
+navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!done){done=true;location.reload()}});
+navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{const u=()=>r.update().catch(()=>{});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")u()});setInterval(u,30*60*1000)}).catch(()=>{})}</script>
+</body>
+</html>
