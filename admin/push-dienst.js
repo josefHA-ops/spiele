@@ -153,9 +153,9 @@ function rekordeRechnen() {
   const nimm = (key, uid, name, w, klein) => {
     if (!uid || typeof w !== 'number') return;
     const k = R[key] ||= { klein: !!klein, nutzer: new Map() }, a = k.nutzer.get(uid);
-    if (!a || (klein ? w < a.w : w > a.w)) k.nutzer.set(uid, { uid, name, w });
+    if (!a || (klein ? w < a.w : w > a.w)) { k.nutzer.delete(uid); k.nutzer.set(uid, { uid, name, w }) }   // neu hinten: Reihenfolge = wer den Wert zuerst hatte
   };
-  for (const b of best) if (b && b.uid && !('stufe' in b)) nimm('solo|' + b.spiel, b.uid, b.name, Stufen.LEVEL.includes(b.spiel) ? Stufen.zahl(b) : b.punkte);
+  for (const b of [...best].sort((x, y) => Stufen.seit(x) - Stufen.seit(y))) if (b && b.uid && !('stufe' in b)) nimm('solo|' + b.spiel, b.uid, b.name, Stufen.LEVEL.includes(b.spiel) ? Stufen.zahl(b) : b.punkte);
   const L = buch.filter(e => e && Array.isArray(e.sp)).sort((a, b) => a.datum - b.datum);
   const serie = {};
   for (const e of L) {
@@ -212,7 +212,7 @@ async function rekordePruefen() {
     for (let i = 0; i < alteListe.length; i++) {
       const o = alteListe[i]; if (o.uid === wer.uid) continue;
       const neuI = top.findIndex(x => x.uid === o.uid), pos = neuI < 0 ? 3 : neuI;
-      if (pos <= i) continue;   // Platz gehalten oder verbessert
+      if (pos <= i || !(k.klein ? wer.w < o.w : wer.w > o.w)) continue;   // Platz gehalten oder verbessert, Gleichstand knackt nichts
       const z = w => sp === 'solo' && Stufen.LEVEL.includes(art) ? Stufen.text(w) : w, ez = sp === 'solo' && Stufen.LEVEL.includes(art) ? '' : ' ' + einh;
       const n = String(wer.name || 'Jemand').slice(0, 20), platz = pos > 2 ? 'Du bist nicht mehr in den Top 3.' : `Du bist jetzt auf Platz ${pos + 1}.`;
       await glocke(o.uid, `rekord_${rk}`, { a: 'rekord', k: `${n} hat deinen Rekord in ${s.name}${zus} geknackt: ${z(o.w)} → ${z(wer.w)}`, l: `Dein Rekord: ${z(o.w)}${ez}. Jetzt: ${z(wer.w)}${ez} von ${n}. ${platz} Holst du ihn dir zurück?`, z: 'spiel:' + s.datei, g: 'rekord:' + wer.uid, vn: n });

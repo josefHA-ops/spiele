@@ -10,5 +10,6 @@ const zahl=e=>e.punkte>=BASIS?e.punkte:wert(e.level||1,e.punkte);
 const lv=w=>Math.floor(w/BASIS),punkte=w=>w%BASIS;
 const text=w=>typeof w==='number'&&w>=BASIS?`Level ${lv(w)} (${punkte(w)} P.)`:String(w);
 const veraltet=(spiel,w)=>LEVEL.includes(spiel)&&w<BASIS;   // Rekord aus der Zeit vor der Level-Wertung
-globalThis.Stufen={BASIS,BLEIBT,LEVEL,wert,zahl,lv,punkte,text,veraltet};
+const seit=e=>e.t&&e.t.toMillis?e.t.toMillis():0;   // seit wann der Eintrag steht: bei Gleichstand bleibt der ältere oben (Josef 27.12.2026)
+globalThis.Stufen={BASIS,BLEIBT,LEVEL,wert,zahl,lv,punkte,text,veraltet,seit};
 })();
