@@ -58,8 +58,8 @@ function zeichne(msg) {
     <div class="emojis">${[...eigene(), '', ...EMOJIS].map(e => `<button data-e="${e}" ${e === p.e ? 'aria-pressed="true"' : ''} aria-label="${EIGENE[e] ? EIGEN_NAME[e] : e || 'Anfangsbuchstabe'}">${EIGENE[e] ? `<img src="${e}.svg" alt="">` : e || esc(String(name).charAt(0).toUpperCase())}</button>`).join('')}</div>
     ${window.Themen ? `<h3>Thema ${I.knopf('Aussehen und Figuren in den Spielen. Am Tisch gilt das Thema vom Gastgeber.')}</h3>
     <select id="m-thema" aria-label="Thema">${[['zufall', '🎲 Zufällig'], ...Themen.LISTE.map(t => [t.id, (t.f[0] || '🥨') + ' ' + t.name])].map(([v, n]) => `<option value="${v}" ${v === (ls.get('themenwahl') || 'zufall') ? 'selected' : ''}>${n}</option>`).join('')}</select>` : ''}
-    <h3>Einstellungen</h3>
-    ${SCHALTER.map(([key, t, info]) => `<button class="sch" data-k="${key}" role="switch" aria-checked="${an(key)}"><span><b>${t}${info ? ' ' + I.knopf(info) : ''}</b></span><i></i></button>`).join('')}
+    <div id="m-einst"><h3>Einstellungen</h3>
+    ${SCHALTER.map(([key, t, info]) => `<button class="sch" data-k="${key}" role="switch" aria-checked="${an(key)}"><span><b>${t}${info ? ' ' + I.knopf(info) : ''}</b></span><i></i></button>`).join('')}</div>
     ${gast ? '' : '<h3>Benachrichtigungen</h3><div id="m-push"><p class="hinweis">…</p></div>'}
     ${gast ? '' : `<div id="m-zeit-teil"><h3>Wer sieht meine Spielzeit? ${I.knopf('Hier gibst du frei, wer deine Spielzeit sieht. Josef sieht als Verwalter alle Zeiten.')}</h3><div id="m-zeit"><p class="hinweis">…</p></div></div>`}
     ${gast ? '' : `<h3>Spielebuch</h3><a class="knopf" href="spielebuch.html">🏆 Ranglisten &amp; Rekorde</a>`}

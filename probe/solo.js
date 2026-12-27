@@ -160,7 +160,7 @@ async function ladeListe(){
     if(!auth.currentUser||auth.currentUser.isAnonymous)throw new Error('ohne Anmeldung');
     const r=await F.getDocs(F.query(F.collection(db,'bestenliste'),F.where('spiel','==',listId())));if(t!==ladeT)return;
     let mem={};try{mem=(await F.get(R('members'))).val()||{}}catch(x){}   // Ticket 9: Accounts ohne Google-Anmeldung nicht zeigen
-    liste=r.docs.map(d=>d.data()).filter(e=>!mem[e.uid]||mem[e.uid].g||e.uid===auth.currentUser.uid).map(e=>nachLv()?{...e,punkte:Stufen.zahl(e)}:e).sort((a,b)=>b.punkte-a.punkte);
+    liste=r.docs.map(d=>d.data()).filter(e=>!mem[e.uid]||mem[e.uid].g||e.uid===auth.currentUser.uid).map(e=>nachLv()?{...e,punkte:Stufen.zahl(e)}:e).sort((a,b)=>b.punkte-a.punkte||Stufen.seit(a)-Stufen.seit(b));
     const ich=nachLv()&&liste.find(e=>e.uid===auth.currentUser.uid);   // anderes Handy / Stand von früher übernehmen
     if(ich){if(ich.punkte>(ls.get(bestKey())||0))ls.set(bestKey(),ich.punkte);merke(Stufen.lv(ich.punkte),Stufen.punkte(ich.punkte),S.id==='merkfolge'?Stufen.punkte(ich.punkte):0);
       if(!ov.hidden&&!laeuft){const s=ov.querySelector('[data-x=los]:not([data-nochmal])');if(s&&bleibt()&&stufe().lv>1)s.innerHTML=`Los!<small>Level ${stufe().lv}</small>`}}
@@ -313,7 +313,7 @@ function zielPruefen(){
 /* alle Rekorde (Pause): andere + eigener Rekord + „Du jetzt“, absteigend */
 function rangHtml(){
   const z2=zieleBauen().map(x=>({n:x.n,p:x.p}));z2.push({n:'Du (jetzt)',p:jetztW(),du:1});
-  z2.sort((a,b)=>b.p-a.p||(b.du?1:0)-(a.du?1:0));
+  z2.sort((a,b)=>b.p-a.p||(a.du?1:0)-(b.du?1:0));   // Gleichstand: der bestehende Rekord bleibt oben (Josef 27.12.)
   return`<ol class="rg">${z2.map(e=>`<li class="${e.du?'du':''}"><span>${esc(e.n)}</span><i>${zeigW(e.p)}</i></li>`).join('')}</ol>`;
 }
 /* Letzte 20 Fehlversuche (Nr. 8): je Spiel/Spielart eine Liste von Stellen (Zahl), auf dem Handy */

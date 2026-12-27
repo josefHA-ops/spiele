@@ -4,7 +4,7 @@
    schau() wird aufgerufen, wenn sich etwas öffnet, und zeigt höchstens einen Tipp. Sperrt nichts: Man kann einfach weitertippen.
    Neuer Tipp: Zeile in TIPPS (ziel = worauf er zeigt, in = offenes Fenster, in dem das Ziel liegt, oben = Blase darüber). */
 const TIPPS = [
-  { id: 'mein', in: '#mein:not([hidden])', ziel: '#mein [data-k=karten-gross]', text: 'Hier kannst du große Karten und Linkshänder einstellen.' },
+  { id: 'mein', in: '#mein:not([hidden])', ziel: '#m-einst', text: 'Deine Einstellungen.' },
   { id: 'glocke', in: '#glocke', ziel: '#glocke h3', oben: true, text: 'Hier findest du Einladungen, Chat und Neues.' },
   { id: 'spiel', ziel: '#tisch-pill', text: 'Hier kommst du zurück zum Tisch.' },
   { id: 'tisch', ziel: '#app [data-act=gaeste]', nur: '#app #onl', text: 'Mit + lädst du Leute ein. Wer keinen Account hat, kommt über „Gäste einladen“ dazu.' },

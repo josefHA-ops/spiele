@@ -1,8 +1,10 @@
 /* Kauderwelsch (Idee 31, Josef 26.12.2026): Der Rundenboss sieht die Lösung, alle sehen den kaputten Satz.
-   Wer den echten Satz als Erstes richtig sagt, bekommt vom Rundenboss den Punkt. Kein Zeitlimit.
+   Wer den echten Satz als Erstes richtig sagt, bekommt vom Rundenboss den Punkt.
+   Knopf „Ich hab’s!“ (Josef 27.12.2026): nur mit eigenen Handys am Tisch und ab zwei Ratenden. Der Erste hat 3 Sekunden für den ganzen Satz,
+   der Satz ist so lange bei den anderen verdeckt. Danach ist er 5 Sekunden gesperrt. Den Punkt gibt weiter nur der Rundenboss, auch später.
    Beenden: „Spiel beenden“ → sobald jeder gleich oft Rundenboss war, bestätigt der Rundenboss im Fenster das Ende; bis dahin geht auch „Jetzt beenden“. */
 (()=>{
-const KEY='kauderwelsch-gesehen',BLOCK=50;
+const KEY='kauderwelsch-gesehen2',BLOCK=50,SAGEN=3000,SPERRE=5000;
 const LISTE={familie:laden('F',KAUDERWELSCH.familie),fsk18:laden('X',KAUDERWELSCH.fsk18)};
 function laden(b,text){return text.split('\n').filter(Boolean).map((z,i)=>{const [kaputt,loesung,t1,t2]=z.split('|');return{id:b+(i+1),kaputt,loesung,tipps:[t1,t2]}})}
 
@@ -20,13 +22,18 @@ function ziehen(z,api){
   const s=topf[Math.random()*topf.length|0];
   z.war.forEach((_,i)=>{const g=gaeste[api.cid(i)];if(g)g[s.id]=jetzt()});
   z.satz={id:s.id,kaputt:s.kaputt};z.g={loesung:s.loesung,tipps:s.tipps};z.phase='raten';z.aus=null;z.fertig=0;
+  z.ruf=null;z.zuletzt=-1;z.fehl=Array(z.war.length).fill(0);z.g.bis={};api.uhr(0);
 }
 
 /* ---------- Ablauf ---------- */
 const gleich=z=>z.war.every(x=>x===z.war[0]);
 const nochSaetze=z=>{const m=Math.max(...z.war,1);return z.war.reduce((s,x)=>s+m-x,0)};
 const naechster=z=>(z.boss+1)%z.war.length;
+/* „Ich hab’s!“ läuft beim Gastgeber: ruf = wer gerade reden darf, zuletzt = wer zuletzt geredet hat, fehl = Sperren je Spieler */
+const mitKnopf=(z,api)=>api.tisch&&z.war.length>2;
+function rufEnde(z){if(z.ruf==null)return;z.fehl[z.ruf]++;z.g.bis[z.ruf]=Date.now()+SPERRE;z.ruf=null}
 function aufgeloest(z,wer,api){
+  z.ruf=null;api.uhr(0);
   z.war[z.boss]++;if(wer>=0)z.punkte[wer]++;
   z.aus={wer,loesung:z.g.loesung};z.phase='aus';z.fertig=z.endet&&gleich(z)?1:0;
   api.sag(wer>=0?`${api.nm(wer)} hat es erraten`:'Keiner hat es erraten');
@@ -34,6 +41,14 @@ function aufgeloest(z,wer,api){
 
 /* ---------- Anzeige ---------- */
 let frage=false,neuZeichnen=()=>{};   // frage: Fenster „Jetzt beenden“ offen, nur auf diesem Handy
+/* Eigene Sperre: jedes Handy zählt seine 5 Sekunden selbst (die Uhren der Handys gehen verschieden) */
+let sperre={id:'',fehl:0,bis:0},wecker=0;
+function gesperrt(z,ich){
+  const f=z.fehl?z.fehl[ich]||0:0;if(sperre.id!==z.satz.id)sperre={id:z.satz.id,fehl:0,bis:0};
+  if(f>sperre.fehl){sperre.fehl=f;sperre.bis=Date.now()+SPERRE+200}
+  const rest=Math.max(0,sperre.bis-Date.now());clearTimeout(wecker);if(rest)wecker=setTimeout(()=>neuZeichnen(),rest%1000+20);
+  return Math.ceil(rest/1000);
+}
 const box=document.querySelector('#inhalt');
 box.addEventListener('click',e=>{
   const b=e.target.closest('[data-l]');if(b){frage=b.dataset.l==='fragen';neuZeichnen();return}
@@ -44,7 +59,7 @@ function einpassen(){
   const hoch=innerHeight-(box.getBoundingClientRect().top+scrollY)-12,anders=box.querySelector(':scope>[data-anders]'),frei=hoch-(anders?anders.offsetHeight:0);
   box.style.minHeight='';box.style.setProperty('--zeichen',1);
   const kwb=box.querySelector('.kwb');if(!kwb)return;
-  for(let g=kwb.querySelector('.blase.voll')?2.2:1.7;g>=.8;g-=.05){box.style.setProperty('--zeichen',g.toFixed(2));if(kwb.offsetHeight<=frei&&kwb.scrollWidth<=kwb.clientWidth)break}
+  for(let g=kwb.querySelector('.blase.voll')?2.2:1.7;g>=.6;g-=.05){box.style.setProperty('--zeichen',g.toFixed(2));if(kwb.offsetHeight<=frei&&kwb.scrollWidth<=kwb.clientWidth)break}
   box.style.minHeight=hoch+'px';
 }
 addEventListener('resize',einpassen);
@@ -77,13 +92,18 @@ function ansichtStart(z,ich,api){
 /* Rundenboss: Lösung, kaputter Satz, Tipps, Knöpfe (Josef 26.12.). Am einen Handy hält er es selbst und liest vor. */
 function ansichtRaten(z,ich,p,api){
   const {esc,nm}=api,boss=!api.tisch||ich===z.boss,geheim=api.tisch?p:z.g,ende=ticker(z,api)+beenden(z),satz=`<p class="satz">${esc(z.satz.kaputt)}</p>`;
-  if(!boss)return seite(blase(satz,'voll')+figur(`<p class="ruf">Was heißt das?</p><p class="leise">${esc(nm(z.boss))} ist Rundenboss</p>`,'gross'),ende);
+  const ruf=z.ruf!=null,uhr=`<b id="uhr" class="uhr">${api.rest||SAGEN/1000}</b>`;
+  if(!boss&&ruf)return ich===z.ruf?seite(blase(satz,'voll')+figur(`${uhr}<p class="ruf">Sag den ganzen Satz!</p>`,'gross dran'),ende)
+    :seite(blase(`<p class="satz">${esc(nm(z.ruf))}</p>`,'voll')+figur(`${uhr}<p class="ruf">sagt den Satz</p>`,'gross dran'),ende);
+  const zu=!boss&&mitKnopf(z,api)&&ich>=0?gesperrt(z,ich):0;
+  const knopf=mitKnopf(z,api)&&ich>=0?`<button class="knopf voll habs" data-a="habs"${zu?' disabled':''}>${zu?`Kurze Sperre: ${zu}`:'Ich hab’s!'}</button>`:'';
+  if(!boss)return seite(blase(satz,'voll')+figur(`<p class="ruf">Was heißt das?</p><p class="leise">${esc(nm(z.boss))} ist Rundenboss</p>`,'gross'),knopf+ende);
   const da=!!geheim.loesung,rater=z.war.map((_,i)=>i).filter(i=>i!==z.boss);
   const wahl=rater.length===1?`<div class="reihe"><button class="knopf voll" data-a="wer" data-v="${rater[0]}">✓ Erraten</button><button class="knopf" data-a="keiner">Nicht geschafft</button></div>`
-    :`<div class="wahl w${rater.length===2?2:3}">${rater.map(i=>`<button class="knopf name" data-a="wer" data-v="${i}">${punkt(i,api)}<b>${esc(nm(i))}</b></button>`).join('')}
+    :`<div class="wahl w${rater.length===2?2:3}">${rater.map(i=>`<button class="knopf name${i===z.zuletzt?' zuletzt':''}" data-a="wer" data-v="${i}">${punkt(i,api)}<b>${esc(nm(i))}</b></button>`).join('')}
       <button class="knopf" style="grid-column:${rater.length===2?'1/-1':'span '+(3-rater.length%3)}" data-a="keiner">Keiner erraten</button></div>`;
   return seite((da?`<div class="loesung"><small>Lösung</small>${esc(geheim.loesung)}</div>`:'')+blase(satz)+
-    figur(da?geheim.tipps.map((t,i)=>`<p class="tipp"><b>Tipp ${i+1}</b> ${esc(t)}</p>`).join(''):''),wahl+ende,z.war.length>4?'viele':'');
+    figur(ruf?`${uhr}<p class="ruf">${esc(nm(z.ruf))} sagt den Satz</p>`:da?geheim.tipps.map((t,i)=>`<p class="tipp"><b>Tipp ${i+1}</b> ${esc(t)}</p>`).join(''):'',ruf?'dran':''),wahl+ende,z.war.length>4?'viele':'');
 }
 function ansichtAus(z,ich,api){
   const {esc,nm}=api,ende=z.phase==='schluss',n=naechster(z);
@@ -102,23 +122,28 @@ function ansichtAus(z,ich,api){
 Party.spiel({id:'kauderwelsch',name:'Kauderwelsch',min:2,max:8,feier:5000,
   so:['Der Rundenboss liest einen kaputten Satz vor. Laut klingt er wie ein echter. Am Tisch sehen ihn alle.','Der Rundenboss kennt die Lösung und zwei Tipps. Die liest er vor, wenn ihr hängt.',
     'Wer den echten Satz zuerst komplett sagt, bekommt vom Rundenboss den Punkt.','Nach jedem Satz ist der Nächste Rundenboss.',
-    'Es gibt kein Zeitlimit. Nach „Spiel beenden“ geht es weiter, bis jeder gleich oft Rundenboss war. Dann bestätigt der Rundenboss das Ende.'],
+    'Mit eigenen Handys, ab 3 Spielern: Wer es weiß, drückt „Ich hab’s!“ und hat 3 Sekunden für den ganzen Satz. Sonst kurze Sperre.',
+    'Zum Überlegen gibt es kein Zeitlimit. Nach „Spiel beenden“ geht es weiter, bis jeder gleich oft Rundenboss war. Dann bestätigt der Rundenboss das Ende.'],
   optionen:LISTE.fsk18.length?[{id:'edition',name:'Edition',werte:[['familie','Familie'],['fsk18','FSK 18']],standard:'familie'}]:[],
   neu(r,n,start){return{phase:'start',edition:r.edition==='fsk18'&&LISTE.fsk18.length?'fsk18':'familie',boss:start||0,war:Array(n).fill(0),satz:null,aus:null,endet:0,g:{}}},
   info:gesehen,gastInfo(cid,d){if(d&&typeof d==='object')gaeste[cid]=d},
   entfernt(z,i){z.war.splice(i,1);if(i<z.boss)z.boss--;if(z.boss>=z.war.length)z.boss=0},
   neustartRunde(z,api){if(z.phase==='start'||z.phase==='schluss')return;z.aus=null;ziehen(z,api)},
-  geheim(z,i){return z.phase==='raten'&&i===z.boss?z.g:{}},
+  geheim(z,i){return z.phase==='raten'&&i===z.boss?{loesung:z.g.loesung,tipps:z.g.tipps}:{}},
+  uhrStart(z,api){if(z.ruf!=null&&!api.rest)rufEnde(z)},
+  zeit(z){rufEnde(z)},
   dran(z){return z.phase==='aus'&&!z.fertig?naechster(z):z.boss},
   aktion(z,i,a,v,api){
     const boss=api.darf(i,z.boss);
     if(z.phase==='start'&&boss&&a==='los'){ziehen(z,api);return true}
+    if(a==='habs'){if(z.phase!=='raten'||!mitKnopf(z,api)||i<0||i===z.boss||z.ruf!=null||Date.now()<(z.g.bis[i]||0))return false;
+      z.ruf=z.zuletzt=i;api.uhr(SAGEN);return true}
     if(z.phase==='raten'&&boss&&a==='wer'){const w=Number(v);if(!(w>=0&&w<z.war.length)||w===z.boss)return false;aufgeloest(z,w,api);return true}
     if(z.phase==='raten'&&boss&&a==='keiner'){aufgeloest(z,-1,api);return true}
     if(z.phase==='aus'&&!z.fertig&&a==='weiter'&&api.darf(i,naechster(z))){z.boss=naechster(z);ziehen(z,api);return true}
     if(a==='endet'&&!z.endet&&['raten','aus'].includes(z.phase)){z.endet=1;if(z.phase==='aus'&&gleich(z))z.fertig=1;else api.sag('Letzte Runde läuft');return true}
     if(z.fertig&&boss&&(a==='fertig'||a==='doch')){z.fertig=0;if(a==='fertig')z.phase='schluss';else z.endet=0;return true}
-    if(a==='sofort'&&z.endet&&!z.fertig&&['raten','aus'].includes(z.phase)){if(z.phase==='raten')z.aus=null;z.phase='schluss';return true}
+    if(a==='sofort'&&z.endet&&!z.fertig&&['raten','aus'].includes(z.phase)){if(z.phase==='raten')z.aus=null;z.ruf=null;api.uhr(0);z.phase='schluss';return true}
     return false},
   ansicht(z,ich,p,api){
     neuZeichnen=api.zeichne;
