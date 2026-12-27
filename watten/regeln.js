@@ -5,11 +5,12 @@
 /* ---------- Regeln (Plan Spiele-Optimierung I3, Josef 17.12.: neues Regelwerk) ----------
    Jeder gegen jeden, kein Schlag. Rangfolge A > K > O > U > 10 > 9 > 8 > 7.
    Kritische (Josef 20.12., Ticket 6 – wie Kritisch Watten): Max (Herz-König) > Belli (Schellen-7) > Soacher (Eichel-7) über allem.
-   Kritische darf man immer spielen; eine ausgespielte Kritische zählt als ausgespielter Trumpf.
+   Eine ausgespielte Kritische zählt als ausgespielter Trumpf. Wer die angespielte Farbe hat, muss sie zugeben, stechen mit einer
+   Kritischen geht nur ohne diese Farbe (Josef 27.12., Ticket 38). Ist Trumpf gefragt, zählt eine Kritische als Trumpf und ist erlaubt.
    Trumpf = 4. Karte des Gebers (aufgedeckt, der Geber behält sie). Farbzwang + Stichzwang, kein Trumpfzwang.
-   Start 20, je Stich −1, kein Stich +5, Herz-Trumpf doppelt. Ziel: 0 oder weniger bzw. genau 0 (Regel). */
+   Start 20, je Stich −1, kein Stich +5, Herz-Trumpf doppelt. Ziel immer 0 oder weniger (Josef 27.12.), der niedrigste Stand gewinnt. */
 const mult=()=>WA.g.ts===2?2:1;
-const R=()=>WA.g.rules||{tausch:true,ziel:'genau',drueber:'drauf'};
+const R=()=>WA.g.rules||{tausch:true};
 const ledVon=c=>istKrit(c)?WA.g.ts:c.s;   // ausgespielte Kritische = Trumpf ausgespielt
 function power(c,led){const k=kritIdx(c);if(k>=0)return 300-k;return(c.s===WA.g.ts?100:c.s===led?50:0)+c.r}
 function winner(tr){const led=ledVon(tr[0].c);let w=tr[0];for(const x of tr.slice(1))if(power(x.c,led)>power(w.c,led))w=x;return w}
@@ -18,7 +19,7 @@ function legal(h){
   const led=ledVon(WA.g.trick[0].c),same=h.filter(c=>c.s===led&&!istKrit(c)),krit=h.filter(istKrit);
   if(!same.length)return h;                                   // Farbe nicht da: frei (kein Trumpfzwang)
   const cur=power(winner(WA.g.trick).c,led),hi=same.filter(c=>power(c,led)>cur);
-  return [...(hi.length?hi:same),...krit];                    // Stichzwang: höhere Karte, wenn sie den Stich holt; Kritische immer erlaubt
+  return [...(hi.length?hi:same),...(led===WA.g.ts?krit:[])];  // Stichzwang: höhere Karte, wenn sie den Stich holt; Kritische nur bei Trumpf
 }
 const nextActive=p=>{for(let k=1;k<=WA.g.n;k++){const q=(p+k)%WA.g.n;if(!WA.g.folded[q])return q}return p};
 const tauschMax=p=>R().tausch?Math.min(WA.g.n===2?5:WA.g.n===3?4:3,WA.g.stock.length):0;
@@ -32,10 +33,8 @@ function foldGrund(p){
   return'';
 }
 const canFold=p=>WA.g.phase==='decide'&&WA.g.turn===p&&!foldGrund(p);
-function zielErreicht(){const z=R().ziel;return z==='genau'?WA.g.score.some(s=>s===0):WA.g.score.some(s=>s<=0)}
-function neuerStand(alt,d,r){const x=alt+d;return r.ziel==='genau'&&x<0?(r.drueber==='bleibt'?alt:-x):x}   // auch für den Schreibblock (block.js)
-function anwenden(p,d){WA.g.score[p]=neuerStand(WA.g.score[p],d,R())}   // zu viel: Überschuss wieder drauf – oder Punkte bleiben stehen (Regel)
+const zielErreicht=()=>WA.g.score.some(s=>s<=0);
 function sortHand(h){KB.sortHandKrit(h)}
 const istUp=c=>WA.g.up&&c.s===WA.g.up.s&&c.r===WA.g.up.r;
-  Object.assign(WA, { mult, R, ledVon, power, winner, legal, nextActive, tauschMax, foldGrund, canFold, zielErreicht, neuerStand, anwenden, sortHand, istUp });
+  Object.assign(WA, { mult, R, ledVon, power, winner, legal, nextActive, tauschMax, foldGrund, canFold, zielErreicht, sortHand, istUp });
 })(window.WA = window.WA || {});

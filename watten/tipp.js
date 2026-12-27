@@ -1,7 +1,7 @@
 // Watten – Lernhilfe ℹ️: Tipp für Spieler i (nach den Regeln aus regeln.js).
 (function (WA) {
   const { KRIT, kritIdx, istKrit } = KB, K = Karten;
-  const { mult, R, legal, power, winner, ledVon, canFold, tauschMax } = WA;
+  const { mult, legal, power, winner, ledVon, canFold, tauschMax } = WA;
 /* ---------- Steckbrief ---------- */
 /* Lernhilfe ℹ️ (live.js): Tipp für Spieler i – nach den Regeln oben (Trumpf = Farbe, Bedienen + Stichzwang, Zählen, Ziel) */
 function tipp(i){
@@ -13,12 +13,10 @@ function tipp(i){
     if(canFold(i)&&WA.g.n>2&&!tr.length&&!h.some(c=>c.r===7))return{t:'Steig lieber aus – die Hand ist schwach.',w:'Ohne Trumpf und ohne Sau machst du wahrscheinlich keinen Stich, das wären +5. Ab 3 Spielern kostet Aussteigen nichts.'};
     return{t:'Spiel mit.',w:tr.length?`Du hast ${tr.length} Trumpf${tr.length>1?'e':''} oder Kritische – damit holst du Stiche.`:'Mitspielen lohnt sich, wenn du ein paar starke Karten hast.'}}
   if(WA.g.phase!=='play')return null;
-  const L=legal(h),genau=R().ziel==='genau',will=!genau||WA.g.won[i]*m<WA.g.score[i];
+  const L=legal(h);
   const holt=c=>{if(!WA.g.trick.length)return true;return winner([...WA.g.trick,{p:i,c}]).p===i};
   const nachKraft=a=>a.slice().sort((x,y)=>power(x,WA.g.trick.length?ledVon(WA.g.trick[0].c):ledVon(x))-power(y,WA.g.trick.length?ledVon(WA.g.trick[0].c):ledVon(y)));
-  if(L.length===1&&L.length<h.length)return{t:`Du musst ${KN(L[0])} geben.`,w:'Wer die angespielte Farbe hat, muss sie geben – und eine höhere, wenn sie den Stich holt. Eine Kritische dürftest du immer geben.'};
-  if(!will){const weg=nachKraft(L.filter(c=>!holt(c)));const c=weg[0]||nachKraft(L)[0];
-    return{t:`Genug Stiche – wirf ${KN(c)} ab.`,w:`Mit ${WA.g.won[i]} Stich${WA.g.won[i]>1?'en':''} bist du auf 0. Jeder Stich mehr wäre zu viel.`}}
+  if(L.length===1&&L.length<h.length)return{t:`Du musst ${KN(L[0])} geben.`,w:'Wer die angespielte Farbe hat, muss sie geben – und eine höhere, wenn sie den Stich holt. Mit einer Kritischen stechen darfst du nur, wenn du die Farbe nicht hast.'};
   if(!WA.g.won[i]&&h.length<=2){const c=nachKraft(L.filter(holt)).pop();
     if(c)return{t:`Hol dir jetzt einen Stich mit ${KN(c)}!`,w:`Ohne einen einzigen Stich bekommst du ${5*m} Punkte drauf.`}}
   if(!WA.g.trick.length){const c=nachKraft(L).pop();

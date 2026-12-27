@@ -6,6 +6,7 @@ Gilt zusätzlich zu /home/claude/projekte/CLAUDE.md (Deutsch, duzen, Josef kann 
 - Live: https://josefha-ops.github.io/spiele/ (GitHub Pages, Branch main). Arbeitsstand: Zweig `werkstatt`, Ordner /home/claude/projekte/spiele-werkstatt.
 - Was dran ist, Bauweg, Live-Gang: /home/claude/tools/spiele-test/PLAN.md. Dateien: `LANDKARTE.md`. Tests: README.txt dort. Werkstatt: werkstatt/README.md dort.
 - Was die App kann: Drive „Spiele-App – Stand.md“ (ID 1q4eei5o1TRNjxN_vNrU6QBofOd_2oJG-Cx_Il-pS4uU). Was wann war: „Spiele-App – Verlauf“.
+- Wünsche und Entscheidungen: Drive-Sheet „To-dos Sammlung“, Tab „Spiele-App Änderungen“.
 - Jede Info nur an EINER Stelle, sonst verweisen (Josef 26.12.2026). Der pre-push-Hook lässt einen Live-Gang erst durch, wenn
   `python3 /home/claude/tools/doku/doku-pruefen.py spiele` „DOKU OK“ meldet: dann aufräumen, nicht die Grenze anheben.
 

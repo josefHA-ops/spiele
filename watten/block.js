@@ -1,5 +1,5 @@
 // Watten – Schreibblock für echte Karten (Josef 26.12.2026): nur mitschreiben, gleiche Punkte wie im Kartenspiel.
-// Stand in WA.B = {names, first, start, rules, runden:[{herz, st:[Stiche | null = ausgestiegen]}], cur:{herz, st:[… | undefined]}}.
+// Stand in WA.B = {names, first, start, runden:[{herz, st:[Stiche | null = ausgestiegen]}], cur:{herz, st:[… | undefined]}}.
 (function (WA) {
   const { esc, $, load, store } = KB, A = Ablauf;
   const GAST = () => A.tisch && !A.host;
@@ -15,11 +15,11 @@ function punkte(st, herz) {
 /* Alle Stände von vorne durchgerechnet: [[nach Runde 1], [nach Runde 2], …] */
 function staende(B, runden = B.runden) {
   let s = B.names.map(() => B.start);
-  return runden.map(r => { const d = punkte(r.st, r.herz); s = s.map((x, i) => d[i] === null ? x : WA.neuerStand(x, d[i], B.rules)); return s });
+  return runden.map(r => { const d = punkte(r.st, r.herz); s = s.map((x, i) => d[i] === null ? x : x + d[i]); return s });
 }
 const stand = (B, runden) => staende(B, runden).pop() || B.names.map(() => B.start);
 function sieger(B, s) {
-  const min = Math.min(...s); if (B.rules.ziel === 'genau' ? min !== 0 : min > 0) return [];
+  const min = Math.min(...s); if (min > 0) return [];
   return s.map((x, i) => x === min ? i : -1).filter(i => i >= 0);
 }
 /* Was fehlt noch? '' = kann eingetragen werden */
@@ -37,10 +37,9 @@ function ergaenzen(st) {
   return offen === 1 && sum <= 5 && st.length > 1 ? st.map(x => x === -1 ? 5 - sum : x) : st;
 }
 function blockStart(su) {
-  const r = su.regeln || {}, n = su.spieler.length;
+  const n = su.spieler.length;
   gemeldet = false; WA.g = null;
-  WA.B = { names: su.spieler.map(x => x.name), first: (su.start + n - 1) % n, start: 20,
-    rules: { ziel: r.ziel === 'null' ? 'null' : 'genau', drueber: r.drueber === 'bleibt' ? 'bleibt' : 'drauf' }, runden: [], cur: leer(n) };
+  WA.B = { names: su.spieler.map(x => x.name), first: (su.start + n - 1) % n, start: 20, runden: [], cur: leer(n) };
   sichern(); WA.render();
 }
 function sichern() {
