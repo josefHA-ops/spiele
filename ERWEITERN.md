@@ -12,7 +12,7 @@ Nicht mehr vorschlagen: Rätsel des Tages (Josef 23.12.: nur die Tagesaufgabe), 
 | Schwindler | eigene Wörter der Familie · Thema wählbar · zwei Schwindler ab 6 Spielern |
 | Wortverbot | Karten zu Bayern/Familie · Schwierigkeitsstufen |
 | Schnellzeichner | Stufen leicht/schwer · Bildergalerie am Ende · dickere/dünnere Stifte |
-| Kauderwelsch | Sätze nach Josefs Urteil über die 20 Testsätze: Familie 4×50, FSK 18 8×50 · Sätze aus der Familie einreichen |
+| Kauderwelsch | Weitere Sätze (nur hinten anhängen) · Sätze aus der Familie einreichen |
 | Schätzmeister | Fragen jährlich neu erzeugen und prüfen (fragen/) · mehr Themen · Schwierigkeitsstufe (nur sehr Bekanntes) |
 | Sudoku | Schwierigkeit wählbar |
 | Minenfeld | größere Felder zum Zoomen · Zeitwertung als Spielart |
