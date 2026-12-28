@@ -4,6 +4,7 @@
   const { SEVEN, EIGHT, NINE, TEN, KING, ACE, HERZ, top, canPlay, sortHand, kannKlopfen, kannRufen } = NN;
   let gesehen = null, klickRect = null, pending9 = -1, pendingGive = -1;
 /* ---------- Anzeige: Tisch-Ansicht (Gegner oben im Halbkreis, Stapel Mitte, eigene Hand als Fächer) ---------- */
+let gemischt=null;
 function render(){
   Live.zug(NN.g&&NN.g.phase==='play'?(NN.g.sub&&NN.g.sub.k==='resp'?NN.g.sub.p:NN.g.turn):-1);
   const el=$('#app');
@@ -61,6 +62,7 @@ function render(){
   el.innerHTML=`<div class="felt tisch${reihen.length>1?' zwei':''}" id="tisch"><div class="opps">${oppH}</div><div class="mitte">${mitte}</div><div class="zeile">${esc(zeile)}</div>${acts}
     ${me>=0?`<div class="ich"><span style="color:${Live.farbe(me)};font-weight:700">● ${esc(NN.g.names[me])}</span><span>${n} ${n===1?'Karte':'Karten'}${NN.g.wins[me]?` · ★${NN.g.wins[me]}`:''}${NN.g.klopf&&NN.g.klopf[me]&&n<=2?' · 👊 geklopft':''}</span></div>${fan}`:''}</div>`;
   fit();fliegen(me);
+  const misch=NN.g.gemischt||0;if(misch>gemischt&&gemischt!==null&&K.wirbel)K.wirbel($('#tisch .mitte'));gemischt=misch;
 }
 /* A7: Tisch füllt den Bildschirm, nichts muss gescrollt werden */
 function fit(){const t=$('#tisch');if(!t)return;const top=t.getBoundingClientRect().top+scrollY;

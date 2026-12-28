@@ -53,5 +53,19 @@ button.kc.can{transform:translateY(-6px)}button.kc.sel{transform:translateY(-12p
 .pc .fig{position:absolute;left:3px;bottom:3px;width:calc(100% - 6px);height:74%}.pc.jj .r,.pc.ss .r{color:var(--rand)}
 button.pc{cursor:pointer}`;
 const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
-window.Karten={SN,RL,RN,svg,card,stich,SU,name,deck,shuffle};
+/* „Neu gemischt“ (Josef 28.12.: Kartenwirbel), für jedes Spiel, dessen Stapel mittendrin neu gemischt wird: Karten.wirbel(Tischmitte) */
+function wirbel(ueber){
+  if(!ueber)return;document.getElementById('kt-wirbel')?.remove();
+  if(!document.getElementById('kt-wirbel-css')){const s=document.createElement('style');s.id='kt-wirbel-css';s.textContent=`
+#kt-wirbel{position:fixed;width:0;height:0;z-index:70;pointer-events:none}
+#kt-wirbel i{position:absolute;left:-29px;top:-43px;width:58px;height:86px;border-radius:8px;border:3px solid #fff;box-sizing:border-box;background:repeating-linear-gradient(45deg,#1d4f8f 0 6px,#2c66ad 6px 12px);box-shadow:0 2px 5px #0006;animation:kt-wirbel 2s ease-in-out both}
+#kt-wirbel b{position:absolute;top:58px;left:0;transform:translateX(-50%);background:#ffc400;color:#3a2b00;border-radius:20px;padding:6px 16px;font:800 19px/1.2 system-ui,sans-serif;white-space:nowrap;animation:kt-marke 2.6s both}
+@keyframes kt-wirbel{0%{transform:none;opacity:0}8%{opacity:1}30%,35%{transform:rotate(var(--w)) translateY(-66px) scale(.75)}65%{transform:rotate(calc(var(--w) + 360deg)) translateY(-66px) scale(.75)}92%{opacity:1}100%{transform:rotate(360deg);opacity:0}}
+@keyframes kt-marke{0%,30%{opacity:0}45%,88%{opacity:1}100%{opacity:0}}`;document.head.appendChild(s)}
+  const r=ueber.getBoundingClientRect(),d=document.createElement('div');d.id='kt-wirbel';d.setAttribute('role','status');
+  d.style.left=r.left+r.width/2+'px';d.style.top=r.top+r.height/2+'px';
+  d.innerHTML=[0,1,2,3,4,5,6,7].map(i=>`<i style="--w:${i*45}deg"></i>`).join('')+'<b>Neu gemischt</b>';
+  document.body.appendChild(d);setTimeout(()=>d.remove(),2700);
+}
+window.Karten={SN,RL,RN,svg,card,stich,SU,name,deck,shuffle,wirbel};
 })();
