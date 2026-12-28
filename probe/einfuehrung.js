@@ -7,6 +7,7 @@
 import * as M from './mein.js';
 import { ios, schritte as homeSchritte } from './homeschritte.js';
 import * as Tipps from './tipps.js';
+import * as P from './profilbild/frei.js';
 
 const ls = {
   get: k => { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } },
@@ -83,7 +84,8 @@ function zeige() {
   const p = Z.profil || M.profil(), k = konto() || {}, name = k.display || k.name || 'Du';
   seite(`<h2>Such dir ein Bild aus.</h2><div class="vor">${M.bild(p, name, true)}<span>${esc(name)}</span></div>
     <div class="farben">${M.FARBEN.map(f => `<button data-e="f" data-v="${f}" style="background:${f}" aria-label="Farbe" aria-pressed="${f === p.f}"></button>`).join('')}</div>
-    <div class="emojis">${M.EMOJIS.map(e => `<button data-e="e" data-v="${e}" aria-pressed="${e === p.e}">${e}</button>`).join('')}</div>
+    <div class="emojis">${M.EMOJIS.map(e => `<button data-e="e" data-v="${e}" aria-pressed="${e === p.e}">${e}</button>`).join('')}${P.alleFreien().map(e => `<button data-e="e" data-v="${e}" aria-pressed="${e === p.e}" aria-label="${P.bildVon(e)[0]}">${P.fuellend(P.bildVon(e))}</button>`).join('')}</div>
+    ${P.alleFreien().length ? '' : `<p>${P.LEER}</p>`}
     ${unten('<button class="gross" data-e="bild">Weiter</button>')}`);
 }
 function zeigeHome() {

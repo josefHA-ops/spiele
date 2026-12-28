@@ -10,6 +10,7 @@
 import { spitz } from './spitz.js';
 import { SPIEL } from './spiele.js';
 import './stufen.js';
+import * as P from './profilbild/frei.js';
 const ls = { get: k => { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } } };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const konto = () => (window.Auth && Auth.konto) || null;
@@ -128,6 +129,8 @@ export async function oeffnen(r) {
 }
 function bildHtml(p) {
   const av = p.av || {}, e = av.e || p.name.charAt(0).toUpperCase();
+  const pb = P.bildVon(av.e);
+  if (pb) return `<i class="av" style="background:${esc(av.f || '#3d4d66')}">${P.fuellend(pb)}</i>`;
   return /^(otter|phoenix)$/.test(av.e || '') ? `<i class="av" style="background:${esc(av.f || '#3d4d66')}"><img src="${av.e}.svg" alt=""></i>` : `<i class="av" style="background:${esc(av.f || '#3d4d66')}">${esc(e)}</i>`;
 }
 const sp = () => SPRUECHE[R && R.typ === 'alle' ? 'alle' : 'eigen'];

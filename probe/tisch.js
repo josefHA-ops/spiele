@@ -45,7 +45,7 @@ const myName = () => (tisch && tisch.name) || (konto() && (konto().display || ko
 const cid = rand(6);
 function wo() { return hier ? hier.name : tisch ? 'am Tisch' : 'Startseite' }
 const pfarbe = () => { const p = ls.get('profil'); return p && /^#[0-9a-f]{6}$/i.test(p.f || '') ? p.f : null };   // Ticket 12: Profilfarbe für die Farbvergabe am Tisch
-const profil = () => { const p = ls.get('profil'); return p && p.e ? { e: String(p.e).slice(0, 8), f: String(p.f || '').slice(0, 9) } : null };   // Bild aus „Mein Bereich“ (Farbe + Emoji)
+const profil = () => { const p = ls.get('profil'); return p && p.e ? { e: String(p.e).slice(0, 40), f: String(p.f || '').slice(0, 9) } : null };   // Bild aus „Mein Bereich“ (Farbe + Emoji)
 function presence() {
   if (!isMember() || !conn) return;
   const r = R('online/' + uid + '/' + cid);

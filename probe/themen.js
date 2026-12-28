@@ -56,8 +56,11 @@ function waehle(){
   const t=ls.get('thema-tisch');
   if(t&&t.seite===seite&&BY[t.thema]&&ls.get('tisch'))return t.thema;
   const w=ls.get('themenwahl');if(BY[w])return w;
-  let alt=null;try{const n=performance.getEntriesByType('navigation')[0];if(n&&n.type==='reload')alt=sessionStorage.getItem('thema:'+seite)}catch(x){}
-  const id=BY[alt]?alt:zufall();try{sessionStorage.setItem('thema:'+seite,id)}catch(x){}
+  let alt=null;try{const n=performance.getEntriesByType('navigation')[0];if(n&&n.type!=='navigate')alt=sessionStorage.getItem('thema:'+seite)}catch(x){}
+  /* Gespeicherter Allein-Lauf (Josef 27.12.): nach der Pause bleibt es beim selben Thema, auch wenn die Seite neu geladen wird */
+  try{if([...Array(localStorage.length).keys()].some(i=>{const k=localStorage.key(i);return k.startsWith('solo-lauf:'+seite.replace(/\.html$/,''))}))
+    alt=localStorage.getItem('thema-lauf:'+seite)||alt}catch(x){}
+  const id=BY[alt]?alt:zufall();try{sessionStorage.setItem('thema:'+seite,id);localStorage.setItem('thema-lauf:'+seite,id)}catch(x){}
   return id;
 }
 const id=waehle(),th=BY[id],an=id!=='alm';
@@ -120,7 +123,7 @@ function neueRunde(){
   if(BY[ls.get('themenwahl')])return false;
   wechselt=true;
   let neu;do neu=zufall();while(neu===id);
-  try{sessionStorage.setItem('thema:'+seite,neu);localStorage.removeItem('thema-tisch')}catch(x){}
+  try{sessionStorage.setItem('thema:'+seite,neu);localStorage.setItem('thema-lauf:'+seite,neu);localStorage.removeItem('thema-tisch')}catch(x){}
   setTimeout(()=>location.reload(),700);
   return true;
 }

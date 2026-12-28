@@ -5,7 +5,7 @@
   const { botTurn } = NN;
 const sag=(p,t)=>Live.sag&&Live.sag(p,t),warte=ms=>Math.max(ms,Live.sagRest?Live.sagRest()+300:0);
 function drawOne(){
-  if(!NN.g.stock.length){const t=NN.g.pile.pop();NN.g.stock=K.shuffle(NN.g.pile);NN.g.pile=[t]}
+  if(!NN.g.stock.length){const t=NN.g.pile.pop();NN.g.stock=K.shuffle(NN.g.pile);NN.g.pile=[t];NN.g.gemischt=(NN.g.gemischt||0)+1}
   return NN.g.stock.pop()||null;
 }
 function newGame(su){

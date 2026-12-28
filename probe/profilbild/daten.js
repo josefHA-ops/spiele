@@ -114,9 +114,15 @@ export const GRENZEN = {
   'Schätzmeister': [3, 10, 25, 50, 100],
   'Kauderwelsch': [3, 10, 25, 50, 100],
 };
+/* Kennung des Spiels in der App (S.id) */
+const ID = { 'Wurm': 'brezn-wurm', 'Flucht': 'gams-flucht', 'Segler': 'alm-segler', 'Kisten-Packer': 'kistl-packer', 'Paare': 'alm-paare', 'Merkfolge': 'merkfolge',
+  'Fang': 'brezn-fang', 'Wortraten': 'wortraten', 'Sudoku': 'sudoku', 'Minenfeld': 'minenfeld', 'Zahlenschieben': 'zahlenschieben', 'Bilderrätsel': 'bilderraetsel',
+  'Farben sortieren': 'farbensortieren', 'Böhmisch Watten': 'watten', 'Kritisch Watten': 'kritisch', 'Neunerln': 'neunerln', 'Stiche': 'stiche', 'Kniffel': 'kniffel',
+  'Vier gewinnt': 'vier-gewinnt', 'Mühle': 'muehle', 'Schiffe versenken': 'schiffe', 'Mäxle': 'maexle', 'Drei in Reih': 'drei-in-reih', 'Käsekästchen': 'weidezaun',
+  'Schwindler': 'schwindler', 'Wortverbot': 'wortverbot', 'Schnellzeichner': 'schnellzeichner', 'Schätzmeister': 'schaetzmeister', 'Kauderwelsch': 'kauderwelsch' };
 const NEU = { ...ALLEIN, ...KARTEN, ...PARTY };
 export const BILDER = [...ERSTE, { spiel: 'Kauderwelsch', art: 'siege', b: [] }]
-  .map(s => ({ ...s, b: [...s.b, ...NEU[s.spiel]].map((b, i) => [b[0], GRENZEN[s.spiel][i], ...b.slice(2)]) }));
+  .map(s => ({ ...s, id: ID[s.spiel], b: [...s.b, ...NEU[s.spiel]].map((b, i) => [b[0], GRENZEN[s.spiel][i], ...b.slice(2)]) }));
 let nr = 0;
 /* fertiges Bild als SVG; der Kreis kommt vom Behälter */
 export function svg([name, , f, g, z]) {

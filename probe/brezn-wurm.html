@@ -25,10 +25,16 @@ header p{margin:0;opacity:.85}
 .daumen button{border:0;border-radius:18px;background:#5a3a1a;color:#fff;font:700 26px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
 .daumen button:active,.daumen button.an{filter:brightness(1.35)}
 #punkte{display:flex;justify-content:space-between;max-width:520px;margin:0 auto;padding:4px 12px;font-weight:600}
-.pad{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:66px 66px;gap:14px}   /* Ticket 16: größer, mehr Abstand */
-.pad button{min-height:66px}
-.pad [data-d=o]{grid-column:2;grid-row:1}.pad [data-d=l]{grid-column:1;grid-row:2}.pad [data-d=u]{grid-column:2;grid-row:2}.pad [data-d=r]{grid-column:3;grid-row:2}
-
+.pad{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:146px;gap:14px}.pad[hidden]{display:none}.pad button{font-size:56px}
+body{touch-action:none}
+#zeigen{position:fixed;inset:0;z-index:80;background:#000c;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+#zeigen[hidden]{display:none}#zeigen b{font-size:26px}#zeigen svg{width:240px;height:240px}
+#zeigen button{min-height:56px;padding:0 44px;border:0;border-radius:28px;background:#2fb35a;color:#fff;font:700 22px Atkinson Hyperlegible Next,system-ui,sans-serif}
+#zeigen .finger{animation:finger 2.4s ease-in-out infinite}#zeigen .weg{stroke-dasharray:240;animation:weg 2.4s ease-in-out infinite}
+@keyframes finger{0%,10%{transform:translate(0,0)}45%{transform:translate(120px,0)}80%,100%{transform:translate(120px,120px)}}
+@keyframes weg{0%,10%{stroke-dashoffset:240}45%{stroke-dashoffset:120}80%,100%{stroke-dashoffset:0}}
+.steuerwahl button{min-height:48px;width:100%;margin-top:6px;border-radius:24px;border:2px solid currentColor;background:none;color:inherit;font:600 17px Atkinson Hyperlegible Next,system-ui,sans-serif}
+.steuerwahl button[aria-pressed=true]{background:#ffd54a;border-color:#ffd54a;color:#2a1d00}
 </style>
 <link rel="stylesheet" href="ui.css">
 </head>
@@ -37,7 +43,10 @@ header p{margin:0;opacity:.85}
 
 <div id="punkte"><span>Punkte: <b id="pk">0</b></span><span>Länge: <b id="lg">3</b></span></div>
 <canvas id="feld" aria-label="Spielfeld: Wurm und Futter"></canvas>
-<div class="daumen pad" id="pad"><button data-d="o" aria-label="Hoch">▲</button><button data-d="l" aria-label="Links">◀</button><button data-d="u" aria-label="Runter">▼</button><button data-d="r" aria-label="Rechts">▶</button></div>
+<div class="daumen pad" id="pad" hidden><button data-t="-1" aria-label="Links abbiegen">↺</button><button data-t="1" aria-label="Rechts abbiegen">↻</button></div>
+<div id="zeigen" role="dialog" aria-label="So lenkst du" hidden><b>Zum Lenken wischen</b>
+<svg viewBox="0 0 200 200" aria-hidden="true"><path class="weg" d="M40 40H160V160" fill="none" stroke="#ffd54a" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><g class="finger"><circle cx="40" cy="40" r="22" fill="#fff" opacity=".35"/><text x="40" y="40" font-size="56" text-anchor="middle" dominant-baseline="hanging">👆</text></g></svg>
+<button>Verstanden</button></div>
 
 <script src="themen.js"></script>
 <script src="welten/daten.js"></script>
@@ -162,7 +171,7 @@ function mal(){
   if(z.brezn)Umriss.schatten(cx,c*.45,()=>brezn(...z.brezn));
   if(z.radi&&((z.radiBis-z.schritte)>8||z.schritte%2===0))Umriss.schatten(cx,c*.45,()=>radi(...z.radi));
   Umriss.spur(cx,z.wurm.map(([x,y])=>[x*c+c/2,y*c+c/2]),c);
-  if(J)return J.drache(cx,z.wurm,c,DIR[z.dir]);
+  if(J){J.drache(cx,z.wurm,c,DIR[z.dir]);return kopfZeigen()}
   for(let i=z.wurm.length-1;i>=0;i--){const [x,y]=z.wurm[i];cx.fillStyle=i%2?'#8d4925':'#9c5630';cx.beginPath();
     cx.arc(x*c+c/2,y*c+c/2,c*(i?.46:.5),0,7);cx.fill();
     if(i){cx.fillStyle='#f3d5b5';cx.beginPath();cx.arc(x*c+c/2,y*c+c/2,c*.16,0,7);cx.fill()}}
@@ -172,15 +181,35 @@ function mal(){
     cx.lineTo(mx+(-qx*.35+dx*.55)*c,my+(-qy*.35+dy*.55)*c);cx.stroke();
   [1,-1].forEach(s=>{const ax=mx+(qx*s*.18+dx*.12)*c,ay=my+(qy*s*.18+dy*.12)*c;cx.fillStyle='#fff';cx.beginPath();cx.arc(ax,ay,c*.12,0,7);
     cx.fill();cx.fillStyle='#222';cx.beginPath();cx.arc(ax+dx*c*.04,ay+dy*c*.04,c*.06,0,7);cx.fill()});
+  kopfZeigen();
 }
-/* Steuerung: Knöpfe, Wischen auf dem Feld, Pfeiltasten */
-document.getElementById('pad').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-d]');if(b){e.preventDefault();
-  richtung(b.dataset.d)}});
+/* In der Pause und beim 3-2-1: Ring um den Kopf und Pfeil in Laufrichtung (Josef 27.12.: „wusste nicht, wo der Kopf war“) */
+function kopfZeigen(){
+  if(Solo.laeuft||z.aus)return;const c=zelle,[hx,hy]=z.wurm[0],[dx,dy]=DIR[z.dir],mx=hx*c+c/2,my=hy*c+c/2,p=Math.sin(performance.now()/130);
+  cx.save();cx.strokeStyle='#ffd54a';cx.lineWidth=4;cx.lineCap=cx.lineJoin='round';cx.beginPath();cx.arc(mx,my,c*(1.15+.2*p),0,7);cx.stroke();
+  cx.translate(mx+dx*c*2.2,my+dy*c*2.2);cx.rotate(Math.atan2(dy,dx));cx.beginPath();cx.moveTo(-c*.35,-c*.5);cx.lineTo(c*.3,0);cx.lineTo(-c*.35,c*.5);
+  cx.stroke();cx.restore();
+}
+/* Steuerung (Josef 28.12.): wischen überall ist Standard, zwei Drehknöpfe in den Regeln wählbar. Ein Zug darf abbiegen: nach jeder
+   erkannten Richtung zählt ab dort neu, also reicht „rechts und dann runter“ ohne Absetzen (höchstens 2 Richtungen im Voraus). */
+const pad=document.getElementById('pad');
+let steuer='wisch';try{if(localStorage.getItem('wurm-steuer')==='dreh')steuer='dreh'}catch(e){}
+function steuerZeigen(){pad.hidden=steuer!=='dreh';
+  document.querySelectorAll('.steuerwahl button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.steuer===steuer))}
+pad.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-t]');if(!b||!z)return;e.preventDefault();
+  const R=['o','r','u','l'],d=z.q.length?z.q[z.q.length-1]:z.dir;richtung(R[(R.indexOf(d)+(+b.dataset.t)+4)%4])});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-steuer]');if(!b)return;steuer=b.dataset.steuer;
+  try{localStorage.setItem('wurm-steuer',steuer)}catch(x){}steuerZeigen();groesse()});
+new MutationObserver(()=>{const b=document.querySelector('.steuerwahl button:not([aria-pressed])');if(b)steuerZeigen()}).observe(document.body,{childList:true,subtree:true});
 let wx=null,wy=null;
-cv.addEventListener('pointerdown',e=>{wx=e.clientX;wy=e.clientY});
-cv.addEventListener('pointermove',e=>{if(wx==null)return;const dx=e.clientX-wx,dy=e.clientY-wy;if(Math.hypot(dx,dy)<24)return;
+document.body.addEventListener('pointerdown',e=>{if(e.target.closest('button,a'))return;wx=e.clientX;wy=e.clientY});
+document.body.addEventListener('pointermove',e=>{if(wx==null)return;const dx=e.clientX-wx,dy=e.clientY-wy;if(Math.hypot(dx,dy)<18)return;
   richtung(Math.abs(dx)>Math.abs(dy)?(dx>0?'r':'l'):(dy>0?'u':'o'));wx=e.clientX;wy=e.clientY});
-addEventListener('pointerup',()=>{wx=null});
+addEventListener('pointerup',()=>{wx=null});addEventListener('pointercancel',()=>{wx=null});
+/* Beim ersten Öffnen einmal vorführen */
+{const v=document.getElementById('zeigen');let gesehen=true;try{gesehen=!!localStorage.getItem('wurm-wisch-gezeigt')}catch(e){}
+  if(!gesehen&&steuer==='wisch')v.hidden=false;
+  v.querySelector('button').onclick=()=>{v.hidden=true;try{localStorage.setItem('wurm-wisch-gezeigt','1')}catch(e){}}}
 addEventListener('keydown',e=>{const d={ArrowUp:'o',ArrowDown:'u',ArrowLeft:'l',ArrowRight:'r'}[e.key];if(d){e.preventDefault();
   richtung(d)}});
 addEventListener('resize',groesse);
@@ -188,11 +217,12 @@ Solo.spiel({id:'brezn-wurm',name:'Wurm',einheit:'Punkte',varianten:{titel:'Rand'
   regeln:`<p>Du lenkst den Wurm über das Feld und sammelst Futter (+10 Punkte). Mit jedem Happen wird er ein Stück länger.</p>
   <p>Nach jedem 5. Happen taucht kurz ein Leckerbissen auf: +30 Punkte, wenn du es rechtzeitig erwischst.</p>
   <p>Nicht in den eigenen Körper oder gegen Felsen kriechen! Alle 8 Happen kommt ein neues Level: Der Wurm wird schneller.</p>
-  <p>Steuern: Pfeile unten antippen oder auf der Wiese wischen.</p>
+  <p>Steuern: irgendwo auf dem Bildschirm wischen. Du kannst in einem Zug abbiegen, z. B. nach rechts und gleich nach unten.</p>
+  <div class="steuerwahl"><button type="button" data-steuer="wisch">👆 Wischen</button><button type="button" data-steuer="dreh">↺ ↻ Zwei Drehknöpfe</button></div>
   <p><b>Vor dem Start wählst du:</b> „Wand = tot“ (der Rand ist eine Wand) oder „Durch die Wand“ (am Rand kommst du gegenüber wieder heraus). Das gilt für alle Level, jede Spielart hat ihre eigene Bestenliste.</p>
   <p><b>Ab Level 3:</b> vier Felsen. <b>Ab Level 5:</b> zwei Querriegel. Mit jedem Level wird der Wurm schneller.</p>`,
   start,stand(){if(!z||z.aus)return null;const {st,...rest}=z;return rest},pause(){},weiter(){if(z)z.t0=performance.now()}});
-groesse();setTimeout(groesse,300);
+steuerZeigen();groesse();setTimeout(groesse,300);
 
 }
 </script>
