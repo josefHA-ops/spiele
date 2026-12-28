@@ -102,7 +102,57 @@ F126|Tier Roll Krippe Steh Genua Tanne Wenig Kommen|Die Rolltreppe steht genau d
 F127|Inder Rum Kleie Decke Biene Binde Strecke Enge Lieben|In der Umkleidekabine bin ich stecken geblieben|Kopf drin, Arme oben, Hilfe weit weg.|Es passiert beim Anprobieren.
 F128|Mein Eck Kuh Sinne Nacht Jäh Des Vor Tod Reim All Neun|Meine Cousine macht jedes Foto dreimal neu|Das Essen ist inzwischen kalt.|Es geht um eine Verwandte und ihr Handy.
 F129|Bein Garten Spiele Stummel Dein Kross Fahrt Dimmer|Beim Kartenspielen schummelt mein Großvater immer|Im Ärmel steckt verdächtig oft ein Ass.|Es geht um einen Spieleabend mit einem alten Herrn.
-F130|Haus Fährt Zehen Habicht Zoom Leere Mamba Geh Sackt|Aus Versehen habe ich zum Lehrer Mama gesagt|Zwanzig Leute vergessen das nie wieder.|Es ist in der Schule passiert.`,
+F130|Haus Fährt Zehen Habicht Zoom Leere Mamba Geh Sackt|Aus Versehen habe ich zum Lehrer Mama gesagt|Zwanzig Leute vergessen das nie wieder.|Es ist in der Schule passiert.
+NF201|Dieb Rudel Kleber Halle Damm Kopf Boten Nest|Die Nudeln kleben alle am Topfboden fest|Umrühren wäre eine gute Idee gewesen.|Es geht ums Kochen.
+NF202|Uns Erde Kuss Komm Teuer Zwang Sich Minne Tun Spät Herr|Unser Bus kommt heute zwanzig Minuten später|An der Haltestelle schauen alle gleichzeitig auf die Uhr.|Es geht ums Warten auf dem Weg zur Arbeit.
+NF203|Imker Lehrer Stets Loch Dein Fahrt Rad Zone Greifen|Im Keller steht noch ein Fahrrad ohne Reifen|Weit kommt damit keiner.|Es geht um altes Gerümpel mit Lenker.
+NF204|Dick Ross Butter Strick Jäh Des Narr Kratz Igel Locken|Die Großmutter strickt jedes Jahr kratzige Socken|Bedankt hat man sich trotzdem immer.|Es geht um ein Geschenk aus Wolle.
+NF205|Meint Zahn Würste Isst Zins Wasch Wecken Gel Fallen|Meine Zahnbürste ist ins Waschbecken gefallen|Abspülen und so tun, als wäre nichts.|Es passiert morgens im Bad.
+NF206|Derb Esche Korb Quitt Schön Widder Rüber|Der Wäschekorb quillt schon wieder über|Dabei war erst gestern alles leer.|Es geht um Hausarbeit mit schmutzigen Kleidern.
+NF207|Raufen Schuh Lohn Tauchen Halle Irre Hammel Garten|Auf dem Schulhof tauschen alle ihre Sammelkarten|Eine seltene gegen drei doppelte.|Es passiert in der großen Pause.
+NF208|Derb Fahrt Lehre Held Dich Amme Kür Riff Rest|Der Fahrlehrer hält sich am Türgriff fest|Das war schon die zweite rote Ampel.|Es geht um jemanden, der den Führerschein macht.
+NF209|Ihm Pflug Zeug Sitz Dein Schreien Desto Beben Hinterm Tier|Im Flugzeug sitzt ein schreiendes Baby hinter mir|Noch neun Stunden bis zur Landung.|Es geht um eine laute Reise in die Ferien.
+NF210|Derb Wein Acht Samt Hand Hatschi Schinder Haus Hummer Geh Irrt|Der Weihnachtsmann hat sich in der Hausnummer geirrt|Die Nachbarn freuen sich über das Fahrrad.|Es geht um einen Mann mit Sack und Bart.
+NF211|Meint Wecke Rat Heu Tief Rühr Rein Fach Gestreift|Mein Wecker hat heute früh einfach gestreikt|Der Chef glaubt das bestimmt nicht.|Es geht ums Verschlafen.
+NF212|Ihm Kiel Schlank Rennt Klein Dicht Meer|Im Kühlschrank brennt kein Licht mehr|Nachts sucht man die Wurst nach Gefühl.|Es geht um ein kaputtes Gerät in der Küche.
+NF213|Dieb Tatze Hart Meinen Flanken An Geh Knabe Herd|Die Katze hat meine Pflanzen angeknabbert|Auf dem Fensterbrett steht nur noch ein Stiel.|Es geht um ein Haustier und Grünzeug.
+NF214|Bein Sack Hüpfer Hatschi Pappe Dass Genie Fair Dreht|Beim Sackhüpfen hat sich Papa das Knie verdreht|Der zweite Platz war trotzdem drin.|Es passiert auf einem Kindergeburtstag.
+NF215|Derb Reis Magen Klinge Held Dimmer Dumm Kalb Tier|Der Eiswagen klingelt immer um halb vier|Alle Kinder rennen gleichzeitig los.|Es geht um etwas Kaltes im Sommer.
+NF216|Meinen Tonnen Grille Lügt Loch Ihm Rand Schuh Dach|Meine Sonnenbrille liegt noch im Handschuhfach|Am Strand wird deshalb geblinzelt.|Es geht um etwas, das im Auto vergessen wurde.
+NF217|Dass Teuer Zwerg Hart Dehnt Rund Erz Schreck|Das Feuerwerk hat den Hund erschreckt|Er sitzt seitdem hinter dem Sofa.|Es geht um ein Haustier an Silvester.
+NF218|Raufen Floh Markt Grab Des Uhr Kap Hütte Kassen|Auf dem Flohmarkt gab es nur kaputte Tassen|Drei Euro für einen Henkel, bitte.|Es geht um einen Stand mit altem Geschirr.
+NF219|Derb Ferse Herd Steht Dimmer Ihm Festen Monument Raus|Der Fernseher geht immer im besten Moment aus|Wer der Mörder war, weiß jetzt keiner.|Es geht um einen Abend auf der Couch.
+NF220|Meinen Schnur Senke Sehen Bein Raufen Dimmer Lauf|Meine Schnürsenkel gehen beim Laufen immer auf|Ein Doppelknoten hält auch nicht länger.|Es geht um Sport und um Schuhe.
+NF221|Dick Kuppe Isst Heu Teil Bissen Fair Salzen|Die Suppe ist heute ein bisschen versalzen|Alle greifen auffällig oft zum Wasserglas.|Es geht um ein missglücktes Essen.
+NF222|Uns Erz Held Isst Inder Nackt Taufen Geh Pflogen|Unser Zelt ist in der Nacht davongeflogen|Aufgewacht sind wir unter den Sternen.|Es geht um Camping bei Sturm.
+NF223|Derb Radler Gummi Isst Schön Widder Fair Wunden|Der Radiergummi ist schon wieder verschwunden|Der Fehler steht deshalb noch im Heft.|Es geht um etwas aus dem Federmäppchen.
+NF224|Zoom Nackt Fisch Gib Des Putt Ding Mitte Ihm Bären|Zum Nachtisch gibt es Pudding mit Himbeeren|Plötzlich hat doch noch jeder Platz im Magen.|Es geht um etwas Süßes nach dem Essen.
+NF225|Dieb Schaufel Ihm Karten Quietsch Furcht Paar Haut|Die Schaukel im Garten quietscht furchtbar laut|Ein Tropfen Öl, und die Nachbarn wären glücklich.|Es geht um ein Spielgerät, das hin und her schwingt.
+NF226|Derb Kappe Teen Isst Rau Froher Zeh Tee Schrank|Der Kapitän ist auf hoher See seekrank|Seine Mannschaft schaut höflich weg.|Es geht um einen Mann auf dem Schiff, dem schlecht ist.
+NF227|Ihm Geh Wächst Maus Isst Des Eis Herr Hals Inder Sau Nah|Im Gewächshaus ist es heißer als in der Sauna|Den Tomaten gefällt es.|Es geht ums Schwitzen beim Gärtnern.
+NF228|Derb Riegel Hatschi Bunter Damm Raub Fair Steckt|Der Igel hat sich unter dem Laub versteckt|Bis zum Frühling will er seine Ruhe.|Es geht um ein stacheliges Tier im Herbst.
+NF229|Uns Ehre Nacht Bar Hin Gießen Ihm Uhr Laub Dieb Krumen|Unsere Nachbarin gießt im Urlaub die Blumen|Den Schlüssel hat sie seit Freitag.|Es geht um Hilfe, während man verreist ist.
+NF230|Derb Raufe Zug Steck Wischen Zweig Stopp Merken|Der Aufzug steckt zwischen zwei Stockwerken|Drinnen redet plötzlich jeder mit jedem.|Es geht um Leute, die in einer Kabine festsitzen.
+NF231|Inder Brief Gar Asche Rinde Dich Mai Nato Knie|In der Tiefgarage finde ich mein Auto nie|Ebene zwei oder Ebene drei, das ist die Frage.|Es geht ums Parken.
+NF232|Dieb Flaschen Rampe Hart Kleine Latte Rinne Meer|Die Taschenlampe hat keine Batterien mehr|Zum Sicherungskasten geht es jetzt auf allen vieren.|Es geht um ein Gerät für dunkle Ecken.
+NF233|Derb Wecker Hatte Heu Teig Eine Bremsen Meer|Der Bäcker hat heute keine Brezen mehr|Wer länger schläft, bekommt nur noch Toast.|Es geht ums Einkaufen am Morgen.
+NF234|Bein Segeln Isst Mieter Dieb Hügel Weg Geh Rutsch|Beim Kegeln ist mir die Kugel weggerutscht|Getroffen hat sie nur die Rinne.|Es geht um einen Sport mit neun Figuren.
+NF235|Dass Krokus Dill Ihm Zorn Beweg Dich Garn Dicht|Das Krokodil im Zoo bewegt sich gar nicht|Ist das überhaupt echt, fragt ein Kind.|Es geht um ein Tier mit vielen Zähnen.
+NF236|Raufte Nudel Bann Lügt Raum Loch Schnell|Auf der Rodelbahn liegt kaum noch Schnee|Die Kufen kratzen über den Kies.|Es geht um ein Wintervergnügen am Hang.
+NF237|Meinen Lehrer Inn Kahn Keine Schifft Nichte Besen|Meine Lehrerin kann meine Schrift nicht lesen|Ein Arzt hätte damit keine Probleme.|Es geht ums Schreiben im Heft.
+NF238|Derb Nase Näher Ringt Erz Bein Sehnten Mahl Ahn|Der Rasenmäher springt erst beim zehnten Mal an|Bis dahin hat man schon genug geschwitzt.|Es geht um ein störrisches Gerät im Garten.
+NF239|Ihm Muse Rum Scharf Mann Leiter Nichte Ahn Fassen|Im Museum darf man leider nichts anfassen|Der Wärter räuspert sich schon.|Es geht um einen Ort voller alter Schätze.
+NF240|Dieb Arme Lade Tropf Fond Rot Taufe Dieb Rose|Die Marmelade tropft vom Brot auf die Hose|Natürlich ist es die weiße.|Es geht um ein Missgeschick beim Frühstück.
+NF241|Koma Hart Irre Zehen Ihm Gras Fair Essen|Oma hat ihre Zähne im Glas vergessen|Heute gibt es deshalb nur Brei.|Es geht um eine alte Dame und ihr Gebiss.
+NF242|Derb Riefe Träge Rat Hang Fort Uns Ehren Fackel|Der Briefträger hat Angst vor unserem Dackel|Die Päckchen fliegen neuerdings über den Zaun.|Es geht um die Post und ein Tier mit kurzen Beinen.
+NF243|Dass Geh Widder Hart Dehnt Rom Haus Geh Schalter|Das Gewitter hat den Strom ausgeschaltet|Jetzt sucht jeder nach Kerzen.|Es geht um schlechtes Wetter und Dunkelheit.
+NF244|Ihm Schlimm Kurz Matte Dich Nimmer Fass Ehr Inder Vase|Im Schwimmkurs hatte ich immer Wasser in der Nase|Das Seepferdchen kam erst beim dritten Anlauf.|Es geht um eine Erinnerung ans Hallenbad.
+NF245|Dass Klee Buchen Maus Isst Schön Kalb Lauf Gäste Essen|Das Lebkuchenhaus ist schon halb aufgegessen|Zuerst fehlte nur ein Fensterladen.|Es geht um etwas Süßes im Advent.
+NF246|Raufe Meinen Topf Küssen Schleift Dieb Tatze|Auf meinem Kopfkissen schläft die Katze|Wer zu spät kommt, legt sich an den Rand.|Es geht um ein Haustier im Bett.
+NF247|Dieb Strafen Bann Pferd Mief Ohr Derer Hase Da Fond|Die Straßenbahn fährt mir vor der Nase davon|Der Fahrer hat noch freundlich genickt.|Es geht ums Zuspätkommen in der Stadt.
+NF248|Derb Schief Dichter Hart Dass Ohr Nichte Geh Sehen|Der Schiedsrichter hat das Tor nicht gesehen|Das halbe Stadion bietet ihm eine Brille an.|Es geht um Fußball.
+NF249|Ihm Hinter Früh Ehren Tier Dimmer Dieb Rohre Knapp|Im Winter frieren mir immer die Ohren ab|Eine Mütze ruiniert leider die Frisur.|Es geht um Kälte am Kopf.
+NF250|Zoo Rost Ehren Finder Keine Meer Dass Fetzte Blei|Zu Ostern findet keiner mehr das letzte Ei|Im Juli meldet es sich dann über den Geruch.|Es geht ums Suchen im Garten.`,
 fsk18:`X1|Echt Abend Uhr Eine Enkel Ein Schnappst Strunk Enden|Ich habe nur einen kleinen Schnaps getrunken|Die Polizistin glaubt das nicht so ganz.|Es geht um eine Ausrede bei der Verkehrskontrolle.
 NX2|Meint Till Doha Meer Ahr Kuh Hals Meine Hände|Mein Dildo hat mehr Akku als mein Handy|Eines von beiden lädt jede Nacht neben dem Bett.|Es geht um den Strom für ein Spielzeug für Erwachsene.
 X3|Mein Hunderte Rose Lügt Haus Gerecht Nett Team Kiel Schlank|Meine Unterhose liegt ausgerechnet im Kühlschrank|Zwischen Butter und Senf fällt sie kaum auf.|Es geht um Wäsche am falschen Ort in der Küche.
@@ -192,7 +242,7 @@ X111|Seine Tube Lager Mandeln Moor Genau Meinen Küssen|Sein Toupet lag am ander
 X112|Ems Runden Motel Wahre Wirr Nacht Zehen Minne Duden Fährt Dich|Im Stundenhotel waren wir nach zehn Minuten fertig|Geld zurück gab es trotzdem keins.|Es geht um sehr schnellen Sex im gemieteten Zimmer.
 X113|Derb Ecke Erklingt Hund Dich Henne Dass Beet Nichte|Der Wecker klingelt und ich kenne das Bett nicht|Die Tapete mit den Delfinen ist auch neu.|Es geht ums Aufwachen bei einem Fremden.
 NX114|Sieht Reckt Munter Denk Leid Uhr Barfuß|Sie trägt unter dem Kleid nur Parfüm|Bitte nicht über Lüftungsschächte laufen.|Es geht um eine Dame ohne Schlüpfer.
-X115|Dieb Erle Form Jungen Bier Sing Habicht Fährt Schluck|Die Perle vom Zungenpiercing habe ich verschluckt|Küssen war offenbar zu stürmisch.|Es geht um Schmuck im Mund.
+X115|Dieb Erle Form Lungen Bier Sing Habicht Fährt Schluck|Die Perle vom Zungenpiercing habe ich verschluckt|Küssen war offenbar zu stürmisch.|Es geht um Schmuck im Mund.
 X116|Bein Tier Trinke Niest Mieder Konto Klinge Seins Gras Geh Fallen|Beim Biertrinken ist mir die Kontaktlinse ins Glas gefallen|Jetzt sieht das Helle auch etwas.|Es geht um eine Sehhilfe, die im Getränk schwimmt.
 NX117|Bein Nagt Joker Spitz Dimmer Reiner Kinder Bier|Beim Nacktyoga sitzt immer einer hinter mir|Beim herabschauenden Hund wird es heikel.|Es geht um Turnen ohne Kleider.
 X118|Wehr Ihm Uhr Laub Bei Trunk Enden Ganz Fair Lied Deine Szene|Wer im Urlaub betrunken tanzt, verliert seine Zähne|Die Kellnerin kehrt gerade unter dem Tisch.|Es geht um Ferien, zu viel Alkohol und einen Verlust im Mund.
@@ -202,7 +252,57 @@ X121|Raufen Ball Kohl Gar Mann Irrend Anker Trocken Zehen|Auf dem Balkon kann ma
 X122|Ihm Sechs Schopf Riff Mahnt Dimmer Denn Halten Leere|Im Sexshop trifft man immer den alten Lehrer|Setzen, Sechs, das bekommt eine neue Bedeutung.|Es geht um eine peinliche Begegnung im Erotikladen.
 X123|Derb Fährt Mieder Wolle Dick Auktion Sich Gabi Meier Glück Öhr|Der Vermieter wollte die Kaution, ich gab ihm Eierlikör|Um elf Uhr vormittags war er dann sehr nett.|Es geht um Geld für die Wohnung und ein Getränk mit Dotter.
 X124|Irre Schlümpfe Henkel Zeit Gästen Arm Thron Leuchte|Ihr Schlüpfer hängt seit gestern am Kronleuchter|Ein sauberer Wurf aus drei Metern.|Es geht um Unterwäsche an der Lampe.
-X125|Meint Fett Isst Leiter Uhr Führt Schranke Ware Geh Eigen|Mein Bett ist leider nur für schlanke Paare geeignet|Einer liegt immer auf dem Bettvorleger.|Es geht um ein Möbel, das für Dicke zu schmal ist.`,
+X125|Meint Fett Isst Leiter Uhr Führt Schranke Ware Geh Eigen|Mein Bett ist leider nur für schlanke Paare geeignet|Einer liegt immer auf dem Bettvorleger.|Es geht um ein Möbel, das für Dicke zu schmal ist.
+NX127|Nachdem Abt Sinn Habicht Denn Akt Uhus Gerüst|Nach dem Absinth habe ich den Kaktus geküsst|Er hat sich nicht gewehrt, nur gepikst.|Es geht um eine stachelige Knutscherei im Rausch.
+NX128|Raufte Wohl Ding Bann Raben Vier Hinunter Wische Geh Spielt|Auf der Bowlingbahn haben wir in Unterwäsche gespielt|Nur die Schuhe mussten wir anlassen.|Es geht um einen Sport, bei dem fast alle Kleider fehlten.
+NX132|Raufen Fest Wie Wal Raben Vier Dass Flasche Held Geh Rockt|Auf dem Festival haben wir das falsche Zelt gerockt|Der Besitzer stand mit Zahnbürste davor.|Es geht um eine Verwechslung beim Campen mit Musik.
+NX134|Main Lippe Zeigen Seide Damm Bier Sing Nackt Flinks|Mein Nippel zeigt seit dem Piercing nach links|Als Kompass taugt er trotzdem nicht.|Es geht um Schmuck an der Brust.
+NX136|Beet Runken Herr Kläre Dich Jeden Eine Lieb Links Stellung|Betrunken erkläre ich jedem meine Lieblingsstellung|Notfalls mit zwei Salzstangen.|Es geht um peinliche Gespräche über Sex.
+NX141|Bein Taschen Drehen Riff Des Dimmer Dehnt Akten|Beim Flaschendrehen trifft es immer den Nackten|Viel hat er nicht mehr zu verlieren.|Es geht um ein Partyspiel mit Küssen.
+NX143|Dich Knoche Heu Tee Nacht Hund Des Kipp Steck|Ich koche heute nackt und es gibt Speck|Eine Schürze wäre jetzt Gold wert.|Es geht um jemanden ohne Kleider am Herd.
+NX151|Derb Sekte Korb Enten Raff Genua Seine Nackte Hin Ernst|Der Sektkorken traf genau seinen nackten Hintern|Ein Volltreffer um Mitternacht.|Es geht um einen Unfall mit einer Flasche.
+NX158|Raufe Meinen Boot Steh Dein Falke Schrie Bienen Des Tabu|Auf meinem Po steht ein falsch geschriebenes Tattoo|Rechtschreibung war an dem Abend egal.|Es geht um einen Fehler auf der Haut am Hintern.
+NX162|Uns Erbe Rollen Stiel Heiter Dimmer Damm Kost Ihm|Unser Rollenspiel scheitert immer am Kostüm|Der Feuerwehrhelm passt nicht durch die Tür.|Es geht um ein Paar, das sich beim Sex verkleiden will.
+NX166|Bein Tee Elefant Sechs Isst Mieter Acker Raus Geh Fangen|Beim Telefonsex ist mir der Akku ausgegangen|Sie war gerade an der besten Stelle.|Es geht um einen heißen Anruf, der zu früh endet.
+NX172|Deiner Töne Klinge Wien Kap Butter Traub Sauger|Dein Stöhnen klingt wie ein kaputter Staubsauger|Ein Kompliment war das nicht.|Es geht um Geräusche im Bett.
+NX183|Bein Quitte Isst Dick Keller Dürr Zoo Geh Fallen|Beim Quickie ist die Kellertür zugefallen|Aus fünf Minuten wurden drei Stunden.|Es geht um schnellen Sex an einem ungünstigen Ort.
+NX187|Dich Ehe Nacht Zoom Kiel Schlank Hund Treff Versuch|Ich gehe nackt zum Kühlschrank und treffe Besuch|Nur die Salatgurke bot Deckung.|Es geht um eine peinliche Begegnung in der Küche.
+NX192|Nackter Sechs Schaufel Muster Derb Nutz Herr Neue Herden|Nach der Sexschaukel musste der Putz erneuert werden|Der Dübel war nur für Bilder gedacht.|Es geht um Schäden an der Zimmerdecke.
+NX202|Erde Nutzt Vieh Deine Flasche Anlage Mitte Fort Esche|Er knutscht wie eine Waschanlage mit Vorwäsche|Ein Handtuch gehört zum ersten Kuss.|Es geht um einen sehr nassen Küsser.
+NX203|Ihm Wecken Schwimme Kein Biene Kinn Zone Dich|Im Becken schwimmt mein Bikini ohne mich|Der Sprung vom Dreier war wohl zu hoch.|Es geht um verlorene Badekleidung.
+NX210|Ihm Nackt Fisch Summe Des Schön Seite Mieter Nackt|Im Nachttisch summt es schon seit Mitternacht|Eine Mücke ist es nicht.|Es geht um einen Vibrator, der sich selbst eingeschaltet hat.
+NX211|Nacht Nackt Reizen Kahn Dich Blöd Slip Salz Ahn Ganzen|Nach acht Weizen kann ich plötzlich Salsa tanzen|Die Hüfte ist anderer Meinung.|Es geht um Bier und Hüftschwung.
+NX217|Irre Weiche Hart Eine Neige Nennt Fort Rahmen|Ihre Peitsche hat einen eigenen Vornamen|Günther hört aufs Wort.|Es geht um das Lieblingsgerät einer strengen Dame.
+NX221|Bunter Damm Distel Zweig Nutzt Vieh Schön Dehnt Fünft Enden|Unter dem Mistelzweig knutscht sie schon den Fünften|Sie nennt das Adventskalender.|Es geht um Küsse zur Weihnachtszeit.
+NX235|Herr Acht Nackt Dämme Tuschen Dimmer Dehnt Probe Keller|Er macht nach dem Duschen immer den Propeller|Abtrocknen geht auch mit Handtuch.|Es geht um einen Mann, der im Bad etwas kreisen lässt.
+NX236|Fond Fielen Nutzen Habicht Muschel Vater Ihm Tiefer|Vom vielen Knutschen habe ich Muskelkater im Kiefer|Heute gibt es nur Suppe.|Es geht um Schmerzen vom Küssen.
+NX248|Ihm Wirbel Pult Isst Mieter Bade Rose Ente Wischt|Im Whirlpool ist mir die Badehose entwischt|Die Düsen waren stärker als das Gummiband.|Es geht um einen Mann, der im warmen Sprudelwasser plötzlich nackt ist.
+NX249|Fass Chor Fett Sitz Zoo Enge Nass Vieh Reift|Das Korsett sitzt so eng, dass sie pfeift|Atmen wird überbewertet.|Es geht um ein Kleidungsstück zum Schnüren.
+NX254|Dein Reizen Glatze Steh Rauf Meine Nackte Brauch|Sein Weizenglas steht auf meinem nackten Bauch|Ein Bierdeckel wäre wärmer.|Es geht um ein Bier, das auf einem Menschen abgestellt wird.
+NX255|Bein Wachs Ding Hatte Sieden Gans Enden Saal Ohne Zoo Samen Geh Schrei|Beim Waxing hat sie den ganzen Salon zusammengeschrien|Und das war erst der linke Streifen.|Es geht um schmerzhafte Haarentfernung.
+NX257|Dieb Liebes Hügel Flackern Bein Rippen Zeigen|Die Liebeskugeln klackern beim Treppensteigen|Im Büro halten es alle für den Schlüsselbund.|Es geht um ein Sexspielzeug, das man unterwegs hört.
+X258|Mai Schiff Hart Milch Ihm Strick Klub Begrüßt|Mein Chef hat mich im Stripclub gegrüßt|Wir reden im Büro nie wieder darüber.|Es geht um eine peinliche Begegnung in einem Nachtlokal.
+X259|Derb Klee Wein Hart Uhus Dieb Hinter Hacken Raus Geh Bogen|Der Glühwein hat uns die Winterjacken ausgezogen|Bei minus fünf tanzen jetzt alle im Shirt.|Es geht um ein heißes Getränk auf dem Weihnachtsmarkt.
+X260|Irr Wie Brater Lauf Messer Hals Main Boot Bett|Ihr Vibrator läuft besser als mein Moped|Er springt sofort an, auch bei Kälte.|Es geht um ein Spielzeug für Erwachsene und ein Fahrzeug.
+NX261|Rum Echse Ruhr Brüh Ganz Loch Deiner Nacht|Um sechs Uhr früh tanzt noch einer nackt|Die Musik ist seit einer Stunde aus.|Es geht um das Ende einer langen Party.
+X262|Herd Hart Seil Feige Platt Ihm Pfahl Stuhl Fair Loren|Er hat sein Feigenblatt im Fahrstuhl verloren|Adam wollte eigentlich nur auf die Kostümparty.|Es geht um eine sehr knappe Verkleidung.
+NX263|Uns Ehre Motel Fett Isst Bein Flügeln Durst Dimmer Geh Wandern|Unser Hotelbett ist beim Vögeln durchs Zimmer gewandert|Gestartet sind wir am Fenster.|Es geht um wilden Sex auf Reisen.
+X265|Dieb Nackt Schwester Ringt Dehnt Sekte Mitte Rohr Alm|Die Nachtschwester bringt den Sekt mit Strohhalm|Station vier hat die beste Stimmung im Haus.|Es geht um Alkohol im Krankenhaus.
+X266|Dich Haube Dehnt Strippe Raus Mitte Leid Geh Bucht|Ich habe den Stripper aus Mitleid gebucht|Er ist zweiundsiebzig und hat noch Raten offen.|Es geht um einen Mann, der sich für Geld auszieht.
+X269|Beil Voll Mund Fair Führt Vieh Dimmer Dehnt Rost Boden|Bei Vollmond verführt sie immer den Postboten|An den anderen Tagen nimmt sie nur Pakete an.|Es geht um eine Frau und ihren Briefträger.
+X270|Meint Haus Harz Hatte Mief Tier Hund Fett Truhe Fair Schieben|Mein Hausarzt hat mir Bier und Bettruhe verschrieben|Das Rezept hat der Wirt ohne Weiteres eingelöst.|Es geht um eine angenehme Medizin.
+NX271|Ehr Hatschi Bein Rippen Ihm Reis Fair Schuss Rein Geh Klemmt|Er hat sich beim Strippen im Reißverschluss eingeklemmt|Der Schrei war nicht Teil der Show.|Es geht um einen schmerzhaften Unfall beim Ausziehen.
+NX272|Bunter Herr Fett Ecke Lauf Heim Dich Dein Dorn Oh|Unter der Bettdecke läuft heimlich ein Porno|Das blaue Licht verrät ihn.|Es geht um einen Sexfilm.
+NX273|Nackt Zweig Tier Zeig Vieh Jäh Dem Irr Tabu|Nach zwei Bier zeigt sie jedem ihr Tattoo|Dafür muss die Hose runter.|Es geht um ein Bild auf der Haut.
+X274|Dieb Kellner Inn Servieren Dehnt Kaff Fee Heu Tee Ofen Bohne|Die Kellnerin serviert den Kaffee heute oben ohne|Der Milchschaum ist zur Nebensache geworden.|Es geht um eine Bedienung, der etwas zum Anziehen fehlt.
+X277|Ihm Schwinger Klub Grab Des Leiter Uhr Pantoffel Kuppe|Im Swingerclub gab es leider nur Kartoffelsuppe|Alle standen nackt am Buffet und pusteten.|Es geht um das Essen in einem Lokal für Partnertausch.
+X280|Vieh Zieh Dich Klang Samt Haus Hund Dich Schlaff Fein|Sie zieht sich langsam aus und ich schlafe ein|Es war ein sehr langer Arbeitstag.|Es geht um einen Mann, der zu müde für Sex ist.
+X281|Derb Sekte Wahr Arm Hund Derer Lieb Haber Wald|Der Sekt war warm und der Liebhaber kalt|Umgekehrt hätte man es bestellt.|Es geht um einen enttäuschenden Abend zu zweit.
+NX286|Raufte Mantel Bank Isst Imker Dieb Lecke Ringe Platz|Auf der Hantelbank ist ihm die Leggings geplatzt|Drunter trug er Leopardenmuster.|Es geht um enge Kleidung im Fitnessstudio.
+X287|Derb Polle Zieh Strand Unsinn Acht Raufen Bei Fahrer Witz|Der Polizist fand uns nackt auf dem Beifahrersitz|Das Warndreieck war das einzige Kleidungsstück.|Es geht um ein Paar, das im Wagen erwischt wird.
+X288|Nachdem Lungen Guss Fehl Dimme Keine Sahne Krone|Nach dem Zungenkuss fehlt ihm eine Zahnkrone|Sie hat etwas Hartes verschluckt.|Es geht um stürmisches Knutschen und eine Lücke im Gebiss.
+NX290|Dass Sechs Stiel Zeug Ding Bein Soll Durst Röhren|Das Sexspielzeug ging beim Zoll durchs Röntgen|Der Beamte hat sehr lange hingesehen.|Es geht um eine peinliche Kontrolle am Flughafen.
+X256|Derb Hoch Seite Foto Graf Isst Bei Trunk Enden Reich Gel Fallen|Der Hochzeitsfotograf ist betrunken in den Teich gefallen|Die besten Bilder zeigen nur Seerosen.|Es geht um einen Mann mit Kamera, der zu viel hatte.`,
 leicht_familie:`F76|Derpfar Rerhat Diebraut Mitder Trau Zeugi Nferwech Selt|Der Pfarrer hat die Braut mit der Trauzeugin verwechselt|In der dritten Reihe hat jemand laut gelacht.|Hoffentlich merkt er es, bevor er die Frage stellt.
 F103|Main Eschwie Germut Tersteh Tunan Gemel Detfor Dertühr|Meine Schwiegermutter steht unangemeldet vor der Tür|Plötzlich wird in vier Minuten die Wohnung sauber.|Ihr Finger fährt schon über das Regal.
 F122|Mitdehm Fal Schen Fußa Ufgeh Standenund Gleichge Stolpert|Mit dem falschen Fuß aufgestanden und gleich gestolpert|Der Tag war um sechs Uhr eins schon gelaufen.|Der Teppich hat nur darauf gewartet.
@@ -265,7 +365,94 @@ F196|Imkreis Verkehrdreh Enwir Schondie Drit Terunde|Im Kreisverkehr drehen wir 
 F197|Derlöf Felist Mirins Müs Liegerutscht|Der Löffel ist mir ins Müsli gerutscht|Jetzt fischt man mit zwei Fingern danach.|Klebrig bis zum Handgelenk, und das vor sieben Uhr.
 F198|Diepup Pehat Nachdem Haar Schneiden Einegla Tze|Die Puppe hat nach dem Haareschneiden eine Glatze|Die Tochter wollte Friseurin spielen.|Nachwachsen wird da leider nichts.
 F199|Imski Liftsteck Tei Nerseit Stun Denfe Sst|Im Skilift steckt einer seit Stunden fest|Die Aussicht wäre eigentlich schön.|Die Beine baumeln, der Tee in der Hütte wird kalt.
-F200|Imkir Chenchor Sink Teinerim Merzufrü Loss|Im Kirchenchor singt einer immer zu früh los|Der Dirigent hat schon einen tiefen Seufzer.|Halleluja, ganz alleine und mit voller Kraft.`,
+F200|Imkir Chenchor Sink Teinerim Merzufrü Loss|Im Kirchenchor singt einer immer zu früh los|Der Dirigent hat schon einen tiefen Seufzer.|Halleluja, ganz alleine und mit voller Kraft.
+NF251|Dieen Tewat Scheltge Müt Lichü Berdenzebra Strai Fen|Die Ente watschelt gemütlich über den Zebrastreifen|Drei Autos warten, eines hupt.|Es geht um einen Vogel im Straßenverkehr.
+NF252|Unserka Terhat Daswohnzim Merum Deko Rihrt|Unser Kater hat das Wohnzimmer umdekoriert|Die Vorhänge hängen jetzt in Streifen.|Es geht um ein Haustier mit Krallen.
+NF253|Derpin Guin Rutschtauf Dembauc Hins Was Ser|Der Pinguin rutscht auf dem Bauch ins Wasser|Einen Frack trägt er trotzdem.|Es geht um ein Tier am Südpol.
+NF254|Imbrihfka Stenlie Genheu Tenurrech Nungen|Im Briefkasten liegen heute nur Rechnungen|Zumachen und morgen noch einmal schauen.|Es geht um Post, die keiner will.
+NF255|Meinklei Ner Brude Riss Tamlihb Stenknete|Mein kleiner Bruder isst am liebsten Knete|Heute gab es blaue.|Es geht um Kinder und Dinge, die nicht in den Mund gehören.
+NF256|Dergärtner Hataus Fer Sehen Dihro Senge Mäht|Der Gärtner hat aus Versehen die Rosen gemäht|Übrig sind nur die Dornen.|Es geht um einen Unfall im Beet.
+NF257|Baimza Narztleuf Tim Merdie Selbemu Sik|Beim Zahnarzt läuft immer dieselbe Musik|Der Bohrer singt die zweite Stimme.|Es geht um das Warten auf eine Behandlung.
+NF258|Derpapah Atdihpfann Kuche Nanbren Nenlas Sen|Der Papa hat die Pfannkuchen anbrennen lassen|Hochwerfen konnte er sie trotzdem.|Es geht um ein verkohltes Mittagessen.
+NF259|Inderbü Chereid Arfnie Mant Lautla Chen|In der Bücherei darf niemand laut lachen|Ausgerechnet hier fällt einem der beste Witz ein.|Es geht um einen sehr leisen Ort.
+NF260|Mei Neo Maf Ährtschnel Leralsdiep Oli Zai|Meine Oma fährt schneller als die Polizei|Das Häkeldeckchen klebt am Armaturenbrett.|Es geht um eine alte Dame am Steuer.
+NF261|Derschmet Ter Lingsitz Tauf Mai Nernase|Der Schmetterling sitzt auf meiner Nase|Jetzt bloß nicht niesen.|Es geht um ein zartes Tier im Gesicht.
+NF262|Ammon Tagschmekt Derkaf Fee Beson Dersgut|Am Montag schmeckt der Kaffee besonders gut|Ohne ihn geht um acht gar nichts.|Es geht um den Start in die Woche.
+NF263|Dihschne Ke Hatdasren Nen Dochnoc Hge Won Nen|Die Schnecke hat das Rennen doch noch gewonnen|Der Hase schläft wohl immer noch.|Es geht um ein sehr langsames Tier.
+NF264|Unserleh Rerträg Zwaifer Schihde Neschuhe|Unser Lehrer trägt zwei verschiedene Schuhe|Die ganze Klasse schaut nur nach unten.|Es geht um einen zerstreuten Mann in der Schule.
+NF265|Derbag Gerauf Derbau Stellais Twie Derka Putt|Der Bagger auf der Baustelle ist wieder kaputt|Zwölf Männer schauen ihm dabei zu.|Es geht um ein großes gelbes Fahrzeug.
+NF266|Imfrei Zait Parkmus Steich Zweistunde Nanste Hen|Im Freizeitpark musste ich zwei Stunden anstehen|Die Fahrt hat dann vierzig Sekunden gedauert.|Es geht um Geduld vor der Achterbahn.
+NF267|Meinpa Pagaik Annda Stele Fonnach Machen|Mein Papagei kann das Telefon nachmachen|Dreimal am Tag rennt jemand umsonst in den Flur.|Es geht um einen Vogel mit Talent.
+NF268|Dihto Mate Nauf Dembalkon Wer Dennich Trot|Die Tomaten auf dem Balkon werden nicht rot|Dabei redet man jeden Tag mit ihnen.|Es geht um Gemüse aus eigenem Anbau.
+NF269|Derclownha Tsai Ner Otena Sever Loren|Der Clown hat seine rote Nase verloren|Im Zirkus suchen jetzt alle auf dem Boden.|Es geht um einen Spaßmacher.
+NF270|Heu Tegib Tespom Mesmitganz Fihlma Yon Naise|Heute gibt es Pommes mit ganz viel Mayonnaise|Der Salat bleibt als Verzierung liegen.|Es geht um fettiges Essen.
+NF271|Derwin Dha Tmi Rden Hutfom Kop Fge Weet|Der Wind hat mir den Hut vom Kopf geweht|Ein Hund hat ihn zuerst erwischt.|Es geht um einen stürmischen Spaziergang.
+NF272|Mei Nonkeler Zähltbai Messe Nim Merwitze|Mein Onkel erzählt beim Essen immer Witze|Lachen muss er vor allem selbst.|Es geht um einen lustigen Verwandten.
+NF273|Diek Uhsteht Mit Tenauf Derland Strase|Die Kuh steht mitten auf der Landstraße|Sie hat Zeit, der Milchlaster nicht.|Es geht um ein Tier, das den Verkehr aufhält.
+NF274|Aufdemdach Bodenwoh Nendreifle Der Meuse|Auf dem Dachboden wohnen drei Fledermäuse|Tagsüber hängen sie nur herum.|Es geht um Tiere, die nachts unterwegs sind.
+NF275|Derrit Ter Kommtnicht Mee Rausde Rüs Tung|Der Ritter kommt nicht mehr aus der Rüstung|Ein Dosenöffner wäre jetzt praktisch.|Es geht um einen Mann aus dem Mittelalter.
+NF276|Dasna Vi Atunsi Neinen Kuh Stallge Schickt|Das Navi hat uns in einen Kuhstall geschickt|Sie haben Ihr Ziel erreicht, sagt die Stimme.|Es geht um eine falsche Wegbeschreibung.
+NF277|Imhal Lenba Dist Daswas Serfihl Zuk Alt|Im Hallenbad ist das Wasser viel zu kalt|Alle stehen nur bis zu den Knien drin.|Es geht um einen Besuch mit Badehose.
+NF278|Dihee Xeha Tih Renbe Senfalschge Parkt|Die Hexe hat ihren Besen falsch geparkt|Der Strafzettel hängt schon am Stiel.|Es geht um eine Dame mit Zauberkräften.
+NF279|Meinruk Sac Kist Schwe Reral Sichselpst|Mein Rucksack ist schwerer als ich selbst|Dabei wollten wir nur eine Nacht wandern.|Es geht um Gepäck in den Bergen.
+NF280|Derhah Nkrähtje Den Sonnta Gum Hal Bsex|Der Hahn kräht jeden Sonntag um halb sechs|Ausschlafen kennt er nicht.|Es geht um einen Wecker mit Federn.
+NF281|Zumaben Des Sengib Teswih Dernurbut Terbrot|Zum Abendessen gibt es wieder nur Butterbrot|Die Köchin hat heute frei.|Es geht um eine einfache Mahlzeit.
+NF282|Derba Demai Sterpfaift Schonzum Drit Tenmal|Der Bademeister pfeift schon zum dritten Mal|Vom Beckenrand springen ist immer noch verboten.|Es geht um Aufsicht im Schwimmbad.
+NF283|Mei Nes Okenha Ben Bei Deeingro Sesloch|Meine Socken haben beide ein großes Loch|Die Zehen freuen sich über die Aussicht.|Es geht um Kleidung an den Füßen.
+NF284|Dasaich Hörnchenha Tunse Rewal Nüssege Stohlen|Das Eichhörnchen hat unsere Walnüsse gestohlen|Im Frühling weiß es selbst nicht mehr, wo sie sind.|Es geht um ein Tier mit buschigem Schwanz.
+NF285|Derdra Che Spuktheu Telai Dernurrauch|Der Drache spuckt heute leider nur Rauch|Der Prinz ist trotzdem davongelaufen.|Es geht um ein Wesen aus dem Märchen.
+NF286|Beimme Moryk Ewinntim Merdasjüng Stek Int|Beim Memory gewinnt immer das jüngste Kind|Die Erwachsenen drehen dreimal dieselbe Karte um.|Es geht um ein Spiel mit Paaren.
+NF287|Dernachba Rüb Tseitstun Denschlak Zeuk|Der Nachbar übt seit Stunden Schlagzeug|Im dritten Stock wackeln die Gläser.|Es geht um Lärm im Haus.
+NF288|Mainblei Stif Tist Schonwie Derab Gebro Chen|Mein Bleistift ist schon wieder abgebrochen|Der Spitzer liegt natürlich daheim.|Es geht um etwas zum Schreiben.
+NF289|Dihamei Senhabe Nun Serpic Knickent Dekt|Die Ameisen haben unser Picknick entdeckt|Der Kuchen bewegt sich auf einmal.|Es geht um kleine Tiere auf der Decke.
+NF290|Derfrosch Wartetim Mer Noc Hauf Sai Nenkuss|Der Frosch wartet immer noch auf seinen Kuss|Die Prinzessin hat gerade keine Zeit.|Es geht um ein grünes Tier aus dem Märchen.
+NF291|Imzir Kusba Lan Cier Tai Nhun Daufdemball|Im Zirkus balanciert ein Hund auf dem Ball|Für ein Stück Wurst macht er auch Handstand.|Es geht um eine Nummer in der Manege.
+NF292|Meinscha Listlän Gerals Dieum Klai Deka Bine|Mein Schal ist länger als die Umkleidekabine|Die Tante hat beim Stricken nicht aufgehört.|Es geht um etwas Warmes für den Hals.
+NF293|Derku Chenis Timo Fenzu Sammen Gefallen|Der Kuchen ist im Ofen zusammengefallen|Mit genug Puderzucker sieht es keiner.|Es geht um ein Missgeschick beim Backen.
+NF294|Dieg Iraf Fee Atsichden Halsver Renkt|Die Giraffe hat sich den Hals verrenkt|Der Tierarzt braucht eine Leiter.|Es geht um ein sehr großes Tier.
+NF295|Imsu Permark Tsinddieain Kaufswa Genain Gefroren|Im Supermarkt sind die Einkaufswagen eingefroren|Der Euro steckt trotzdem fest.|Es geht um Frost auf dem Parkplatz.
+NF296|Dasge Spenstha Tsic Himbett Lakenfer Heddert|Das Gespenst hat sich im Bettlaken verheddert|Gruselig war das nicht.|Es geht um einen Geist.
+NF297|Derbauer Such Tsai Tge Stern Sainschwein|Der Bauer sucht seit gestern sein Schwein|Es sitzt beim Nachbarn in der Badewanne.|Es geht um ein Tier, das ausgerissen ist.
+NF298|Unse Reklin Gelspihl Teineschrec Klicheme Lodih|Unsere Klingel spielt eine schreckliche Melodie|Deswegen klopfen die meisten lieber.|Es geht um etwas an der Haustür.
+NF299|Derzuk Nachmün Chenfährt Heu Ten Icht|Der Zug nach München fährt heute nicht|Bitte beachten Sie die Durchsage.|Es geht um Ärger am Bahnhof.
+NF300|Dihb Ana Naist Schongan Zbrau Nun Dweich|Die Banane ist schon ganz braun und weich|Für einen Kuchen wäre sie noch gut.|Es geht um krummes Obst.
+NF301|Meinhunt Belltso Garden Staub Sau Geran|Mein Hund bellt sogar den Staubsauger an|Der Rasenroboter ist auch sein Feind.|Es geht um ein Haustier und ein lautes Gerät.
+NF302|Derschnee Mannhatlai Derkei Nen Asem Ehr|Der Schneemann hat leider keine Nase mehr|Der Hase von nebenan schaut unschuldig.|Es geht um einen kalten Kerl im Garten.
+NF303|Beimfus Ballha Beic Hin Seige Netorge Troffen|Beim Fußball habe ich ins eigene Tor getroffen|Gejubelt haben nur die anderen.|Es geht um ein Missgeschick auf dem Rasen.
+NF304|Derkoch Hatdas Salzmi Zucke Rfer Wech Selt|Der Koch hat das Salz mit Zucker verwechselt|Die Nudeln schmecken nach Weihnachten.|Es geht um einen Fehler in der Küche.
+NF305|Opaschnarch Timses Selfor Demfern Seher|Opa schnarcht im Sessel vor dem Fernseher|Schaltet man um, wacht er sofort auf.|Es geht um einen alten Herrn am Abend.
+NF306|Daska Melhat Kei Nelus Tauf Dihwü Ste|Das Kamel hat keine Lust auf die Wüste|Es träumt von einem Planschbecken.|Es geht um ein Tier mit Höckern.
+NF307|Derver Keu Ferhatmi Rainelin Keeo Sefer Kauft|Der Verkäufer hat mir eine linke Hose verkauft|Beide Beine sind auf derselben Seite.|Es geht um einen schlechten Kauf.
+NF308|Unserboo Tha Tein Klai Neslec Kimbo Den|Unser Boot hat ein kleines Leck im Boden|Alle schöpfen mit ihren Schuhen.|Es geht um einen nassen Ausflug auf dem See.
+NF309|Dihbril Lesitz Tschondie Gan Zezai Taufderna Se|Die Brille sitzt schon die ganze Zeit auf der Nase|Gesucht wurde sie trotzdem überall.|Es geht um etwas zum besseren Sehen.
+NF310|Imbacko Fen Schmilztge Radet Erpla Stik Teller|Im Backofen schmilzt gerade der Plastikteller|Es riecht nicht nach Lasagne.|Es geht um einen Unfall in der Küche.
+NF311|Dermaler Hatdihfal Schewoh Nungge Stri Chen|Der Maler hat die falsche Wohnung gestrichen|Den Nachbarn gefällt das Grün aber.|Es geht um einen Handwerker mit Pinsel.
+NF312|Mai Nhant Tuch Lihgtscho Nsei Tsech Sampool|Mein Handtuch liegt schon seit sechs am Pool|Der Rest von mir schläft noch.|Es geht um eine reservierte Liege im Urlaub.
+NF313|Diespin Neh Atirnet Zamau Tospih Gelge Baut|Die Spinne hat ihr Netz am Autospiegel gebaut|Bei Tempo hundert hält sie sich gut fest.|Es geht um ein Tier mit acht Beinen.
+NF314|Derpi Rathatsei Neschaz Kartever Kehrtge Halten|Der Pirat hat seine Schatzkarte verkehrt gehalten|Gegraben wird jetzt auf der falschen Insel.|Es geht um einen Seeräuber.
+NF315|Baimwan Dernha Beichmi Rai Neblasek Elau Fen|Beim Wandern habe ich mir eine Blase gelaufen|Neue Schuhe waren keine gute Idee.|Es geht um Schmerzen an der Ferse.
+NF316|Derkür Bis Passtnich Tdurch Dihhau Stür|Der Kürbis passt nicht durch die Haustür|Jetzt wird er eben draußen ausgehöhlt.|Es geht um ein riesiges Gemüse im Herbst.
+NF317|Mai Net Anteea Zwölfkat Zenun Deinengold Fisch|Meine Tante hat zwölf Katzen und einen Goldfisch|Einer in dieser Wohnung schläft schlecht.|Es geht um eine Verwandte mit vielen Tieren.
+NF318|Derschorn Stainfe Gerbring Tunsheu Teglük|Der Schornsteinfeger bringt uns heute Glück|Anfassen, aber danach Hände waschen.|Es geht um einen Mann in Schwarz.
+NF319|Dasschafha Tainen Eue Fri Surbe Kommen|Das Schaf hat eine neue Frisur bekommen|Die Wolle liegt daneben im Gras.|Es geht um ein Tier nach dem Scheren.
+NF320|Imthea Teristdihk Ulis Seumge Kippt|Im Theater ist die Kulisse umgekippt|Der Applaus war so groß wie nie.|Es geht um eine Panne auf der Bühne.
+NF321|Derastro Nautha Tsei Nenschlüs Selfer Loren|Der Astronaut hat seinen Schlüssel verloren|Er schwebt vermutlich noch irgendwo.|Es geht um einen Mann im Weltall.
+NF322|Meinpul Loferis Tinderwä Scheein Gelau Fen|Mein Pullover ist in der Wäsche eingelaufen|Dem Teddybären passt er jetzt perfekt.|Es geht um Kleidung, die zu heiß gewaschen wurde.
+NF323|Dieg Anshat Denpostbo Tenfer Jagt|Die Gans hat den Postboten verjagt|Bissiger als jeder Hofhund.|Es geht um einen angriffslustigen Vogel.
+NF324|Aufdem Spihl Plat Zist Dier Utschez Uheis|Auf dem Spielplatz ist die Rutsche zu heiß|Barfuß und in kurzer Hose merkt man es sofort.|Es geht um Kinder im Hochsommer.
+NF325|Derfri Seurha Tmir Denpo Nyschihf Geschnit Ten|Der Friseur hat mir den Pony schief geschnitten|Den Kopf hält man jetzt eben schräg.|Es geht um eine misslungene Frisur.
+NF326|Imauf Zugdrük Tein Kin Dau Fal Leknö Pfe|Im Aufzug drückt ein Kind auf alle Knöpfe|Bis in den zehnten Stock dauert es heute etwas.|Es geht um eine lange Fahrt nach oben.
+NF327|Dero Ster Hasehat Ainai Imgum Mistie Felfer Stekt|Der Osterhase hat ein Ei im Gummistiefel versteckt|Gefunden wurde es erst beim Anziehen.|Es geht um eine Überraschung im Frühling.
+NF328|Unserwas Ser Hantropft Diegan Zenacht|Unser Wasserhahn tropft die ganze Nacht|Mitzählen hilft beim Einschlafen auch nicht.|Es geht um ein lästiges Geräusch im Bad.
+NF329|Dieme Lone Istmi Raufden Fusge Fal Len|Die Melone ist mir auf den Fuß gefallen|Aufgeplatzt ist zum Glück nur eine von beiden Sachen.|Es geht um schweres Obst.
+NF330|Derlö Wehat Angstfor Derklai Nenmaus|Der Löwe hat Angst vor der kleinen Maus|Der König der Tiere sitzt auf dem Baum.|Es geht um ein Raubtier ohne Mut.
+NF331|Dasklas Senfo Toistwih Dernichtsge Worden|Das Klassenfoto ist wieder nichts geworden|Einer schaut immer in die falsche Richtung.|Es geht um ein Bild aus der Schule.
+NF332|Beimum Zugist Nurde Ral Tespih Gelzer Bro Chen|Beim Umzug ist nur der alte Spiegel zerbrochen|Sieben Jahre Pech, dafür neue Zimmer.|Es geht um Kisten und eine neue Wohnung.
+NF333|Dihm Auswohntge Müt Lichhin Ter Demherd|Die Maus wohnt gemütlich hinter dem Herd|Zum Käse hat sie es nicht weit.|Es geht um einen kleinen Untermieter in der Küche.
+NF334|Mainre Gen Schirmklapp Tim Mernac Hobenum|Mein Regenschirm klappt immer nach oben um|Eine Tasse wäre er jetzt auch.|Es geht um schlechtes Wetter mit viel Wind.
+NF335|Derkell Nerba Lancihrt Fünftel Lerau Fein Mal|Der Kellner balanciert fünf Teller auf einmal|Beim sechsten hat es dann geklirrt.|Es geht um einen Mann im Restaurant.
+NF336|Imbusrihch Tes Nac Hal Temkä Sebrot|Im Bus riecht es nach altem Käsebrot|Alle schauen den Mann mit der Dose an.|Es geht um Gestank unterwegs.
+NF337|Derstor Chatsein Estaufdem Kirch Turmge Baut|Der Storch hat sein Nest auf dem Kirchturm gebaut|Um zwölf wird es dort oben sehr laut.|Es geht um einen Vogel mit langen Beinen.`,
 leicht_fsk18:`X2|Mai Nexschrei Ptimmer Nahchtsum Dreinoch Nachrich Ten|Mein Ex schreibt immer nachts um drei noch Nachrichten|Bist du wach, mehr steht da nicht.|Morgen tut es ihm dann wieder leid.
 X12|Mor Gensumfünf Schme Cktder Döh Nera Mbes Ten|Morgens um fünf schmeckt der Döner am besten|Mit allem, auch auf dem Hemd.|Die Clubs sperren zu, die Beine wackeln.
 X20|Unn Sehren Achbarn Schaun Unsbeim Dusch Enzuh|Unsere Nachbarn schauen uns beim Duschen zu|Ein Vorhang wäre keine schlechte Anschaffung.|Gegenüber stehen schon Klappstühle am Fenster.

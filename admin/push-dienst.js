@@ -254,10 +254,10 @@ require('./tische.js')({ rt, stand, merke, log, sicher, tot });
 /* 8. Kreise: wer sieht wen (Josef 24.12.) */
 require('./kreise.js')({ rt, db, log, sicher, tot });
 
-/* 9. Kauderwelsch-Vorrat (Josef 28.12.2026): Kennt jemand 80 % einer schwierigen Liste, bekommen die Admins einmal Bescheid. */
+/* 9. Kauderwelsch-Vorrat (Josef 28.12.2026): Kennt jemand 80 % einer Liste (egal welcher Modus), bekommen die Admins einmal Bescheid. */
 async function satzVorrat() {
   const w = {}; new Function('window', fs.readFileSync(path.join(__dirname, '..', 'kauderwelsch/saetze.js'), 'utf8'))(w);
-  const listen = [['familie', 'Familie'], ['fsk18', 'FSK 18']].map(([k, name]) => ({ k, name, ids: w.KAUDERWELSCH[k].split('\n').filter(Boolean).map(z => z.split('|')[0]) }));
+  const listen = [['familie', 'Familie, schwer'], ['fsk18', 'FSK 18, schwer'], ['leicht_familie', 'Familie, leicht'], ['leicht_fsk18', 'FSK 18, leicht']].map(([k, name]) => ({ k, name, ids: w.KAUDERWELSCH[k].split('\n').filter(Boolean).map(z => z.split('|')[0]) }));
   const max = {}; for (const u of await db.collection('users').listDocuments()) {
     const d = (await u.collection('daten').doc('einstellungen').get()).data(), roh = d && d.d && d.d['kauderwelsch-gesehen2']; if (!roh) continue;
     let g = {}; try { g = JSON.parse(roh) || {} } catch (e) { continue }
