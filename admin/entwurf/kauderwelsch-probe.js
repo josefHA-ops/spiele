@@ -24,11 +24,11 @@
     ["X193", "Fischen Denn Lacke Nagt Loch Dein Stuck Salat Mief", "Zwischen den Laken lag noch ein Stück Salami", "Der Abend hatte wohl kulinarische Einlagen.", "Es geht um Essensreste im Bett."],
     ["X197", "Deinen Winter Zieht Inn Feder Wien Zofe Haus", "Dein Hintern sieht in Leder wie ein Sofa aus", "Es war als Kompliment gemeint.", "Es geht um den Po von jemandem in enger Kleidung."]
   ];
-  const VOR = 2000, LOG = 'kw-paket2', P = document.createElement('div'), M = document.createElement('div');
+  const LOG = 'kw-paket2', P = document.createElement('div'), M = document.createElement('div');
   const lies = k => { try { return JSON.parse(localStorage.getItem(k)) || {} } catch (e) { return {} } };
-  /* Kennungen F2001–F2020, damit alte „kenn ich schon“-Listen nicht stören: spiel.js liest die Liste mit split/filter/map */
-  const text = { split: () => ({ filter: () => ({ map: f => SAETZE.map((x, i) => f(x.slice(1).join('|'), VOR + i)) }) }) };
-  Object.defineProperty(window, 'KAUDERWELSCH', { get: () => ({ familie: text, fsk18: '' }), set() { } });
+  /* eigene Kennungen (P2-F131 …), damit „kenn ich schon“ nicht stört; der leichte Modus bleibt, wie er ist */
+  const text = SAETZE.map(x => 'P2-' + x.join('|')).join('\n'); let alt = {};
+  Object.defineProperty(window, 'KAUDERWELSCH', { get: () => ({ ...alt, familie: text, fsk18: text }), set(v) { alt = v } });
   const log = lies(LOG); let jetzt = null, warte = null;
   async function sichern() {
     localStorage.setItem(LOG, JSON.stringify(log));

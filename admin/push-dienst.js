@@ -254,5 +254,23 @@ require('./tische.js')({ rt, stand, merke, log, sicher, tot });
 /* 8. Kreise: wer sieht wen (Josef 24.12.) */
 require('./kreise.js')({ rt, db, log, sicher, tot });
 
+/* 9. Kauderwelsch-Vorrat (Josef 28.12.2026): Kennt jemand 80 % einer schwierigen Liste, bekommen die Admins einmal Bescheid. */
+async function satzVorrat() {
+  const w = {}; new Function('window', fs.readFileSync(path.join(__dirname, '..', 'kauderwelsch/saetze.js'), 'utf8'))(w);
+  const listen = [['familie', 'Familie'], ['fsk18', 'FSK 18']].map(([k, name]) => ({ k, name, ids: w.KAUDERWELSCH[k].split('\n').filter(Boolean).map(z => z.split('|')[0]) }));
+  const max = {}; for (const u of await db.collection('users').listDocuments()) {
+    const d = (await u.collection('daten').doc('einstellungen').get()).data(), roh = d && d.d && d.d['kauderwelsch-gesehen2']; if (!roh) continue;
+    let g = {}; try { g = JSON.parse(roh) || {} } catch (e) { continue }
+    for (const l of listen) max[l.k] = Math.max(max[l.k] || 0, l.ids.filter(i => g[i]).length);
+  }
+  stand.saetze ||= {};
+  for (const l of listen) {
+    const n = max[l.k] || 0, key = l.k + ':' + l.ids.length; if (n < l.ids.length * .8 || stand.saetze[key]) continue;
+    for (const uid of Object.keys((await rt.ref('admins').get()).val() || {})) await senden(uid, { titel: 'Kauderwelsch: neue Sätze nötig', text: `${l.name}: Jemand kennt schon ${n} von ${l.ids.length} Sätzen.`, tag: 'kw-vorrat', url: './', ttl: 7 * 24 * 3600 });
+    stand.saetze[key] = Date.now(); merke(); log('Kauderwelsch-Vorrat', l.k, n + '/' + l.ids.length);
+  }
+}
+setTimeout(sicher(satzVorrat, 'Kauderwelsch-Vorrat'), EMU ? 3000 : 90000); setInterval(sicher(satzVorrat, 'Kauderwelsch-Vorrat'), 24 * 3600 * 1000);
+
 log('Push-Dienst läuft' + (EMU ? ' (Emulator, trocken)' : ''));
 process.on('SIGTERM', () => { merke(); process.exit(0) });

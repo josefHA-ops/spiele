@@ -12,7 +12,8 @@ const grenze = Number(process.argv[2] || .25), da = new Map(); let fehler = 0;
 for (const [ed, text] of Object.entries(window.KAUDERWELSCH)) {
   let gleich = 0; const z = text.split('\n').filter(Boolean);
   z.forEach((zeile, i) => {
-    const nr = ed + ' ' + (i + 1), t = zeile.split('|');
+    const [kennung, ...t] = zeile.split('|'), nr = ed + ' ' + kennung;
+    if (!/^N?[FX]\d+$/.test(kennung) || da.has(kennung)) { console.log('FEHLER Kennung', nr); fehler++ } da.set(kennung, nr);
     if (t.length !== 4 || t.some(x => !x.trim() || x !== x.trim())) { console.log('FEHLER Aufbau', nr); fehler++; return }
     if (/[^A-Za-zÄÖÜäöüß ]/.test(t[0])) { console.log('FEHLER Zeichen', nr, t[0]); fehler++ }
     if (da.has(t[1])) { console.log('FEHLER doppelt', nr, da.get(t[1])); fehler++ } da.set(t[1], nr);
