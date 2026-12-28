@@ -3,6 +3,7 @@
    Spielebuch & Ranglisten, Fehler melden / Idee, Account (Account erstellen, Abmelden).
    Einstellungen stehen in localStorage; mit Account gleicht start.js sie über den Account ab (EINST), Gäste nur auf diesem Handy.
    oeffnen(zu) zeigt das Fenster; zu() wird beim Schließen gerufen (start.js: Zurückwischen). */
+import * as P from './profilbild/frei.js';
 const ls = { get: k => { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } } };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 export const FARBEN = ['#17599f', '#0d6b4a', '#7a1f1f', '#6b3f17', '#4a2a6b', '#b35a00', '#0b5d6b', '#3d4d66'];
@@ -15,9 +16,11 @@ const EIGENE_FARBEN = { '#111111': ['aqkSw7krSUYJ4jGTgV1aoQh2wiw1'] };
 const meineUid = () => ((window.Konto && Konto.user) || ls.get('konto') || {}).uid;
 const eigene = () => Object.keys(EIGENE).filter(e => EIGENE[e].includes(meineUid()));
 const farbenFuerMich = () => [...Object.keys(EIGENE_FARBEN).filter(f => EIGENE_FARBEN[f].includes(meineUid())), ...FARBEN];
-export const profil = () => { const p = ls.get('profil') || {}; return { f: farbenFuerMich().includes(p.f) ? p.f : FARBEN[0], e: EMOJIS.includes(p.e) || eigene().includes(p.e) ? p.e : '' } };
+export const profil = () => { const p = ls.get('profil') || {}; return { f: farbenFuerMich().includes(p.f) ? p.f : FARBEN[0], e: EMOJIS.includes(p.e) || eigene().includes(p.e) || P.bildVon(p.e) ? p.e : '' } };
 export function bild(p, name, gross) {   // runder Kreis mit Emoji (oder Anfangsbuchstabe)
   p = p || {}; const e = p.e || String(name || '?').trim().charAt(0).toUpperCase() || '?';
+  const pb = P.bildVon(p.e);   // freigeschaltetes Profilbild (profilbild/)
+  if (pb) return `<i class="av${gross ? ' gr' : ''}" style="background:${esc(p.f || '#3d4d66')};padding:0" aria-hidden="true">${P.fuellend(pb)}</i>`;
   if (EIGENE[p.e]) return `<i class="av bildav${gross ? ' gr' : ''}" style="background:${esc(p.f || '#3d4d66')}" aria-hidden="true"><img src="${p.e}.svg" alt=""></i>`;
   return `<i class="av${gross ? ' gr' : ''}" style="background:${esc(p.f || '#3d4d66')}" aria-hidden="true">${esc(e)}</i>`;
 }
@@ -56,6 +59,8 @@ function zeichne(msg) {
     <h3>Mein Bild</h3>
     <div class="farben">${farbenFuerMich().map(f => `<button data-f="${f}" style="background:${f}" aria-label="Farbe" ${f === p.f ? 'aria-pressed="true"' : ''}></button>`).join('')}</div>
     <div class="emojis">${[...eigene(), '', ...EMOJIS].map(e => `<button data-e="${e}" ${e === p.e ? 'aria-pressed="true"' : ''} aria-label="${EIGENE[e] ? EIGEN_NAME[e] : e || 'Anfangsbuchstabe'}">${EIGENE[e] ? `<img src="${e}.svg" alt="">` : e || esc(String(name).charAt(0).toUpperCase())}</button>`).join('')}</div>
+    <h3>Freigeschaltet</h3>
+    ${P.alleFreien().length ? `<div class="pb-frei">${P.alleFreien().map(e => `<button data-bild="${e}" ${e === p.e ? 'aria-pressed="true"' : ''} aria-label="${esc(P.bildVon(e)[0])}">${P.fuellend(P.bildVon(e))}</button>`).join('')}</div>` : `<p class="hinweis">${P.LEER}</p>`}
     ${window.Themen ? `<h3>Thema ${I.knopf('Aussehen und Figuren in den Spielen. Am Tisch gilt das Thema vom Gastgeber.')}</h3>
     <select id="m-thema" aria-label="Thema">${[['zufall', '🎲 Zufällig'], ...Themen.LISTE.map(t => [t.id, (t.f[0] || '🥨') + ' ' + t.name])].map(([v, n]) => `<option value="${v}" ${v === (ls.get('themenwahl') || 'zufall') ? 'selected' : ''}>${n}</option>`).join('')}</select>` : ''}
     <div id="m-einst"><h3>Einstellungen</h3>
@@ -75,6 +80,7 @@ function zeichne(msg) {
     <p class="ver" id="m-ver"></p>
   </div>`;
   if (window.caches) caches.keys().then(l => { const v = l.map(x => (x.match(/^spiele-v(\d+)$/) || [])[1]).filter(Boolean).sort((a, b) => b - a)[0]; const s = el.querySelector('#m-ver'); if (s && v) s.textContent = 'Version ' + v }).catch(() => { });
+  if (!zeichne.geholt) { zeichne.geholt = true; P.laden().then(() => { zeichne.geholt = false; if (el && !el.hidden && P.alleFreien().length !== el.querySelectorAll('[data-bild]').length) zeichne() }) }
   if (!gast) { pushZeichne(); import('./zeit-sicht.js').then(m => m.zeichne(el.querySelector('#m-zeit'))).catch(() => { }) }
   if (k && k.admin) import('./ticket.js').then(m => m.offeneAnzahl()).then(n => { const s = el.querySelector('#m-offen'); if (s && n) s.textContent = `(${n} offen)` }).catch(() => { });
 }
@@ -82,6 +88,7 @@ function klick(e) {
   if (e.target === el) return schliessen();
   const b = e.target.closest('button'); if (!b) return;
   const p = profil();
+  if (b.dataset.bild) return import('./profilbild/fenster.js').then(F => F.oeffnen(b.dataset.bild, zeichne));
   if (b.dataset.f) { ls.set('profil', { ...p, f: b.dataset.f }); return geaendert() }
   if (b.dataset.e != null) { ls.set('profil', { ...p, e: b.dataset.e, ...(b.dataset.e === 'phoenix' ? { f: '#111111' } : {}) }); return geaendert() }   // Phönix: gold auf Schwarz
   if (b.dataset.k) { setze(b.dataset.k, !an(b.dataset.k)); b.setAttribute('aria-checked', an(b.dataset.k)); return }

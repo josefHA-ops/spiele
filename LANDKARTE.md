@@ -53,6 +53,7 @@ Wie ein Baustein benutzt wird, steht im Kopf der Datei selbst (z. B. Steckbrief 
 | `glocke-senden.js` | Verwalter: Mitteilung an ausgewählte Accounts in die Glocke schicken (Mein Bereich) |
 | `push.js` | Push-Benachrichtigungen |
 | `mein.js` | „Mein Bereich“ (☰ auf der Startseite) |
+| `profilbild/` | Profilbilder zum Freischalten: `frei.js` (Stand, Glocke), `fenster.js` (Knopf neben „Regeln“), `daten.js` (Grenzen) + `bild-*.js` (Zeichnungen) |
 | `angeben.js` | „Mit Rekorden angeben“ |
 | `einfuehrung.js` | Kurze Einführung für neue Accounts (App aufs Handy, Bild, Benachrichtigungen) |
 | `tipps.js` | Kurze Tipps beim ersten Öffnen einer Stelle |

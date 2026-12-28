@@ -32,6 +32,7 @@ const CSS=`
 #solo .kopf{display:flex;align-items:center;gap:10px;margin:0 0 10px}
 #solo .kopf a{color:#fff;text-decoration:none;font-size:30px;line-height:1;padding:4px 10px 4px 0}
 #solo h2{margin:0;font-size:28px}
+#solo .kopf .pb{margin-left:auto;flex:none;width:46px;height:46px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer}
 #solo .box{background:#ffffff14;border-radius:16px;padding:12px;margin:0 0 12px}
 #solo h3{margin:0 0 8px;font-size:19px}
 #solo .regel summary{display:flex;align-items:center;justify-content:center;min-height:48px;margin:0 0 12px;border-radius:24px;background:#ffd54a;color:#2a1d00;font-weight:700;font-size:19px;list-style:none;cursor:pointer}
@@ -140,7 +141,7 @@ function varHtml(){
 }
 function startHtml(){
   const g=ls.get(laufKey());
-  return`<div class="in"><div class="kopf"><a href="./" aria-label="Alle Spiele">‹</a><h2>${esc(S.name)}</h2></div>
+  return`<div class="in"><div class="kopf"><a href="./" aria-label="Alle Spiele">‹</a><h2>${esc(S.name)}</h2><button class="pb" data-x="bilder" aria-label="Profilbilder"><svg viewBox="0 0 40 40" width="100%" height="100%"><circle cx="20" cy="20" r="20" fill="#ffd54a"/><circle cx="20" cy="16" r="7" fill="#6b4a2f"/><path d="M7 35q3-12 13-12t13 12q-13 9-26 0z" fill="#6b4a2f"/></svg></button></div>
   ${varHtml()}
   ${g&&g.stand?`<button class="los" data-x="weiter">Weiterspielen<small>Level ${g.level||1} · ${g.punkte||0} ${esc(S.einheit)}</small></button><button class="alt" data-x="neu">Neues Spiel</button>`
     :`<button class="los" data-x="los">Los!${bleibt()&&stufe().lv>1?`<small>Level ${stufe().lv}</small>`:''}</button>`}
@@ -150,7 +151,7 @@ function startHtml(){
   ${listeBox()}${S.extra||''}
   </div>`;
 }
-function zeigeStart(){const g=ls.get(laufKey());if(g&&!g.stand)verwerfen();ui();laeuft=false;markVon=null;zielAus();psKnopf();ov.hidden=false;ov.innerHTML=startHtml();ladeListe()}
+function zeigeStart(){const g=ls.get(laufKey());if(g&&!g.stand)verwerfen();ui();laeuft=false;markVon=null;zielAus();psKnopf();ov.hidden=false;ov.innerHTML=startHtml();ladeListe();import('./profilbild/frei.js').then(P=>P.laden()).catch(e=>console.warn('Profilbilder',e))}
 async function ladeListe(){
   const k=konto();if(!k)return;
   const t=++ladeT;liste=null;malListe();
@@ -186,11 +187,14 @@ async function senden(){
   const rest=(ls.get('best-aus2')||[]).filter(e=>!weg.has(JSON.stringify(e)));   // inzwischen Vorgemerktes bleibt
   ls.set('best-aus2',rest.length?rest:null);
 }
+/* Profilbilder freischalten (profilbild/frei.js) */
+const freischalten=(l,p)=>{const id=S.id;import('./profilbild/frei.js').then(P=>P.solo(id,l,p)).catch(e=>console.warn('Profilbilder',e))};
 /* Ein Lauf wird genau einmal gewertet (Lauf-Kennung in solo-gezaehlt) */
 function werten(id,punkte,level){
   const a0=ls.get(bestKey())||0,alt=nachLv()&&a0&&a0<Stufen.BASIS?Stufen.wert(1,a0):a0,gez=ls.get('solo-gezaehlt')||[];
   if(id&&gez.includes(id))return{rekord:false,alt};
   if(id){gez.push(id);ls.set('solo-gezaehlt',gez.slice(-30))}
+  freischalten(level,punkte);
   if(nachLv()){merke(level,punkte);punkte=Stufen.wert(level,punkte)}
   const rekord=punkte>alt;
   if(rekord)ls.set(bestKey(),punkte);
@@ -255,6 +259,7 @@ function klick(e){
   const x=b.dataset.x;
   if(x==='angeben')return import('./angeben.js').then(A=>A.oeffnen({typ:'best',platz:+b.dataset.p,spiel:S.id,datei:location.pathname.split('/').pop(),name:S.name,w:+b.dataset.w,einheit:S.einheit,key:'solo|'+listId()+'|'+b.dataset.w}));   /* Plan Y7: später angeben */
   if(x==='zurueck')return zeigeStart();
+  if(x==='bilder')return import('./profilbild/fenster.js').then(F=>F.oeffnen(S.id)).catch(e=>console.warn('Profilbilder',e));
   if(x==='los'){
     if('nochmal' in b.dataset&&window.Themen&&Themen.neueRunde()){try{sessionStorage.setItem('solo-gleich',S.id)}catch(e){}return}   // neues Thema: lädt neu, startet dann gleich
     return neuerLauf();
@@ -278,7 +283,7 @@ function aufgabe(n){
 function level(n){
   n=Math.max(1,n|0);if(n===lvl)return;lvl=n;
   if(aufg){if(bleibt()?n>aufg:n>=aufg)return geloest();zeigLevel();return}
-  merke(n,pkt);setTimeout(melden,0);aufgabe(n);zeigLevel();ereignis(`Level ${n} – jetzt wird’s schwerer!`);speichern();
+  merke(n,pkt);setTimeout(melden,0);freischalten(n,pkt);aufgabe(n);zeigLevel();ereignis(`Level ${n} – jetzt wird’s schwerer!`);speichern();
   /* Ticket 19: kein Schild mehr mitten im Bild – der Bildschirmrand leuchtet kurz gold (bei „wenig“ ohne Pulsieren) */
   document.getElementById('solo-lvl')?.remove();
   const d=document.createElement('div');d.id='solo-lvl';d.setAttribute('aria-hidden','true');document.body.appendChild(d);

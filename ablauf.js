@@ -199,7 +199,9 @@ const CSS=`
 #ab-menu{position:absolute;top:12px;right:12px;z-index:5;min-width:44px;min-height:40px;border-radius:20px;border:2px solid #ffffffb0;background:none;color:#fff;font:600 20px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer;padding:0 12px}
 #ab-hilfe{position:absolute;top:50%;transform:translateY(-50%);right:62px;z-index:5;width:60px;height:46px;padding:0;border-radius:14px;border:0;background:#ffd54a;color:#2a1d00;font:700 13px/1.25 Atkinson Hyperlegible Next,system-ui,sans-serif;white-space:pre-line;cursor:pointer}
 header.ab-mit h1{font-size:19px!important;line-height:1.1!important;white-space:normal!important;padding-right:112px}
-#ablauf .ab-kopf h2{flex:1}#ablauf .ab-hilfe{flex:none;min-height:44px;padding:0 14px;border:0;border-radius:22px;background:#ffd54a;color:#2a1d00;font:700 17px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer}
+#ablauf .ab-pb{flex:none;width:44px;height:44px;min-height:44px;padding:0;margin:0;border:0;border-radius:50%;background:none;cursor:pointer;line-height:0}
+#ablauf .ab-pb svg{width:44px;height:44px}
+#ablauf .ab-kopf h2{flex:1;min-width:0}#ablauf .ab-hilfe{flex:none;width:62px;min-height:46px;padding:0;border:0;border-radius:14px;background:#ffd54a;color:#2a1d00;font:700 13px/1.25 Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer}
 #ab-sheet .in{max-height:86vh;overflow:auto}#ab-sheet .ab-rt{font-size:17px;margin:0 0 12px}#ab-sheet .ab-rt ul{padding-left:22px}#ab-sheet .ab-rt li{margin:0 0 6px}
 #ab-sheet{position:fixed;inset:0;z-index:95;background:#0008;display:flex;align-items:flex-end;justify-content:center;font:17px/1.4 Atkinson Hyperlegible Next,system-ui,sans-serif}
 #ab-sheet .in{background:#0c2340;color:#fff;width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom))}
@@ -235,6 +237,7 @@ function ui(){
   const hd=document.querySelector('header');
   if(hd){hd.style.position='relative';const b=document.createElement('button');b.id='ab-menu';b.setAttribute('aria-label','Menü');b.textContent='☰';b.onclick=menue;hd.appendChild(b);
     const r=document.createElement('button');r.id='ab-hilfe';r.textContent='📖\nRegeln';r.onclick=spielregeln;hd.appendChild(r);hd.classList.add('ab-mit')}
+  import('./profilbild/frei.js').then(P=>P.laden()).catch(e=>console.warn('Profilbilder',e));
 }
 function sheet(html,onB){
   let s=document.getElementById('ab-sheet');
@@ -244,6 +247,9 @@ function sheet(html,onB){
   s.onclick=e=>{if(e.target===s)return sheet(null);const b=e.target.closest('[data-s]');if(b)onB(b.dataset.s)};
 }
 
+/* Profilbilder dieses Spiels (Josef 28.12.): derselbe gelbe Knopf neben „Regeln“ in jedem Spiel */
+const PB='<svg viewBox="0 0 40 40" width="100%" height="100%"><circle cx="20" cy="20" r="20" fill="#ffd54a"/><circle cx="20" cy="16" r="7" fill="#6b4a2f"/><path d="M7 35q3-12 13-12t13 12q-13 9-26 0z" fill="#6b4a2f"/></svg>';
+const profilbilder=()=>import('./profilbild/fenster.js').then(F=>F.oeffnen(S.id)).catch(e=>console.warn('Profilbilder',e));
 /* Spielregeln (Josef 23.12.: gut sichtbarer Knopf): ausführlicher Text der Seite, sonst die Kurzfassung */
 function spielregeln(){
   const lang=[...document.querySelectorAll('details')].find(d=>/^Regeln/.test((d.querySelector('summary')||{}).textContent||''));
@@ -263,7 +269,7 @@ function zeigePrep(){
   ui();ov.hidden=false;document.body.classList.add('ab-prep');
   if(seite==='regeln')return zeigeRegeln();
   const p=prep,host=isHost(),darf=host,r=p.regeln,g=G(r),sp=spielerVon(p),warte=(tisch&&p.warte)||[],fehler=warte.length?'':pruefe(p),team=teamSpiel(p);
-  let h=`<div class="in"><div class="ab-kopf"><button class="ab-zur" data-a="heim" aria-label="Zurück">‹</button><h2>${esc(S.name)}</h2><button class="ab-hilfe" data-a="hilfe">📖 Regeln</button></div>`;
+  let h=`<div class="in"><div class="ab-kopf"><button class="ab-zur" data-a="heim" aria-label="Zurück">‹</button><h2>${esc(S.name)}</h2><button class="ab-pb" data-a="bilder" aria-label="Profilbilder">${PB}</button><button class="ab-hilfe" data-a="hilfe">📖<br>Regeln</button></div>`;
   h+=sichtbar(r).filter(o=>o.vorne).map(o=>optHtml({...o,name:''},r[o.id],darf?'opt':null)).join('');   // vorne: gleich hier wählbar statt unter „Regeln ändern“
   h+=`<h3 class="ab-wer">Wer spielt mit?${team?' '+I.knopf('Namen antippen oder rüberschieben = Seite wechseln.'):''}</h3>`;
   if(team){
@@ -286,6 +292,7 @@ function zeigePrep(){
   if(sichtbar(r).length||sp.length>1)h+=`<button class="ab-regelz" data-a="regeln"><span>${tisch&&!host?(istStandard(r)?'Standard-Regeln':'Regeln von '+esc(hostName(p))):(ls.get('regeln-'+S.id)&&!istStandard(r)?'Regeln wie letztes Mal':'Standard-Regeln')}</span><span>${darf?'ändern ›':'ansehen ›'}</span></button>`;
   h+=`</div>`;
   const y=ov.scrollTop;ov.innerHTML=h;ov.scrollTop=y;
+  const h2=ov.querySelector('.ab-kopf h2');for(let f=28;h2&&f>17&&h2.scrollWidth>h2.clientWidth;)h2.style.fontSize=--f+'px';   // lange Namen passen neben die Knöpfe
 }
 function personZeile(p,x,darf){   // am Tisch: Gastgeber tippt an, wer mitspielt und wer zuschaut
   const ja=p.dabei.includes(x.id),me=x.id===Net.cid;
@@ -325,6 +332,7 @@ function klick(e){
   const b=e.target.closest('[data-a]');if(!b||b.disabled)return;
   const a=b.dataset.a,p=prep;
   if(a==='heim')return heim();
+  if(a==='bilder')return profilbilder();
   if(a==='hilfe')return spielregeln();   // auch für Mitspieler (Josef 25.12.)
   if(a==='regeln'){seite='regeln';ov.scrollTop=0;return zeigePrep()}
   if(a==='fertig'){seite='start';ov.scrollTop=0;return zeigePrep()}

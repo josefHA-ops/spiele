@@ -20,6 +20,7 @@ const ART = {
   anklopfen: { s: '🚪' },
   zeit: { s: '⏱️' },
   abgelehnt: { s: '🙅', viele: n => `${n} Absagen` },
+  bild: { s: '🖼️', viele: n => `${n} neue Profilbilder` },
   info: { s: '📣', viele: n => `${n} Neuigkeiten` },
   ticket: { s: '📝', viele: n => `${n} Antworten auf deine Tickets` }
 };
@@ -101,6 +102,7 @@ function zeile(x) {
   if (x.art === 'einladung') h += `<div class="gl-k"><button class="ja" data-g="einl-ja" data-id="${esc(x.id)}">Annehmen</button><button data-g="einl-nein" data-id="${esc(x.id)}">Ablehnen</button></div>`;
   if (x.art === 'anklopfen') h += `<div class="gl-k"><button class="ja" data-g="klopf" data-id="${esc(x.id)}">Reinlassen / Ablehnen</button></div>`;
   if (x.art === 'zeit') h += `<div class="gl-k"><button class="ja" data-g="zeit-ja" data-id="${esc(x.id)}">Erlauben</button><button data-g="zeit-nein" data-id="${esc(x.id)}">Nein</button></div>`;
+  if (x.art === 'bild') h += `<div class="gl-k"><button class="ja" data-g="bild" data-id="${esc(x.id)}">Ansehen</button></div>`;
   if (x.art === 'rekord' && /^spiel:/.test(x.ziel)) h += `<div class="gl-k"><button class="ja" data-g="spielen" data-id="${esc(x.id)}">Jetzt spielen</button></div>`;
   return h;
 }
@@ -165,8 +167,9 @@ async function klick(e) {
   }
   if (g === 'klopf') { lokalLesen([lokalId(x)]); schliessen(); return T().klopfDialog(x.von) }
   if (g === 'spielen') { await lesen([x]); location.href = x.ziel.slice(6); return }
-  if (g === 'm') {
+  if (g === 'm' || g === 'bild') {
     await lesen([x]);
+    if (x.art === 'bild') { schliessen(); return import('./profilbild/fenster.js').then(F => F.oeffnen(x.ziel.slice(5))) }
     if (x.art === 'dran') { weg(x); const c = x.ziel.replace(/^tisch:/, ''); schliessen(); if (T() && T().code === c && T().go) T().go(); return }
     if (x.lang) { detail = x.id; return zeigen() }
     if (/^spiel:/.test(x.ziel)) { location.href = x.ziel.slice(6); return }

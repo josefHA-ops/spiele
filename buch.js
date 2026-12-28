@@ -34,6 +34,7 @@ export async function senden() {
           for (const s of e.sp) if (!s.u) await merkName(s.n);
         }
         const rest = (ls.get(AUS) || []).filter(x => x.id !== e.id); ls.set(AUS, rest);
+        import('./profilbild/frei.js').then(P => P.laden(true)).catch(() => { });
       } catch (err) { console.warn('Spielebuch: nicht gesendet', err && err.code); if (err && /permission|invalid/.test(err.code || '')) { ls.set(AUS, (ls.get(AUS) || []).filter(x => x.id !== e.id)) } else break }
     }
   } finally { laeuft = false }
