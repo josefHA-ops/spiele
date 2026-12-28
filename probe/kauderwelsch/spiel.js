@@ -5,8 +5,7 @@
    Beenden: „Spiel beenden“ → sobald jeder gleich oft Rundenboss war, bestätigt der Rundenboss im Fenster das Ende; bis dahin geht auch „Jetzt beenden“. */
 (()=>{
 const KEY='kauderwelsch-gesehen2',BLOCK=50,SAGEN=3000,SPERRE=5000;
-const LISTE={familie:laden('F',KAUDERWELSCH.familie),fsk18:laden('X',KAUDERWELSCH.fsk18)};
-function laden(b,text){return text.split('\n').filter(Boolean).map((z,i)=>{const [kaputt,loesung,t1,t2]=z.split('|');return{id:b+(i+1),kaputt,loesung,tipps:[t1,t2]}})}
+const LISTE=Object.fromEntries(['familie','fsk18','leicht_familie','leicht_fsk18'].map(k=>[k,KAUDERWELSCH[k].split('\n').filter(Boolean).map(z=>{const [id,kaputt,loesung,t1,t2]=z.split('|');return{id,kaputt,loesung,tipps:[t1,t2]}})]));
 
 /* ---------- Wer kennt welchen Satz? {Kennung: Minute, wann zuletzt gesehen} – je Handy, wandert mit dem Account (EINST in start.js) ---------- */
 const gesehen=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}};
@@ -16,13 +15,27 @@ function merke(id){if(merkte===id)return;merkte=id;const g=gesehen();g[id]=jetzt
 const gaeste={};   // beim Gastgeber: cid → was dieser Gast schon kennt
 /* Zuerst Sätze, die am Tisch keiner kennt (niedrigster Block, darin zufällig), sonst einen der am längsten nicht gesehenen */
 function ziehen(z,api){
-  const alle=LISTE[z.edition],kennt=[gesehen(),...z.war.map((_,i)=>gaeste[api.cid(i)]).filter(Boolean)];
+  const alle=LISTE[(z.leicht?'leicht_':'')+z.edition],kennt=[gesehen(),...z.war.map((_,i)=>gaeste[api.cid(i)]).filter(Boolean)];
   const zuletzt=s=>Math.max(0,...kennt.map(k=>k[s.id]||0)),neu=alle.map((s,i)=>({s,b:Math.floor(i/BLOCK)})).filter(x=>!zuletzt(x.s));
   const topf=neu.length?neu.filter(x=>x.b===neu[0].b).map(x=>x.s):alle.filter(s=>!z.satz||s.id!==z.satz.id).sort((a,b)=>zuletzt(a)-zuletzt(b)).slice(0,15);
   const s=topf[Math.random()*topf.length|0];
   z.war.forEach((_,i)=>{const g=gaeste[api.cid(i)];if(g)g[s.id]=jetzt()});
   z.satz={id:s.id,kaputt:s.kaputt};z.g={loesung:s.loesung,tipps:s.tipps};z.phase='raten';z.aus=null;z.fertig=0;
   z.ruf=null;z.zuletzt=-1;z.fehl=Array(z.war.length).fill(0);z.g.bis={};api.uhr(0);
+}
+
+/* Schwierigkeit der Sätze: nur im Admin-Account (users/<uid>/daten/kauderwelsch) je Satz Sekunden und erraten ja/nein. Keine Namen, keine Mitspieler. Nach dem Neuladen mitten im Satz ohne Sekunden (s: null). */
+let mess={id:'',t:0},vorher='';
+function messen(z){
+  const k=window.Auth&&Auth.konto;if(!k||!k.admin||!z)return;
+  if(z.phase==='raten'&&mess.id!==z.satz.id)mess={id:z.satz.id,t:vorher?Date.now():0};
+  if(z.phase==='aus'&&vorher==='raten'&&mess.id===z.satz.id){
+    let d={};try{d=JSON.parse(localStorage.getItem('kauderwelsch-messung'))||{}}catch(e){}
+    d[(z.leicht?'L':'')+mess.id]={s:mess.t?Math.round((Date.now()-mess.t)/1000):null,e:z.aus.wer>=0,t:Date.now()};
+    try{localStorage.setItem('kauderwelsch-messung',JSON.stringify(d))}catch(e){}
+    import(new URL('fb.js',location.href)).then(async({F,db,auth})=>{await auth.authStateReady();const u=auth.currentUser;if(u&&u.uid===k.uid)await F.setDoc(F.doc(db,'users',u.uid,'daten','kauderwelsch'),{m:d},{merge:true})}).catch(()=>{});
+  }
+  vorher=z.phase;
 }
 
 /* ---------- Ablauf ---------- */
@@ -125,11 +138,11 @@ function ansichtAus(z,ich,api){
 
 Party.spiel({id:'kauderwelsch',name:'Kauderwelsch',min:2,max:8,feier:5000,
   so:['Der Rundenboss liest einen kaputten Satz vor. Laut klingt er wie ein echter. Am Tisch sehen ihn alle.','Der Rundenboss kennt die Lösung und zwei Tipps. Die liest er vor, wenn ihr hängt.',
-    'Wer den echten Satz zuerst komplett sagt, bekommt vom Rundenboss den Punkt.','Nach jedem Satz ist der Nächste Rundenboss.',
+    'Wer den echten Satz zuerst komplett sagt, bekommt vom Rundenboss den Punkt.','Fehlt nur ein kleines Wort, entscheidet der Rundenboss. Danach ist der Nächste dran.','Leichter Modus: Sätze, die man schneller heraushört.',
     'Mit eigenen Handys, ab 3 Spielern: Wer es weiß, drückt „Ich hab’s!“ und hat 3 Sekunden für den ganzen Satz. Sonst kurze Sperre.',
     'Zum Überlegen gibt es kein Zeitlimit. Nach „Spiel beenden“ geht es weiter, bis jeder gleich oft Rundenboss war. Dann bestätigt der Rundenboss das Ende.'],
-  optionen:LISTE.fsk18.length?[{id:'edition',name:'Edition',werte:[['familie','Familie'],['fsk18','FSK 18']],standard:'familie'}]:[],
-  neu(r,n,start){return{phase:'start',edition:r.edition==='fsk18'&&LISTE.fsk18.length?'fsk18':'familie',boss:start||0,war:Array(n).fill(0),satz:null,aus:null,endet:0,g:{}}},
+  optionen:(LISTE.fsk18.length?[{id:'edition',name:'Edition',werte:[['familie','Familie'],['fsk18','FSK 18']],standard:'familie',vorne:true}]:[]).concat({id:'leicht',name:'Leichter Modus',werte:'janein',standard:false,vorne:true,knopf:'🐣'}),
+  neu(r,n,start){return{phase:'start',edition:r.edition==='fsk18'&&LISTE.fsk18.length?'fsk18':'familie',leicht:r.leicht?1:0,boss:start||0,war:Array(n).fill(0),satz:null,aus:null,endet:0,g:{}}},
   info:gesehen,gastInfo(cid,d){if(d&&typeof d==='object')gaeste[cid]=d},
   entfernt(z,i){z.war.splice(i,1);if(i<z.boss)z.boss--;if(z.boss>=z.war.length)z.boss=0},
   neustartRunde(z,api){if(z.phase==='start'||z.phase==='schluss')return;z.aus=null;ziehen(z,api)},
@@ -152,6 +165,6 @@ Party.spiel({id:'kauderwelsch',name:'Kauderwelsch',min:2,max:8,feier:5000,
   ansicht(z,ich,p,api){
     neuZeichnen=api.zeichne;
     return z.phase==='start'?ansichtStart(z,ich,api):z.phase==='raten'?ansichtRaten(z,ich,p,api):ansichtAus(z,ich,api)},
-  nach(z){if(z&&z.phase==='raten')merke(z.satz.id);einpassen()}
+  nach(z){messen(z);if(z&&z.phase==='raten')merke(z.satz.id);einpassen()}
 });
 })();
