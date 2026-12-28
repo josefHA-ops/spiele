@@ -39,15 +39,15 @@
   P.id = 'kw-urteil'; P.hidden = true;
   P.innerHTML = `<style>#kw-urteil:not([hidden]){position:fixed;left:0;right:0;top:0;z-index:90;display:flex;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 10px 10px;background:#24123a}
 #kw-marke{position:fixed;left:50%;bottom:calc(4px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:91;padding:2px 12px;border-radius:12px;background:#ff8a00;color:#1d1200;font:700 14px Atkinson Hyperlegible Next,system-ui,sans-serif;pointer-events:none}
-#kw-hing:not([hidden]){display:flex;flex:1;gap:8px}#kw-hing input::placeholder{color:#6b5a80;opacity:1}#kw-hing input{flex:2;min-width:0;background:#fff;color:#24123a;border:0;border-radius:24px;padding:0 16px;font:400 17px Atkinson Hyperlegible Next,system-ui,sans-serif}
+#kw-hing:not([hidden]){display:grid;grid-template-columns:2fr 1fr;flex:1;gap:8px}#kw-hing p{grid-column:1/-1;margin:0;text-align:center;color:#fff;font:500 17px/1.25 Atkinson Hyperlegible Next,system-ui,sans-serif}#kw-hing p+p{color:#ffd23f;font-weight:700;font-size:19px}#kw-hing input::placeholder{color:#6b5a80;opacity:1}#kw-hing input{flex:2;min-width:0;background:#fff;color:#24123a;border:0;border-radius:24px;padding:0 16px;font:400 17px Atkinson Hyperlegible Next,system-ui,sans-serif}
 #kw-urteil.hing>button{display:none}#kw-urteil button{flex:1;min-width:0;min-height:48px;border:0;border-radius:24px;background:#ffd23f;color:#24123a;font:700 17px Atkinson Hyperlegible Next,system-ui,sans-serif}</style>
-<button data-u="leicht">Zu leicht</button><button data-u="gut">Gut</button><button data-u="schwer">Zu schwer</button><div id="kw-hing" hidden><input maxlength="80" placeholder="Woran hing es?" aria-label="Woran hing es?" enterkeyhint="done"><button data-h>Fertig</button></div>`;
+<button data-u="leicht">Zu leicht</button><button data-u="gut">Gut</button><button data-u="schwer">Zu schwer</button><div id="kw-hing" hidden><p></p><p></p><input maxlength="80" placeholder="Woran hing es?" aria-label="Woran hing es?" enterkeyhint="done"><button data-h>Fertig</button></div>`;
   const hing = P.querySelector('#kw-hing'), feld = hing.querySelector('input');
-  /* zu schwer oder nicht erraten: kurz fragen, woran es hing (darf leer bleiben) */
-  const zeig = h => { P.classList.toggle('hing', h); hing.hidden = !h; if (h) feld.value = '' }, zu = () => { warte = null; P.hidden = true; zeig(false) };
+  /* zu leicht oder zu schwer: kurz fragen, woran es lag (darf leer bleiben) */
+  const zeig = h => { P.classList.toggle('hing', h); hing.hidden = !h; if (!h) return; feld.value = ''; const x = SAETZE.find(y => y[0] === warte); hing.querySelectorAll('p').forEach((p, i) => { p.textContent = x[i + 1] }) }, zu = () => { warte = null; P.hidden = true; zeig(false) };
   const fertig = () => { if (warte && !hing.hidden) { const t = feld.value.trim(); if (t) { log[warte].hing = t; sichern() } } zu() };
   P.onclick = e => { const b = e.target.closest('button'); if (!b || !warte) return; if ('h' in b.dataset) return fertig();
-    log[warte].urteil = b.dataset.u; sichern(); if (b.dataset.u === 'schwer' || !log[warte].erraten) zeig(true); else zu() };
+    log[warte].urteil = b.dataset.u; sichern(); if (b.dataset.u === 'gut') return zu(); zeig(true); feld.placeholder = b.dataset.u === 'leicht' ? 'Was war zu leicht?' : 'Woran hing es?' };
   feld.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') fertig() };
   function schau() {
     const box = document.querySelector('#inhalt'); if (!box) return; if (!P.isConnected) document.body.append(P, M); M.hidden = !!box.querySelector('.satz');
