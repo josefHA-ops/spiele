@@ -23,11 +23,14 @@ const svg=(s,cls='')=>`<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true
 function card(c,tag='div',attrs='',cls=''){
   return`<${tag} class="kc f${c.s}${cls}" ${attrs}><span class="kr">${RL[c.r]}</span>${svg(c.s,'ki')}${svg(c.s,'ks')}</${tag}>`;
 }
+/* Narr und Zauberer als Karikatur (Josef 28.12.: Vorschlag 3, mit deutlichen Konturen) */
+const NARR=`<svg class="fig" viewBox="0 0 100 130" aria-hidden="true"><g stroke-linejoin="round" stroke-linecap="round" stroke="#141a24" stroke-width="2.6"><path d="M50 48C36 22 10 24 6 50C18 40 28 46 34 58Z" fill="#7e57c2" /><path d="M50 48C64 22 90 24 94 50C82 40 72 46 66 58Z" fill="#26a69a" /><path d="M36 52C38 24 46 8 50 4C54 8 62 24 64 52Z" fill="#ef5350" /><circle cx="6" cy="52" r="6" fill="#ffca28" /><circle cx="94" cy="52" r="6" fill="#ffca28" /><circle cx="50" cy="6" r="6" fill="#ffca28" /><path d="M42 106h16l6 18q-14 8-28 0Z" fill="#7e57c2" /><path d="M50 106h8l6 18q-7 5-14 4Z" fill="#26a69a" /><circle cx="50" cy="76" r="34" fill="#ffcc99" /><circle cx="17" cy="78" r="6" fill="#ffcc99" /><circle cx="83" cy="78" r="6" fill="#ffcc99" /><circle cx="30" cy="86" r="7" fill="#ff8a80" opacity=".6" stroke="none"/><circle cx="70" cy="86" r="7" fill="#ff8a80" opacity=".6" stroke="none"/><circle cx="37" cy="70" r="8" fill="#fff" /><circle cx="38" cy="72" r="4.5" stroke="none" fill="#22303c" /><circle cx="39.5" cy="70" r="1.5" stroke="none" fill="#fff" /><path d="M56 70q8-9 15 0" fill="none" stroke="#22303c" stroke-width="3.5" stroke-linecap="round"/><circle cx="50" cy="82" r="7" fill="#e53935" /><circle cx="48" cy="80" r="2" stroke="none" fill="#ffab91" /><path d="M30 90Q50 116 70 90Z" fill="#8e2430" /><path d="M34 91h32q-3 6-16 6t-16-6Z" fill="#fff" /><path d="M44 103q8-6 14 1q-6 6-14-1" fill="#ff7b8a" /><path d="M22 104q10 12 18 2q10 12 20 0q8 10 18-2q-28 10-56 0Z" fill="#ffca28" /></g></svg>`,
+ ZAUB=`<svg class="fig" viewBox="0 0 100 130" aria-hidden="true"><g stroke-linejoin="round" stroke-linecap="round" stroke="#141a24" stroke-width="2.6"><path d="M22 52C34 34 42 14 70 4C82 2 86 12 78 18C76 12 70 12 66 16C68 30 72 42 80 52Z" fill="#5e35b1" /><path d="M48 22l2.4 5.6l6 0.4l-4.8 3.84l1.6 6l-5.2 -3.44l-5.2 3.44l1.6 -6l-4.8 -3.84l6 -0.4z" fill="#ffca28" stroke="none"/><path d="M64 37l1.5 3.5l3.75 0.25l-3 2.4l1 3.75l-3.25 -2.15l-3.25 2.15l1 -3.75l-3 -2.4l3.75 -0.25z" fill="#ffca28" stroke="none"/><circle cx="50" cy="72" r="30" fill="#ffcc99" /><circle cx="20" cy="74" r="6" fill="#ffcc99" /><circle cx="80" cy="74" r="6" fill="#ffcc99" /><ellipse cx="50" cy="51" rx="42" ry="8" fill="#4527a0"/><path d="M20 80C12 100 30 100 30 112C34 126 48 118 50 130C52 118 66 126 70 112C70 100 88 100 80 80C70 94 30 94 20 80Z" fill="#eceff1" /><circle cx="38" cy="68" r="8" fill="#fff" /><circle cx="39" cy="70" r="4.5" stroke="none" fill="#22303c" /><circle cx="40.5" cy="68" r="1.5" stroke="none" fill="#fff" /><circle cx="62" cy="68" r="8" fill="#fff" /><circle cx="63" cy="70" r="4.5" stroke="none" fill="#22303c" /><circle cx="64.5" cy="68" r="1.5" stroke="none" fill="#fff" /><path d="M25 62q12-12 24-1q-12-3-24 1ZM51 61q12-11 24 1q-12-4-24-1Z" fill="#fff" /><circle cx="50" cy="82" r="8" fill="#f4a27a" /><path d="M50 89C38 80 26 92 16 88C24 104 44 100 50 92C56 100 76 104 84 88C74 92 62 80 50 89Z" fill="#fff" /><path d="M44 100q6 6 12 0q-6 2-12 0" fill="#8e2430" /></g></svg>`;
 /* Stiche-Blatt: Farben 0–3 = ♣♠♥♦ mit Wert 1–13, Farbe 4 = Narr (N, niedrigste), 5 = Zauberer (Z, höchste) */
 const SU=WK?WK.ICON.map((_,i)=>`<svg viewBox="0 0 24 24" width="1em" height="1em" style="vertical-align:-.15em">${WK.ICON[i]}</svg>`):['♣','♠','♥','♦'];
 function stich(c,tag='div',attrs='',cls=''){
   const j=c.s===4,sp=c.s===5,r=j?'N':sp?'Z':String(c.r);
-  return`<${tag} class="pc${j?' jj':sp?' ss':' s'+c.s}${cls}" ${attrs}><span class="r">${r}</span>${j||sp?'':`<span class="i">${SU[c.s]}</span>`}<span class="s">${j?'Narr':sp?'Zauberer':SU[c.s]}</span></${tag}>`;
+  return`<${tag} class="pc${j?' jj':sp?' ss':' s'+c.s}${cls}" ${attrs}><span class="r">${r}</span>${j||sp?(j?NARR:ZAUB):`<span class="i">${SU[c.s]}</span><span class="s">${SU[c.s]}</span>`}</${tag}>`;
 }
 const name=c=>`${SN[c.s]}-${RN[c.r]}`;
 function deck(){const d=[];for(let s=0;s<4;s++)for(let r=0;r<8;r++)d.push({s,r});return d}
@@ -46,8 +49,8 @@ button.kc.can{transform:translateY(-6px)}button.kc.sel{transform:translateY(-12p
 .pc .i{position:absolute;left:5px;top:28px;font-size:19px}
 .pc .s{position:absolute;right:5px;bottom:4px;font-size:32px}
 .pc.s0{color:#12691f}.pc.s1{color:#111}.pc.s2{color:#c4121d}.pc.s3{color:#1356b8}   /* 4 Farben: ♣ grün, ♠ schwarz, ♥ rot, ♦ blau */
-.pc.jj{background:#2f6fb0;color:#fff;border-color:#fff8}.pc.ss{background:#f0b429;color:#2a1a00;border-color:#fff8}
-.pc.jj .s,.pc.ss .s{font-size:11px;font-weight:700;right:auto;left:3px;bottom:6px;letter-spacing:-.3px}
+.pc.jj,.pc.ss{background:#fdf8ec;color:#1b2330;border:0;box-shadow:inset 0 0 0 3px var(--rand),0 2px 0 #0003}.pc.jj{--rand:#1e5f9e}.pc.ss{--rand:#d08c00}
+.pc .fig{position:absolute;left:3px;bottom:3px;width:calc(100% - 6px);height:74%}.pc.jj .r,.pc.ss .r{color:var(--rand)}
 button.pc{cursor:pointer}`;
 const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
 window.Karten={SN,RL,RN,svg,card,stich,SU,name,deck,shuffle};
