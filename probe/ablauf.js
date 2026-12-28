@@ -8,7 +8,7 @@
        einHandy,                          // so viele Menschen gehen an EINEM Handy (weiterreichen)
        cpu: {stufen:[…], standard, namen:[…]} | null,   // Computergegner
        teams: false | (regeln)=>bool,     // Teamspiel 2 gegen 2: zwei Spalten Rot | Blau, am Anfang ausgelost, jeder schiebt seinen Namen selbst
-       optionen: [{id, name, werte:[[wert,'Text'],…] | 'janein', standard, nur:(r)=>bool, vorne:true (steht gleich bei „Wer spielt mit?“)}],
+       optionen: [{id, name, werte:[[wert,'Text'],…] | 'janein', standard, nur:(r)=>bool, vorne:true (steht gleich bei „Wer spielt mit?“), knopf:'🐣' (janein als großer An/Aus-Knopf)}],
        naechste: 'reihum'|'gewinner'|'verlierer'|null,  // wer beginnt das nächste Spiel; null = Gastgeber legt fest
        so: ['Stichpunkt', …],            // „So geht das Spiel“ auf der Startseite (4–6 kurze Punkte, Alltagssprache)
        wichtig: 'Text',                   // freiwillig: auffälliger gelber Kasten ganz oben in den Regeln
@@ -176,6 +176,8 @@ const CSS=`
 #ablauf .ab-cpu{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;background:none;padding:0;text-align:left;border-radius:10px}
 #ablauf .ab-cpu b{font-size:18px}
 #ablauf .pl input{font-size:18px}#ablauf .pl input::placeholder{color:#7a8797}
+#ablauf .ab-schalter{display:flex;width:100%;min-height:58px;margin:0 0 14px;padding:0 10px 0 16px;box-sizing:border-box;align-items:center;justify-content:space-between;border:3px solid #ff8a3d;border-radius:18px;background:#ff8a3d33;color:#fff;font-weight:700;font-size:20px}
+#ablauf .ab-schalter i{font-style:normal;font-size:17px;padding:4px 14px;border-radius:14px;background:#0005}#ablauf .ab-schalter.ist{background:#ff8a3d;color:#241000}#ablauf .ab-schalter.ist i{background:#241000;color:#fff}
 #ablauf .ab-dazu{display:block;width:100%;margin:8px 0 0;min-height:48px;font-size:18px;background:none;box-shadow:inset 0 0 0 2px #ffffff80}
 #ablauf .ab-ohne{display:block;width:100%;min-height:52px;margin-top:10px;background:#ffffff26;color:#fff}
 #ablauf .ab-warte{margin:14px 0 4px;font-size:18px;text-align:center;opacity:.9}
@@ -306,6 +308,7 @@ function zeigeRegeln(){
   ov.innerHTML=h;
 }
 function optHtml(o,v,a){
+  if(o.knopf){const t=S.optionen.find(x=>x.id===o.id).name;return a?`<button class="ab-schalter ${v?'ist':''}" data-a="${a}" data-o="${o.id}" data-v="${!v}" aria-pressed="${!!v}"><span>${o.knopf} ${esc(t)}</span><i>${v?'An':'Aus'}</i></button>`:v?`<p class="ab-schalter ist"><span>${o.knopf} ${esc(t)}</span></p>`:''}
   if(o.werte==='janein')return `<div class="opt"><div>${esc(o.name)}</div><div class="seg">${a?[[true,'Ja'],[false,'Nein']].map(([w,t])=>`<button data-a="${a}" data-o="${o.id}" data-v="${w}" class="${v===w?'an':''}">${t}</button>`).join(''):`<b>${v?'Ja':'Nein'}</b>`}</div></div>`;
   return `<div class="opt"><div>${esc(o.name)}</div><div class="seg">${a?o.werte.map(([w,t])=>`<button data-a="${a}" data-o="${o.id}" data-v="${esc(JSON.stringify(w))}" class="${v===w?'an':''}">${esc(t)}</button>`).join(''):`<b>${esc(wertText(o,v))}</b>`}</div></div>`;
 }
