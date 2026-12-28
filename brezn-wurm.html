@@ -27,6 +27,7 @@ header p{margin:0;opacity:.85}
 #punkte{display:flex;justify-content:space-between;max-width:520px;margin:0 auto;padding:4px 12px;font-weight:600}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:66px 66px;gap:14px}   /* Ticket 16: größer, mehr Abstand */
 .pad button{min-height:66px}
+.pad.dreh{grid-template-columns:1fr 1fr;grid-template-rows:146px}.pad.dreh button{font-size:56px}
 .pad [data-d=o]{grid-column:2;grid-row:1}.pad [data-d=l]{grid-column:1;grid-row:2}.pad [data-d=u]{grid-column:2;grid-row:2}.pad [data-d=r]{grid-column:3;grid-row:2}
 
 </style>
@@ -162,7 +163,7 @@ function mal(){
   if(z.brezn)Umriss.schatten(cx,c*.45,()=>brezn(...z.brezn));
   if(z.radi&&((z.radiBis-z.schritte)>8||z.schritte%2===0))Umriss.schatten(cx,c*.45,()=>radi(...z.radi));
   Umriss.spur(cx,z.wurm.map(([x,y])=>[x*c+c/2,y*c+c/2]),c);
-  if(J)return J.drache(cx,z.wurm,c,DIR[z.dir]);
+  if(J){J.drache(cx,z.wurm,c,DIR[z.dir]);return kopfZeigen()}
   for(let i=z.wurm.length-1;i>=0;i--){const [x,y]=z.wurm[i];cx.fillStyle=i%2?'#8d4925':'#9c5630';cx.beginPath();
     cx.arc(x*c+c/2,y*c+c/2,c*(i?.46:.5),0,7);cx.fill();
     if(i){cx.fillStyle='#f3d5b5';cx.beginPath();cx.arc(x*c+c/2,y*c+c/2,c*.16,0,7);cx.fill()}}
@@ -172,13 +173,28 @@ function mal(){
     cx.lineTo(mx+(-qx*.35+dx*.55)*c,my+(-qy*.35+dy*.55)*c);cx.stroke();
   [1,-1].forEach(s=>{const ax=mx+(qx*s*.18+dx*.12)*c,ay=my+(qy*s*.18+dy*.12)*c;cx.fillStyle='#fff';cx.beginPath();cx.arc(ax,ay,c*.12,0,7);
     cx.fill();cx.fillStyle='#222';cx.beginPath();cx.arc(ax+dx*c*.04,ay+dy*c*.04,c*.06,0,7);cx.fill()});
+  kopfZeigen();
+}
+/* In der Pause und beim 3-2-1: Ring um den Kopf und Pfeil in Laufrichtung (Josef 27.12.: „wusste nicht, wo der Kopf war“) */
+function kopfZeigen(){
+  if(Solo.laeuft||z.aus)return;const c=zelle,[hx,hy]=z.wurm[0],[dx,dy]=DIR[z.dir],mx=hx*c+c/2,my=hy*c+c/2,p=Math.sin(performance.now()/130);
+  cx.save();cx.strokeStyle='#ffd54a';cx.lineWidth=4;cx.lineCap=cx.lineJoin='round';cx.beginPath();cx.arc(mx,my,c*(1.15+.2*p),0,7);cx.stroke();
+  cx.translate(mx+dx*c*2.2,my+dy*c*2.2);cx.rotate(Math.atan2(dy,dx));cx.beginPath();cx.moveTo(-c*.35,-c*.5);cx.lineTo(c*.3,0);cx.lineTo(-c*.35,c*.5);
+  cx.stroke();cx.restore();
 }
 /* Steuerung: Knöpfe, Wischen auf dem Feld, Pfeiltasten */
 document.getElementById('pad').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-d]');if(b){e.preventDefault();
   richtung(b.dataset.d)}});
 let wx=null,wy=null;
-cv.addEventListener('pointerdown',e=>{wx=e.clientX;wy=e.clientY});
-cv.addEventListener('pointermove',e=>{if(wx==null)return;const dx=e.clientX-wx,dy=e.clientY-wy;if(Math.hypot(dx,dy)<24)return;
+/* Zum Ausprobieren in der Werkstatt (Josef 27.12.): ?steuer=wisch = überall wischen, ?steuer=dreh = zwei Knöpfe links/rechts */
+const STEUER=new URLSearchParams(location.search).get('steuer'),FLAECHE=STEUER==='wisch'?document.body:cv;
+if(STEUER==='wisch'){document.body.style.touchAction='none';document.getElementById('pad').hidden=true;document.getElementById('pad').style.display='none'}
+if(STEUER==='dreh'){const p=document.getElementById('pad');p.classList.add('dreh');
+  p.innerHTML='<button data-t="-1" aria-label="Links abbiegen">↺</button><button data-t="1" aria-label="Rechts abbiegen">↻</button>';
+  p.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-t]');if(!b||!z)return;e.preventDefault();
+    const R=['o','r','u','l'],d=z.q.length?z.q[z.q.length-1]:z.dir;richtung(R[(R.indexOf(d)+(+b.dataset.t)+4)%4])})}
+FLAECHE.addEventListener('pointerdown',e=>{if(e.target.closest('button,a'))return;wx=e.clientX;wy=e.clientY});
+FLAECHE.addEventListener('pointermove',e=>{if(wx==null)return;const dx=e.clientX-wx,dy=e.clientY-wy;if(Math.hypot(dx,dy)<(STEUER==='wisch'?18:24))return;
   richtung(Math.abs(dx)>Math.abs(dy)?(dx>0?'r':'l'):(dy>0?'u':'o'));wx=e.clientX;wy=e.clientY});
 addEventListener('pointerup',()=>{wx=null});
 addEventListener('keydown',e=>{const d={ArrowUp:'o',ArrowDown:'u',ArrowLeft:'l',ArrowRight:'r'}[e.key];if(d){e.preventDefault();

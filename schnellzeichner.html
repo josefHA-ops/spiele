@@ -15,20 +15,29 @@
 <link rel="stylesheet" href="ui.css">
 <style>
 :root{--hf:#1f5a78}
-#blatt{display:block;width:min(100%,calc(100svh - 345px));min-width:240px;aspect-ratio:1;margin:8px auto 0;background:#fff;border:2px solid var(--line);border-radius:14px;touch-action:none}#blatt[hidden]{display:none}
+#rahmen{position:relative;width:min(100%,calc(100svh - 397px));min-width:240px;margin:8px auto 0;overflow:hidden;background:#fff;border:2px solid var(--line);border-radius:14px}#rahmen[hidden]{display:none}
+#blatt{display:block;width:100%;aspect-ratio:1;background:#fff;touch-action:none;transform-origin:0 0}#blatt[hidden]{display:none}
+#zoomaus{position:absolute;right:6px;top:6px;min-width:44px;min-height:44px;border-radius:22px;border:2px solid #222;background:#ffffffe0;color:#222;font:700 16px inherit}#zoomaus[hidden]{display:none}
 #inhalt .mini{min-height:44px;margin-left:8px;padding:0 14px;border-radius:22px;border:2px solid var(--line);background:var(--card);font-size:16px}
 #inhalt .chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:15px}
 #inhalt .chips button{min-height:44px;padding:0 12px;border-radius:22px;border:2px solid var(--hf);background:var(--card);font-weight:600;font-size:16px}
-#stifte{display:flex;justify-content:center;gap:3px;margin-top:8px}#stifte[hidden]{display:none}
-#stifte button{width:34px;height:44px;border-radius:12px;border:3px solid var(--line);background:var(--f,var(--card));font-size:18px;padding:0}
-#stifte button.an{border-color:#f4b41a;box-shadow:0 0 0 2px #f4b41a}
+#stifte{margin-top:8px}#stifte[hidden]{display:none}
+#stifte div{display:flex;gap:6px}#stifte .werk{margin-top:10px;gap:28px;justify-content:center}
+#stifte button{display:flex;align-items:center;justify-content:center;height:46px;border-radius:12px;border:3px solid var(--line);background:var(--f,var(--card));font-size:24px;padding:0}
+#stifte .farben button{flex:1;min-width:0}#stifte .werk button{width:72px}
+#stifte button.an{border-color:#f4b41a;box-shadow:0 0 0 3px #f4b41a}
+#frage{position:fixed;inset:0;z-index:70;background:#0009;display:flex;align-items:center;justify-content:center;padding:20px}
+#frage div{background:var(--card);border-radius:18px;padding:18px;width:100%;max-width:300px;text-align:center}
+#frage p{margin:0 0 14px;font-size:20px;font-weight:700}
+#frage button{display:block;width:100%;min-height:52px;margin-top:10px;border-radius:26px;border:2px solid var(--line);background:none;color:inherit;font:600 18px inherit}
+#frage button[data-j="1"]{background:#c62828;border-color:#c62828;color:#fff}
 </style>
 </head>
 <body>
 <header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1 class="lang">Schnellzeichner</h1></div></header>
 <main>
 <div id="inhalt"></div>
-<canvas id="blatt" width="1000" height="1000" aria-label="Zeichenblatt" hidden></canvas>
+<div id="rahmen" hidden><canvas id="blatt" width="1000" height="1000" aria-label="Zeichenblatt" hidden></canvas><button id="zoomaus" aria-label="Zoom zurück" hidden>1:1</button></div>
 <div id="stifte" hidden></div>
 </main>
 <script src="net.js"></script>
