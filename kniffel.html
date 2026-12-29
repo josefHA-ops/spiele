@@ -118,6 +118,16 @@ thead th.turn{background:light-dark(#fff4cc,#3a3000)}
 #dicebox .dact .btn.klein{flex-basis:100%;min-height:40px;font-size:16px}
 @media(max-height:700px){#dicebox{position:sticky;top:42px;z-index:4;box-shadow:0 4px 10px #0003}#dicebox .wer{font-size:18px;padding:3px 10px}#dicebox .dz{padding:6px 8px 0}#dicebox .dz button{width:min(52px,14vw);height:min(52px,14vw)}#dicebox .note{margin:8px 10px 2px;font-size:15px}#dicebox .dact{padding:4px 10px 6px}#dicebox .dact .btn{min-height:44px}}   /* 20.12.: kleine Handys – Würfel bleiben oben stehen, der Block scrollt darunter */
 #dicebox .antrag{margin:12px 10px 4px;padding:8px 10px;border:2px solid var(--acc);border-radius:8px;font-size:16px}
+/* 29.12. (Josef, Variante A): große Würfel, flacher Knopf, Kasten bleibt gleich hoch – der Block soll bleiben, wie er ist */
+#dicebox .dz{gap:5px;padding:6px 4px 0}
+#dicebox .dz button{width:min(64px,17.3vw);height:min(64px,17.3vw);padding:7px}
+#dicebox .dz button.h{transform:none;border-width:4px;padding:6px}
+#dicebox .dz button.h::after{display:none}
+#dicebox .dact{padding:6px 8px 2px}
+#dicebox .dact .btn{min-height:36px;padding:0 6px;white-space:nowrap}
+#dicebox .dact .btn.mit-sk{padding-left:54px;padding-right:54px}
+#dicebox .schuettel-knopf{top:6px;bottom:2px;width:50px}
+#dicebox .schuettel-wahl button{min-height:40px}
 thead th{background:none}thead th span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;padding:0 3px}
 thead th.turn{background:var(--f)!important;color:#fff!important}
 td button.pick{background:var(--acc)!important;color:#000}
