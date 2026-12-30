@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Merkfolge</title>
-<meta name="claude:search" content="Merkfolge: Felder leuchten in einer Reihenfolge auf, du tippst sie nach. Jede Runde kommt ein Feld dazu. Bestenliste für die Familie.">
+<meta name="claude:search" content="Merkfolge: Felder leuchten in einer Reihenfolge auf, du tippst sie nach. Jede Runde kommt ein Feld dazu, Rekord ist die längste Reihe. Mit Ton. Bestenliste für die Familie.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2e6b30">
 <link rel="icon" href="icon-192.png">
@@ -24,12 +24,13 @@ h1{margin:0;font-size:30px;line-height:1.05}
 .daumen button{border:0;border-radius:18px;background:var(--hf);color:#fff;font:700 26px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
 .daumen button:active,.daumen button.an{filter:brightness(1.35)}
 #felder{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:420px;margin:10px auto;padding:0 12px}
-.p{border:0;border-radius:22px;aspect-ratio:1;max-height:calc((100svh - 290px)/2);width:100%;display:flex;align-items:center;justify-content:center;padding:14%;cursor:pointer;opacity:.55;transition:opacity .1s,transform .1s,filter .1s;-webkit-tap-highlight-color:transparent;touch-action:manipulation;margin:auto}
+.p{border:0;border-radius:22px;aspect-ratio:1;max-height:calc((100svh - 348px)/2);width:100%;display:flex;align-items:center;justify-content:center;padding:14%;cursor:pointer;opacity:.55;transition:opacity .1s,transform .1s,filter .1s;-webkit-tap-highlight-color:transparent;touch-action:manipulation;margin:auto}
 .p svg{height:100%;width:auto;max-width:100%}
 .p.an{opacity:1;transform:scale(1.06);filter:brightness(1.3) drop-shadow(0 0 14px #fff)}
 .p0{background:#b58300}.p1{background:#2e6b30}.p2{background:#a5154e}.p3{background:#1f5a78}
 #sag{text-align:center;font-weight:600;min-height:30px;margin:2px 0}
 .p.duck{opacity:.3;transform:scale(.9)}
+#ton{display:block;margin:0 auto calc(8px + env(safe-area-inset-bottom));min-width:64px;min-height:48px;border:0;border-radius:14px;background:var(--hf);color:#fff;font-size:22px;cursor:pointer}
 .wenig .p{transition:none}
 .wenig .p.duck{transform:none}
 </style>
@@ -37,8 +38,9 @@ h1{margin:0;font-size:30px;line-height:1.05}
 </head>
 <body>
 <header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Merkfolge</h1></div></header>
-<div id="punkte"><span>Runden: <b id="pk">0</b></span><span id="sag"></span></div>
+<div id="punkte"><span>Felder: <b id="pk">0</b></span><span id="sag"></span></div>
 <div id="felder" aria-label="Vier Felder zum Nachspielen"></div>
+<button id="ton" type="button"></button>
 <script src="themen.js"></script>
 <script src="welten/daten.js"></script>
 <script src="welten/szene.js"></script>
@@ -51,7 +53,8 @@ h1{margin:0;font-size:30px;line-height:1.05}
 <script>
 {
 
-/* Merkfolge: Die Felder leuchten in einer Reihenfolge auf, du tippst sie nach. Jede Runde kommt ein Feld dazu. */
+/* Merkfolge: Die Felder leuchten in einer Reihenfolge auf, du tippst sie nach. Jede Runde kommt ein Feld dazu.
+   Jeder Lauf beginnt bei einem Feld; gewertet wird die längste richtig nachgetippte Reihe (Josef 30.12.). */
 const F=['brezn','zapfen','radieschen','flieger'],$=s=>document.querySelector(s),box=$('#felder');
 let z=null,tm=0,zeigen=0;
 box.innerHTML=F.map((f,i)=>`<button class="p p${i}" data-i="${i}" aria-label="Feld ${i+1}">${Figuren.svg(f)}</button>`).join('');
@@ -59,7 +62,21 @@ const pads=[...box.children];
 const tempo=L=>Math.max(260,620-(L-1)*35);   // ms je Feld, Level = alle 5 Runden
 const warte=(ms,f)=>{tm=setTimeout(function w(){if(!Solo.laeuft){tm=setTimeout(w,200);return}f()},ms)};
 function ducken(i,ms){pads[i].classList.add('duck');setTimeout(()=>pads[i].classList.remove('duck'),ms)}
-function an(i,ms){pads[i].classList.add('an');setTimeout(()=>pads[i].classList.remove('an'),ms)}
+/* Ton je Feld (Josef 30.12.), abschaltbar. Das Handy erlaubt ihn erst nach einem Antippen. */
+let ak=null,leise=false;try{leise=localStorage.getItem('mf-ton')==='aus'}catch(e){}
+const HOEHE=[262,330,392,523];
+function wecken(){if(leise)return;try{ak=ak||new (window.AudioContext||window.webkitAudioContext)();if(ak.state!=='running')ak.resume()}catch(e){}}
+function klang(hz,ms,art='triangle'){
+  if(leise||!ak||ak.state!=='running')return;
+  const o=ak.createOscillator(),g=ak.createGain(),t=ak.currentTime,d=Math.max(.12,ms/1000);
+  o.type=art;o.frequency.value=hz;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.25,t+.02);g.gain.setValueAtTime(.25,t+d-.05);g.gain.linearRampToValueAtTime(0,t+d);
+  o.connect(g).connect(ak.destination);o.start(t);o.stop(t+d);
+}
+function tonKnopf(){const b=$('#ton');b.textContent=leise?'🔇':'🔊';b.setAttribute('aria-label',leise?'Ton einschalten':'Ton ausschalten')}
+addEventListener('pointerdown',wecken,true);addEventListener('click',wecken,true);
+$('#ton').addEventListener('click',()=>{leise=!leise;try{localStorage.setItem('mf-ton',leise?'aus':'an')}catch(e){}tonKnopf();wecken()});
+tonKnopf();
+function an(i,ms){klang(HOEHE[i],ms);pads[i].classList.add('an');setTimeout(()=>pads[i].classList.remove('an'),ms)}
 function runde(){
   $('#pk').textContent=z.n;Solo.punkte(z.n);z.eingabe=0;z.phase='zeigen';$('#sag').textContent='Schau genau …';
   z.folge.push(Math.floor(Math.random()*4));abspielen(0);
@@ -73,22 +90,23 @@ function abspielen(k){
 function tipp(i){
   if(!z||z.phase!=='dran'||!Solo.laeuft)return;
   an(i,160);
-  if(z.folge[z.eingabe]!==i){z.phase='aus';$('#sag').textContent='Falsch!';Solo.ereignis(`Falsche Reihenfolge – ${z.n} Runden geschafft`);
+  if(z.folge[z.eingabe]!==i){z.phase='aus';$('#sag').textContent='Falsch!';klang(98,500,'sawtooth');Solo.ereignis(`Falsche Reihenfolge – ${z.n} Felder gemerkt`);
     setTimeout(()=>Solo.ende(z.n),Solo.viel?700:150);return}
   z.eingabe++;
   if(z.eingabe===z.folge.length){z.n++;$('#pk').textContent=z.n;Solo.punkte(z.n);z.phase='warten';$('#sag').textContent='Richtig!';
-    if(z.n%5===0){z.lv++;Solo.level(z.lv)}else Solo.ereignis(z.n===1?'Die erste Runde!':`Runde ${z.n} geschafft`);
+    if(z.n%5===0)z.lv++;   // alle 5 Felder leuchtet es schneller
+    Solo.aufgabe(z.n);Solo.ereignis(z.n===1?'Das erste Feld!':`${z.n} Felder gemerkt`);
     warte(Solo.viel?700:350,runde)}
 }
-function start(stand,s){clearTimeout(tm);z=stand?{...stand,phase:'zeigen'}:{lv:s.lv,n:s.p,folge:[],eingabe:0,phase:'zeigen'};
+function start(stand,s){clearTimeout(tm);z=stand?{...stand,phase:'zeigen'}:{lv:1,n:0,folge:[],eingabe:0,phase:'zeigen'};
   if(stand){$('#pk').textContent=z.n;$('#sag').textContent='Gleich geht es weiter …';
     z.eingabe=0}else runde()}   // bei gespeichertem Lauf startet weiter() nach dem Countdown
 box.addEventListener('pointerdown',e=>{const b=e.target.closest('.p');if(b){e.preventDefault();tipp(+b.dataset.i)}});
 $('#felder').classList.toggle('wenig',!Solo.viel);
-Solo.spiel({id:'merkfolge',name:'Merkfolge',einheit:'Runden',
+Solo.spiel({id:'merkfolge',name:'Merkfolge',einheit:'Felder',ohneLevel:true,
   regeln:`<p>Vier Felder mit Bildern leuchten nacheinander auf. Merk dir die Reihenfolge und tippe sie danach genauso nach.</p>
-  <p>Hast du es richtig, kommt in der nächsten Runde ein Feld mehr dazu. Eine falsche Taste beendet den Lauf, dein Level bleibt. Jede geschaffte Runde zählt 1 Punkt.</p>
-  <p>Alle 5 Runden kommt ein neues Level: Die Felder leuchten schneller.</p>`,
+  <p>Hast du es richtig, kommt ein Feld mehr dazu. Eine falsche Taste beendet den Lauf, der nächste beginnt wieder bei einem Feld.</p>
+  <p>Dein Rekord ist die längste richtige Reihe. Alle 5 Felder leuchtet es schneller.</p>`,
   start,stand(){return z&&z.phase!=='aus'?{lv:z.lv,n:z.phase==='warten'?z.n-1:z.n,folge:z.folge.slice()}:null},
   pause(){clearTimeout(tm)},weiter(){if(z&&z.phase==='zeigen'||z&&z.phase==='dran'){z.eingabe=0;z.phase='zeigen';
     $('#sag').textContent='Schau genau …';abspielen(0)}else if(z&&z.phase==='warten')warte(300,runde)}});

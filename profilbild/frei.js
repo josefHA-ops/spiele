@@ -14,12 +14,14 @@ function merk() {
   const uid = meineUid(), m = ls.get('pb-stand');
   return m && m.uid === uid ? m : { uid, wert: {}, t: 0, siege: {}, offen: [] };
 }
+/* Merkfolge zählt seit 30.12. anders: neuer Name, damit alte Level nichts freischalten */
+const merkName = id => id === 'merkfolge' ? 'merkfolge-reihe' : id;
 export function wert(id) {
   const s = SAETZE[id]; if (!s) return 0;
   const m = merk();
   if (s.art === 'siege') return (m.siege[id] || []).length;
-  let w = m.wert[id] || 0;
-  const best = ls.get('best:' + id) || 0;
+  let w = m.wert[merkName(id)] || 0;
+  const roh = ls.get('best:' + id) || 0, best = Stufen.alt(id, roh) ? 0 : roh;
   if (s.einheit) w = Math.max(w, best);
   else w = Math.max(w, (ls.get('stufe:' + id) || {}).lv || 0, best >= Stufen.BASIS ? Stufen.lv(best) : 0);
   return w;
@@ -73,7 +75,7 @@ async function melden() {
 export function solo(id, level, punkte) {
   const s = SAETZE[id]; if (!s) return;
   const m = merk(), w = s.einheit ? punkte | 0 : level | 0;
-  if (w > (m.wert[id] || 0)) { m.wert[id] = w; ls.set('pb-stand', m) }
+  if (w > (m.wert[merkName(id)] || 0)) { m.wert[merkName(id)] = w; ls.set('pb-stand', m) }
   return melden();
 }
 /* Stand aus Bestenliste und Spielebuch holen (nur mit Account) */
@@ -95,9 +97,9 @@ async function holen() {
   const m = merk(), heisst = Object.fromEntries(namen.docs.map(d => [d.id, d.data()]));
   for (const d of best.docs) {
     const e = d.data(), id = SAETZE[e.spiel] ? e.spiel : Object.keys(SAETZE).find(k => e.spiel.startsWith(k + '-'));   // Wurm „durch die Wand“
-    if (!id || SAETZE[id].art !== 'level') continue;
+    if (!id || SAETZE[id].art !== 'level' || Stufen.alt(e.spiel, e.punkte)) continue;
     const w = SAETZE[id].einheit ? e.punkte : Stufen.LEVEL.includes(id) ? Stufen.lv(Stufen.zahl(e)) : e.level || 0;
-    m.wert[id] = Math.max(m.wert[id] || 0, w);
+    m.wert[merkName(id)] = Math.max(m.wert[merkName(id)] || 0, w);
   }
   const sieg = (spiel, eid) => { const l = m.siege[spiel] || (m.siege[spiel] = []); if (!l.includes(eid)) l.push(eid) };
   for (const d of buch.docs) {

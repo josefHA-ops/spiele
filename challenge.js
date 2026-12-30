@@ -7,7 +7,7 @@
 export const JOKER = 2, ENDE = 30;
 /* Allein: [Level an Tag 1, Level ab Tag 30] · Computer: höchste Stärke des Spiels (-1 = hat keine); verlangt wird höchstens Mittel (Josef 23.12.) */
 export const ALLEIN = [['gams-flucht', 3, 8], ['sudoku', 2, 3], ['brezn-wurm', 2, 5], ['farbensortieren', 2, 5], ['alm-segler', 2, 5],
-  ['minenfeld', 2, 4], ['kistl-packer', 2, 5], ['wortraten', 2, 3], ['brezn-fang', 3, 7], ['zahlenschieben', 3, 5], ['merkfolge', 2, 3],
+  ['minenfeld', 2, 4], ['kistl-packer', 2, 5], ['wortraten', 2, 3], ['brezn-fang', 3, 7], ['zahlenschieben', 3, 5], ['merkfolge', 6, 12],
   ['bilderraetsel', 2, 5], ['alm-paare', 2, 5]];
 export const COMPUTER = [['watten', -1], ['vier-gewinnt', 2], ['kniffel', 2], ['muehle', 2], ['neunerln', -1], ['paare-duell', 2],
   ['schiffe', -1], ['weidezaun', 2], ['maexle', 1], ['kritisch', -1], ['drei-in-reih', 1], ['stiche', -1]];
