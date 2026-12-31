@@ -144,7 +144,7 @@ export const TITEL = [
   { id: 'serie', e: '🔥', name: 'Unaufhaltsam', text: 'längste Siegesserie' },
 ];
 const ART = { punkte: 'Punkte', serie: 'Siege in Folge', zuege: 'Züge' };
-const SOLO_EINHEIT = { 'alm-segler': 'Tore', merkfolge: 'Runden' };
+const SOLO_EINHEIT = { 'alm-segler': 'Tore', merkfolge: 'Felder' };
 const ZUSATZ = { serie: ' · Serie', zuege: ' · schnellster Sieg' };
 /* rk wie in der Datenbank: <spiel>_<art> bzw. solo_<bestenlisten-id>. spiele = SPIELE aus spiele.js */
 export function rekordName(rk, spiele) {

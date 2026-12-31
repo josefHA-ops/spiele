@@ -86,6 +86,7 @@ const listId=()=>{const v=variante();return !v||v===varIds()[0]?S.id:S.id+'-'+v}
 const bestKey=()=>'best:'+listId(),laufKey=()=>'solo-lauf:'+listId();
 const viel=()=>true;   // Josef 25.12.: immer viele Animationen
 const nachLv=()=>Stufen.LEVEL.includes(S.id),bleibt=()=>Stufen.BLEIBT.includes(S.id);
+const lvZeigen=()=>!S.ohneLevel;   // Merkfolge: keine Level-Angabe (Josef 30.12.)
 const zeigW=w=>nachLv()?(w<Stufen.BASIS?w+' Punkte':Stufen.text(w)):w;           // Wert aus Bestenliste/Rekord anzeigen
 const jetztW=()=>nachLv()?Stufen.wert(lvl,pkt):pkt; // Wert des laufenden Spiels
 let aufg=0;                                         // Level der Tagesaufgabe, solange dieser Lauf läuft
@@ -143,7 +144,7 @@ function startHtml(){
   const g=ls.get(laufKey());
   return`<div class="in"><div class="kopf"><a href="./" aria-label="Alle Spiele">‹</a><h2>${esc(S.name)}</h2><button class="pb" data-x="bilder" aria-label="Profilbilder"><svg viewBox="0 0 40 40" width="100%" height="100%"><circle cx="20" cy="20" r="20" fill="#ffd54a"/><circle cx="20" cy="16" r="7" fill="#6b4a2f"/><path d="M7 35q3-12 13-12t13 12q-13 9-26 0z" fill="#6b4a2f"/></svg></button></div>
   ${varHtml()}
-  ${g&&g.stand?`<button class="los" data-x="weiter">Weiterspielen<small>Level ${g.level||1} · ${g.punkte||0} ${esc(S.einheit)}</small></button><button class="alt" data-x="neu">Neues Spiel</button>`
+  ${g&&g.stand?`<button class="los" data-x="weiter">Weiterspielen<small>${lvZeigen()?`Level ${g.level||1} · `:''}${g.punkte||0} ${esc(S.einheit)}</small></button><button class="alt" data-x="neu">Neues Spiel</button>`
     :`<button class="los" data-x="los">Los!${bleibt()&&stufe().lv>1?`<small>Level ${stufe().lv}</small>`:''}</button>`}
   ${sprungPlatz()}
   <details class="regel"><summary>📖 Regeln</summary><div class="box">${S.regeln||''}</div></details>
@@ -161,9 +162,9 @@ async function ladeListe(){
     if(!auth.currentUser||auth.currentUser.isAnonymous)throw new Error('ohne Anmeldung');
     const r=await F.getDocs(F.query(F.collection(db,'bestenliste'),F.where('spiel','==',listId())));if(t!==ladeT)return;
     let mem={};try{mem=(await F.get(R('members'))).val()||{}}catch(x){}   // Ticket 9: Accounts ohne Google-Anmeldung nicht zeigen
-    liste=r.docs.map(d=>d.data()).filter(e=>!mem[e.uid]||mem[e.uid].g||e.uid===auth.currentUser.uid).map(e=>nachLv()?{...e,punkte:Stufen.zahl(e)}:e).sort((a,b)=>b.punkte-a.punkte||Stufen.seit(a)-Stufen.seit(b));
+    liste=r.docs.map(d=>d.data()).filter(e=>!mem[e.uid]||mem[e.uid].g||e.uid===auth.currentUser.uid).filter(e=>!Stufen.alt(e.spiel,e.punkte)).map(e=>nachLv()?{...e,punkte:Stufen.zahl(e)}:e).sort((a,b)=>b.punkte-a.punkte||Stufen.seit(a)-Stufen.seit(b));
     const ich=nachLv()&&liste.find(e=>e.uid===auth.currentUser.uid);   // anderes Handy / Stand von früher übernehmen
-    if(ich){if(ich.punkte>(ls.get(bestKey())||0))ls.set(bestKey(),ich.punkte);merke(Stufen.lv(ich.punkte),Stufen.punkte(ich.punkte),S.id==='merkfolge'?Stufen.punkte(ich.punkte):0);
+    if(ich){if(ich.punkte>(ls.get(bestKey())||0))ls.set(bestKey(),ich.punkte);merke(Stufen.lv(ich.punkte),Stufen.punkte(ich.punkte));
       if(!ov.hidden&&!laeuft){const s=ov.querySelector('[data-x=los]:not([data-nochmal])');if(s&&bleibt()&&stufe().lv>1)s.innerHTML=`Los!<small>Level ${stufe().lv}</small>`}}
   }catch(e){console.warn('Bestenliste',e);if(t===ladeT)liste='fehler'}
   malListe();
@@ -234,7 +235,7 @@ function ende(punkte){
   setTimeout(()=>{
     ov.hidden=false;
     ov.innerHTML=`<div class="in"><div class="kopf"><a href="./" aria-label="Alle Spiele">‹</a><h2>${esc(S.name)}</h2></div>
-    <div class="box erg">${rekord&&alt?'<p class="rekord">Neuer Rekord!</p>':''}${nachLv()?`<b>Level ${lvl}</b>${punkte} Punkte`:`<b>${punkte}</b>${esc(S.einheit)} · Level ${lvl}`}${S.gruss?S.gruss(konto()):''}${!rekord&&alt?`<p class="k">Dein Rekord: ${zeigW(alt)}</p>`:''}</div>
+    <div class="box erg">${rekord&&alt?'<p class="rekord">Neuer Rekord!</p>':''}${nachLv()?`<b>Level ${lvl}</b>${punkte} Punkte`:`<b>${punkte}</b>${esc(S.einheit)}${lvZeigen()?` · Level ${lvl}`:''}`}${S.gruss?S.gruss(konto()):''}${!rekord&&alt?`<p class="k">Dein Rekord: ${zeigW(alt)}</p>`:''}</div>
     <button class="los" data-x="los" data-nochmal>${bleibt()?`Weiter auf Level ${lvl}`:'Nochmal'}</button>${sprungPlatz(true)}<div id="an-platz"></div>
     ${listeBox()}</div>`;
     ladeListe();
@@ -273,7 +274,7 @@ function klick(e){
   if(x==='neu'){verwerfen();return neuerLauf()}
 }
 function ereignis(t){const el=document.querySelector('#solo-ev .tx');if(el)el.textContent=t}
-function zeigLevel(){const el=document.querySelector('#solo-ev .lv');if(el)el.textContent='Level '+lvl}
+function zeigLevel(){const el=document.querySelector('#solo-ev .lv');if(el){el.textContent='Level '+lvl;el.hidden=!lvZeigen()}}
 
 /* Tagesaufgabe: Level zählt nur in einem heute begonnenen Lauf (die Lauf-Kennung beginnt mit der Startzeit) */
 function aufgabe(n){
@@ -331,7 +332,7 @@ function gestuerzt(){if(!laeuft||!lauf||aufg)return;ausId=lauf;ls.set(laufKey(),
 function tot(wert,bild){gestuerzt();if(!S||!isFinite(wert))return;const a=tote();a.push({w:Math.round(wert),...(bild&&{b:bild})});ls.set(toteKey(),a.slice(-20))}
 function ticket(){if(!konto()){ereignis('Fehler melden geht mit Account (Startseite → Mein Bereich).');return}import('./ticket.js').then(m=>m.oeffnen()).catch(()=>ereignis('Gerade nicht möglich – bitte später nochmal.'))}
 /* Pause: Spielfeld ganz verdeckt; „Weiter“ → 3-2-1 über dem sichtbaren, stehenden Feld */
-const standText=()=>`Level ${lvl} · ${pkt} ${esc(S.einheit)}`;
+const standText=()=>`${lvZeigen()?`Level ${lvl} · `:''}${pkt} ${esc(S.einheit)}`;
 function fenster(){let d=document.getElementById('solo-pause');if(!d){d=document.createElement('div');d.id='solo-pause';document.body.appendChild(d)}return d}
 function pause(){
   if(!laeuft)return;speichern();clearTimeout(cdT);
@@ -361,10 +362,10 @@ function zeitAn(){const q=()=>window.Zeit&&Zeit.quelle(()=>S&&laeuft&&!pausiert?
   if(window.Zeit)return q();const s=document.createElement('script');s.src='zeit.js';s.onload=q;document.head.appendChild(s)}
 /* Josef 20.12.: Flucht wurde mit Ticket 21 neu abgestimmt → alte Rekorde einmalig zurücksetzen (Bestenliste online leert der Admin).
    Auch nicht verschickte alte Rekorde (best-aus2) und ein gespeicherter Lauf mit den alten Regeln fallen weg. */
-const RESET={'gams-flucht':'2026-12-20'};
+const RESET={'gams-flucht':'2026-12-20',merkfolge:'2026-12-30'};
 function zuruecksetzen(id){
   const r=RESET[id];if(!r||ls.get('solo-reset:'+id)===r)return;
-  localStorage.removeItem('best:'+id);localStorage.removeItem('solo-lauf:'+id);
+  localStorage.removeItem('best:'+id);localStorage.removeItem('solo-lauf:'+id);localStorage.removeItem('stufe:'+id);
   const aus=(ls.get('best-aus2')||[]).filter(e=>e&&e.spiel!==id);ls.set('best-aus2',aus.length?aus:null);
   ls.set('solo-reset:'+id,r);
 }
@@ -372,6 +373,6 @@ function gleich(){let g;try{g=sessionStorage.getItem('solo-gleich');if(g!==S.id&
   g===S.id?neuerLauf():sprungLauf()}
 function spiel(s){S=s;aufraeumen(s.id);zuruecksetzen(s.id);nachtragen();zeigeStart();zeitAn();setTimeout(AUF()?aufgabeStarten:gleich,0);
   if(konto())nachsenden().then(()=>{if(!laeuft&&!ov.hidden&&ov.querySelector('#solo-liste'))ladeListe()}).catch(()=>{})}
-window.Solo={spiel,ende,ereignis,pause,level,speichern,geloest,get variante(){return variante()},punkte(p,n){pkt=Math.max(0,Math.round(+p||0));merke(lvl,pkt,n);zielPruefen()},tote,tot,
+window.Solo={spiel,aufgabe,ende,ereignis,pause,level,speichern,geloest,get variante(){return variante()},punkte(p,n){pkt=Math.max(0,Math.round(+p||0));merke(lvl,pkt,n);zielPruefen()},tote,tot,
   get laeuft(){return laeuft&&!pausiert},get viel(){return viel()},get lv(){return lvl}};   // Level abfragen: Solo.lv (Solo.level(n) setzt es)
 })();

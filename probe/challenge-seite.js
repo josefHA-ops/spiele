@@ -47,8 +47,8 @@ function zeichne() {
   const zeile = (a, i) => {
     const s = SPIEL[a.id];
     const lv = a.art === 'allein' && Stufen.LEVEL.includes(a.id);
-    const raetsel = { wortraten: 'Errate ein Wort auf', merkfolge: 'Schaffe 5 Runden auf', zahlenschieben: 'Von vorne bis' }[a.id] || 'Löse ein Rätsel auf';
-    const was = a.art === 'allein' ? (lv ? `${raetsel} Level ${a.ziel}` : `Erreiche Level ${a.ziel}`) : `${['watten', 'kritisch', 'maexle', 'stiche'].includes(a.id) ? 'Kurzes Spiel: g' : 'G'}ewinne gegen den Computer${a.ohne ? '' : ' (' + C.STAERKE[a.ziel] + (a.ziel < 2 ? ' oder höher' : '') + ')'}`;
+    const raetsel = { wortraten: 'Errate ein Wort auf', zahlenschieben: 'Von vorne bis' }[a.id] || 'Löse ein Rätsel auf';
+    const was = a.art === 'allein' ? (lv ? `${raetsel} Level ${a.ziel}` : a.id === 'merkfolge' ? `Merk dir ${a.ziel} Felder` : `Erreiche Level ${a.ziel}`) : `${['watten', 'kritisch', 'maexle', 'stiche'].includes(a.id) ? 'Kurzes Spiel: g' : 'G'}ewinne gegen den Computer${a.ohne ? '' : ' (' + C.STAERKE[a.ziel] + (a.ziel < 2 ? ' oder höher' : '') + ')'}`;
     return `<a class="auf${ok[i] ? ' ok' : ''}" href="${s.datei}${a.art==='computer'||lv?'#aufgabe'+a.ziel:''}">${s.svg}<span><b>${esc(s.name)}</b>${was}</span><i>${ok[i] ? '✅' : '›'}</i></a>`;
   };
   el.innerHTML = `<div><div class="in"><h3>🎯 Tagesaufgabe · Tag ${st} ${window.I ? I.knopf('Starte die Aufgaben hier. Schaffst du beide an einem Tag, wächst deine Serie. 2 Tage pro Woche darfst du auslassen.') : ''}</h3>
