@@ -214,25 +214,28 @@ function nachtragen(){
   const s=bleibt()?stufe():g&&{lv:g.level,p:g.punkte};
   if(s&&s.lv>1&&konto())vormerken(s.lv,s.p);
 }
-function schluss(ok){   // Ende eines Aufgaben-Laufs
+function schluss(ok,spaeter){   // Ende eines Aufgaben-Laufs
   const n=aufg;laeuft=false;pausiert=false;psKnopf();clearInterval(speicherT);clearTimeout(cdT);document.getElementById('solo-pause')?.remove();
   if(ok)import('./challenge.js').then(C=>C.meld(S.id,n,'allein')).catch(e=>console.warn('Tagesaufgabe',e));
-  setTimeout(()=>{ov.hidden=false;
+  const zeigen=()=>{ov.hidden=false;
     ov.innerHTML=`<div class="in"><div class="kopf"><a href="./" aria-label="Alle Spiele">‹</a><h2>${esc(S.name)}</h2></div>
     <div class="box erg"><p class="rekord">${ok?'🎯 Aufgabe geschafft!':'Nicht geschafft'}</p>Level ${n}</div>
     ${ok?'<a class="los" href="./">Zur Startseite</a>':'<button class="los" data-x="aufgabe">Nochmal</button>'}</div>`;
     if(ok&&window.Live&&Live.konfetti&&viel())Live.konfetti();
-  },viel()?900:200);
+  };
+  if(spaeter)return zeigen;
+  setTimeout(zeigen,viel()?900:200);
 }
 function geloest(){if(aufg&&laeuft)schluss(true)}
-function ende(punkte){
-  if(aufg)return schluss(false);
+/* spaeter: Lauf ist gewertet, das Ergebnisfenster kommt erst, wenn das Spiel die gelieferte Funktion aufruft (Lösung ansehen) */
+function ende(punkte,spaeter){
+  if(aufg)return schluss(false,spaeter);
   punkte=Math.max(0,Math.round(+punkte||0));laeuft=false;pausiert=false;psKnopf();clearInterval(speicherT);clearTimeout(cdT);
   document.getElementById('solo-pause')?.remove();
   const {rekord,alt}=werten(lauf,punkte,lvl);ls.set(laufKey(),null);lauf=null;zielAus();const w=nachLv()?Stufen.wert(lvl,punkte):punkte;markVon=rekord?{von:alt||0,bis:w}:null;
   merke(lvl,punkte);
   ereignis(`Vorbei – ${nachLv()?'Level '+lvl:punkte+' '+S.einheit}${rekord&&alt?' – neuer Rekord!':''}`);
-  setTimeout(()=>{
+  const zeigen=()=>{
     ov.hidden=false;
     ov.innerHTML=`<div class="in"><div class="kopf"><a href="./" aria-label="Alle Spiele">‹</a><h2>${esc(S.name)}</h2></div>
     <div class="box erg">${rekord&&alt?'<p class="rekord">Neuer Rekord!</p>':''}${nachLv()?`<b>Level ${lvl}</b>${punkte} Punkte`:`<b>${punkte}</b>${esc(S.einheit)}${lvZeigen()?` · Level ${lvl}`:''}`}${S.gruss?S.gruss(konto()):''}${!rekord&&alt?`<p class="k">Dein Rekord: ${zeigW(alt)}</p>`:''}</div>
@@ -241,7 +244,9 @@ function ende(punkte){
     ladeListe();
     if(konto())import('./angeben.js').then(async A=>{const r=await A.pruefen({spiel:S.id,art:'solo',sid:listId(),w,eigenAlt:alt||null,einheit:S.einheit});const p=document.getElementById('an-platz');if(p&&r){p.innerHTML=A.banner(r);A.verbinden(p,r)}}).catch(e=>console.warn('Angeben',e));   /* Plan Y */
     if(rekord&&window.Live&&Live.konfetti&&viel())Live.konfetti();
-  },viel()?700:150);
+  };
+  if(spaeter)return zeigen;
+  setTimeout(zeigen,viel()?700:150);
 }
 /* laufend speichern (alle 2 s, bei jedem Level und jeder Pause) */
 function speichern(){

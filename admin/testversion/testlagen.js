@@ -79,6 +79,12 @@
         hands: [0, 1, 2].map(i => d.filter((_, j) => j % 3 === i).slice(0, 15)), bids: [null, null, null], won: [0, 0, 0], trick: [], trump: { s: 2, r: 5 }, ts: 2,
         hist: [], msg: '' });
     },
+    /* Minenfeld kurz vor Schluss: fast alles offen, ein Tipp auf ein verdecktes Feld trifft meist eine Mine */
+    'minenfeld-knall'() {
+      const w = 7, h = 8, minen = [1, 5, 16, 24, 31, 38, 47, 54], zu = [...minen, 8, 40];
+      const f = { w, h, m: minen.length, k: 0, mine: [...Array(w * h)].map((_, i) => +minen.includes(i)), offen: [...Array(w * h)].map((_, i) => +!zu.includes(i)), flagge: Array(w * h).fill(0) };
+      ls.set('solo-lauf:minenfeld', { id: 'lage' + Date.now().toString(36), level: 1, punkte: 46, stand: { lv: 1, p: 46, f }, t: Date.now() });
+    },
     /* Kniffel: gleich am Würfeln, allein */
     'kniffel-wuerfeln'() {
       ls.set('ablauf:kniffel', null); ls.set('net-kniffel', null); ls.set('ablauf-allein:kniffel', { leute: [{ id: 'L0', name: ich }], cpus: [], reihe: [], start: 'L0' });
