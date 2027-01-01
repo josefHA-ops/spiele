@@ -1,8 +1,8 @@
 [
  {
-  "id": "kugelknall-3",
-  "titel": "Kugelknall: Figuren befreien",
-  "text": "Neues Ziel: Befreie alle Figuren, die zwischen den Kugeln stecken, dann ist das Level geschafft. Drei Treffer hintereinander geben eine Feuerkugel, viel auf einmal gefallen einen Regenbogen. Blitz- und Bombenkugeln stecken im Feld. Level 5 und 10 sind besondere. Ist es jetzt spannender, und passt die Schwierigkeit?",
+  "id": "kugelknall-4",
+  "titel": "Kugelknall: Schuss passt durch Lücken",
+  "text": "Enge Lücken lassen die Kugel jetzt durch, und sie landet genau dort, wo die gepunktete Linie hinzeigt. Probier es an ein paar Lücken aus.",
   "seite": "kugelknall.html"
  },
  {

@@ -81,8 +81,9 @@ function legen(g,r,s,art){
 const beruehrt=(g,x,y,decke)=>{const da=[];
   g.forEach((z,r)=>z.forEach((f,s)=>{if(f==null)return;const o=ort(r,s,decke);if((o.x-x)**2+(o.y-y)**2<(R*1.5)**2)da.push([r,s])}));return da};
 /* Flugbahn ab (x,y) in Richtung w, Wände werfen zurück → {pts: Zwischenpunkte, x, y: erster Treffer} */
+const TREFF=1.5;   // kleiner als zwei Kugeln breit: so passt ein Schuss durch enge Lücken (Josef 1.1.2027)
 const trifft=(g,x,y,decke)=>y<=R+decke*HOCH||g.some((zeile,r)=>Math.abs(ort(r,0,decke).y-y)<2*R&&zeile.some((f,s)=>{
-  if(f==null)return false;const o=ort(r,s,decke);return(o.x-x)**2+(o.y-y)**2<(R*1.7)**2}));
+  if(f==null)return false;const o=ort(r,s,decke);return(o.x-x)**2+(o.y-y)**2<(R*TREFF)**2}));
 function bahn(g,x,y,w,decke){
   const B=SPALTEN*2*R,pts=[];let dx=Math.cos(w)*6,dy=Math.sin(w)*6;
   for(let i=0;i<300;i++){x+=dx;y+=dy;if(x<R){x=2*R-x;dx=-dx}if(x>B-R){x=2*(B-R)-x;dx=-dx}

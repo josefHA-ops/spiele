@@ -94,7 +94,7 @@ const trifft=(x,y)=>K.trifft(z.g,x,y,z.decke);
 const nach=()=>{const k=z.dann;z.dann=zufallsFarbe();return k};
 function schiessen(){
   if(!z||z.tot||flug||wartet||!Solo.laeuft)return;
-  const p=kanone();flug={x:p.x,y:p.y,dx:Math.cos(winkel)*TEMPO,dy:Math.sin(winkel)*TEMPO,art:z.jetzt,n:0};
+  const p=kanone();flug={x:p.x,y:p.y,dx:Math.cos(winkel)*6,dy:Math.sin(winkel)*6,weg:0,art:z.jetzt,n:0};
   if(typeof z.jetzt==='number')z.rest--;   // Spezialkugeln kosten nichts vom Vorrat
   if(z.lohn.length)z.jetzt=z.lohn.shift(),z.merke??=nach();
   else z.jetzt=z.merke??nach(),z.merke=null;
@@ -134,11 +134,16 @@ function danach(art,geplatzt,gefallen){
   if(unten||leer){z.tot=true;Solo.tot(z.pkt);const warum=unten?'Unten angekommen':'Keine Kugeln mehr';
     Solo.ereignis(`${warum} – Level ${z.lv}`);ansage=[warum,zeit+3];setTimeout(()=>Solo.ende(z.pkt),Solo.viel?1200:300)}
 }
+/* Gleiche 6er-Schritte wie die Ziellinie (Knall.bahn), damit der Schuss genau dort landet, wohin sie zeigt */
+function fliegen(dt){
+  for(flug.weg+=TEMPO*dt;flug&&flug.weg>=6;){
+    flug.weg-=6;flug.x+=flug.dx;flug.y+=flug.dy;
+    if(flug.x<R){flug.x=2*R-flug.x;flug.dx*=-1}if(flug.x>WB-R){flug.x=2*(WB-R)-flug.x;flug.dx*=-1}
+    if(flug.art==='feuer')brennen();else if(trifft(flug.x,flug.y))gelandet()}
+}
 function schritt(dt){
   zeit+=dt;
-  if(flug){flug.x+=flug.dx*dt;flug.y+=flug.dy*dt;
-    if(flug.x<R&&flug.dx<0||flug.x>WB-R&&flug.dx>0)flug.dx*=-1;
-    if(flug.art==='feuer')brennen();else if(trifft(flug.x,flug.y))gelandet()}
+  if(flug)fliegen(dt);
   if(wartet&&zeit>wartet){wartet=0;neuesLevel(z.lv);anzeigen()}
   for(const e of effekte)e.t+=dt;effekte=effekte.filter(e=>e.t<.35);
   for(const p of teile){p.t+=dt;if(p.faellt||p.frei){p.vy+=(p.frei?-500:900)*dt;p.x+=p.vx*dt;p.y+=p.vy*dt}}
