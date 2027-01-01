@@ -56,5 +56,5 @@ for(const w of W)w.strecken.forEach((st,i)=>{
   for(const a of st.t){if(a===punkt)t.push(...MEHR[i][n++%2]);t.push(a)}
   st.t=t.flatMap(a=>typeof a[0]==='string'?[a]:a);
 });
-G.Strecken={welten:W,bau:(w,i)=>bau(W[w].strecken[i].t),info:(w,i)=>W[w].strecken[i]};
+G.Strecken={welten:W,bau:(w,i)=>Object.assign(bau(W[w].strecken[i].t),{schief:[1,.95,.9,.85,.85][i]}),info:(w,i)=>W[w].strecken[i]};
 })(typeof window!=='undefined'?window:globalThis);

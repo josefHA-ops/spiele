@@ -3,6 +3,9 @@
    z.meld = Ereignis dieses Schritts ('sturz' | 'aus' | 'punkt' | 'salto'). 5 Leben je Versuch, z.aus = keine mehr. */
 (G=>{
 const H=1/120,SCHWER=900,RAD=11,ACHSE=44,VMAX=520,VTURBO=780,LEBEN=5;
+/* Nur Gas halten reicht nicht (Josef 1.1.2027): am Boden hebt Gas das Vorderrad, in der Luft dreht es die Maschine nach hinten,
+   und eine schiefe Landung ist ein Sturz (s.schief = erlaubte Schräge im Bogenmaß, je Strecke strenger). */
+const HEBEN=500,DRIFT=110;
 const rad=(x,y)=>({x,y,ax:x,ay:y,boden:false,tx:1,ty:0});
 function welt(z){   // bewegliche Teile auf Anfang
   z.wippen=z.s.wippen.map(w=>({...w,w:-Math.atan(w.h/w.halb),dreh:0}));
@@ -103,7 +106,8 @@ function frei(z,e){
   /* Lehnen: in der Luft dreht man gut, am Boden nur wenig */
   const dreh=(((v.x-v.ax)-(h.x-h.ax))*m.ox+((v.y-v.ay)-(h.y-h.ay))*m.oy)/H/ACHSE;   // + = Vorderrad hebt sich
   let a=0;
-  if(e.lehn){if(e.lehn*dreh<(boden?4.6:7.5))a=e.lehn*(boden?420:520)}else if(!boden)a=-dreh*55;
+  if(e.lehn){if(e.lehn*dreh<(boden?4.6:7.5))a=e.lehn*(boden?420:520)}else if(!boden&&!e.gas)a=-dreh*55;
+  if(e.gas){if(!boden){if(dreh<5)a+=DRIFT}else if(h.boden&&dreh<3)a+=HEBEN}
   if(a){schub(v,m.ox*a,m.oy*a);schub(h,-m.ox*a,-m.oy*a)}
   for(let i=0;i<3;i++){
     const dx=v.x-h.x,dy=v.y-h.y,l=Math.hypot(dx,dy)||1,k=(l-ACHSE)/l/2;
@@ -111,6 +115,10 @@ function frei(z,e){
   }
   /* Salto: Drehung in der Luft zählen, bei der Landung gutschreiben */
   if(h.boden||v.boden){
+    if(z.luft>.25){
+      const w=h.boden?h:v,ab=mitte(z).w-Math.atan2(w.ty,w.tx);
+      if(Math.abs(Math.atan2(Math.sin(ab),Math.cos(ab)))>(z.s.schief||.8)){z.luft=0;z.dreh=0;sturz(z);return}
+    }
     if(z.luft>.3){const n=Math.floor((Math.abs(z.dreh)+1)/(Math.PI*2));if(n){z.saltos+=n;z.t=Math.max(0,z.t-1.5*n);z.meld='salto'}}
     z.luft=0;z.dreh=0;
   }else{z.luft+=H;let d=mitte(z).w-m.w;d=Math.atan2(Math.sin(d),Math.cos(d));z.dreh+=d}

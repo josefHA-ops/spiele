@@ -4,9 +4,8 @@ const $=s=>document.querySelector(s),cv=$('#feld'),cx=cv.getContext('2d');
 const ls={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const alleOffen=!!window.Testversion;   // Testversion: alle Strecken offen (ihr Speicher wird beim Beenden geleert)
 const W=0,welt=Strecken.welten[W],kennung=i=>welt.id+'-'+(i+1);
-let nr=0,z=null,s=null,laeuft=false,raf=0,alt=0,rest=0,spur=[],geister=[],kam=null,schritte=0,neigung=0,ansage=['',0],endeT=0;
+let nr=0,z=null,s=null,laeuft=false,raf=0,alt=0,rest=0,spur=[],geister=[],kam=null,schritte=0,neigung=0,seite=1,los=false,ansage=['',0],endeT=0;
 const taste={gas:false,bremse:false,vor:false,zurueck:false};
-let opt=ls.get('looping:opt')||{neigen:false};
 const stand=()=>ls.get('looping:welt:'+welt.id)||{};
 const sek=t=>t.toFixed(1).replace('.',',')+' s';
 const sterne=n=>'★'.repeat(n)+'<i>'+'★'.repeat(3-n)+'</i>';
@@ -21,7 +20,6 @@ function auswahl(){
   $('#liste').innerHTML=welt.strecken.map((x,i)=>{const offen=alleOffen||!i||st[i-1];
     return`<button data-n="${i}" ${offen?'':'disabled'}><b>${offen?i+1:'🔒'}</b><em>${x.name}</em><span class="gross klein">${sterne(zahlSterne(st[i],i))}</span></button>`}).join('');
   $('#summe').textContent=`★ ${Object.entries(st).reduce((a,[i,e])=>a+zahlSterne(e,+i),0)} von ${welt.strecken.length*3}`;
-  $('#o-neigen').textContent=opt.neigen?'📱 Steuern: Neigen':'👆 Steuern: Tasten';
 }
 /* Vor dem Start: Bestzeiten dieser Strecke. Geister (Josef 1.1.2027): immer der Erste und der direkt vor mir.
    Bin ich Erster, fahre ich gegen mich selbst; ohne eigene Zeit ist „vor mir“ der Letzte. */
@@ -38,7 +36,7 @@ function dazu(eintrag){   // eigene Zeit in die Liste, nur wenn sie besser ist
 function vorStart(i){
   halt();nr=i;zeige('start');zeiten=[];
   $('#s-name').textContent=`${i+1}. ${welt.strecken[i].name}`;
-  $('#s-info').innerHTML=`Stern für die Zeit: unter <b>${welt.strecken[i].zeit} s</b><br>${Physik.LEBEN} Leben · 3 Fahnen zum Wiedereinstieg`;
+  $('#s-info').innerHTML=`Stern für die Zeit: unter <b>${welt.strecken[i].zeit} s</b><br>${Physik.LEBEN} Leben · 3 Fahnen zum Wiedereinstieg<br>📱 Handy quer · neigen zum Lehnen`;
   const eigen=ls.get('looping:geist:'+kennung(i));if(eigen)dazu({ich:true,name:'Ich',zeit:eigen.zeit,spur:eigen.spur});
   liste();
   if(window.LfNetz)LfNetz.liste(kennung(i)).then(r=>{
@@ -55,17 +53,30 @@ function liste(){
 function starte(i){
   halt();nr=i;s=Strecken.bau(W,i);z=Physik.neu(s);spur=[];schritte=0;kam=null;ansage=['',0];
   geister=gegner().map(x=>({name:x.ich?'Ich':x.name,spur:typeof x.spur==='string'?JSON.parse(x.spur):x.spur}));
-  zeige('fahrt');$('#ende').hidden=true;document.body.classList.toggle('neigen',opt.neigen);
+  zeige('fahrt');$('#ende').hidden=true;los=false;
   for(const k in taste)taste[k]=false;
   groesse();weiter();
 }
 function weiter(){laeuft=true;$('#pause').hidden=true;alt=performance.now();rest=0;cancelAnimationFrame(raf);raf=requestAnimationFrame(bild)}
 function pause(){if(!laeuft||z.ziel)return;laeuft=false;cancelAnimationFrame(raf);for(const k in taste)taste[k]=false;$('#pause').hidden=false}
-function groesse(){const d=devicePixelRatio||1,r=cv.getBoundingClientRect();cv.width=r.width*d;cv.height=r.height*d;if(z&&!laeuft)male()}
-const lehn=()=>opt.neigen&&Math.abs(neigung)>8?-Math.sign(neigung):(taste.zurueck?1:0)-(taste.vor?1:0);
+function groesse(){   // offsetWidth statt getBoundingClientRect: das Bild ist ggf. gedreht
+  const f=$('#fahrt');f.classList.toggle('dreh',innerWidth<innerHeight);f.classList.toggle('andersrum',seite<0);
+  const d=devicePixelRatio||1;cv.width=cv.offsetWidth*d;cv.height=cv.offsetHeight*d;if(z&&!laeuft)male()}
+/* Lehnen nur durch Drehen des Handys wie ein Lenkrad (Josef 1.1.2027); Pfeiltasten bleiben für den Laptop.
+   Links herum = Vorderrad hoch. 5° Spiel in der Mitte, ab 25° voll. */
+const D=window.DeviceMotionEvent,iphone=!!D&&typeof D.requestPermission==='function';
+addEventListener('devicemotion',e=>{
+  const a=e.accelerationIncludingGravity;if(!a||a.x==null||a.y==null)return;
+  const v=iphone?-1:1,x=a.x*v,y=a.y*v;   // Richtung „oben“ im Gerät; iPhone meldet umgekehrte Vorzeichen
+  if(x*x+y*y<9)return;   // liegt flach
+  if(Math.abs(x)>5&&Math.sign(x)!==seite){seite=Math.sign(x);if(!$('#fahrt').hidden)groesse()}
+  const w=Math.atan2(-seite*y,seite*x)*180/Math.PI;
+  neigung=Math.abs(w)>70?0:neigung*.6+w*.4;   // über 70°: Handy wird hochkant gehalten
+});
+const lehn=()=>(taste.zurueck?1:0)-(taste.vor?1:0)||Math.sign(neigung)*Math.max(0,Math.min(1,(Math.abs(neigung)-5)/20));
 const MELD={sturz:'Autsch! 💥',aus:'Keine Leben mehr 💔',punkt:'Zwischengespeichert 🚩',salto:'Salto! −1,5 s 🤸'};
 function bild(t){
-  if(!laeuft)return;rest+=Math.min(.1,(t-alt)/1000);alt=t;
+  if(!laeuft)return;los=los||taste.gas;rest=los?rest+Math.min(.1,(t-alt)/1000):0;alt=t;
   while(rest>=Physik.H&&!z.ziel){
     Physik.schritt(z,{gas:taste.gas,bremse:taste.bremse,lehn:lehn()});rest-=Physik.H;
     if(z.meld)ansage=[MELD[z.meld],schritte+200];
@@ -78,7 +89,7 @@ function bild(t){
 }
 function male(){
   const d=devicePixelRatio||1,b=cv.width/d,h=cv.height/d;cx.setTransform(d,0,0,d,0,0);
-  const m=Physik.mitte(z),f=Math.min(1,Math.max(.55,b/560)),ziel={x:m.x-b/f*.28,y:m.y-h/f*.56};
+  const m=Physik.mitte(z),f=Math.min(1,Math.max(.55,Math.min(b/560,h/400))),ziel={x:m.x-b/f*.28,y:m.y-h/f*.56};
   if(!kam)kam=ziel;kam.x=ziel.x;kam.y+=(ziel.y-kam.y)*.08;
   LfBild.himmel(cx,b,h,kam.x,z.t);
   cx.save();cx.scale(f,f);cx.translate(-kam.x,-kam.y);
@@ -93,6 +104,7 @@ function male(){
   $('#zeit').textContent=sek(z.t);$('#leben').textContent='♥'.repeat(z.leben)+'♡'.repeat(Physik.LEBEN-z.leben);
   const anteil=Math.max(0,Math.min(1,m.x/s.ziel));cx.fillStyle='#00000055';cx.fillRect(12,10,b-24,8);cx.fillStyle='#ffd54a';cx.fillRect(12,10,(b-24)*anteil,8);
   for(const p of s.punkte.slice(1)){cx.fillStyle='#fff';cx.fillRect(12+(b-24)*p.x/s.ziel-1,8,3,12)}
+  if(!los)ansage=['📱 Quer halten – Gas geben zum Start',1];
   if(schritte<ansage[1]){cx.font='700 22px Atkinson Hyperlegible Next,system-ui,sans-serif';cx.textAlign='center';cx.lineWidth=5;cx.strokeStyle='#000a';cx.lineJoin='round';
     cx.strokeText(ansage[0],b/2,h*.24);cx.fillStyle='#fff';cx.fillText(ansage[0],b/2,h*.24)}
 }
@@ -113,14 +125,11 @@ function fertig(){
 }
 
 $('#liste').addEventListener('click',e=>{const b=e.target.closest('button');if(b)vorStart(+b.dataset.n)});
-$('#los').onclick=()=>starte(nr);$('#zurueck').onclick=auswahl;
-$('#o-neigen').onclick=async()=>{
-  let an=!opt.neigen;
-  const D=window.DeviceOrientationEvent;   // iPhone fragt erst um Erlaubnis
-  if(an&&D&&D.requestPermission)an=await D.requestPermission().then(r=>r==='granted').catch(()=>false);
-  opt.neigen=an;ls.set('looping:opt',opt);auswahl();
-};
-addEventListener('deviceorientation',e=>{neigung=e.gamma||0});
+async function losfahren(){   // iPhone fragt beim ersten Antippen um Erlaubnis für den Bewegungssensor
+  if(iphone&&!await D.requestPermission().then(r=>r==='granted').catch(()=>false)){$('#s-info').innerHTML='Bitte <b>Bewegung erlauben</b>, sonst kann man nicht lehnen.';return}
+  starte(nr);
+}
+$('#los').onclick=losfahren;$('#zurueck').onclick=auswahl;
 $('#halt').onclick=pause;$('#p-weiter').onclick=weiter;$('#p-neu').onclick=()=>starte(nr);$('#p-raus').onclick=auswahl;
 $('#nochmal').onclick=()=>starte(nr);$('#naechste').onclick=()=>vorStart(nr+1);$('#zurliste').onclick=auswahl;$('#neustart').onclick=()=>starte(nr);
 for(const b of document.querySelectorAll('[data-k]')){
@@ -133,5 +142,5 @@ for(const [ev,v] of [['keydown',true],['keyup',false]])addEventListener(ev,e=>{i
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 addEventListener('resize',()=>{if(!$('#fahrt').hidden)groesse()});
 auswahl();
-window.Looping={starte,vorStart,stand,get z(){return z},get s(){return s},get geister(){return geister.map(g=>g.name)},taste};
+window.Looping={starte,vorStart,stand,lehn,get z(){return z},get s(){return s},get geister(){return geister.map(g=>g.name)},taste};
 })();
