@@ -55,7 +55,7 @@ function groesse(){
   const d=devicePixelRatio||1;cv.width=WB*sk*d;cv.height=WH*sk*d;cv.style.width=WB*sk+'px';cv.style.height=WH*sk+'px';
   cx.setTransform(d*sk,0,0,d*sk,0,0);if(z)kam=kamZiel();mal()}
 const kamZiel=()=>Math.max(0,WH*.62-oben());
-function start(stand){z=stand||neu();z.tot=false;fall=null;reste=[];kam=kamZiel();ansage=['',0];blitz=0;acc=0;anzeigen();
+function start(stand){z=stand||neu();z.tot=false;fall=null;reste=[];kam=kamZiel();ansage=['',0];blitz=0;acc=0;anzeigen();groesse();   // Rekord-Zeile braucht Platz
   cancelAnimationFrame(raf);t0=performance.now();raf=requestAnimationFrame(tick)}
 function ablegen(){
   if(!z||z.tot||fall||!Solo.laeuft)return;

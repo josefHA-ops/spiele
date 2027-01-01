@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<script src="testversion.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Schnippler</title>
+<meta name="claude:search" content="Schnippler: fliegende Sachen mit dem Finger durchschneiden, Bomben auslassen. Bestenliste für die Familie.">
+<meta name="theme-color" content="#8a3f6e">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef3fb,#08101d);--ink:light-dark(#0e1a2e,#e8eef8);--hf:#8a3f6e}
+*{box-sizing:border-box;min-width:0}
+html,body{overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Atkinson Hyperlegible Next,system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+header{background:var(--hf);color:#fff;padding:16px}
+header div{max-width:600px;margin:auto}
+h1{margin:0;font-size:30px;line-height:1.05}
+#feld{display:block;margin:0 auto;touch-action:none;-webkit-tap-highlight-color:transparent;cursor:crosshair}
+</style>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Schnippler</h1></div></header>
+<canvas id="feld" aria-label="Spielfeld: mit dem Finger wischen schneidet"></canvas>
+<script src="themen.js"></script>
+<script src="welten/daten.js"></script>
+<script src="welten/szene.js"></script>
+<script src="schnippler/sachen.js"></script>
+<script src="info.js"></script>
+<script src="auth.js"></script>
+<script src="figuren.js"></script>
+<script src="stufen.js"></script>
+<script src="solo.js"></script>
+<script type="module" src="tisch.js"></script>
+<script>
+{
+
+/* Schnippler: Sachen fliegen hoch und werden mit einem Wisch zerschnitten. Fällt eine ungeschnitten runter, kostet das ein Leben,
+   eine Bombe zu treffen auch. Ab 3 Stück mit einem Wisch gibt es Zusatzpunkte. Selten: Zeitlupe und ein verlorenes Leben zurück. */
+const WB=360,R=30,G=620,LEBEN=3,cv=document.getElementById('feld'),cx=cv.getContext('2d');
+let WH=520,sk=1,z=null,raf=0,t0=0,acc=0,zeit=0,dinge=[],teile=[],spur=[],naechster=0,wisch=null,ansage=['',0],rot=0,lupe=0;
+const neu=()=>({pkt:0,leben:LEBEN,tot:false});
+const schwer=()=>Math.min(1,z.pkt/150);      // 0 = Anfang, 1 = volles Tempo
+function groesse(){
+  const top=cv.getBoundingClientRect().top+scrollY,frei=Math.max(320,innerHeight-top),breit=Math.min(innerWidth,520);
+  sk=breit/WB;WH=Math.max(420,frei/sk);if(WH*sk>frei)sk=frei/WH;
+  const d=devicePixelRatio||1;cv.width=WB*sk*d;cv.height=WH*sk*d;cv.style.width=WB*sk+'px';cv.style.height=WH*sk+'px';
+  cx.setTransform(d*sk,0,0,d*sk,0,0);mal()}
+function start(stand){z=stand||neu();z.tot=false;dinge=[];teile=[];spur=[];wisch=null;naechster=.6;ansage=['',0];rot=0;lupe=0;acc=0;anzeigen();groesse();   // die Rekord-Zeile über dem Feld braucht Platz
+  cancelAnimationFrame(raf);t0=performance.now();raf=requestAnimationFrame(tick)}
+/* Ein Ding von unten hochwerfen; der höchste Punkt liegt irgendwo in der oberen Hälfte */
+function wurf(art,e,spaeter){
+  const x=50+Math.random()*(WB-100),gipfel=WH*(.12+Math.random()*.4),vy=-Math.sqrt(2*G*(WH+R-gipfel));
+  const vx=(WB/2-x)*(.2+Math.random()*.5)+(Math.random()-.5)*60;
+  dinge.push({art,e,x,y:WH+R,vx,vy,d:0,dd:(Math.random()-.5)*4,warte:spaeter||0});
+}
+function werfen(){
+  const s=schwer(),n=1+Math.floor(Math.random()*(1.4+s*2.6));
+  for(let i=0;i<n;i++){const L=Sachen.liste;wurf('gut',L[Math.random()*L.length|0],i*.12*Math.random())}
+  if(z.pkt>4&&Math.random()<.16+s*.28)wurf('bombe',Sachen.bombe,Math.random()*.4);
+  if(Math.random()<.04)wurf('lupe','⏳',.3);
+  else if(z.leben<LEBEN&&Math.random()<.03)wurf('herz','❤️',.3);
+}
+function leben(warum){
+  z.leben--;rot=.45;Solo.ereignis(warum);
+  if(z.leben<=0){z.tot=true;abschluss();Solo.tot(z.pkt);setTimeout(()=>Solo.ende(z.pkt),Solo.viel?900:200)}
+}
+function abschluss(){   // Wisch zu Ende: ab 3 Stück gibt es so viele Punkte noch einmal
+  if(wisch&&wisch.n>=3){z.pkt+=wisch.n;ansage=[`${wisch.n}er-Kombo! +${wisch.n}`,zeit+1.2];anzeigen()}
+  if(wisch)wisch.n=0;
+}
+function schneide(o,winkel){
+  o.weg=true;
+  if(o.art==='bombe'){knall(o);return leben('Bumm! Das war eine Bombe.')}
+  for(const h of [-1,1])teile.push({e:o.e,x:o.x,y:o.y,vx:o.vx*.5+Math.cos(winkel+h*Math.PI/2)*90,vy:o.vy*.3+Math.sin(winkel+h*Math.PI/2)*90,
+    d:o.d,dd:h*3,w:winkel-o.d,h,t:0});
+  const f=`hsl(${o.e.codePointAt(0)*47%360} 90% 60%)`;
+  for(let i=0;i<10;i++)teile.push({punkt:f,x:o.x,y:o.y,vx:(Math.random()-.5)*300,vy:(Math.random()-.7)*300,t:0});
+  if(o.art==='lupe'){lupe=5;ansage=['Zeitlupe!',zeit+1.2];return}
+  if(o.art==='herz'){z.leben=Math.min(LEBEN,z.leben+1);ansage=['Leben zurück!',zeit+1.2];return}
+  z.pkt++;if(!wisch)wisch={n:0};wisch.n++;wisch.bis=zeit+.3;anzeigen();
+}
+function knall(o){for(let i=0;i<28;i++)teile.push({punkt:i%2?'#ffb300':'#e5383b',x:o.x,y:o.y,vx:(Math.random()-.5)*520,vy:(Math.random()-.5)*520,t:0})}
+/* Wisch-Strich von a nach b: alles, was er kreuzt, wird geschnitten */
+function strich(ax,ay,bx,by){
+  const dx=bx-ax,dy=by-ay,l=Math.hypot(dx,dy);if(l<3||!z||z.tot||!Solo.laeuft)return;
+  spur.push({ax,ay,bx,by,t:.16});
+  for(const o of dinge){
+    if(o.weg||o.warte>0||z.tot)continue;
+    const t=Math.max(0,Math.min(1,((o.x-ax)*dx+(o.y-ay)*dy)/(l*l)));
+    if(Math.hypot(o.x-ax-dx*t,o.y-ay-dy*t)<R)schneide(o,Math.atan2(dy,dx));
+  }
+}
+function schritt(dt){
+  zeit+=dt;rot=Math.max(0,rot-dt);
+  if(wisch&&wisch.n&&zeit>wisch.bis)abschluss();
+  for(const s of spur)s.t-=dt;spur=spur.filter(s=>s.t>0);
+  const lang=lupe>0?.4:1+schwer()*.22;lupe=Math.max(0,lupe-dt);const d=dt*lang;
+  if(!z.tot){naechster-=d;if(naechster<=0&&!dinge.some(o=>o.warte>0)){werfen();naechster=1.9-schwer()*.9}}
+  for(const o of dinge){
+    if(o.warte>0){o.warte-=d;continue}
+    o.vy+=G*d;o.x+=o.vx*d;o.y+=o.vy*d;o.d+=o.dd*d;
+    if(o.x<R&&o.vx<0||o.x>WB-R&&o.vx>0)o.vx*=-1;
+    if(o.vy>0&&o.y>WH+R+6){o.weg=true;if(o.art==='gut'&&!z.tot)leben('Eins ist runtergefallen.')}
+  }
+  dinge=dinge.filter(o=>!o.weg);
+  for(const p of teile){p.t+=d;p.vy+=G*d;p.x+=p.vx*d;p.y+=p.vy*d;if(p.e)p.d+=p.dd*d}
+  teile=teile.filter(p=>p.y<WH+60&&p.t<(p.e?3:.7));
+}
+function tick(t){
+  if(!z)return;
+  if(Solo.laeuft){acc+=Math.min(.1,(t-t0)/1000);while(acc>=1/120){acc-=1/120;schritt(1/120)}}
+  t0=t;mal();
+  raf=requestAnimationFrame(tick)}
+function anzeigen(){Solo.punkte(z.pkt)}
+
+/* ---- Zeichnen ---- */
+const bilder={};
+function bild(e,ohne){   // Emoji einmal auf eine eigene Fläche malen, mit hellem Schein (damit es sich in jeder Welt abhebt)
+  const k=ohne?e+' ':e;if(bilder[k])return bilder[k];
+  const c=document.createElement('canvas');c.width=c.height=192;const x=c.getContext('2d');x.scale(2,2);
+  const g=x.createRadialGradient(48,48,10,48,48,46);g.addColorStop(0,'#ffffffd0');g.addColorStop(.65,'#ffffff90');g.addColorStop(1,'#ffffff00');
+  if(!ohne){x.fillStyle=g;x.fillRect(0,0,96,96)}   // die Hälften ohne Schein
+  if(e===Sachen.bombe){x.strokeStyle='#e5383b';x.lineWidth=5;x.setLineDash([9,6]);x.beginPath();x.arc(48,48,37,0,7);x.stroke()}
+  x.font='54px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#000';x.fillText(e,48,52);
+  return bilder[k]=c;
+}
+function hinten(){
+  const y=WH-36;
+  if(window.Welt&&Welt.szene)return Welt.szene.malen(cx,WB,WH,y,0,zeit);
+  const g=cx.createLinearGradient(0,0,0,y);g.addColorStop(0,'#8ec5f0');g.addColorStop(1,'#e8f5e9');cx.fillStyle=g;cx.fillRect(0,0,WB,WH);
+  cx.fillStyle='#8fb28a';cx.beginPath();cx.moveTo(0,y);cx.lineTo(60,y-90);cx.lineTo(130,y-40);cx.lineTo(210,y-130);cx.lineTo(300,y-50);cx.lineTo(WB,y-85);cx.lineTo(WB,y);cx.fill();
+  cx.fillStyle='#5c8a47';cx.fillRect(0,y,WB,WH-y);
+}
+function schrift(t,x,y,g,f='#fff'){cx.font=`700 ${g}px Atkinson Hyperlegible Next,system-ui,sans-serif`;cx.textAlign='center';cx.textBaseline='alphabetic';cx.lineJoin='round';
+  cx.lineWidth=5;cx.strokeStyle='#000000a0';cx.strokeText(t,x,y);cx.fillStyle=f;cx.fillText(t,x,y)}
+function mal(){
+  hinten();if(!z)return;
+  if(lupe>0){cx.fillStyle='#3a6ad830';cx.fillRect(0,0,WB,WH)}
+  for(const p of teile){
+    if(p.punkt){cx.globalAlpha=Math.max(0,1-p.t/.7);cx.fillStyle=p.punkt;cx.beginPath();cx.arc(p.x,p.y,4,0,7);cx.fill();cx.globalAlpha=1;continue}
+    cx.save();cx.translate(p.x,p.y);cx.rotate(p.d+p.w);cx.beginPath();cx.rect(-60,p.h<0?-60:0,120,60);cx.clip();cx.rotate(-p.w);
+    cx.drawImage(bild(p.e,true),-48,-48,96,96);cx.restore();
+  }
+  for(const o of dinge){if(o.warte>0)continue;cx.save();cx.translate(o.x,o.y);cx.rotate(o.art==='gut'?o.d:0);cx.drawImage(bild(o.e),-48,-48,96,96);cx.restore()}
+  cx.lineCap='round';
+  for(const s of spur){cx.strokeStyle='#000000'+(s.t>.08?'60':'30');cx.lineWidth=s.t*60+3;cx.beginPath();cx.moveTo(s.ax,s.ay);cx.lineTo(s.bx,s.by);cx.stroke();
+    cx.strokeStyle='#ffffff';cx.lineWidth=s.t*45;cx.stroke()}
+  if(rot>0){cx.fillStyle=`rgba(229,56,59,${rot*.8})`;cx.fillRect(0,0,WB,WH)}
+  schrift(z.pkt,WB/2,54,44);
+  for(let i=0;i<LEBEN;i++)schrift(i<z.leben?'♥':'♡',28+i*30,44,30,'#ff5a5f');
+  if(zeit<ansage[1])schrift(ansage[0],WB/2,92,22,'#ffd54a');
+}
+/* Finger oder Maus */
+const ort=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/sk,(e.clientY-r.top)/sk]};
+let finger=null;
+cv.addEventListener('pointerdown',e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(x){}finger=ort(e)});
+cv.addEventListener('pointermove',e=>{if(!finger)return;const p=ort(e);strich(finger[0],finger[1],p[0],p[1]);finger=p});
+for(const n of ['pointerup','pointercancel'])cv.addEventListener(n,()=>{finger=null;if(z&&!z.tot)abschluss()});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('resize',groesse);
+Solo.spiel({id:'schnippler',name:'Schnippler',einheit:'Punkte',ohneLevel:true,
+  regeln:`<p>Wische mit dem Finger durch die fliegenden Sachen. Jede zählt einen Punkt, ab drei mit einem Wisch gibt es die Punkte doppelt.</p>
+  <p>Fällt eine ungeschnitten runter, kostet das ein Leben. Eine Bombe zu treffen auch.</p>
+  <p>Selten fliegen eine Sanduhr (Zeitlupe) oder ein Herz (Leben zurück) vorbei.</p>`,
+  start,stand(){return z&&!z.tot?z:null},pause(){finger=null;spur=[]},weiter(){t0=performance.now()}});
+groesse();setTimeout(groesse,300);
+window.Schnipp={get z(){return z},get dinge(){return dinge},wurf,strich,ort:()=>[sk,cv.getBoundingClientRect()]};   // für die Tests
+
+}
+</script>
+<script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */
+if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let done=false;
+navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!done){done=true;location.reload()}});
+navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{const u=()=>r.update().catch(()=>{});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")u()});setInterval(u,30*60*1000)}).catch(()=>{})}</script>
+</body>
+</html>

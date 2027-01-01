@@ -64,13 +64,15 @@ function groesse(){   // offsetWidth statt getBoundingClientRect: das Bild ist g
   const d=devicePixelRatio||1;cv.width=cv.offsetWidth*d;cv.height=cv.offsetHeight*d;if(z&&!laeuft)male()}
 /* Lehnen nur durch Drehen des Handys wie ein Lenkrad (Josef 1.1.2027); Pfeiltasten bleiben für den Laptop.
    Links herum = Vorderrad hoch. 5° Spiel in der Mitte, ab 25° voll. */
-const D=window.DeviceMotionEvent,iphone=!!D&&typeof D.requestPermission==='function';
-addEventListener('devicemotion',e=>{
-  const a=e.accelerationIncludingGravity;if(!a||a.x==null||a.y==null)return;
-  const v=iphone?-1:1,x=a.x*v,y=a.y*v;   // Richtung „oben“ im Gerät; iPhone meldet umgekehrte Vorzeichen
-  if(x*x+y*y<9)return;   // liegt flach
-  if(Math.abs(x)>5&&Math.sign(x)!==seite){seite=Math.sign(x);if(!$('#fahrt').hidden)groesse()}
-  const w=Math.atan2(-seite*y,seite*x)*180/Math.PI;
+/* Lagesensor (deviceorientation): meldet auf Android und iPhone dasselbe. Der Beschleunigungssensor tut das nicht, und woran
+   man ein iPhone erkennen wollte (requestPermission), hat inzwischen auch Chrome: das Bild stand dann auf dem Kopf (Josef 1.1.2027). */
+const D=window.DeviceOrientationEvent,fragt=!!D&&typeof D.requestPermission==='function',RAD=Math.PI/180;
+addEventListener('deviceorientation',e=>{
+  if(e.beta==null||e.gamma==null)return;
+  const x=-Math.cos(e.beta*RAD)*Math.sin(e.gamma*RAD),y=Math.sin(e.beta*RAD);   // Richtung „oben“ im Gerät
+  if(x*x+y*y<.1)return;   // liegt flach
+  if(Math.abs(x)>.5&&Math.sign(x)!==seite){seite=Math.sign(x);if(!$('#fahrt').hidden)groesse()}
+  const w=Math.atan2(-seite*y,seite*x)/RAD;
   neigung=Math.abs(w)>70?0:neigung*.6+w*.4;   // über 70°: Handy wird hochkant gehalten
 });
 const lehn=()=>(taste.zurueck?1:0)-(taste.vor?1:0)||Math.sign(neigung)*Math.max(0,Math.min(1,(Math.abs(neigung)-5)/20));
@@ -126,7 +128,7 @@ function fertig(){
 
 $('#liste').addEventListener('click',e=>{const b=e.target.closest('button');if(b)vorStart(+b.dataset.n)});
 async function losfahren(){   // iPhone fragt beim ersten Antippen um Erlaubnis für den Bewegungssensor
-  if(iphone&&!await D.requestPermission().then(r=>r==='granted').catch(()=>false)){$('#s-info').innerHTML='Bitte <b>Bewegung erlauben</b>, sonst kann man nicht lehnen.';return}
+  if(fragt&&!await D.requestPermission().then(r=>r==='granted').catch(()=>false)){$('#s-info').innerHTML='Bitte <b>Bewegung erlauben</b>, sonst kann man nicht lehnen.';return}
   starte(nr);
 }
 $('#los').onclick=losfahren;$('#zurueck').onclick=auswahl;
