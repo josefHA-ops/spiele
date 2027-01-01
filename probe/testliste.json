@@ -1,8 +1,8 @@
 [
  {
-  "id": "kugelknall-1",
-  "titel": "Kugelknall: neues Spiel",
-  "text": "Finger aufs Ziel ziehen und loslassen, ab drei gleichen platzt die Gruppe. Feld leer = nächstes Level. Unten gibt es Tauschen und 5 Spezialkugeln am Tag (Bombe oder Regenbogen). Wie zielt es sich, ist es zu leicht oder zu schwer, und passt der Name?",
+  "id": "kugelknall-2",
+  "titel": "Kugelknall: schneller, Kugeln begrenzt",
+  "text": "Die Kugeln fliegen jetzt fast doppelt so schnell, und jedes Level hat nur eine begrenzte Zahl Kugeln (große Zahl unten). Übrige Kugeln bringen Punkte. Ist es jetzt knapp genug, oder zu schwer?",
   "seite": "kugelknall.html"
  },
  {

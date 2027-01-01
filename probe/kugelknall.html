@@ -50,7 +50,7 @@ h1{margin:0;font-size:30px;line-height:1.05}
 /* Kugelknall: zielen (Finger ziehen), loslassen, ab drei gleichen Kugeln platzt die Gruppe; was dann lose hängt, fällt mit.
    Feld leer = nächstes Level (bleibt gespeichert). Nach ein paar Fehlschüssen rutscht die Decke eine Reihe tiefer. */
 const K=Knall,R=K.R,WB=360,cv=document.getElementById('feld'),cx=cv.getContext('2d');
-const FARBEN=['#e5383b','#ffd23f','#2f7fe0','#3aae4a','#9a4fd0','#eef1f7'],JE_TAG=5;
+const FARBEN=['#e5383b','#ffd23f','#2f7fe0','#3aae4a','#9a4fd0','#eef1f7'],JE_TAG=5,TEMPO=1700;
 let WH=480,sk=1,z=null,raf=0,t0=0,acc=0,zeit=0,flug=null,teile=[],winkel=-Math.PI/2,zielt=false,ansage=['',0];
 const kanone=()=>({x:WB/2,y:WH-30}),grenze=()=>WH-82;   // tiefer darf keine Kugel hängen
 const leiste=document.getElementById('leiste');
@@ -60,10 +60,10 @@ function groesse(){
   const d=devicePixelRatio||1;cv.width=WB*sk*d;cv.height=WH*sk*d;cv.style.width=WB*sk+'px';cv.style.height=WH*sk+'px';
   cx.setTransform(d*sk,0,0,d*sk,0,0);mal()}
 const zufallsFarbe=()=>{const da=K.farbenDa(z.g);return da.length?da[Math.random()*da.length|0]:0};
-function neuesLevel(n){z.lv=n;z.g=K.feld(n);z.decke=0;z.fehl=0;z.jetzt=zufallsFarbe();z.dann=zufallsFarbe()}
+function neuesLevel(n){z.lv=n;z.g=K.feld(n);z.rest=K.vorrat(z.g,n);z.decke=0;z.fehl=0;z.jetzt=zufallsFarbe();z.dann=zufallsFarbe()}
 function start(stand,ab){
   z=stand||{pkt:ab&&ab.p||0,tot:false};if(!stand)neuesLevel(ab&&ab.lv||1);
-  z.tot=false;flug=null;teile=[];winkel=-Math.PI/2;zielt=false;ansage=['',0];acc=0;wahl(false);anzeigen();groesse();
+  z.tot=false;z.rest??=K.vorrat(z.g,z.lv);flug=null;teile=[];winkel=-Math.PI/2;zielt=false;ansage=['',0];acc=0;wahl(false);anzeigen();groesse();
   cancelAnimationFrame(raf);t0=performance.now();raf=requestAnimationFrame(tick)}
 /* ---- Spezialkugeln: 5 am Tag ---- */
 const heute=()=>new Date().toLocaleDateString('sv');
@@ -81,17 +81,12 @@ function wahl(an){
 function tauschen(){if(!z||z.tot||flug||!Solo.laeuft||typeof z.jetzt!=='number')return;[z.jetzt,z.dann]=[z.dann,z.jetzt]}
 /* ---- Schießen ---- */
 const begrenzt=w=>Math.max(-Math.PI+.14,Math.min(-.14,w));
-function bahn(w){   // Ziellinie: Punkte bis zum ersten Treffer, Wände werfen zurück
-  const p=kanone(),pts=[];let x=p.x,y=p.y,dx=Math.cos(w)*6,dy=Math.sin(w)*6;
-  for(let i=0;i<300;i++){x+=dx;y+=dy;if(x<R){x=2*R-x;dx=-dx}if(x>WB-R){x=2*(WB-R)-x;dx=-dx}
-    if(trifft(x,y))break;if(i%3===2)pts.push([x,y])}
-  return pts;
-}
-const trifft=(x,y)=>y<=R+z.decke*K.HOCH||z.g.some((zeile,r)=>Math.abs(K.ort(r,0,z.decke).y-y)<2*R&&zeile.some((f,s)=>{
-  if(f==null)return false;const o=K.ort(r,s,z.decke);return(o.x-x)**2+(o.y-y)**2<(R*1.7)**2}));
+const bahn=w=>{const p=kanone();return K.bahn(z.g,p.x,p.y,w,z.decke).pts};   // Ziellinie
+const trifft=(x,y)=>K.trifft(z.g,x,y,z.decke);
 function schiessen(){
   if(!z||z.tot||flug||!Solo.laeuft)return;
-  const p=kanone();flug={x:p.x,y:p.y,dx:Math.cos(winkel)*900,dy:Math.sin(winkel)*900,art:z.jetzt};
+  const p=kanone();flug={x:p.x,y:p.y,dx:Math.cos(winkel)*TEMPO,dy:Math.sin(winkel)*TEMPO,art:z.jetzt};
+  if(typeof z.jetzt==='number')z.rest--;   // Spezialkugeln kosten nichts vom Vorrat
   z.jetzt=z.merke??z.dann;if(z.merke==null)z.dann=zufallsFarbe();z.merke=null;
 }
 function gelandet(){
@@ -101,13 +96,15 @@ function gelandet(){
   e.geplatzt.forEach(([r,s,f])=>platzt(r,s,f,false));e.gefallen.forEach(([r,s,f])=>platzt(r,s,f,true));
   z.pkt+=e.geplatzt.length*10+e.gefallen.length*20;
   if(e.gefallen.length>4)ansage=[`+${e.gefallen.length*20}!`,zeit+1.2];
-  if(!z.g.length){z.pkt+=100;Solo.level(z.lv+1);neuesLevel(z.lv+1);ansage=['Feld leer! +100',zeit+1.5];anzeigen();return}
+  if(!z.g.length){z.pkt+=100+Math.max(0,z.rest)*20;   // übrige Kugeln zählen mit
+  Solo.level(z.lv+1);neuesLevel(z.lv+1);ansage=['Feld leer!',zeit+1.5];anzeigen();return}
   if(!e.geplatzt.length&&++z.fehl>=K.stufe(z.lv).bis){z.fehl=0;z.decke++;Solo.ereignis('Die Decke rutscht tiefer!')}
   /* Farben, die es nicht mehr gibt, kommen auch nicht mehr nach */
   const da=K.farbenDa(z.g);for(const k of ['jetzt','dann'])if(typeof z[k]==='number'&&!da.includes(z[k]))z[k]=zufallsFarbe();
   anzeigen();
-  if(z.g.length&&K.ort(z.g.length-1,0,z.decke).y+R>grenze()){z.tot=true;Solo.tot(z.pkt);Solo.ereignis(`Unten angekommen – Level ${z.lv}`);
-    setTimeout(()=>Solo.ende(z.pkt),Solo.viel?900:200)}
+  const unten=K.ort(z.g.length-1,0,z.decke).y+R>grenze(),leer=z.rest<=0&&typeof z.jetzt==='number';
+  if(unten||leer){z.tot=true;Solo.tot(z.pkt);const warum=unten?'Unten angekommen':'Keine Kugeln mehr';
+    Solo.ereignis(`${warum} – Level ${z.lv}`);ansage=[warum,zeit+3];setTimeout(()=>Solo.ende(z.pkt),Solo.viel?1200:300)}
 }
 function schritt(dt){
   zeit+=dt;
@@ -155,8 +152,9 @@ function mal(){
   if(window.Themen&&Themen.an)Themen.male(cx,'gams',k.x-56,k.y,40,true);
   else{const i=Figuren.bild('gams');if(i.complete&&i.naturalWidth)cx.drawImage(i,k.x-78,k.y-22,44,44)}
   /* wie viele Fehlschüsse noch, bis die Decke rutscht */
-  const bis=K.stufe(z.lv).bis;for(let i=0;i<bis-z.fehl;i++){cx.fillStyle='#fff';cx.beginPath();cx.arc(k.x+90+i*10,k.y+8,3.5,0,7);cx.fill();cx.strokeStyle='#000';cx.lineWidth=1;cx.stroke()}
-  schrift(z.pkt,k.x+120,k.y-8,22);
+  const bis=K.stufe(z.lv).bis;for(let i=0;i<bis-z.fehl;i++){cx.fillStyle='#fff';cx.beginPath();cx.arc(WB-14-i*9,k.y+12,3,0,7);cx.fill();cx.strokeStyle='#000';cx.lineWidth=1;cx.stroke()}
+  schrift(z.pkt,WB-36,k.y-8,22);
+  schrift(Math.max(0,z.rest),k.x+100,k.y-6,28);schrift('Kugeln',k.x+100,k.y+22,11);
   if(zeit<ansage[1])schrift(ansage[0],WB/2,grenze()-40,24);
 }
 /* ---- Finger ---- */
@@ -174,7 +172,7 @@ for(const b of leiste.querySelectorAll('[data-art]'))b.onclick=()=>nimm(b.datase
 addEventListener('resize',groesse);
 Solo.spiel({id:'kugelknall',name:'Kugelknall',einheit:'Punkte',
   regeln:`<p>Ziehe den Finger aufs Ziel und lass los. Ab drei gleichen Kugeln platzt die Gruppe, was dann lose hängt, fällt mit.</p>
-  <p>Ist das Feld leer, kommt das nächste Level. Nach ein paar Schüssen ohne Treffer rutscht die Decke tiefer.</p>
+  <p>Je Level hast du nur begrenzt Kugeln. Ist das Feld leer, kommt das nächste. Nach ein paar Schüssen ohne Treffer rutscht die Decke tiefer.</p>
   <p>Tauschen wechselt zur nächsten Kugel. Spezialkugeln (5 am Tag): Bombe oder Regenbogen.</p>`,
   start,stand(){return z&&!z.tot?z:null},pause(){zielt=false},weiter(){t0=performance.now()}});
 groesse();setTimeout(groesse,300);

@@ -9,6 +9,7 @@ const nachbarn=(r,s)=>{const v=r%2?0:-1;
 function zufall(saat){let a=saat*2654435761>>>0;return()=>{a=a+0x6D2B79F5>>>0;let t=Math.imul(a^a>>>15,1|a);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296}}
 /* Schwerer durch mehr Farben, mehr Reihen und eine Decke, die schneller rutscht (Josef 1.1.2027) */
 const stufe=n=>({farben:Math.min(6,3+Math.floor((n-1)/3)),reihen:Math.min(9,4+Math.floor((n-1)/2)),bis:Math.max(4,8-Math.floor((n-1)/4))});
+const vorrat=(g,n)=>Math.round(g.flat().filter(f=>f!=null).length*Math.max(.46,.58-n*.01))+2;   // nachgerechnet mit einem Computer-Spieler
 function feld(n){
   const {farben,reihen}=stufe(n),z=zufall(n),g=[];
   for(let r=0;r<reihen;r++){g.push([]);for(let s=0;s<breit(r);s++){
@@ -55,6 +56,15 @@ function legen(g,r,s,art){
   while(g.length&&g[g.length-1].every(f=>f==null))g.pop();
   return{geplatzt,gefallen};
 }
+/* Flugbahn ab (x,y) in Richtung w, Wände werfen zurück → {pts: Zwischenpunkte, x, y: erster Treffer} */
+const trifft=(g,x,y,decke)=>y<=R+decke*HOCH||g.some((zeile,r)=>Math.abs(ort(r,0,decke).y-y)<2*R&&zeile.some((f,s)=>{
+  if(f==null)return false;const o=ort(r,s,decke);return(o.x-x)**2+(o.y-y)**2<(R*1.7)**2}));
+function bahn(g,x,y,w,decke){
+  const B=SPALTEN*2*R,pts=[];let dx=Math.cos(w)*6,dy=Math.sin(w)*6;
+  for(let i=0;i<300;i++){x+=dx;y+=dy;if(x<R){x=2*R-x;dx=-dx}if(x>B-R){x=2*(B-R)-x;dx=-dx}
+    if(trifft(g,x,y,decke))break;if(i%3===2)pts.push([x,y])}
+  return{pts,x,y};
+}
 const farbenDa=g=>[...new Set(g.flat().filter(f=>f!=null))];
-G.Knall={R,HOCH,SPALTEN,breit,ort,nachbarn,stufe,feld,gruppe,haengend,platz,legen,farbenDa,zufall};
+G.Knall={R,HOCH,SPALTEN,breit,ort,nachbarn,stufe,feld,gruppe,haengend,platz,legen,farbenDa,zufall,trifft,bahn,vorrat};
 })(typeof window!=='undefined'?window:globalThis);
