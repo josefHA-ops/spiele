@@ -85,6 +85,13 @@
       const f = { w, h, m: minen.length, k: 0, mine: [...Array(w * h)].map((_, i) => +minen.includes(i)), offen: [...Array(w * h)].map((_, i) => +!zu.includes(i)), flagge: Array(w * h).fill(0) };
       ls.set('solo-lauf:minenfeld', { id: 'lage' + Date.now().toString(36), level: 1, punkte: 46, stand: { lv: 1, p: 46, f }, t: Date.now() });
     },
+    /* Kisten-Packer: gespeicherter Lauf von gestern auf Level 9, Kistl fast voll („Weiterspielen“, dann ist bald Schluss) */
+    'kistl-weiter'() {
+      const feld = Array.from({ length: 20 }, (_, y) => Array.from({ length: 10 }, (_, x) => y < 6 || x === 0 ? null : 'LJSZT'[(x + y) % 5]));
+      const O = [[1, 0], [2, 0], [1, 1], [2, 1]];
+      const stand = { feld, beutel: [], level: 9, reihen: 80, score: 40000, acc: 0, tot: false, ev: null, blitz: null, fallMs: 280, naechst: 'O', akt: { typ: 'O', zel: O, x: 3, y: 0 } };
+      ls.set('solo-lauf:kistl-packer', { id: (Date.now() - 864e5).toString(36) + 'lage', level: 9, punkte: 40000, stand, t: Date.now() - 864e5 });
+    },
     /* Kniffel: gleich am Würfeln, allein */
     'kniffel-wuerfeln'() {
       ls.set('ablauf:kniffel', null); ls.set('net-kniffel', null); ls.set('ablauf-allein:kniffel', { leute: [{ id: 'L0', name: ich }], cpus: [], reihe: [], start: 'L0' });

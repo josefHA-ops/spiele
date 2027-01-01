@@ -230,6 +230,7 @@ function geloest(){if(aufg&&laeuft)schluss(true)}
 /* spaeter: Lauf ist gewertet, das Ergebnisfenster kommt erst, wenn das Spiel die gelieferte Funktion aufruft (Lösung ansehen) */
 function ende(punkte,spaeter){
   if(aufg)return schluss(false,spaeter);
+  aufgabe(S.ohneLevel?punkte:lvl);   // Merkfolge zählt Felder statt Level
   punkte=Math.max(0,Math.round(+punkte||0));laeuft=false;pausiert=false;psKnopf();clearInterval(speicherT);clearTimeout(cdT);
   document.getElementById('solo-pause')?.remove();
   const {rekord,alt}=werten(lauf,punkte,lvl);ls.set(laufKey(),null);lauf=null;zielAus();const w=nachLv()?Stufen.wert(lvl,punkte):punkte;markVon=rekord?{von:alt||0,bis:w}:null;
@@ -281,9 +282,9 @@ function klick(e){
 function ereignis(t){const el=document.querySelector('#solo-ev .tx');if(el)el.textContent=t}
 function zeigLevel(){const el=document.querySelector('#solo-ev .lv');if(el){el.textContent='Level '+lvl;el.hidden=!lvZeigen()}}
 
-/* Tagesaufgabe: Level zählt nur in einem heute begonnenen Lauf (die Lauf-Kennung beginnt mit der Startzeit) */
+/* Tagesaufgabe: auch ein weitergespielter Lauf zählt, beim Levelaufstieg und am Ende (Josef 1.1.2027) */
 function aufgabe(n){
-  if(bleibt()||!lauf||!konto()||new Date(parseInt(lauf.slice(0,-4),36)).toDateString()!==new Date().toDateString())return;
+  if(bleibt()||!lauf||!konto())return;
   import('./challenge.js').then(C=>C.meld(S.id,n,'allein')).catch(e=>console.warn('Tagesaufgabe',e));
 }
 function level(n){

@@ -10,5 +10,11 @@
   "titel": "Kauderwelsch: Leichter Modus",
   "text": "Neuer Knopf vor dem Start, direkt unter Familie / FSK 18. An: leichtere Sätze, aus: die schwierigen.",
   "seite": "kauderwelsch.html"
+ },
+ {
+  "id": "tagesaufgabe-weiterspielen",
+  "titel": "Tagesaufgabe: Weiterspielen zählt",
+  "text": "Ein weitergespielter Lauf zählt jetzt auch (Kisten-Packer, Segler usw.). Zum Ausprobieren: „Weiterspielen“ und bis oben volllaufen lassen, dann kommt „Aufgabe geschafft“. Klappt nur an einem Tag, an dem Kisten-Packer Tagesaufgabe ist, also am 1.1.",
+  "seite": "kistl-packer.html?lage=kistl-weiter"
  }
 ]
