@@ -4,7 +4,7 @@ const $=s=>document.querySelector(s),cv=$('#feld'),cx=cv.getContext('2d');
 const ls={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const alleOffen=!!window.Testversion;   // Testversion: alle Strecken offen (ihr Speicher wird beim Beenden geleert)
 const W=0,welt=Strecken.welten[W],kennung=i=>welt.id+'-'+(i+1);
-let nr=0,z=null,s=null,laeuft=false,raf=0,alt=0,rest=0,spur=[],geist=null,geistWahl=null,kam=null,schritte=0,neigung=0,ansage=['',0],endeT=0;
+let nr=0,z=null,s=null,laeuft=false,raf=0,alt=0,rest=0,spur=[],geister=[],kam=null,schritte=0,neigung=0,ansage=['',0],endeT=0;
 const taste={gas:false,bremse:false,vor:false,zurueck:false};
 let opt=ls.get('looping:opt')||{neigen:false};
 const stand=()=>ls.get('looping:welt:'+welt.id)||{};
@@ -23,28 +23,38 @@ function auswahl(){
   $('#summe').textContent=`★ ${Object.entries(st).reduce((a,[i,e])=>a+zahlSterne(e,+i),0)} von ${welt.strecken.length*3}`;
   $('#o-neigen').textContent=opt.neigen?'📱 Steuern: Neigen':'👆 Steuern: Tasten';
 }
-/* Vor dem Start: Bestzeiten dieser Strecke, ein Tipp wählt den Geist */
+/* Vor dem Start: Bestzeiten dieser Strecke. Geister (Josef 1.1.2027): immer der Erste und der direkt vor mir.
+   Bin ich Erster, fahre ich gegen mich selbst; ohne eigene Zeit ist „vor mir“ der Letzte. */
 let zeiten=[];
+function gegner(){
+  if(!zeiten.length)return[];
+  const ich=zeiten.findIndex(x=>x.ich),vor=ich<0?zeiten.length-1:ich-1;
+  return vor>0?[zeiten[0],zeiten[vor]]:[zeiten[0]];
+}
+function dazu(eintrag){   // eigene Zeit in die Liste, nur wenn sie besser ist
+  const alt=zeiten.find(x=>x.ich);if(alt&&alt.zeit<=eintrag.zeit)return;
+  zeiten=[...zeiten.filter(x=>!x.ich),eintrag].sort((a,b)=>a.zeit-b.zeit);
+}
 function vorStart(i){
-  halt();nr=i;zeige('start');zeiten=[];geistWahl=null;
+  halt();nr=i;zeige('start');zeiten=[];
   $('#s-name').textContent=`${i+1}. ${welt.strecken[i].name}`;
   $('#s-info').innerHTML=`Stern für die Zeit: unter <b>${welt.strecken[i].zeit} s</b><br>${Physik.LEBEN} Leben · 3 Fahnen zum Wiedereinstieg`;
-  const eigen=ls.get('looping:geist:'+kennung(i));if(eigen){zeiten=[{ich:true,name:'Ich',zeit:eigen.zeit,spur:eigen.spur}];geistWahl=zeiten[0]}
+  const eigen=ls.get('looping:geist:'+kennung(i));if(eigen)dazu({ich:true,name:'Ich',zeit:eigen.zeit,spur:eigen.spur});
   liste();
   if(window.LfNetz)LfNetz.liste(kennung(i)).then(r=>{
     if(nr!==i||$('#start').hidden||!r.length)return;
-    const ich=r.find(x=>x.ich);zeiten=r;if(!ich&&eigen)zeiten=[...r,{ich:true,name:'Ich',zeit:eigen.zeit,spur:eigen.spur}].sort((a,b)=>a.zeit-b.zeit);
-    geistWahl=zeiten.find(x=>x.ich)||zeiten[0];liste();
+    zeiten=r;if(eigen)dazu({ich:true,name:'Ich',zeit:eigen.zeit,spur:eigen.spur});liste();
   }).catch(e=>console.warn('Bestzeiten',e));
 }
 function liste(){
-  $('#s-liste').innerHTML=zeiten.length?`<p>👻 Gegen wen fährst du?</p>`+zeiten.slice(0,6).map((x,i)=>
-    `<button data-g="${i}" class="${x===geistWahl?'an':''}"><span>${i+1}. ${text(x.ich?'Ich':x.name)}</span><span>${sek(x.zeit)}</span></button>`).join('')
-    +`<button data-g="-1" class="${geistWahl?'':'an'}"><span>Ohne Geist</span></button>`:'<p>Noch keine Zeit auf dieser Strecke.</p>';
+  const g=gegner();
+  $('#s-liste').innerHTML=zeiten.length?zeiten.map((x,i)=>i<3||x.ich||g.includes(x)
+    ?`<div class="${x.ich?'an':''}"><span>${i+1}. ${text(x.ich?'Ich':x.name)}${g.includes(x)?' 👻':''}</span><span>${sek(x.zeit)}</span></div>`:'').join('')
+    :'<p>Noch keine Zeit auf dieser Strecke.</p>';
 }
 function starte(i){
   halt();nr=i;s=Strecken.bau(W,i);z=Physik.neu(s);spur=[];schritte=0;kam=null;ansage=['',0];
-  geist=geistWahl?(typeof geistWahl.spur==='string'?JSON.parse(geistWahl.spur):geistWahl.spur):null;
+  geister=gegner().map(x=>({name:x.ich?'Ich':x.name,spur:typeof x.spur==='string'?JSON.parse(x.spur):x.spur}));
   zeige('fahrt');$('#ende').hidden=true;document.body.classList.toggle('neigen',opt.neigen);
   for(const k in taste)taste[k]=false;
   groesse();weiter();
@@ -73,8 +83,11 @@ function male(){
   LfBild.himmel(cx,b,h,kam.x,z.t);
   cx.save();cx.scale(f,f);cx.translate(-kam.x,-kam.y);
   LfBild.welt(cx,s,z,kam.x-100,kam.x+b/f+100);
-  const g=geist&&geist[Math.min(geist.length-1,schritte>>3)];
-  if(g){const w=g[2]/100,dx=Math.cos(w)*22,dy=Math.sin(w)*22;LfBild.rad(cx,{hx:g[0]-dx,hy:g[1]-dy,vx:g[0]+dx,vy:g[1]+dy},.4)}
+  for(const geist of geister){
+    const g=geist.spur[Math.min(geist.spur.length-1,schritte>>3)];if(!g)continue;
+    const w=g[2]/100,dx=Math.cos(w)*22,dy=Math.sin(w)*22;LfBild.rad(cx,{hx:g[0]-dx,hy:g[1]-dy,vx:g[0]+dx,vy:g[1]+dy},.4);
+    cx.font='700 15px Atkinson Hyperlegible Next,system-ui,sans-serif';cx.textAlign='center';cx.fillStyle='#fff';cx.fillText(geist.name,g[0],g[1]-52);
+  }
   LfBild.rad(cx,{hx:z.h.x,hy:z.h.y,vx:z.v.x,vy:z.v.y},z.sturz?.6:1);
   cx.restore();
   $('#zeit').textContent=sek(z.t);$('#leben').textContent='♥'.repeat(z.leben)+'♡'.repeat(Physik.LEBEN-z.leben);
@@ -92,6 +105,7 @@ function fertig(){
   const neuBest=!a||zeit<a.zeit;
   st[i]={zeit:a?Math.min(a.zeit,zeit):zeit,sauber:!!(a&&a.sauber)||sauber};ls.set('looping:welt:'+welt.id,st);
   if(!eigen||zeit<eigen.zeit)ls.set('looping:geist:'+kennung(i),{zeit,spur});
+  dazu({ich:true,name:'Ich',zeit,spur});
   if(window.LfNetz)LfNetz.melde(kennung(i),z.t,spur).catch(e=>console.warn('Bestzeit melden',e));
   const grenze=welt.strecken[i].zeit,haken=ok=>ok?'✅':'❌',durch=welt.strecken.every((x,n)=>st[n]);
   ende(`<p class="gross">${sterne(zahlSterne({zeit,sauber},i))}</p><p><b>${sek(zeit)}</b>${a&&neuBest?' · neue Bestzeit!':a?` · Bestzeit ${sek(a.zeit)}`:''}</p>
@@ -99,7 +113,6 @@ function fertig(){
 }
 
 $('#liste').addEventListener('click',e=>{const b=e.target.closest('button');if(b)vorStart(+b.dataset.n)});
-$('#s-liste').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;geistWahl=zeiten[+b.dataset.g]||null;liste()});
 $('#los').onclick=()=>starte(nr);$('#zurueck').onclick=auswahl;
 $('#o-neigen').onclick=async()=>{
   let an=!opt.neigen;
@@ -120,5 +133,5 @@ for(const [ev,v] of [['keydown',true],['keyup',false]])addEventListener(ev,e=>{i
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 addEventListener('resize',()=>{if(!$('#fahrt').hidden)groesse()});
 auswahl();
-window.Looping={starte,vorStart,stand,get z(){return z},get s(){return s},taste};
+window.Looping={starte,vorStart,stand,get z(){return z},get s(){return s},get geister(){return geister.map(g=>g.name)},taste};
 })();
