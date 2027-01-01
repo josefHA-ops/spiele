@@ -1,6 +1,7 @@
 /* Themen (Josef 21.12.2026): 37 Themen, beim Start eines Spiels zufällig oder fest (Mein Bereich, localStorage 'themenwahl').
    Am Tisch gilt das Thema des Gastgebers (tisch.js schreibt 'thema-tisch'). Die Bayerische Alm ist das normale Aussehen.
    Ein Thema = Name, Farbton (h: Himmel/Kopfzeile/Karten, g: Boden/Tisch), Sättigung s und 12 Figuren in der Reihenfolge NAMEN.
+   Die Hauptfigur (gams) ist immer etwas Lebendiges, nie ein Ding (Josef 1.1.2027).
    Farben werden nur im Farbton gedreht, die Helligkeit bleibt – so bleibt alles lesbar. Muss VOR figuren.js geladen werden. */
 (()=>{
 const NAMEN=['brezn','zapfen','radieschen','wurm','gams','flieger','kisten','schiff','wuerfel','muehle','chips','zauberhut'];
@@ -21,27 +22,27 @@ const T=[
  ['zirkus','Zirkus',355,265,1,'🎈 🍿 🍭 🐍 🤹 🕊️ 🎪 🎡 🦁 🐘 🎟️ 🎩'],
  ['fasching','Fasching',290,320,1,'🎉 🎭 🍩 🐛 🤡 🎈 🎁 🎺 🥳 🎊 🍬 👑'],
  ['arcade','80er-Arcade',275,240,1,'🍒 👻 🍓 🐛 👾 🚀 🕹️ 🛸 📼 💾 🎮 🤖'],
- ['italien','Italien',145,140,.85,'🍕 🍝 🍅 🐌 🛵 🕊️ 🫒 🚤 🍦 ⛲ 🍋 🤌'],
+ ['italien','Italien',145,140,.85,'🍕 🍝 🍅 🐌 👨‍🍳 🕊️ 🫒 🚤 🍦 ⛲ 🍋 🤌'],
  ['wueste','Wüste',38,30,.85,'🏺 🌵 🫘 🐍 🐫 🦅 ⛺ 🛶 🕌 🧞 💎 👳'],
  ['maerchen','Zauberwald',280,140,.8,'🍄 🔮 🍎 🐉 🦄 🧚 🎁 🛶 🏰 🐸 ✨ 🧙'],
  ['comic','Comic schwarz-weiß',0,0,0,'💥 💬 ⚡ 🐛 🦸 🦇 📦 🚢 ❓ ❗ 💣 🎩'],
- ['suess','Süßigkeiten',330,350,.9,'🍭 🍬 🍒 🐛 🧸 🎈 🍫 🧁 🍩 🍪 🍨 🎂'],
+ ['suess','Süßigkeiten',330,350,.9,'🍭 🍬 🍒 🐛 🐻 🎈 🍫 🧁 🍩 🍪 🍨 🎂'],
  ['camping','Camping',210,105,.7,'🔥 🌲 🍄 🐛 🦝 🦉 ⛺ 🛶 🔦 🧭 🌭 🥾'],
  ['roboter','Zukunft',185,230,.75,'🔋 ⚙️ 💡 🐛 🤖 🛸 📦 🚀 🔩 🧲 💾 🦾'],
  ['baeckerei','Bäckerei',30,28,.7,'🥨 🥐 🍞 🐛 👩‍🍳 🕊️ 🧺 🛶 🧁 🍰 🍪 🥖'],
  ['polar','Polarwelt',200,195,.6,'🐟 ❄️ 🦐 🪱 🐧 🦅 🧊 🚢 🐻‍❄️ ⛄ 🦭 🧤'],
  ['krimi','Krimi',225,220,.3,'🔍 🕵️ 🗝️ 🐍 🐕 🦉 🧳 🚓 🔦 💎 📰 🎩'],
- ['bahn','Eisenbahn',5,100,.7,'🎫 🚦 🍎 🐛 🚂 🕊️ 🧳 🚃 🔔 🛤️ ⏰ 🧢'],
+ ['bahn','Eisenbahn',5,100,.7,'🎫 🚦 🍎 🐛 🧑‍✈️ 🕊️ 🧳 🚃 🔔 🛤️ ⏰ 🧢'],
  ['wikinger','Wikinger',215,150,.55,'🪓 🛡️ 🍗 🐉 🧔 🦅 🛢️ ⛵ ⚔️ 🔔 🐺 👑'],
  ['safari','Safari',35,48,.9,'🍌 🥥 🌿 🐍 🦁 🦩 🚙 🛶 🦒 🐘 🦓 👒'],
  ['hawaii','Südsee',178,165,1,'🌺 🥥 🍍 🐠 🏄 🦜 🗿 ⛵ 🌴 🐚 🍹 🌋'],
  ['zauberschule','Zauberschule',250,285,.7,'✨ 🔮 🧪 🐍 🧙 🦉 📚 🛶 🪄 🐈‍⬛ 🕯️ 🎩'],
- ['bergwerk','Goldgräber',32,22,.6,'🪙 💎 🥕 🪱 ⛏️ 🦇 🛒 🚂 🪨 🔦 🧨 👷'],
+ ['bergwerk','Goldgräber',32,22,.6,'🪙 💎 🥕 🪱 👷 🦇 🛒 🚂 🪨 🔦 🧨 👷'],
  ['mexiko','Fiesta',15,165,1,'🌮 🌶️ 🥑 🐍 🦙 🦜 🪅 🛶 🌵 🎸 🌽 👒'],
  ['disco','Disco',300,265,1,'🎵 🪩 🍹 🐛 🕺 🎈 📻 🚀 🎤 🎸 🎧 🕶️'],
- ['spielzeug','Spielzeugland',45,210,.95,'🧩 🎲 🍭 🐛 🧸 🪁 🎁 🚂 🪀 🤖 🚗 🎩'],
+ ['spielzeug','Spielzeugland',45,210,.95,'🧩 🎲 🍭 🐛 🐻 🪁 🎁 🚂 🪀 🤖 🚗 🎩'],
  ['eulen','Nachtwald',240,160,.55,'🌰 🍄 🫐 🐛 🦉 🦇 🛖 🛶 🌙 🌲 🦊 ⭐'],
- ['stadt','Großstadt',218,215,.35,'🚕 🚦 🍔 🐀 🛹 🚁 🏢 🚇 🏙️ ☕ 🗽 🧢'],
+ ['stadt','Großstadt',218,215,.35,'🚕 🚦 🍔 🐀 🐈 🚁 🏢 🚇 🏙️ ☕ 🗽 🧢'],
 ];
 const THEMEN=T.map(([id,name,h,g,s,e])=>({id,name,h,g,s,f:e?e.split(' '):[]}));
 const BY=Object.fromEntries(THEMEN.map(t=>[t.id,t]));
