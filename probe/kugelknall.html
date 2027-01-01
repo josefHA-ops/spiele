@@ -41,6 +41,7 @@ h1{margin:0;font-size:30px;line-height:1.05}
 <script src="welten/daten.js"></script>
 <script src="welten/szene.js"></script>
 <script src="kugelknall/level.js"></script>
+<script src="kugelknall/lehre.js"></script>
 <script src="kugelknall/regeln.js"></script>
 <script src="kugelknall/karten.js"></script>
 <script src="kugelknall/feuer.js"></script>
@@ -58,7 +59,8 @@ h1{margin:0;font-size:30px;line-height:1.05}
    Nach ein paar Fehlschüssen rutscht die Decke eine Reihe tiefer. */
 const K=Knall,R=K.R,WB=360,cv=document.getElementById('feld'),cx=cv.getContext('2d');
 const FARBEN=['#e5383b','#ffd23f','#2f7fe0','#3aae4a','#9a4fd0','#eef1f7'],JE_TAG=5,TEMPO=1700,SERIE=3,VIEL=8,FLUG=.8,BRENNT=KnallFeuer.BRENNT;
-let WH=480,sk=1,z=null,raf=0,t0=0,acc=0,zeit=0,flug=null,teile=[],effekte=[],funken=[],ladung=null,wartet=0,winkel=-Math.PI/2,zielt=false,ansage=['',0];
+let WH=480,sk=1,z=null,raf=0,t0=0,acc=0,zeit=0,flug=null,teile=[],effekte=[],funken=[],ladung=null,wartet=0,kam=0,winkel=-Math.PI/2,zielt=false,ansage=['',0];
+const ziel=()=>Math.max(0,z.g.length-K.SICHT),lage=()=>z.decke-kam;   // kam: so viele Reihen sind noch über dem Bild
 const kanone=()=>({x:WB/2,y:WH-30}),grenze=()=>WH-82;   // tiefer darf keine Kugel hängen
 const leiste=document.getElementById('leiste');
 function groesse(){
@@ -66,16 +68,21 @@ function groesse(){
   sk=breit/WB;WH=Math.max(440,frei/sk);if(WH*sk>frei)sk=frei/WH;
   const d=devicePixelRatio||1;cv.width=WB*sk*d;cv.height=WH*sk*d;cv.style.width=WB*sk+'px';cv.style.height=WH*sk+'px';
   cx.setTransform(d*sk,0,0,d*sk,0,0);mal()}
-const zufallsFarbe=()=>{const da=K.farbenDa(z.g);return da.length?da[Math.random()*da.length|0]:0};
+const zieh=andere=>K.zieh(z.g,z.decke-ziel(),andere);
+/* in den Übungsleveln kommen die ersten Kugeln in fester Reihenfolge */
+const naechste=andere=>z.fest.length?z.fest.shift():zieh(andere);
 function neuesLevel(n){
   const sonder=typeof z.jetzt==='string';   // verdiente Spezialkugel mitnehmen
-  z.lv=n;z.g=K.feld(n);z.soll=K.figuren(z.g);z.rest=K.vorrat(n);z.decke=0;z.fehl=0;z.serie=0;
-  z[sonder?'merke':'jetzt']=zufallsFarbe();z.dann=zufallsFarbe();
+  z.lv=n;z.g=K.feld(n);z.soll=K.figuren(z.g);z.rest=K.vorrat(n);z.decke=0;kam=ziel();z.fehl=0;z.serie=0;
+  const u=KnallLehre[n-1],geschenk=[...u&&u.geschenk||[]];
+  z.fest=u?[...u.start].map(c=>'abc'.indexOf(c)):[];
+  z[sonder?'merke':'jetzt']=naechste();z.dann=naechste(z.jetzt);
+  if(geschenk.length){if(!sonder){z.merke=z.jetzt;z.jetzt=geschenk.shift()}z.lohn.push(...geschenk)}
   const a=KnallLevel.art(n);if(a)ansage=[a==='kette'?'Kettenreaktion!':'Große Rettung!',zeit+1.8]}
 function start(stand,ab){
-  ansage=['',0];z=stand||{pkt:ab&&ab.p||0,tot:false};z.lohn??=[];z.serie??=0;
+  ansage=['',0];z=stand||{pkt:ab&&ab.p||0,tot:false};z.lohn??=[];z.serie??=0;z.fest??=[];
   if(!stand)neuesLevel(ab&&ab.lv||1);else if(!K.figuren(z.g))neuesLevel(z.lv);   // gerade geschafft oder Lauf von früher
-  z.tot=false;z.soll||=K.figuren(z.g);flug=null;teile=[];effekte=[];funken=[];ladung=null;wartet=0;winkel=-Math.PI/2;zielt=false;acc=0;wahl(false);anzeigen();groesse();
+  z.tot=false;z.soll||=K.figuren(z.g);kam=ziel();flug=null;teile=[];effekte=[];funken=[];ladung=null;wartet=0;winkel=-Math.PI/2;zielt=false;acc=0;wahl(false);anzeigen();groesse();
   cancelAnimationFrame(raf);t0=performance.now();raf=requestAnimationFrame(tick)}
 /* ---- Spezialkugeln: 5 am Tag ---- */
 const heute=()=>new Date().toLocaleDateString('sv');
@@ -91,12 +98,12 @@ function wahl(an){
   for(const b of leiste.querySelectorAll('[data-art]'))b.hidden=!an;
   document.getElementById('tausch').hidden=document.getElementById('extra').hidden=an;
 }
-function tauschen(){if(!z||z.tot||flug||wartet||!Solo.laeuft||typeof z.jetzt!=='number')return;[z.jetzt,z.dann]=[z.dann,z.jetzt]}
+function tauschen(){if(!z||z.tot||flug||z.dann==null||wartet||!Solo.laeuft||typeof z.jetzt!=='number')return;[z.jetzt,z.dann]=[z.dann,z.jetzt]}
 /* ---- Schießen ---- */
 const begrenzt=w=>Math.max(-Math.PI+.14,Math.min(-.14,w));
-const bahn=w=>{const p=kanone();return K.bahn(z.g,p.x,p.y,w,z.decke).pts};   // Ziellinie
-const trifft=(x,y)=>K.trifft(z.g,x,y,z.decke);
-const nach=()=>{const k=z.dann;z.dann=zufallsFarbe();return k};
+const bahn=w=>{const p=kanone();return K.bahn(z.g,p.x,p.y,w,lage()).pts};   // Ziellinie
+const trifft=(x,y)=>K.trifft(z.g,x,y,lage());
+const nach=()=>{const k=z.dann;z.dann=null;return k};   // die neue wird gezogen, wenn die Kugel gelandet ist
 function schiessen(){
   if(!z||z.tot||flug||wartet||!Solo.laeuft)return;
   const p=kanone();flug={x:p.x,y:p.y,dx:Math.cos(winkel)*6,dy:Math.sin(winkel)*6,weg:0,art:z.jetzt,n:0};
@@ -105,22 +112,22 @@ function schiessen(){
   else z.jetzt=z.merke??nach(),z.merke=null;
 }
 function zeigen(e,brand){   // was geräumt wurde: platzen, fallen, Blitz, Bombe
-  const dazu=(l,faellt)=>l.forEach(([r,s,f])=>{const o=K.ort(r,s,z.decke),frei=f===K.FIGUR;
+  const dazu=(l,faellt)=>l.forEach(([r,s,f])=>{const o=K.ort(r,s,lage()),frei=f===K.FIGUR;
     teile.push({x:o.x,y:o.y,x0:o.x,y0:o.y,f,t:0,frei,faellt:faellt&&!frei,brand:brand&&!faellt&&!frei,vx:(Math.random()-.5)*120,vy:-40})});
   dazu(e.geplatzt,false);dazu(e.gefallen,true);
-  for(const [r,s,art] of e.wirkung)effekte.push({art,t:0,...K.ort(r,s,z.decke)});
+  for(const [r,s,art] of e.wirkung)effekte.push({art,t:0,...K.ort(r,s,lage())});
   z.pkt+=e.geplatzt.length*10+e.gefallen.length*20;
   zaehler();
   z.pkt+=[...e.geplatzt,...e.gefallen].filter(k=>k[2]===K.FIGUR).length*50;
 }
 function gelandet(){
-  const b=flug,wo=K.platz(z.g,b.x,b.y,z.decke),e=K.legen(z.g,wo[0],wo[1],b.art);
+  const b=flug,wo=K.platz(z.g,b.x,b.y,lage()),e=K.legen(z.g,wo[0],wo[1],b.art);
   zeigen(e);danach(b.art,e.geplatzt.length,e.gefallen.length);
 }
 function brennen(){   // Feuerkugel fliegt weiter und räumt, was sie berührt
-  const da=K.beruehrt(z.g,flug.x,flug.y,z.decke).slice(0,BRENNT-flug.n);
+  const da=K.beruehrt(z.g,flug.x,flug.y,lage()).slice(0,BRENNT-flug.n);
   if(da.length){const e=K.raeumen(z.g,da);flug.n+=da.length;zeigen(e,true)}
-  if(flug.n>=BRENNT||flug.y<=R+z.decke*K.HOCH)danach('feuer',flug.n,0);
+  if(flug.n>=BRENNT||flug.y<=R+Math.max(0,lage())*K.HOCH)danach('feuer',flug.n,0);
 }
 function danach(art,geplatzt,gefallen){
   flug=null;
@@ -134,9 +141,10 @@ function danach(art,geplatzt,gefallen){
     if(gefallen>=VIEL&&z.lv>=KnallKarten.AB.bunt){lade('bunt');ansage=['Regenbogen!',zeit+1.2]}
   }else if(!geplatzt&&++z.fehl>=K.stufe(z.lv).bis){z.fehl=0;z.decke++}
   /* Farben, die es nicht mehr gibt, kommen auch nicht mehr nach */
-  const da=K.farbenDa(z.g);for(const k of ['jetzt','dann','merke'])if(typeof z[k]==='number'&&!da.includes(z[k]))z[k]=zufallsFarbe();
+  const da=K.farbenDa(z.g);for(const k of ['jetzt','merke','dann'])if(typeof z[k]==='number'&&!da.includes(z[k]))z[k]=zieh();
+  if(z.dann==null)z.dann=naechste(typeof z.jetzt==='number'?z.jetzt:z.merke);
   anzeigen();
-  const unten=z.g.length>0&&K.ort(z.g.length-1,0,z.decke).y+R>grenze(),leer=z.rest<=0&&typeof z.jetzt==='number';
+  const unten=z.g.length>0&&K.ort(z.g.length-1,0,z.decke-ziel()).y+R>grenze(),leer=z.rest<=0&&typeof z.jetzt==='number';
   if(unten||leer){z.tot=true;Solo.tot(z.pkt);const warum=unten?'Unten angekommen':'Keine Kugeln mehr';
     Solo.ereignis(`${warum} – Level ${z.lv}`);ansage=[warum,zeit+3];setTimeout(()=>Solo.ende(z.pkt),Solo.viel?1200:300)}
 }
@@ -151,6 +159,7 @@ function fliegen(dt){
 function schritt(dt){
   zeit+=dt;
   if(flug)fliegen(dt);
+  else if(!wartet){const d=ziel()-kam;kam+=Math.abs(d)<.02?d:d*Math.min(1,dt*5)}   // nachrutschen
   if(wartet&&zeit>wartet){wartet=0;neuesLevel(z.lv);anzeigen()}
   for(const f of funken)f.t+=dt;funken=funken.filter(f=>f.t<.4);
   if(ladung!=null&&zeit-ladung>KnallFeuer.LADEN)ladung=null;
@@ -213,25 +222,28 @@ function schrift(t,x,y,g){cx.font=`700 ${g}px Atkinson Hyperlegible Next,system-
   cx.lineWidth=5;cx.strokeStyle='#000000a0';cx.strokeText(t,x,y);cx.fillStyle='#fff';cx.fillText(t,x,y)}
 function mal(){
   hinten();if(!z)return;
-  if(z.decke){cx.fillStyle='#4a3a2a';cx.fillRect(0,0,WB,z.decke*K.HOCH);cx.fillStyle='#ffd54a';cx.fillRect(0,z.decke*K.HOCH-4,WB,4)}
-  z.g.forEach((zeile,r)=>zeile.forEach((f,s)=>{if(f==null)return;const o=K.ort(r,s,z.decke);kugel(o.x,o.y,f)}));
+  if(lage()>0){const h=lage()*K.HOCH;cx.fillStyle='#4a3a2a';cx.fillRect(0,0,WB,h);cx.fillStyle='#ffd54a';cx.fillRect(0,h-4,WB,4)}
+  z.g.forEach((zeile,r)=>zeile.forEach((f,s)=>{if(f==null)return;const o=K.ort(r,s,lage());kugel(o.x,o.y,f)}));
+  /* Figuren, die noch über dem Bild warten */
+  const droben=z.g.reduce((n,zeile,r)=>n+(K.ort(r,0,lage()).y<0?zeile.filter(f=>f===K.FIGUR).length:0),0);
+  if(droben){cx.fillStyle='#000000b0';cx.beginPath();cx.roundRect(WB/2-42,3,84,28,14);cx.fill();schrift('▲ '+droben,WB/2-14,24,17);figur(WB/2+20,17,24)}
   cx.setLineDash([8,8]);cx.strokeStyle='#ffffff90';cx.lineWidth=2;cx.beginPath();cx.moveTo(0,grenze());cx.lineTo(WB,grenze());cx.stroke();cx.setLineDash([]);
   effekte.forEach(wirkung);
   for(const p of teile){if(p.brand)KnallFeuer.verbrennt(cx,p,(x,y,r)=>kugel(x,y,p.f,r));else if(p.frei)figur(p.x,p.y,R*1.5+Math.sin(Math.min(1,p.t/FLUG)*Math.PI)*22);else if(p.faellt)kugel(p.x,p.y,p.f<0?0:p.f);else{cx.globalAlpha=1-p.t/.28;kugel(p.x,p.y,p.f<0?'bunt':p.f,R+p.t*50);cx.globalAlpha=1}}
   const k=kanone();
-  if(zielt&&!flug&&!z.tot&&z.jetzt==='feuer')KnallFeuer.ziel(cx,z.g,k,winkel,z.decke,zeit);
+  if(zielt&&!flug&&!z.tot&&z.jetzt==='feuer')KnallFeuer.ziel(cx,z.g,k,winkel,lage(),zeit);
   else if(zielt&&!flug&&!z.tot)for(const [x,y] of bahn(winkel)){cx.fillStyle='#fff';cx.beginPath();cx.arc(x,y,2.6,0,7);cx.fill();cx.strokeStyle='#00000080';cx.lineWidth=1;cx.stroke()}
   for(const f of funken)KnallFeuer.glut(cx,f.x,f.y,R*.55*(1-f.t/.4),zeit);
   if(flug){if(flug.art==='feuer')KnallFeuer.glut(cx,flug.x,flug.y,R,zeit);kugel(flug.x,flug.y,flug.art);if(flug.art==='feuer')KnallFeuer.lodern(cx,flug.x,flug.y,R,zeit)}
   const geladen=z.jetzt==='feuer'&&(ladung==null||zeit-ladung>.55);
   if(geladen)KnallFeuer.glut(cx,k.x,k.y,R*1.2,zeit);
   kugel(k.x,k.y,ladung!=null&&zeit-ladung<.55?z.merke??z.jetzt:z.jetzt,geladen?R*1.2:R);
-  if(geladen)KnallFeuer.lodern(cx,k.x,k.y,R*1.2,zeit);kugel(k.x+58,k.y+6,z.dann,12);
+  if(geladen)KnallFeuer.lodern(cx,k.x,k.y,R*1.2,zeit);z.dann!=null&&kugel(k.x+58,k.y+6,z.dann,12);
   figur(k.x-56,k.y,40);
   /* Serie: nach drei Treffern hintereinander brennt die nächste Kugel */
   for(let i=0;z.lv>=KnallKarten.AB.feuer&&i<SERIE;i++){cx.globalAlpha=i<z.serie?1:.3;zeichen('🔥',k.x-70+i*14,k.y-30,13)}cx.globalAlpha=1;
   /* wie viele Fehlschüsse noch, bis die Decke rutscht */
-  const bis=K.stufe(z.lv).bis;for(let i=0;i<bis-z.fehl;i++){cx.fillStyle='#fff';cx.beginPath();cx.arc(WB-12-i*9,k.y+2,3,0,7);cx.fill();cx.strokeStyle='#000';cx.lineWidth=1;cx.stroke()}
+  const bis=K.stufe(z.lv).bis;if(bis<20)for(let i=0;i<bis-z.fehl;i++){cx.fillStyle='#fff';cx.beginPath();cx.arc(WB-12-i*9,k.y+2,3,0,7);cx.fill();cx.strokeStyle='#000';cx.lineWidth=1;cx.stroke()}
   schrift(z.pkt,46,k.y+6,20);
   schrift(Math.max(0,z.rest),WB-44,k.y-8,28);schrift('Kugeln',WB-44,k.y+20,12);
   if(ladung!=null)KnallFeuer.laden(cx,[0,1,2].map(i=>[k.x-70+i*14,k.y-30]),k,zeit-ladung);

@@ -1,13 +1,13 @@
 /* Kugelknall: beim ersten Mal ein kleines Bild mit wenigen Wörtern (Josef 1.1.2027: niemand liest die Regeln).
    Je Handy einmal (localStorage 'kugelknall:gesehen'); Antippen schließt. Neues kommt nach und nach, siehe AB. */
 (G=>{
-const AB={bombe:3,feuer:4,blitz:5,bunt:6},KEY='kugelknall:gesehen';
+const AB={bombe:3,feuer:6,blitz:7,bunt:9},KEY='kugelknall:gesehen';
 const hat=(z,von,bis)=>z.g.some(r=>r.some(f=>f>=von&&f<bis));
 const LISTE=[
   {id:'figur',text:['Befreie die Figuren!','Triff direkt daneben.'],wenn:z=>hat(z,30,31)},
   {id:'bombe',text:['Bombe','knallt alles rundherum weg'],wenn:z=>hat(z,20,30)},
-  {id:'feuer',text:['3 Treffer nacheinander','= Feuerkugel'],wenn:z=>z.lv>=AB.feuer},
   {id:'feuerda',text:['Deine Feuerkugel!','brennt sich durch 7 Kugeln'],wenn:z=>[z.jetzt,z.merke,...z.lohn].includes('feuer'),film:true},
+  {id:'feuer',text:['3 Treffer nacheinander','= Feuerkugel'],wenn:z=>z.lv>=AB.feuer},
   {id:'blitz',text:['Blitz','räumt die ganze Reihe'],wenn:z=>hat(z,10,20)},
   {id:'bunt',text:['Regenbogen','passt zu jeder Farbe'],wenn:z=>[z.jetzt,z.merke,...z.lohn].includes('bunt')},
 ];

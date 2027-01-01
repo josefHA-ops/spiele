@@ -98,9 +98,9 @@
       ls.set('regeln-kniffel', { modus: 'digital', tipps: true });
       const u = setInterval(() => { const b = document.querySelector('#ablauf .los'); if (b) { clearInterval(u); b.click() } }, 100); setTimeout(() => clearInterval(u), 8000);
     },
-    /* Kugelknall: Level 5 „Kettenreaktion“, die Seite baut das leere Feld selbst auf */
+    /* Kugelknall: Level 15 „Kettenreaktion“, die Seite baut das leere Feld selbst auf */
     'kugelknall-5'() {
-      ls.set('solo-lauf:kugelknall', { id: 'lage' + Date.now().toString(36), level: 5, punkte: 0, stand: { lv: 5, pkt: 0, g: [], tot: false }, t: Date.now() });
+      ls.set('solo-lauf:kugelknall', { id: 'lage' + Date.now().toString(36), level: 15, punkte: 0, stand: { lv: 15, pkt: 0, g: [], tot: false }, t: Date.now() });
     }
   };
   if (LAGEN[lage]) LAGEN[lage](); else console.warn('Unbekannte Lage', lage);

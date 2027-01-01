@@ -18,18 +18,18 @@ const MUSTER=[   // mindestens zwei Figuren ganz oben: die fallen nicht von selb
 ];
 const KETTE=['T###TT###T','#########','##########','##T###T##','##########','#########','.########.'];
 const RETTUNG=['T##T##T##T','#########','#T##TT##T#','#########','##T####T##','#########','.###..###.'];
-/* Kugeln je Level: mit einem Computer-Spieler nachgerechnet, am Anfang großzügig, später knapp */
-const KUGELN=[10,14,13,12,17,14,15,18,11,16,18,15,16,15,16,17,19,15,17,18,17,18,18,19,18,19,20,21,18,19,19,21,20,21,14,22,18,18,17,19];
+/* Kugeln je Level ab 11: mit einem Computer-Spieler nachgerechnet (1–10 sind Übungslevel, lehre.js) */
+const KUGELN=[30,30,30,30,30,30,30,30,30,30,25,22,18,22,15,24,23,22,32,32,38,47,31,32,28,35,35,32,35,44,37,33,44,48,39,51,53,47,42,41];
 /* Mischung je Level, so ausgesucht, dass keins nach drei Schüssen vorbei ist */
 const SAAT=[4,8,19,9,8,3,10,5,12,12,13,6,13,1,19,3,21,16,15,4,3,15,18,6,5,0,21,14,6,11,5,14,11,3,15,1,9,7,2,7];
 const HOECHST=40;   // danach kommen 21 bis 40 immer wieder
 const nr=n=>n<=HOECHST?n:21+(n-1)%20;
-const art=n=>n%5?'':n%10?'kette':'rettung';
+const art=n=>n<=10||n%5?'':n%10?'kette':'rettung';
 function muster(n){
   n=nr(n);if(art(n))return art(n)==='kette'?KETTE:RETTUNG;
-  const i=n-1-Math.floor(n/5),m=MUSTER[i%MUSTER.length],rund=i>=MUSTER.length;   // Besondere zählen nicht mit
+  const i=n-11-(Math.floor(n/5)-2),m=MUSTER[i%MUSTER.length],rund=i>=MUSTER.length;   // Besondere zählen nicht mit
   const um=rund?m.map(z=>[...z].reverse().join('')):m;   // zweite Runde: gespiegelt und dicker
-  return rund&&um.length<8||i&&um.length<7?[um[0],'#########','##########',...um.slice(1)]:um;
+  return rund&&um.length<8||um.length<7?[um[0],'#########','##########',...um.slice(1)]:um;
 }
 G.KnallLevel={MUSTER,KETTE,RETTUNG,KUGELN,SAAT,nr,art,muster};
 })(typeof window!=='undefined'?window:globalThis);

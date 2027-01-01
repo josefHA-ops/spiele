@@ -11,22 +11,53 @@ const nachbarn=(r,s)=>{const v=r%2?0:-1;
   return[[r,s-1],[r,s+1],[r-1,s+v],[r-1,s+v+1],[r+1,s+v],[r+1,s+v+1]].filter(([a,b])=>a>=0&&b>=0&&b<breit(a))};
 function zufall(saat){let a=saat*2654435761>>>0;return()=>{a=a+0x6D2B79F5>>>0;let t=Math.imul(a^a>>>15,1|a);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296}}
 /* Schwerer durch mehr Farben, dickere Muster, weniger Kugeln und eine Decke, die schneller rutscht (Josef 1.1.2027) */
-const stufe=n=>({farben:Math.min(6,3+Math.floor((n-1)/4)),bis:Math.max(5,8-Math.floor((n-1)/5))});
-const vorrat=n=>L.KUGELN[L.nr(n)-1];
+const LEHRE=G.KnallLehre,lehre=n=>LEHRE[n-1];   // kugelknall/lehre.js: Level 1–10 zum Üben, ohne rutschende Decke
+const stufe=n=>lehre(n)?{farben:3,bis:99}:{farben:Math.min(6,4+Math.floor((n-11)/6)),bis:Math.max(5,8-Math.floor((n-1)/7))};
+const vorrat=n=>lehre(n)?30:L.KUGELN[L.nr(n)-1];
+/* Hohe Level (Josef 1.1.2027): man sieht die unteren SICHT Reihen, von oben rutscht der Rest nach */
+const SICHT=9;
+const versatz=(g,decke)=>decke-Math.max(0,g.length-SICHT);
+const voll=anzahl=>Array.from({length:anzahl},(_,i)=>'#'.repeat(i%2?10:9));   // gemischte Reihen, beginnt mit 9
+const zusatz=n=>n<=10?0:Math.min(12,6+2*Math.floor((n-11)/8));
+function muster(n){
+  const u=lehre(n);if(u)return u.muster||[u.oben,...voll(u.voll),...u.unten];
+  const m=L.muster(L.nr(n));return[m[0],...voll(zusatz(n)),...m.slice(1)];
+}
 function feld(n){
-  n=L.nr(n);const {farben}=stufe(n),z=zufall(n+(L.SAAT[n-1]||0)*100),g=[],frei=[];
-  const los=[...Array(farben).keys()];for(let i=farben-1;i>0;i--){const j=z()*(i+1)|0;[los[i],los[j]]=[los[j],los[i]]}
-  L.muster(n).forEach((zeile,r)=>{g.push([]);[...zeile].forEach((c,s)=>{
+  const u=lehre(n);if(!u)n=L.nr(n);
+  const {farben}=stufe(n),z=zufall(n+(u?0:(L.SAAT[n-1]||0)*100)),g=[],frei=[];
+  const los=[...Array(farben).keys()];if(!u)for(let i=farben-1;i>0;i--){const j=z()*(i+1)|0;[los[i],los[j]]=[los[j],los[i]]}
+  muster(n).forEach((zeile,r)=>{g.push([]);[...zeile].forEach((c,s)=>{
     if(c==='.')return g[r].push(null);if(c==='T')return g[r].push(FIGUR);
+    if('XYZ'.includes(c))return g[r].push(10+'XYZ'.indexOf(c));if('ABC'.includes(c))return g[r].push(20+'ABC'.indexOf(c));
     if(c!=='#')return g[r].push(los['abc'.indexOf(c)%farben]);
     const da=nachbarn(r,s).map(([a,b])=>g[a]&&g[a][b]).filter(f=>farbe(f)>=0);
-    g[r].push(da.length&&z()<.4?farbe(da[z()*da.length|0]):z()*farben|0);if(r>1)frei.push([r,s]);   // ganz oben nicht, sonst fiele mit einem Blitz alles
+    /* kleine Gruppen, sonst räumt ein einziger Schuss das halbe Feld */
+    let f=da.length&&z()<.35?farbe(da[z()*da.length|0]):z()*farben|0;
+    for(let i=0;i<farben;i++){g[r][s]=f;if(gruppe(g,r,s,f).length<=3)break;f=(f+1)%farben}
+    g[r][s]=f;if(r>1)frei.push([r,s]);   // ganz oben nicht, sonst fiele mit einem Blitz alles
   })});
-  /* Kugeln mit Wirkung: ab und zu (Josef 1.1.2027), nur bei der Kettenreaktion viele */
-  /* erst nach und nach: Bombe ab Level 3, Blitz ab Level 5 */
-  for(let i=L.art(n)==='kette'?9:n<3?0:1+(z()<.5);i>0&&frei.length;i--){
-    const [r,s]=frei.splice(z()*frei.length|0,1)[0];g[r][s]+=z()<.5&&n>=5?10:20}
+  /* Kugeln mit Wirkung in den späteren Leveln: ab und zu, nur bei der Kettenreaktion viele */
+  for(let i=u?0:L.art(n)==='kette'?12:2+(z()<.5);i>0&&frei.length;i--){
+    const [r,s]=frei.splice(z()*frei.length|0,1)[0];g[r][s]+=z()<.5?10:20}
   return g;
+}
+/* Farben, mit denen man jetzt etwas platzen lassen kann */
+function passend(g,decke){
+  const plaetze=new Map(),da=[];
+  for(let w=-3;w<-.14;w+=.045){const e=bahn(g,SPALTEN*R,450,w,decke),p=platz(g,e.x,e.y,decke);if(p)plaetze.set(p.join(),p)}
+  for(const f of farbenDa(g))for(const [r,s] of plaetze.values()){
+    const neu=!g[r];if(neu)g[r]=Array(breit(r)).fill(null);
+    g[r][s]=f;const n=gruppe(g,r,s,f).length;g[r][s]=null;if(neu)g.length=r;
+    if(n>=3){da.push(f);break}}
+  return da;
+}
+/* Nächste Kugel (Josef 1.1.2027: nicht ewig auf die richtige Farbe warten): passt die in der Kanone (andere) nicht,
+   passt die neue sicher, sonst passt sie meistens */
+function zieh(g,decke,andere,zufall=Math.random){
+  const alle=farbenDa(g);if(!alle.length)return 0;
+  const gut=passend(g,decke),l=gut.length&&(!gut.includes(andere)||zufall()<.75)?gut:alle;
+  return l[zufall()*l.length|0];
 }
 const figuren=g=>g.flat().filter(f=>f===FIGUR).length;
 const wert=(g,r,s)=>g[r]?g[r][s]??null:null;
@@ -92,5 +123,5 @@ function bahn(g,x,y,w,decke){
   return{pts,x,y};
 }
 const farbenDa=g=>[...new Set(g.flat().map(farbe).filter(f=>f>=0))];
-G.Knall={FIGUR,farbe,figuren,raeumen,beruehrt,R,HOCH,SPALTEN,breit,ort,nachbarn,stufe,feld,gruppe,haengend,platz,legen,farbenDa,zufall,trifft,bahn,vorrat};
+G.Knall={SICHT,versatz,muster,passend,zieh,FIGUR,farbe,figuren,raeumen,beruehrt,R,HOCH,SPALTEN,breit,ort,nachbarn,stufe,feld,gruppe,haengend,platz,legen,farbenDa,zufall,trifft,bahn,vorrat};
 })(typeof window!=='undefined'?window:globalThis);

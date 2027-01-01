@@ -1,13 +1,13 @@
 [
  {
-  "id": "kugelknall-6",
-  "titel": "Kugelknall: Feuerkugel sichtbar",
-  "text": "Beim ersten Mal erklärt ein kleiner Film die Feuerkugel. Die Flammen fliegen in die Kanone, beim Zielen siehst du, welche Kugeln verbrennen, und im Flug brennt sie sichtbar durch. Versteht man es jetzt?",
+  "id": "kugelknall-7",
+  "titel": "Kugelknall: 10 Übungslevel, hohe Level, zielen",
+  "text": "Level 1–10 zeigen Bombe, Feuerkugel, Blitz und Regenbogen zum Ausprobieren. Die Level sind höher und rutschen von oben nach, die nächste Kugel passt meistens. Vorher einmal „Testversion beenden“, dann fängst du bei Level 1 an.",
   "seite": "kugelknall.html"
  },
  {
-  "id": "kugelknall-kette-1",
-  "titel": "Kugelknall: Level 5, Kettenreaktion",
+  "id": "kugelknall-kette-2",
+  "titel": "Kugelknall: Level 15, Kettenreaktion",
   "text": "Hier stecken viele Blitze und Bomben im Feld. Auf „Weiterspielen“ tippen.",
   "seite": "kugelknall.html?lage=kugelknall-5"
  },
