@@ -53,6 +53,7 @@ const zufall=()=>THEMEN[Math.floor(Math.random()*THEMEN.length)].id;
 const ziehen=()=>{const w=ls.get('themenwahl');return BY[w]?w:zufall()};
 function waehle(){
   if(!spielseite)return 'alm';
+  if(BY[window.THEMA_FEST])return window.THEMA_FEST;   // Seite mit eigener Welt (Looping-Flitzer)
   const t=ls.get('thema-tisch');
   if(t&&t.seite===seite&&BY[t.thema]&&ls.get('tisch'))return t.thema;
   const w=ls.get('themenwahl');if(BY[w])return w;

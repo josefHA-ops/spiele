@@ -1,35 +1,60 @@
-/* Looping-Flitzer: die Strecken. Bausteine: flach(Länge) · rampe(Länge, Höhe: + = rauf) · huegel(Länge, Höhe) · wellen(Anzahl, Länge, Höhe)
-   · luecke(Länge) · loop(Radius) · punkt() = Wiedereinstieg nach einem Sturz. zeit = Sekunden für den Zeit-Stern (mit fahrt.js gemessen). */
+/* Looping-Flitzer: die Strecken, je Welt 5 mit rund 60 Sekunden und 3 Zwischenspeichern (punkt). zeit = Sekunden für den Zeit-Stern.
+   Bausteine unten in T. Prüfen, ob alles zu schaffen ist: tests/lf_fahrt.js (Werkzeug-Ordner der Spiele-App). */
 (G=>{
 function bau(teile){
-  let x=0,y=0,lauf=[[-200,0],[0,0]];const boden=[lauf],loops=[],punkte=[{x:60,y:0}];
+  let x=0,y=0,lauf=[[-300,0],[0,0]];
+  const s={boden:[lauf],loops:[],punkte:[{x:60,y:0}],turbos:[],wippen:[],bretter:[],steine:[],saltos:[]};
   const p=(nx,ny)=>{x=nx;y=ny;lauf.push([x,y])};
   const weich=(L,h,f)=>{const x0=x,y0=y,n=Math.ceil(L/20);for(let i=1;i<=n;i++)p(x0+L*i/n,y0-h*f(i/n))};
+  const neuerLauf=()=>{lauf=[[x,y]];s.boden.push(lauf)};
   const T={
     flach:L=>p(x+L,y),
     rampe:(L,h)=>weich(L,h,t=>(1-Math.cos(Math.PI*t))/2),
     schanze:(L,h)=>weich(L,h,t=>t*t),
     huegel:(L,h)=>weich(L,h,t=>(1-Math.cos(2*Math.PI*t))/2),
     wellen:(n,L,h)=>{for(let i=0;i<n;i++)T.huegel(L,h)},
-    luecke:L=>{x+=L;lauf=[[x,y]];boden.push(lauf)},
-    loop:r=>{T.flach(r+20);loops.push({x,y,r});T.flach(r+40)},
-    punkt:()=>punkte.push({x:x-30,y})
+    luecke:L=>{x+=L;neuerLauf()},
+    loop:r=>{T.flach(r+60);s.loops.push({x,y,r});T.flach(r+80)},
+    turbo:L=>{s.turbos.push({x,x2:x+L,y});T.flach(L)},
+    wippe:h=>{T.flach(120);s.wippen.push({x:x+150,y,halb:150,h});T.flach(420)},
+    bruecke:n=>{for(let i=0;i<n;i++)s.bretter.push({x:x+i*44,y,b:44});x+=n*44;neuerLauf()},
+    stein:v=>s.steine.push({ab:x,v}),
+    salto:()=>{T.turbo(160);T.flach(60);s.saltos.push({x:x+90,y});T.schanze(200,95);y+=95;neuerLauf();T.flach(900)},
+    punkt:()=>{T.flach(200);s.punkte.push({x:x-150,y});T.flach(100)}
   };
   for(const [n,...a] of teile)T[n](...a);
-  const ziel=x+80;T.flach(500);
-  return{boden,loops,punkte,ziel};
+  s.ziel=x+80;T.flach(600);
+  return s;
 }
-const S=[
- {name:'Erste Fahrt',zeit:5,t:[['flach',500],['huegel',300,50],['flach',200],['rampe',300,80],['flach',200],['rampe',300,-80],['flach',300]]},
- {name:'Buckelpiste',zeit:7,t:[['flach',300],['wellen',4,220,35],['flach',200],['huegel',360,90],['flach',200],['punkt'],['wellen',3,180,30],['flach',300]]},
- {name:'Erster Sprung',zeit:6,t:[['flach',600],['schanze',160,40],['luecke',90],['flach',500],['punkt'],['huegel',300,70],['flach',200],['schanze',160,45],['luecke',120],['flach',500]]},
- {name:'Erster Looping',zeit:6,t:[['flach',700],['loop',80],['flach',300],['punkt'],['wellen',2,240,40],['flach',400]]},
- {name:'Bergauf',zeit:8,t:[['flach',300],['rampe',400,150],['flach',200],['punkt'],['rampe',300,100],['flach',150],['rampe',500,-250],['flach',400],['loop',80],['flach',300]]},
- {name:'Weitsprung',zeit:6,t:[['rampe',400,-140],['flach',300],['schanze',200,60],['luecke',180],['flach',500],['punkt'],['schanze',180,55],['luecke',160],['rampe',300,-60],['flach',400]]},
- {name:'Doppel-Looping',zeit:7,t:[['flach',700],['loop',80],['flach',200],['loop',90],['flach',300],['punkt'],['huegel',300,80],['flach',300]]},
- {name:'Treppen',zeit:7,t:[['flach',400],['schanze',120,30],['luecke',80],['flach',260],['schanze',120,30],['luecke',90],['flach',260],['punkt'],['schanze',120,30],['luecke',100],['flach',300],['wellen',3,200,45],['flach',300]]},
- {name:'Schlucht',zeit:8,t:[['flach',700],['loop',85],['flach',300],['punkt'],['schanze',200,60],['luecke',220],['flach',600],['punkt'],['wellen',4,190,40],['flach',300]]},
- {name:'Meisterstück',zeit:12,t:[['rampe',400,-100],['flach',400],['loop',90],['flach',300],['punkt'],['schanze',180,55],['luecke',200],['flach',500],['punkt'],['wellen',3,200,50],['flach',600],['loop',80],['flach',200],['schanze',160,40],['luecke',120],['flach',400]]},
-];
-G.Strecken={zahl:S.length,info:i=>S[i],bau:i=>bau(S[i].t)};
+/* Wiederkehrende Stücke */
+const hopser=(h,w)=>[['flach',380],['schanze',160,h],['luecke',w],['flach',420]];
+const huegel=(n,h)=>[['flach',200],['wellen',n,320,h],['flach',200]];
+const berg=h=>[['flach',200],['rampe',500,h],['flach',250],['rampe',600,-h],['flach',200]];
+const tal=h=>[['flach',200],['rampe',450,-h],['flach',200],['rampe',550,h],['flach',200]];
+const looping=r=>[['flach',200],['turbo',200],['flach',250],['loop',r],['flach',200]];
+const steinjagd=v=>[['flach',400],['stein',v],['wellen',3,300,35],['turbo',180],['rampe',500,-80],['flach',300],['rampe',500,80],['flach',300]];
+const salto=()=>[['flach',200],['salto'],['flach',200]];
+const wippe=h=>[['flach',150],['wippe',h],['flach',150]];
+const bruecke=n=>[['flach',300],['bruecke',n],['flach',300]];
+const punkt=[['punkt']];
+const W=[{id:'dschungel',name:'Dschungel',strecken:[
+ {name:'Lianenpfad',zeit:72,t:[huegel(3,40),berg(90),bruecke(5),huegel(2,60),punkt,hopser(35,80),tal(100),wippe(45),huegel(4,35),punkt,
+   salto(),huegel(3,50),bruecke(6),berg(120),punkt,looping(90),huegel(3,60),hopser(40,110),tal(80),huegel(3,40),berg(100),huegel(3,45)]},
+ {name:'Affenbrücke',zeit:70,t:[bruecke(7),huegel(3,50),hopser(40,110),berg(130),punkt,wippe(50),bruecke(9),tal(120),looping(90),punkt,
+   huegel(4,55),hopser(45,140),salto(),bruecke(8),punkt,steinjagd(250),wippe(45),huegel(3,60),berg(110),bruecke(6),huegel(2,50)]},
+ {name:'Rollender Fels',zeit:71,t:[huegel(2,50),steinjagd(270),hopser(45,130),punkt,looping(90),steinjagd(290),bruecke(8),punkt,
+   salto(),wippe(55),tal(130),steinjagd(300),punkt,berg(150),hopser(50,160),looping(100),bruecke(7),huegel(4,55),salto()]},
+ {name:'Tempelruine',zeit:66,t:[looping(90),wippe(55),hopser(45,150),hopser(45,150),punkt,salto(),looping(100),bruecke(10),huegel(3,70),punkt,
+   wippe(55),wippe(60),steinjagd(310),hopser(50,170),punkt,looping(90),['loop',100],salto(),tal(150),bruecke(9),huegel(3,65)]},
+ {name:'Tigersprung',zeit:76,t:[hopser(50,170),bruecke(10),salto(),berg(170),punkt,steinjagd(330),looping(100),hopser(55,200),wippe(60),punkt,
+   huegel(4,70),salto(),bruecke(12),steinjagd(320),punkt,looping(90),['loop',100],hopser(55,210),hopser(55,210),tal(160),salto()]},
+]}];
+/* je Abschnitt noch ein Stück dazu, damit eine Fahrt rund 60 Sekunden dauert */
+const MEHR=[[huegel(4,45),bruecke(5)],[berg(120),huegel(3,60)],[tal(110),huegel(4,50)],[huegel(3,55),berg(110)],[huegel(4,60),tal(120)]];
+for(const w of W)w.strecken.forEach((st,i)=>{
+  let n=0;const t=[];
+  for(const a of st.t){if(a===punkt)t.push(...MEHR[i][n++%2]);t.push(a)}
+  st.t=t.flatMap(a=>typeof a[0]==='string'?[a]:a);
+});
+G.Strecken={welten:W,bau:(w,i)=>bau(W[w].strecken[i].t),info:(w,i)=>W[w].strecken[i]};
 })(typeof window!=='undefined'?window:globalThis);

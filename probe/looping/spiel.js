@@ -1,28 +1,51 @@
-/* Looping-Flitzer: Auswahl, Fahrt, Steuerung, Sterne und der eigene Geist. Erste Fassung für die Testversion (ohne Bestenliste). */
+/* Looping-Flitzer: Auswahl, Start mit Bestenliste und Geist, Fahrt mit 5 Leben, Sterne. Erste Fassung für die Testversion. */
 (()=>{
-const $=s=>document.querySelector(s),cv=$('#feld'),cx=cv.getContext('2d');if(window.Themen)Themen.canvas(cx);
+const $=s=>document.querySelector(s),cv=$('#feld'),cx=cv.getContext('2d');
 const ls={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const alleOffen=!!window.Testversion;   // Testversion: alle Strecken offen (ihr Speicher wird beim Beenden geleert)
-let nr=0,z=null,s=null,laeuft=false,raf=0,alt=0,rest=0,spur=[],geist=null,kam=null,schritte=0,neigung=0;
+const W=0,welt=Strecken.welten[W],kennung=i=>welt.id+'-'+(i+1);
+let nr=0,z=null,s=null,laeuft=false,raf=0,alt=0,rest=0,spur=[],geist=null,geistWahl=null,kam=null,schritte=0,neigung=0,ansage=['',0],endeT=0;
 const taste={gas:false,bremse:false,vor:false,zurueck:false};
-let opt=ls.get('looping:opt')||{neigen:false,geist:true};
-const stand=()=>ls.get('looping:stand')||{};
+let opt=ls.get('looping:opt')||{neigen:false};
+const stand=()=>ls.get('looping:welt:'+welt.id)||{};
 const sek=t=>t.toFixed(1).replace('.',',')+' s';
 const sterne=n=>'★'.repeat(n)+'<i>'+'★'.repeat(3-n)+'</i>';
-const zahlSterne=(e,i)=>e?[true,e.zeit<=Strecken.info(i).zeit,e.sauber].filter(Boolean).length:0;
+const zahlSterne=(e,i)=>e?[true,e.zeit<=welt.strecken[i].zeit,e.sauber].filter(Boolean).length:0;
+const text=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const zeige=id=>{for(const m of ['wahl','start','fahrt'])$('#'+m).hidden=m!==id};
+const halt=()=>{laeuft=false;cancelAnimationFrame(raf);clearTimeout(endeT)};
 
 function auswahl(){
-  laeuft=false;cancelAnimationFrame(raf);const st=stand();
-  $('#fahrt').hidden=true;$('#ende').hidden=true;$('#wahl').hidden=false;
-  $('#liste').innerHTML=[...Array(Strecken.zahl).keys()].map(i=>{const offen=alleOffen||!i||st[i-1];
-    return`<button data-n="${i}" ${offen?'':'disabled'}><b>${offen?i+1:'🔒'}</b><span>${sterne(zahlSterne(st[i],i))}</span></button>`}).join('');
-  $('#summe').textContent=`★ ${Object.entries(st).reduce((a,[i,e])=>a+zahlSterne(e,+i),0)} von ${Strecken.zahl*3}`;
-  $('#o-neigen').textContent=opt.neigen?'📱 Neigen':'👆 Tasten';$('#o-geist').textContent=opt.geist?'👻 Geist: an':'👻 Geist: aus';
+  halt();const st=stand();zeige('wahl');$('#ende').hidden=true;
+  $('#welt').textContent='🌴 '+welt.name;
+  $('#liste').innerHTML=welt.strecken.map((x,i)=>{const offen=alleOffen||!i||st[i-1];
+    return`<button data-n="${i}" ${offen?'':'disabled'}><b>${offen?i+1:'🔒'}</b><em>${x.name}</em><span class="gross klein">${sterne(zahlSterne(st[i],i))}</span></button>`}).join('');
+  $('#summe').textContent=`★ ${Object.entries(st).reduce((a,[i,e])=>a+zahlSterne(e,+i),0)} von ${welt.strecken.length*3}`;
+  $('#o-neigen').textContent=opt.neigen?'📱 Steuern: Neigen':'👆 Steuern: Tasten';
+}
+/* Vor dem Start: Bestzeiten dieser Strecke, ein Tipp wählt den Geist */
+let zeiten=[];
+function vorStart(i){
+  halt();nr=i;zeige('start');zeiten=[];geistWahl=null;
+  $('#s-name').textContent=`${i+1}. ${welt.strecken[i].name}`;
+  $('#s-info').innerHTML=`Stern für die Zeit: unter <b>${welt.strecken[i].zeit} s</b><br>${Physik.LEBEN} Leben · 3 Fahnen zum Wiedereinstieg`;
+  const eigen=ls.get('looping:geist:'+kennung(i));if(eigen){zeiten=[{ich:true,name:'Ich',zeit:eigen.zeit,spur:eigen.spur}];geistWahl=zeiten[0]}
+  liste();
+  if(window.LfNetz)LfNetz.liste(kennung(i)).then(r=>{
+    if(nr!==i||$('#start').hidden||!r.length)return;
+    const ich=r.find(x=>x.ich);zeiten=r;if(!ich&&eigen)zeiten=[...r,{ich:true,name:'Ich',zeit:eigen.zeit,spur:eigen.spur}].sort((a,b)=>a.zeit-b.zeit);
+    geistWahl=zeiten.find(x=>x.ich)||zeiten[0];liste();
+  }).catch(e=>console.warn('Bestzeiten',e));
+}
+function liste(){
+  $('#s-liste').innerHTML=zeiten.length?`<p>👻 Gegen wen fährst du?</p>`+zeiten.slice(0,6).map((x,i)=>
+    `<button data-g="${i}" class="${x===geistWahl?'an':''}"><span>${i+1}. ${text(x.ich?'Ich':x.name)}</span><span>${sek(x.zeit)}</span></button>`).join('')
+    +`<button data-g="-1" class="${geistWahl?'':'an'}"><span>Ohne Geist</span></button>`:'<p>Noch keine Zeit auf dieser Strecke.</p>';
 }
 function starte(i){
-  nr=i;s=Strecken.bau(i);z=Physik.neu(s);spur=[];schritte=0;kam=null;geist=opt.geist?ls.get('looping:geist:'+i):null;
-  $('#wahl').hidden=true;$('#ende').hidden=true;$('#fahrt').hidden=false;
-  $('#name').textContent=`${i+1}. ${Strecken.info(i).name}`;document.body.classList.toggle('neigen',opt.neigen);
+  halt();nr=i;s=Strecken.bau(W,i);z=Physik.neu(s);spur=[];schritte=0;kam=null;ansage=['',0];
+  geist=geistWahl?(typeof geistWahl.spur==='string'?JSON.parse(geistWahl.spur):geistWahl.spur):null;
+  zeige('fahrt');$('#ende').hidden=true;document.body.classList.toggle('neigen',opt.neigen);
   for(const k in taste)taste[k]=false;
   groesse();weiter();
 }
@@ -30,46 +53,54 @@ function weiter(){laeuft=true;$('#pause').hidden=true;alt=performance.now();rest
 function pause(){if(!laeuft||z.ziel)return;laeuft=false;cancelAnimationFrame(raf);for(const k in taste)taste[k]=false;$('#pause').hidden=false}
 function groesse(){const d=devicePixelRatio||1,r=cv.getBoundingClientRect();cv.width=r.width*d;cv.height=r.height*d;if(z&&!laeuft)male()}
 const lehn=()=>opt.neigen&&Math.abs(neigung)>8?-Math.sign(neigung):(taste.zurueck?1:0)-(taste.vor?1:0);
+const MELD={sturz:'Autsch! 💥',aus:'Keine Leben mehr 💔',punkt:'Zwischengespeichert 🚩',salto:'Salto! −1,5 s 🤸'};
 function bild(t){
   if(!laeuft)return;rest+=Math.min(.1,(t-alt)/1000);alt=t;
   while(rest>=Physik.H&&!z.ziel){
     Physik.schritt(z,{gas:taste.gas,bremse:taste.bremse,lehn:lehn()});rest-=Physik.H;
-    if(++schritte%4===0)spur.push([z.h.x,z.h.y,z.v.x,z.v.y].map(Math.round));
+    if(z.meld)ansage=[MELD[z.meld],schritte+200];
+    if(++schritte%8===0){const m=Physik.mitte(z);spur.push([m.x,m.y,m.w*100].map(Math.round))}
   }
   male();
   if(z.ziel)return fertig();
+  if(z.aus&&z.sturz>1.1)return verloren();
   raf=requestAnimationFrame(bild);
 }
 function male(){
   const d=devicePixelRatio||1,b=cv.width/d,h=cv.height/d;cx.setTransform(d,0,0,d,0,0);
-  const m=Physik.mitte(z),f=Math.min(1,Math.max(.55,b/520)),ziel={x:m.x-b/f*.3,y:m.y-h/f*.58};
+  const m=Physik.mitte(z),f=Math.min(1,Math.max(.55,b/560)),ziel={x:m.x-b/f*.28,y:m.y-h/f*.56};
   if(!kam)kam=ziel;kam.x=ziel.x;kam.y+=(ziel.y-kam.y)*.08;
-  LfBild.himmel(cx,b,h,kam.x);
+  LfBild.himmel(cx,b,h,kam.x,z.t);
   cx.save();cx.scale(f,f);cx.translate(-kam.x,-kam.y);
   LfBild.welt(cx,s,z,kam.x-100,kam.x+b/f+100);
-  const g=geist&&geist[Math.min(geist.length-1,schritte>>2)];
-  if(g)LfBild.rad(cx,{hx:g[0],hy:g[1],vx:g[2],vy:g[3]},.35);
+  const g=geist&&geist[Math.min(geist.length-1,schritte>>3)];
+  if(g){const w=g[2]/100,dx=Math.cos(w)*22,dy=Math.sin(w)*22;LfBild.rad(cx,{hx:g[0]-dx,hy:g[1]-dy,vx:g[0]+dx,vy:g[1]+dy},.4)}
   LfBild.rad(cx,{hx:z.h.x,hy:z.h.y,vx:z.v.x,vy:z.v.y},z.sturz?.6:1);
   cx.restore();
-  $('#zeit').textContent=sek(z.t);
-  cx.font='700 22px Atkinson Hyperlegible Next,system-ui,sans-serif';cx.textAlign='center';cx.fillStyle='#14243c';
-  if(z.sturz)cx.fillText('Autsch! 💥',b/2,h*.28);
-  const anteil=Math.max(0,Math.min(1,m.x/s.ziel));cx.fillStyle='#00000033';cx.fillRect(12,10,b-24,6);cx.fillStyle='#ffd54a';cx.fillRect(12,10,(b-24)*anteil,6);
+  $('#zeit').textContent=sek(z.t);$('#leben').textContent='♥'.repeat(z.leben)+'♡'.repeat(Physik.LEBEN-z.leben);
+  const anteil=Math.max(0,Math.min(1,m.x/s.ziel));cx.fillStyle='#00000055';cx.fillRect(12,10,b-24,8);cx.fillStyle='#ffd54a';cx.fillRect(12,10,(b-24)*anteil,8);
+  for(const p of s.punkte.slice(1)){cx.fillStyle='#fff';cx.fillRect(12+(b-24)*p.x/s.ziel-1,8,3,12)}
+  if(schritte<ansage[1]){cx.font='700 22px Atkinson Hyperlegible Next,system-ui,sans-serif';cx.textAlign='center';cx.lineWidth=5;cx.strokeStyle='#000a';cx.lineJoin='round';
+    cx.strokeText(ansage[0],b/2,h*.24);cx.fillStyle='#fff';cx.fillText(ansage[0],b/2,h*.24)}
 }
+function ende(html,weiterGeht){
+  laeuft=false;$('#erg').innerHTML=html;$('#naechste').hidden=!weiterGeht;endeT=setTimeout(()=>{$('#ende').hidden=false},500);
+}
+const verloren=()=>ende(`<p class="gross">💔</p><p><b>Keine Leben mehr</b></p><p>Du warst bei ${Math.round(Physik.mitte(z).x/s.ziel*100)} %</p>`,false);
 function fertig(){
-  laeuft=false;const st=stand(),i=nr,jetzt={zeit:z.t,sauber:!z.stuerze},a=st[i];
-  const neuBest=!a||z.t<a.zeit;
-  st[i]={zeit:a?Math.min(a.zeit,z.t):z.t,sauber:!!(a&&a.sauber)||jetzt.sauber};ls.set('looping:stand',st);
-  if(neuBest)ls.set('looping:geist:'+i,spur);
-  const n=zahlSterne(jetzt,i),grenze=Strecken.info(i).zeit,haken=ok=>ok?'✅':'❌';
-  $('#erg').innerHTML=`<p class="gross">${sterne(n)}</p><p><b>${sek(z.t)}</b>${a&&neuBest?' · neue Bestzeit!':a?` · Bestzeit ${sek(a.zeit)}`:''}</p>
-    <ul><li>✅ Im Ziel</li><li>${haken(z.t<=grenze)} Unter ${grenze} s</li><li>${haken(jetzt.sauber)} Ohne Sturz</li></ul>`;
-  $('#naechste').hidden=i+1>=Strecken.zahl;
-  setTimeout(()=>{$('#ende').hidden=false},500);
+  const st=stand(),i=nr,zeit=Math.round(z.t*10)/10,sauber=!z.stuerze,a=st[i],eigen=ls.get('looping:geist:'+kennung(i));
+  const neuBest=!a||zeit<a.zeit;
+  st[i]={zeit:a?Math.min(a.zeit,zeit):zeit,sauber:!!(a&&a.sauber)||sauber};ls.set('looping:welt:'+welt.id,st);
+  if(!eigen||zeit<eigen.zeit)ls.set('looping:geist:'+kennung(i),{zeit,spur});
+  if(window.LfNetz)LfNetz.melde(kennung(i),z.t,spur).catch(e=>console.warn('Bestzeit melden',e));
+  const grenze=welt.strecken[i].zeit,haken=ok=>ok?'✅':'❌',durch=welt.strecken.every((x,n)=>st[n]);
+  ende(`<p class="gross">${sterne(zahlSterne({zeit,sauber},i))}</p><p><b>${sek(zeit)}</b>${a&&neuBest?' · neue Bestzeit!':a?` · Bestzeit ${sek(a.zeit)}`:''}</p>
+    <ul><li>✅ Im Ziel</li><li>${haken(zeit<=grenze)} Unter ${grenze} s</li><li>${haken(sauber)} Ohne Sturz</li></ul>${durch&&i===4?'<p>🌴 Dschungel geschafft!</p>':''}`,i+1<welt.strecken.length);
 }
 
-$('#liste').addEventListener('click',e=>{const b=e.target.closest('button');if(b)starte(+b.dataset.n)});
-$('#o-geist').onclick=()=>{opt.geist=!opt.geist;ls.set('looping:opt',opt);auswahl()};
+$('#liste').addEventListener('click',e=>{const b=e.target.closest('button');if(b)vorStart(+b.dataset.n)});
+$('#s-liste').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;geistWahl=zeiten[+b.dataset.g]||null;liste()});
+$('#los').onclick=()=>starte(nr);$('#zurueck').onclick=auswahl;
 $('#o-neigen').onclick=async()=>{
   let an=!opt.neigen;
   const D=window.DeviceOrientationEvent;   // iPhone fragt erst um Erlaubnis
@@ -78,7 +109,7 @@ $('#o-neigen').onclick=async()=>{
 };
 addEventListener('deviceorientation',e=>{neigung=e.gamma||0});
 $('#halt').onclick=pause;$('#p-weiter').onclick=weiter;$('#p-neu').onclick=()=>starte(nr);$('#p-raus').onclick=auswahl;
-$('#nochmal').onclick=()=>starte(nr);$('#naechste').onclick=()=>starte(nr+1);$('#zurliste').onclick=auswahl;$('#neustart').onclick=()=>starte(nr);
+$('#nochmal').onclick=()=>starte(nr);$('#naechste').onclick=()=>vorStart(nr+1);$('#zurliste').onclick=auswahl;$('#neustart').onclick=()=>starte(nr);
 for(const b of document.querySelectorAll('[data-k]')){
   const k=b.dataset.k,an=v=>e=>{e.preventDefault();taste[k]=v;b.classList.toggle('an',v)};
   b.addEventListener('pointerdown',an(true));for(const ev of ['pointerup','pointercancel','lostpointercapture','pointerleave'])b.addEventListener(ev,an(false));
@@ -89,5 +120,5 @@ for(const [ev,v] of [['keydown',true],['keyup',false]])addEventListener(ev,e=>{i
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 addEventListener('resize',()=>{if(!$('#fahrt').hidden)groesse()});
 auswahl();
-window.Looping={starte,stand,get z(){return z},taste};
+window.Looping={starte,vorStart,stand,get z(){return z},get s(){return s},taste};
 })();

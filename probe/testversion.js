@@ -23,7 +23,7 @@
   P.removeItem = function (k) { return weg.call(this, name(this, k)) };
 
   /* ---------- Datenbank: nur Erlaubtes durchlassen ---------- */
-  const ERLAUBT = /^(tische|spielnetz|tippt|einladungen|anklopfen|wecken|privat|chats|chatweg)(\/|$)/, ERLAUBT_FS = /^(tickets|ticket_stand)\/|^users\/[^/]+\/daten\/testversion$/;
+  const ERLAUBT = /^(tische|spielnetz|tippt|einladungen|anklopfen|wecken|privat|chats|chatweg)(\/|$)/, ERLAUBT_FS = /^(tickets|ticket_stand|flitzer)\/|^users\/[^/]+\/daten\/testversion$/;
   const pfad = r => decodeURIComponent(new URL(r.toString()).pathname).replace(/^\//, '');
   const angabe = v => !!(v && typeof v === 'object' && v.r);   // „Angeben“ mit einem Rekord aus der Testversion
   const nix = async () => { };
