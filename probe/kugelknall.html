@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<script src="testversion.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Kugelknall</title>
+<meta name="claude:search" content="Kugelknall: Kugeln hochschießen, ab drei gleichen platzen sie. Bestenliste für die Familie.">
+<meta name="theme-color" content="#6a4aa8">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef3fb,#08101d);--ink:light-dark(#0e1a2e,#e8eef8);--hf:#6a4aa8}
+*{box-sizing:border-box;min-width:0}
+html,body{overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Atkinson Hyperlegible Next,system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+header{background:var(--hf);color:#fff;padding:16px}
+header div{max-width:600px;margin:auto}
+h1{margin:0;font-size:30px;line-height:1.05}
+#feld{display:block;margin:0 auto;touch-action:none;-webkit-tap-highlight-color:transparent;cursor:crosshair}
+#leiste{display:flex;gap:10px;max-width:520px;margin:0 auto;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+#leiste button{flex:1;height:52px;border:0;border-radius:16px;background:var(--hf);color:#fff;font:700 17px Atkinson Hyperlegible Next,system-ui,sans-serif;cursor:pointer}
+#leiste button:disabled{opacity:.45}
+#leiste [hidden]{display:none}
+</style>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Kugelknall</h1></div></header>
+<canvas id="feld" aria-label="Spielfeld: ziehen zum Zielen, loslassen zum Schießen"></canvas>
+<div id="leiste">
+  <button id="tausch">⇄ Tauschen</button><button id="extra">✨ Spezialkugeln <b></b></button>
+  <button data-art="bombe" hidden>💣 Bombe</button><button data-art="bunt" hidden>🌈 Regenbogen</button>
+</div>
+<script src="themen.js"></script>
+<script src="welten/daten.js"></script>
+<script src="welten/szene.js"></script>
+<script src="kugelknall/regeln.js"></script>
+<script src="info.js"></script>
+<script src="auth.js"></script>
+<script src="figuren.js"></script>
+<script src="stufen.js"></script>
+<script src="solo.js"></script>
+<script type="module" src="tisch.js"></script>
+<script>
+{
+
+/* Kugelknall: zielen (Finger ziehen), loslassen, ab drei gleichen Kugeln platzt die Gruppe; was dann lose hängt, fällt mit.
+   Feld leer = nächstes Level (bleibt gespeichert). Nach ein paar Fehlschüssen rutscht die Decke eine Reihe tiefer. */
+const K=Knall,R=K.R,WB=360,cv=document.getElementById('feld'),cx=cv.getContext('2d');
+const FARBEN=['#e5383b','#ffd23f','#2f7fe0','#3aae4a','#9a4fd0','#eef1f7'],JE_TAG=5;
+let WH=480,sk=1,z=null,raf=0,t0=0,acc=0,zeit=0,flug=null,teile=[],winkel=-Math.PI/2,zielt=false,ansage=['',0];
+const kanone=()=>({x:WB/2,y:WH-30}),grenze=()=>WH-82;   // tiefer darf keine Kugel hängen
+const leiste=document.getElementById('leiste');
+function groesse(){
+  const top=cv.getBoundingClientRect().top+scrollY,frei=Math.max(300,innerHeight-top-leiste.offsetHeight),breit=Math.min(innerWidth,520);
+  sk=breit/WB;WH=Math.max(440,frei/sk);if(WH*sk>frei)sk=frei/WH;
+  const d=devicePixelRatio||1;cv.width=WB*sk*d;cv.height=WH*sk*d;cv.style.width=WB*sk+'px';cv.style.height=WH*sk+'px';
+  cx.setTransform(d*sk,0,0,d*sk,0,0);mal()}
+const zufallsFarbe=()=>{const da=K.farbenDa(z.g);return da.length?da[Math.random()*da.length|0]:0};
+function neuesLevel(n){z.lv=n;z.g=K.feld(n);z.decke=0;z.fehl=0;z.jetzt=zufallsFarbe();z.dann=zufallsFarbe()}
+function start(stand,ab){
+  z=stand||{pkt:ab&&ab.p||0,tot:false};if(!stand)neuesLevel(ab&&ab.lv||1);
+  z.tot=false;flug=null;teile=[];winkel=-Math.PI/2;zielt=false;ansage=['',0];acc=0;wahl(false);anzeigen();groesse();
+  cancelAnimationFrame(raf);t0=performance.now();raf=requestAnimationFrame(tick)}
+/* ---- Spezialkugeln: 5 am Tag ---- */
+const heute=()=>new Date().toLocaleDateString('sv');
+const uebrig=()=>{let s;try{s=JSON.parse(localStorage.getItem('kugelknall:spezial'))}catch(e){}return s&&s.tag===heute()?s.n:JE_TAG};
+function nimm(art){
+  if(!z||z.tot||flug||!uebrig())return;
+  try{localStorage.setItem('kugelknall:spezial',JSON.stringify({tag:heute(),n:uebrig()-1}))}catch(e){}
+  if(typeof z.jetzt==='number')z.merke=z.jetzt;   // die normale Kugel kommt danach wieder
+  z.jetzt=art;wahl(false);anzeigen();
+}
+function wahl(an){
+  for(const b of leiste.querySelectorAll('[data-art]'))b.hidden=!an;
+  document.getElementById('tausch').hidden=document.getElementById('extra').hidden=an;
+}
+function tauschen(){if(!z||z.tot||flug||!Solo.laeuft||typeof z.jetzt!=='number')return;[z.jetzt,z.dann]=[z.dann,z.jetzt]}
+/* ---- Schießen ---- */
+const begrenzt=w=>Math.max(-Math.PI+.14,Math.min(-.14,w));
+function bahn(w){   // Ziellinie: Punkte bis zum ersten Treffer, Wände werfen zurück
+  const p=kanone(),pts=[];let x=p.x,y=p.y,dx=Math.cos(w)*6,dy=Math.sin(w)*6;
+  for(let i=0;i<300;i++){x+=dx;y+=dy;if(x<R){x=2*R-x;dx=-dx}if(x>WB-R){x=2*(WB-R)-x;dx=-dx}
+    if(trifft(x,y))break;if(i%3===2)pts.push([x,y])}
+  return pts;
+}
+const trifft=(x,y)=>y<=R+z.decke*K.HOCH||z.g.some((zeile,r)=>Math.abs(K.ort(r,0,z.decke).y-y)<2*R&&zeile.some((f,s)=>{
+  if(f==null)return false;const o=K.ort(r,s,z.decke);return(o.x-x)**2+(o.y-y)**2<(R*1.7)**2}));
+function schiessen(){
+  if(!z||z.tot||flug||!Solo.laeuft)return;
+  const p=kanone();flug={x:p.x,y:p.y,dx:Math.cos(winkel)*900,dy:Math.sin(winkel)*900,art:z.jetzt};
+  z.jetzt=z.merke??z.dann;if(z.merke==null)z.dann=zufallsFarbe();z.merke=null;
+}
+function gelandet(){
+  const b=flug;flug=null;
+  const wo=K.platz(z.g,b.x,b.y,z.decke),e=K.legen(z.g,wo[0],wo[1],b.art);
+  const platzt=(r,s,f,faellt)=>{const o=K.ort(r,s,z.decke);teile.push({x:o.x,y:o.y,f,t:0,faellt,vx:(Math.random()-.5)*120,vy:faellt?-40:0})};
+  e.geplatzt.forEach(([r,s,f])=>platzt(r,s,f,false));e.gefallen.forEach(([r,s,f])=>platzt(r,s,f,true));
+  z.pkt+=e.geplatzt.length*10+e.gefallen.length*20;
+  if(e.gefallen.length>4)ansage=[`+${e.gefallen.length*20}!`,zeit+1.2];
+  if(!z.g.length){z.pkt+=100;Solo.level(z.lv+1);neuesLevel(z.lv+1);ansage=['Feld leer! +100',zeit+1.5];anzeigen();return}
+  if(!e.geplatzt.length&&++z.fehl>=K.stufe(z.lv).bis){z.fehl=0;z.decke++;Solo.ereignis('Die Decke rutscht tiefer!')}
+  /* Farben, die es nicht mehr gibt, kommen auch nicht mehr nach */
+  const da=K.farbenDa(z.g);for(const k of ['jetzt','dann'])if(typeof z[k]==='number'&&!da.includes(z[k]))z[k]=zufallsFarbe();
+  anzeigen();
+  if(z.g.length&&K.ort(z.g.length-1,0,z.decke).y+R>grenze()){z.tot=true;Solo.tot(z.pkt);Solo.ereignis(`Unten angekommen – Level ${z.lv}`);
+    setTimeout(()=>Solo.ende(z.pkt),Solo.viel?900:200)}
+}
+function schritt(dt){
+  zeit+=dt;
+  if(flug){flug.x+=flug.dx*dt;flug.y+=flug.dy*dt;
+    if(flug.x<R&&flug.dx<0||flug.x>WB-R&&flug.dx>0)flug.dx*=-1;
+    if(trifft(flug.x,flug.y))gelandet()}
+  for(const p of teile){p.t+=dt;if(p.faellt){p.vy+=900*dt;p.x+=p.vx*dt;p.y+=p.vy*dt}}
+  teile=teile.filter(p=>p.faellt?p.y<WH+R:p.t<.28);
+}
+function tick(t){
+  if(!z)return;
+  if(Solo.laeuft){acc+=Math.min(.1,(t-t0)/1000);while(acc>=1/120){acc-=1/120;schritt(1/120)}}
+  t0=t;mal();
+  raf=requestAnimationFrame(tick)}
+function anzeigen(){
+  Solo.punkte(z.pkt,z.lv);const n=uebrig(),b=document.getElementById('extra');b.querySelector('b').textContent=n;b.disabled=!n}
+
+/* ---- Zeichnen ---- */
+function kugel(x,y,art,r=R){
+  const f=art==='bombe'?'#333a46':art==='bunt'?null:FARBEN[art];
+  if(f){cx.fillStyle=f}else{const g=cx.createLinearGradient(x-r,y-r,x+r,y+r);FARBEN.slice(0,5).forEach((c,i)=>g.addColorStop(i/4,c));cx.fillStyle=g}
+  cx.beginPath();cx.arc(x,y,r-1,0,7);cx.fill();cx.lineWidth=1.5;cx.strokeStyle='#000000a0';cx.stroke();
+  cx.fillStyle='#ffffff70';cx.beginPath();cx.arc(x-r*.32,y-r*.34,r*.28,0,7);cx.fill();
+  if(art==='bombe'){cx.font=`${r}px system-ui`;cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle='#000';cx.fillText('💣',x,y+1)}
+}
+function hinten(){
+  const y=WH-16;
+  if(window.Welt&&Welt.szene)Welt.szene.malen(cx,WB,WH,y,0,zeit);
+  else{const g=cx.createLinearGradient(0,0,0,WH);g.addColorStop(0,'#8ec5f0');g.addColorStop(1,'#e8f5e9');cx.fillStyle=g;cx.fillRect(0,0,WB,WH);
+    cx.fillStyle='#5c8a47';cx.fillRect(0,y,WB,WH-y)}
+  cx.fillStyle='#00000030';cx.fillRect(0,0,WB,grenze());   // dunkler: die Kugeln heben sich in jeder Welt ab
+}
+function schrift(t,x,y,g){cx.font=`700 ${g}px Atkinson Hyperlegible Next,system-ui,sans-serif`;cx.textAlign='center';cx.textBaseline='alphabetic';cx.lineJoin='round';
+  cx.lineWidth=5;cx.strokeStyle='#000000a0';cx.strokeText(t,x,y);cx.fillStyle='#fff';cx.fillText(t,x,y)}
+function mal(){
+  hinten();if(!z)return;
+  if(z.decke){cx.fillStyle='#4a3a2a';cx.fillRect(0,0,WB,z.decke*K.HOCH);cx.fillStyle='#ffd54a';cx.fillRect(0,z.decke*K.HOCH-4,WB,4)}
+  z.g.forEach((zeile,r)=>zeile.forEach((f,s)=>{if(f==null)return;const o=K.ort(r,s,z.decke);kugel(o.x,o.y,f)}));
+  cx.setLineDash([8,8]);cx.strokeStyle='#ffffff90';cx.lineWidth=2;cx.beginPath();cx.moveTo(0,grenze());cx.lineTo(WB,grenze());cx.stroke();cx.setLineDash([]);
+  for(const p of teile){if(p.faellt)kugel(p.x,p.y,p.f<0?0:p.f);else{cx.globalAlpha=1-p.t/.28;kugel(p.x,p.y,p.f<0?'bunt':p.f,R+p.t*50);cx.globalAlpha=1}}
+  const k=kanone();
+  if(zielt&&!flug&&!z.tot)for(const [x,y] of bahn(winkel)){cx.fillStyle='#fff';cx.beginPath();cx.arc(x,y,2.6,0,7);cx.fill();cx.strokeStyle='#00000080';cx.lineWidth=1;cx.stroke()}
+  if(flug)kugel(flug.x,flug.y,flug.art);
+  kugel(k.x,k.y,z.jetzt);kugel(k.x+58,k.y+6,z.dann,12);
+  if(window.Themen&&Themen.an)Themen.male(cx,'gams',k.x-56,k.y,40,true);
+  else{const i=Figuren.bild('gams');if(i.complete&&i.naturalWidth)cx.drawImage(i,k.x-78,k.y-22,44,44)}
+  /* wie viele Fehlschüsse noch, bis die Decke rutscht */
+  const bis=K.stufe(z.lv).bis;for(let i=0;i<bis-z.fehl;i++){cx.fillStyle='#fff';cx.beginPath();cx.arc(k.x+90+i*10,k.y+8,3.5,0,7);cx.fill();cx.strokeStyle='#000';cx.lineWidth=1;cx.stroke()}
+  schrift(z.pkt,k.x+120,k.y-8,22);
+  if(zeit<ansage[1])schrift(ansage[0],WB/2,grenze()-40,24);
+}
+/* ---- Finger ---- */
+const ziele=e=>{const r=cv.getBoundingClientRect(),k=kanone();winkel=begrenzt(Math.atan2((e.clientY-r.top)/sk-k.y,(e.clientX-r.left)/sk-k.x))};
+const beiNaechster=e=>{const r=cv.getBoundingClientRect(),k=kanone();return Math.hypot((e.clientX-r.left)/sk-k.x-58,(e.clientY-r.top)/sk-k.y-6)<26};
+cv.addEventListener('pointerdown',e=>{e.preventDefault();if(beiNaechster(e))return tauschen();try{cv.setPointerCapture(e.pointerId)}catch(x){}zielt=true;ziele(e)});
+cv.addEventListener('pointermove',e=>{if(zielt)ziele(e)});
+cv.addEventListener('pointerup',e=>{if(!zielt)return;ziele(e);zielt=false;
+  const r=cv.getBoundingClientRect();if((e.clientY-r.top)/sk<kanone().y-14)schiessen()});   // unter der Kugel loslassen = doch nicht
+cv.addEventListener('pointercancel',()=>zielt=false);
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+document.getElementById('tausch').onclick=tauschen;
+document.getElementById('extra').onclick=()=>{if(z&&!z.tot&&!flug&&uebrig())wahl(true)};
+for(const b of leiste.querySelectorAll('[data-art]'))b.onclick=()=>nimm(b.dataset.art);
+addEventListener('resize',groesse);
+Solo.spiel({id:'kugelknall',name:'Kugelknall',einheit:'Punkte',
+  regeln:`<p>Ziehe den Finger aufs Ziel und lass los. Ab drei gleichen Kugeln platzt die Gruppe, was dann lose hängt, fällt mit.</p>
+  <p>Ist das Feld leer, kommt das nächste Level. Nach ein paar Schüssen ohne Treffer rutscht die Decke tiefer.</p>
+  <p>Tauschen wechselt zur nächsten Kugel. Spezialkugeln (5 am Tag): Bombe oder Regenbogen.</p>`,
+  start,stand(){return z&&!z.tot?z:null},pause(){zielt=false},weiter(){t0=performance.now()}});
+groesse();setTimeout(groesse,300);
+window.Kugel={get z(){return z},get flug(){return flug},zielen:w=>{winkel=w},schiessen,bahn};   // für die Tests
+
+}
+</script>
+<script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */
+if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let done=false;
+navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!done){done=true;location.reload()}});
+navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{const u=()=>r.update().catch(()=>{});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")u()});setInterval(u,30*60*1000)}).catch(()=>{})}</script>
+</body>
+</html>

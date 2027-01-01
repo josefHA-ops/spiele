@@ -1,5 +1,11 @@
 [
  {
+  "id": "kugelknall-1",
+  "titel": "Kugelknall: neues Spiel",
+  "text": "Finger aufs Ziel ziehen und loslassen, ab drei gleichen platzt die Gruppe. Feld leer = nächstes Level. Unten gibt es Tauschen und 5 Spezialkugeln am Tag (Bombe oder Regenbogen). Wie zielt es sich, ist es zu leicht oder zu schwer, und passt der Name?",
+  "seite": "kugelknall.html"
+ },
+ {
   "id": "figuren-lebend-1",
   "titel": "Hauptfiguren sind immer lebendig",
   "text": "In den Themen Goldgräber, Italien, Eisenbahn, Großstadt, Süßigkeiten und Spielzeugland war die Figur ein Ding (Spitzhacke, Roller, Lok …). Jetzt ist es ein Mensch oder Tier.",

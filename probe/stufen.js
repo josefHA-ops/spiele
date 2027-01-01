@@ -3,7 +3,7 @@
    Ältere Einträge unter 100000 sind reine Punkte mit eigenem Feld level. Klassisches Skript, auch per import/require nutzbar. */
 (()=>{
 const BASIS=100000;
-const BLEIBT=['sudoku','minenfeld','bilderraetsel','farbensortieren','wortraten'];
+const BLEIBT=['sudoku','minenfeld','bilderraetsel','farbensortieren','wortraten','kugelknall'];
 const LEVEL=[...BLEIBT,'zahlenschieben'];   // Zahlenschieben: bestes Level, das Feld beginnt aber jedes Mal neu
 const wert=(lv,p)=>Math.min(99,Math.max(1,lv|0))*BASIS+Math.min(BASIS-1,Math.max(0,p|0));
 const zahl=e=>e.punkte>=BASIS?e.punkte:wert(e.level||1,e.punkte);
