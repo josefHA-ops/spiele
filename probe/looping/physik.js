@@ -5,7 +5,7 @@
 const H=1/120,SCHWER=900,RAD=11,ACHSE=44,VMAX=520,VTURBO=780,LEBEN=5;
 /* Nur Gas halten reicht nicht (Josef 1.1.2027): am Boden hebt Gas das Vorderrad, in der Luft dreht es die Maschine nach hinten,
    und eine schiefe Landung ist ein Sturz (s.schief = erlaubte Schräge im Bogenmaß, je Strecke strenger). */
-const HEBEN=500,DRIFT=110;
+const HEBEN=500,DRIFT=110,MAXDREH=10,DREHKRAFT=750;
 const rad=(x,y)=>({x,y,ax:x,ay:y,boden:false,tx:1,ty:0});
 function welt(z){   // bewegliche Teile auf Anfang
   z.wippen=z.s.wippen.map(w=>({...w,w:-Math.atan(w.h/w.halb),dreh:0}));
@@ -103,10 +103,14 @@ function frei(z,e){
     const a=(z.turbo>0&&t<VTURBO?1100:e.gas&&t<VMAX?520:0)+(e.bremse?(t>20?-800:t>-110?-250:0):0)-t*.25;
     schub(w,w.tx*a,w.ty*a);
   }
-  /* Lehnen: in der Luft dreht man gut, am Boden nur wenig */
+  /* Lehnen (Josef 1.1.2027): je weiter geneigt, desto schneller dreht man – gleichmäßig bis sehr schnell bei voll (45°).
+     In der Luft gibt die Neigung das Drehtempo vor, am Boden nur den Schubs dazu. */
   const dreh=(((v.x-v.ax)-(h.x-h.ax))*m.ox+((v.y-v.ay)-(h.y-h.ay))*m.oy)/H/ACHSE;   // + = Vorderrad hebt sich
   let a=0;
-  if(e.lehn){if(e.lehn*dreh<(boden?4.6:7.5))a=e.lehn*(boden?420:520)}else if(!boden&&!e.gas)a=-dreh*55;
+  if(e.lehn){
+    if(!boden)a=Math.max(-DREHKRAFT,Math.min(DREHKRAFT,(e.lehn*MAXDREH-dreh)*ACHSE*4));
+    else if(Math.sign(e.lehn)*dreh<Math.abs(e.lehn)*6)a=e.lehn*520;
+  }else if(!boden&&!e.gas)a=-dreh*55;
   if(e.gas){if(!boden){if(dreh<5)a+=DRIFT}else if(h.boden&&dreh<3)a+=HEBEN}
   if(a){schub(v,m.ox*a,m.oy*a);schub(h,-m.ox*a,-m.oy*a)}
   for(let i=0;i<3;i++){

@@ -63,7 +63,7 @@ function groesse(){   // offsetWidth statt getBoundingClientRect: das Bild ist g
   const f=$('#fahrt');f.classList.toggle('dreh',innerWidth<innerHeight);f.classList.toggle('andersrum',seite<0);
   const d=devicePixelRatio||1;cv.width=cv.offsetWidth*d;cv.height=cv.offsetHeight*d;if(z&&!laeuft)male()}
 /* Lehnen nur durch Drehen des Handys wie ein Lenkrad (Josef 1.1.2027); Pfeiltasten bleiben für den Laptop.
-   Links herum = Vorderrad hoch. 5° Spiel in der Mitte, ab 25° voll. */
+   Links herum = Vorderrad hoch. 3° Spiel in der Mitte, dann gleichmäßig bis voll bei 45°. */
 /* Lagesensor (deviceorientation): meldet auf Android und iPhone dasselbe. Der Beschleunigungssensor tut das nicht, und woran
    man ein iPhone erkennen wollte (requestPermission), hat inzwischen auch Chrome: das Bild stand dann auf dem Kopf (Josef 1.1.2027). */
 const D=window.DeviceOrientationEvent,fragt=!!D&&typeof D.requestPermission==='function',RAD=Math.PI/180;
@@ -73,9 +73,9 @@ addEventListener('deviceorientation',e=>{
   if(x*x+y*y<.1)return;   // liegt flach
   if(Math.abs(x)>.5&&Math.sign(x)!==seite){seite=Math.sign(x);if(!$('#fahrt').hidden)groesse()}
   const w=Math.atan2(-seite*y,seite*x)/RAD;
-  neigung=Math.abs(w)>70?0:neigung*.6+w*.4;   // über 70°: Handy wird hochkant gehalten
+  neigung=Math.abs(w)>80?0:neigung*.6+w*.4;   // über 80°: Handy wird hochkant gehalten
 });
-const lehn=()=>(taste.zurueck?1:0)-(taste.vor?1:0)||Math.sign(neigung)*Math.max(0,Math.min(1,(Math.abs(neigung)-5)/20));
+const lehn=()=>(taste.zurueck?1:0)-(taste.vor?1:0)||Math.sign(neigung)*Math.max(0,Math.min(1,(Math.abs(neigung)-3)/42));
 const MELD={sturz:'Autsch! 💥',aus:'Keine Leben mehr 💔',punkt:'Zwischengespeichert 🚩',salto:'Salto! −1,5 s 🤸'};
 function bild(t){
   if(!laeuft)return;los=los||taste.gas;rest=los?rest+Math.min(.1,(t-alt)/1000):0;alt=t;

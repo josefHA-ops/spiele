@@ -43,8 +43,8 @@ h1{margin:0;font-size:30px;line-height:1.05}
    eine Bombe zu treffen auch. Ab 3 Stück mit einem Wisch gibt es Zusatzpunkte. Selten: Zeitlupe und ein verlorenes Leben zurück. */
 const WB=360,R=30,G=620,LEBEN=3,cv=document.getElementById('feld'),cx=cv.getContext('2d');
 let WH=520,sk=1,z=null,raf=0,t0=0,acc=0,zeit=0,dinge=[],teile=[],spur=[],naechster=0,wisch=null,ansage=['',0],rot=0,lupe=0;
-const neu=()=>({pkt:0,leben:LEBEN,tot:false});
-const schwer=()=>Math.min(1,z.pkt/150);      // 0 = Anfang, 1 = volles Tempo
+const neu=()=>({pkt:0,leben:LEBEN,tot:false,t:0});
+const schwer=()=>Math.min(1,z.t/150);        // steigt gleichmäßig mit der Spielzeit: 0 = Anfang, 1 = nach 2½ Minuten
 function groesse(){
   const top=cv.getBoundingClientRect().top+scrollY,frei=Math.max(320,innerHeight-top),breit=Math.min(innerWidth,520);
   sk=breit/WB;WH=Math.max(420,frei/sk);if(WH*sk>frei)sk=frei/WH;
@@ -59,11 +59,11 @@ function wurf(art,e,spaeter){
   dinge.push({art,e,x,y:WH+R,vx,vy,d:0,dd:(Math.random()-.5)*4,warte:spaeter||0});
 }
 function werfen(){
-  const s=schwer(),n=1+Math.floor(Math.random()*(1.4+s*2.6));
+  const s=schwer(),n=Math.floor(1+s*2.2+Math.random()*.8);   // wächst gleichmäßig von 1 auf 3–4 Stück
   for(let i=0;i<n;i++){const L=Sachen.liste;wurf('gut',L[Math.random()*L.length|0],i*.12*Math.random())}
-  if(z.pkt>4&&Math.random()<.16+s*.28)wurf('bombe',Sachen.bombe,Math.random()*.4);
-  if(Math.random()<.04)wurf('lupe','⏳',.3);
-  else if(z.leben<LEBEN&&Math.random()<.03)wurf('herz','❤️',.3);
+  if(z.t>12&&Math.random()<.08+s*.3)wurf('bombe',Sachen.bombe,Math.random()*.4);
+  if(z.t>20&&Math.random()<.012)wurf('lupe','⏳',.3);   // Sonderdinge selten (Josef 1.1.2027)
+  else if(z.leben<LEBEN&&Math.random()<.01)wurf('herz','❤️',.3);
 }
 function leben(warum){
   z.leben--;rot=.45;Solo.ereignis(warum);
@@ -96,11 +96,11 @@ function strich(ax,ay,bx,by){
   }
 }
 function schritt(dt){
-  zeit+=dt;rot=Math.max(0,rot-dt);
+  zeit+=dt;rot=Math.max(0,rot-dt);if(!z.tot)z.t=(z.t||0)+dt;
   if(wisch&&wisch.n&&zeit>wisch.bis)abschluss();
   for(const s of spur)s.t-=dt;spur=spur.filter(s=>s.t>0);
-  const lang=lupe>0?.4:1+schwer()*.22;lupe=Math.max(0,lupe-dt);const d=dt*lang;
-  if(!z.tot){naechster-=d;if(naechster<=0&&!dinge.some(o=>o.warte>0)){werfen();naechster=1.9-schwer()*.9}}
+  const lang=lupe>0?.4:1+schwer()*.25;lupe=Math.max(0,lupe-dt);const d=dt*lang;
+  if(!z.tot){naechster-=d;if(naechster<=0&&!dinge.some(o=>o.warte>0)){werfen();naechster=1.9-schwer()*.8}}
   for(const o of dinge){
     if(o.warte>0){o.warte-=d;continue}
     o.vy+=G*d;o.x+=o.vx*d;o.y+=o.vy*d;o.d+=o.dd*d;

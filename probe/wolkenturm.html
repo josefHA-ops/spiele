@@ -46,7 +46,7 @@ const boden=()=>WH-46;                                   // Boden am Anfang
 const oben=()=>boden()-z.turm.length*HB;                 // Oberkante des Turms (ohne Kamera)
 const neu=()=>({turm:[{x:WB/2,w:BREIT}],w:BREIT,ph:-Math.PI/2,serie:0,tot:false});
 const hoch=()=>z.turm.length-1;
-const tempo=()=>Math.min(4.4,1.8+hoch()*.045);
+const tempo=()=>Math.min(3.4,2.2+hoch()*.02);   // schwerer wird’s vor allem durchs Abschneiden (Josef 1.1.2027)
 const haengeY=()=>oben()+kam-132;                        // Bildschirm-Höhe des schwingenden Blocks
 const schwingX=()=>WB/2+(WB/2-z.w/2-6)*Math.sin(z.ph);
 function groesse(){
