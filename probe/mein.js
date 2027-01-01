@@ -70,7 +70,7 @@ function zeichne(msg) {
     ${gast ? '' : `<h3>Spielebuch</h3><a class="knopf" href="spielebuch.html">🏆 Ranglisten &amp; Rekorde</a>`}
     <h3>Hilfe</h3><a class="knopf alt" href="hilfe.html">❓ Anleitung &amp; häufige Fragen</a>
     ${window.Testversion ? '<h3>Testversion</h3><button class="knopf" data-m="tv-liste">🧪 Änderungen durchgehen</button><button class="knopf alt" data-m="tv-ende">Testversion beenden</button>'
-      : k && k.admin ? `<h3>Testversion ${I.knopf('Neues ausprobieren, bevor es alle bekommen. Nichts davon zählt, und dich kann solange niemand einladen.')}</h3><button class="knopf" data-m="tv">🧪 Testversion öffnen</button>` : ''}
+      : k && (k.admin || k.tester) ? `<h3>Testversion ${I.knopf('Neues ausprobieren, bevor es alle bekommen. Nichts davon zählt, und dich kann solange niemand einladen.')}</h3><button class="knopf" data-m="tv">🧪 Testversion öffnen</button>` : ''}
     ${k && k.admin && window.Testversion ? `<button class="knopf alt" data-m="einf-neu">🧭 Einführung testen</button><button class="knopf alt" data-m="einf-zweit">🧭 Einführung testen (zweites Handy)</button>` : ''}
     ${gast ? '' : `<h3>Fehler &amp; Ideen</h3>${k.admin ? '<button class="knopf" data-m="tickets">📋 Tickets ansehen <span id="m-offen"></span></button>' : ''}<button class="knopf${k.admin ? ' alt' : ''}" data-m="ticket">Fehler melden / Idee</button>`}
     ${gast ? '' : `<h3>Account</h3>
