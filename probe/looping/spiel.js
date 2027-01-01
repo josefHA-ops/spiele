@@ -3,7 +3,7 @@
 const $=s=>document.querySelector(s),cv=$('#feld'),cx=cv.getContext('2d');
 const ls={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const alleOffen=!!window.Testversion;   // Testversion: alle Strecken offen (ihr Speicher wird beim Beenden geleert)
-const W=0,welt=Strecken.welten[W],kennung=i=>welt.id+'-'+(i+1);
+const W=0,welt=Strecken.welten[W],kennung=i=>welt.id+'b-'+(i+1);   // b = Strecken mit Stampfern: neue Bestenliste, alte Geister passen nicht mehr
 let nr=0,z=null,s=null,laeuft=false,raf=0,alt=0,rest=0,spur=[],geister=[],kam=null,schritte=0,neigung=0,seite=1,los=false,ansage=['',0],endeT=0;
 const taste={gas:false,bremse:false,vor:false,zurueck:false};
 const stand=()=>ls.get('looping:welt:'+welt.id)||{};

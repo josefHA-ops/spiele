@@ -37,10 +37,26 @@ function welt(c,s,z,von,bis){
   for(const st of z.steine)if(st.an&&!st.weg){
     const r=34;c.save();c.translate(st.x,st.y-r);c.rotate(st.x/r);kreis(c,0,0,r,'#7d857a');kreis(c,-9,-10,9,'#9aa296');kreis(c,12,8,7,'#5f665d');linie(c,[[-20,12],[-4,4],[2,18]],'#4d544b',3);c.restore();
   }
+  for(const t of s.tore)if(sicht(t.x-t.b,t.x+t.b)){   // Tor über der Wippe
+    linie(c,[[t.x,t.y-600],[t.x,t.y-Physik.STEIN]],'#4a6a2a',5);
+    block(c,t.x,t.y-Physik.STEIN,t.b,Physik.STEIN);
+  }
+  for(const st of s.stampfer)if(sicht(st.x-st.b,st.x+st.b)){
+    const un=st.y-Physik.unten(st,z.uhr);
+    linie(c,[[st.x,un-600],[st.x,un-Physik.STEIN]],'#4a6a2a',6);
+    block(c,st.x,un-Physik.STEIN,st.b,Physik.STEIN);
+    c.fillStyle='#00000040';c.fillRect(st.x-st.b/2,st.y-3,st.b,6);
+  }
   s.punkte.forEach((p,i)=>{if(i)fahne(c,p.x,p.y,z.punkt>=i?'#ffd54a':'#e9edf5')});
   const zx=s.ziel,zy=Physik.hoehe(s,zx)??0;
   linie(c,[[zx,zy],[zx,zy-90]],'#333',5);
   for(let i=0;i<5;i++)for(let j=0;j<3;j++){c.fillStyle=(i+j)%2?'#222':'#fff';c.fillRect(zx+2+i*9,zy-90+j*9,9,9)}
+}
+function block(c,x,y,b,h){   // Steinblock mit gelb-schwarzer Unterkante: hier tut's weh
+  c.fillStyle='#7d857a';c.fillRect(x-b/2,y,b,h);
+  c.strokeStyle='#4d544b';c.lineWidth=3;for(let i=y+h-40;i>y;i-=32){c.beginPath();c.moveTo(x-b/2,i);c.lineTo(x+b/2,i);c.stroke()}
+  c.strokeRect(x-b/2,y,b,h);
+  const n=Math.round(b/12),w=b/n;for(let i=0;i<n;i++){c.fillStyle=i%2?'#222':'#ffd54a';c.fillRect(x-b/2+i*w,y+h-9,w,9)}
 }
 function fahne(c,x,y,f){linie(c,[[x,y],[x,y-46]],'#333',3);c.fillStyle=f;c.beginPath();c.moveTo(x,y-46);c.lineTo(x+24,y-38);c.lineTo(x,y-30);c.fill()}
 /* p = {hx,hy,vx,vy}: die zwei Räder */

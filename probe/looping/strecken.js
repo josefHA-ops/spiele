@@ -3,7 +3,7 @@
 (G=>{
 function bau(teile){
   let x=0,y=0,lauf=[[-300,0],[0,0]];
-  const s={boden:[lauf],loops:[],punkte:[{x:60,y:0}],turbos:[],wippen:[],bretter:[],steine:[],saltos:[]};
+  const s={boden:[lauf],loops:[],punkte:[{x:60,y:0}],turbos:[],wippen:[],bretter:[],steine:[],saltos:[],stampfer:[],tore:[]};
   const p=(nx,ny)=>{x=nx;y=ny;lauf.push([x,y])};
   const weich=(L,h,f)=>{const x0=x,y0=y,n=Math.ceil(L/20);for(let i=1;i<=n;i++)p(x0+L*i/n,y0-h*f(i/n))};
   const neuerLauf=()=>{lauf=[[x,y]];s.boden.push(lauf)};
@@ -16,7 +16,9 @@ function bau(teile){
     luecke:L=>{x+=L;neuerLauf()},
     loop:r=>{T.flach(r+60);s.loops.push({x,y,r});T.flach(r+80)},
     turbo:L=>{s.turbos.push({x,x2:x+L,y});T.flach(L)},
-    wippe:h=>{T.flach(120);s.wippen.push({x:x+150,y,halb:150,h});T.flach(420)},
+    wippe:h=>{T.flach(120);s.wippen.push({x:x+150,y,halb:150,h,tor:true});   // Tor: erst durch, wenn die Wippe unten ist
+      s.tore.push({x:x+265,y:y-.27*h-76,b:24});T.flach(420)},
+    stampfer:periode=>{T.flach(260);s.stampfer.push({x,y,b:56,periode,ph:s.stampfer.length*.37%1});T.flach(220)},
     bruecke:n=>{for(let i=0;i<n;i++)s.bretter.push({x:x+i*44,y,b:44});x+=n*44;neuerLauf()},
     stein:v=>s.steine.push({ab:x,v}),
     salto:()=>{T.turbo(160);T.flach(60);s.saltos.push({x:x+90,y});T.schanze(200,95);y+=95;neuerLauf();T.flach(900)},
@@ -37,17 +39,21 @@ const salto=()=>[['flach',200],['salto'],['flach',200]];
 const wippe=h=>[['flach',150],['wippe',h],['flach',150]];
 const bruecke=n=>[['flach',300],['bruecke',n],['flach',300]];
 const punkt=[['punkt']];
+/* Stampfer: kleinere Zahl = schneller. Nach dem Turbo muss man dafür richtig bremsen. */
+const stampfer=p=>[['stampfer',p]];
+const doppel=p=>[['stampfer',p],['stampfer',p]];
+const vollbremsung=p=>[['flach',200],['turbo',220],['flach',320],['stampfer',p]];
 const W=[{id:'dschungel',name:'Dschungel',strecken:[
- {name:'Lianenpfad',zeit:72,t:[huegel(3,40),berg(90),bruecke(5),huegel(2,60),punkt,hopser(35,80),tal(100),wippe(45),huegel(4,35),punkt,
-   salto(),huegel(3,50),bruecke(6),berg(120),punkt,looping(90),huegel(3,60),hopser(40,110),tal(80),huegel(3,40),berg(100),huegel(3,45)]},
- {name:'Affenbrücke',zeit:70,t:[bruecke(7),huegel(3,50),hopser(40,110),berg(130),punkt,wippe(50),bruecke(9),tal(120),looping(90),punkt,
-   huegel(4,55),hopser(45,140),salto(),bruecke(8),punkt,steinjagd(250),wippe(45),huegel(3,60),berg(110),bruecke(6),huegel(2,50)]},
- {name:'Rollender Fels',zeit:71,t:[huegel(2,50),steinjagd(270),hopser(45,130),punkt,looping(90),steinjagd(290),bruecke(8),punkt,
-   salto(),wippe(55),tal(130),steinjagd(300),punkt,berg(150),hopser(50,160),looping(100),bruecke(7),huegel(4,55),salto()]},
- {name:'Tempelruine',zeit:66,t:[looping(90),wippe(55),hopser(45,150),hopser(45,150),punkt,salto(),looping(100),bruecke(10),huegel(3,70),punkt,
-   wippe(55),wippe(60),steinjagd(310),hopser(50,170),punkt,looping(90),['loop',100],salto(),tal(150),bruecke(9),huegel(3,65)]},
- {name:'Tigersprung',zeit:76,t:[hopser(50,170),bruecke(10),salto(),berg(170),punkt,steinjagd(330),looping(100),hopser(55,200),wippe(60),punkt,
-   huegel(4,70),salto(),bruecke(12),steinjagd(320),punkt,looping(90),['loop',100],hopser(55,210),hopser(55,210),tal(160),salto()]},
+ {name:'Lianenpfad',zeit:85,t:[huegel(3,40),berg(90),stampfer(4.2),bruecke(5),huegel(2,60),punkt,hopser(35,80),tal(100),wippe(45),huegel(4,35),punkt,
+   salto(),huegel(3,50),vollbremsung(4),bruecke(6),berg(120),punkt,looping(90),stampfer(3.8),huegel(3,60),hopser(40,110),tal(80),huegel(3,40),berg(100),huegel(3,45)]},
+ {name:'Affenbrücke',zeit:82,t:[bruecke(7),huegel(3,50),stampfer(3.8),hopser(40,110),berg(130),punkt,wippe(50),bruecke(9),tal(120),vollbremsung(3.8),looping(90),punkt,
+   huegel(4,55),hopser(45,140),salto(),bruecke(8),stampfer(3.5),punkt,steinjagd(250),wippe(45),huegel(3,60),berg(110),stampfer(3.6),bruecke(6),huegel(2,50)]},
+ {name:'Rollender Fels',zeit:84,t:[huegel(2,50),stampfer(3.6),steinjagd(270),hopser(45,130),punkt,looping(90),stampfer(3.4),steinjagd(290),bruecke(8),doppel(3.8),punkt,
+   salto(),wippe(55),tal(130),vollbremsung(3.5),steinjagd(300),punkt,berg(150),hopser(50,160),looping(100),stampfer(3.3),bruecke(7),huegel(4,55),salto()]},
+ {name:'Tempelruine',zeit:84,t:[looping(90),stampfer(3.3),wippe(55),hopser(45,150),hopser(45,150),punkt,salto(),looping(100),doppel(3.5),bruecke(10),huegel(3,70),vollbremsung(3.2),punkt,
+   wippe(55),wippe(60),steinjagd(310),hopser(50,170),punkt,looping(90),['loop',100],stampfer(3.1),salto(),tal(150),bruecke(9),doppel(3.3),huegel(3,65)]},
+ {name:'Tigersprung',zeit:92,t:[hopser(50,170),bruecke(10),stampfer(3),salto(),berg(170),vollbremsung(3.1),punkt,steinjagd(330),looping(100),doppel(3.2),hopser(55,200),wippe(60),punkt,
+   huegel(4,70),stampfer(2.8),salto(),bruecke(12),doppel(3),steinjagd(320),punkt,looping(90),['loop',100],hopser(55,210),hopser(55,210),tal(160),vollbremsung(2.9),salto()]},
 ]}];
 /* je Abschnitt noch ein Stück dazu, damit eine Fahrt rund 60 Sekunden dauert */
 const MEHR=[[huegel(4,45),bruecke(5)],[berg(120),huegel(3,60)],[tal(110),huegel(4,50)],[huegel(3,55),berg(110)],[huegel(4,60),tal(120)]];

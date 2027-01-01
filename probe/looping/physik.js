@@ -18,13 +18,26 @@ function setzen(z,p){
   z.fertigLoops=z.s.loops.map(l=>l.x<p.x);welt(z);
   z.steine.forEach(s=>{if(s.ab<p.x)s.weg=true});
 }
-function neu(s){const z={s,t:0,stuerze:0,leben:LEBEN,saltos:0,punkt:0,ziel:false,aus:false,meld:null};setzen(z,s.punkte[0]);return z}
+function neu(s){const z={s,t:0,uhr:0,stuerze:0,leben:LEBEN,saltos:0,punkt:0,ziel:false,aus:false,meld:null};setzen(z,s.punkte[0]);return z}
 function mitte(z){
   const dx=z.v.x-z.h.x,dy=z.v.y-z.h.y,l=Math.hypot(dx,dy)||1,ux=dx/l,uy=dy/l;
   return{x:(z.h.x+z.v.x)/2,y:(z.h.y+z.v.y)/2,ux,uy,ox:uy,oy:-ux,w:Math.atan2(dy,dx)};
 }
 const kopf=z=>{const m=mitte(z);return{x:m.x+m.ox*30,y:m.y+m.oy*30}};
 const wippenEnden=w=>{const c=Math.cos(w.w)*w.halb,s=Math.sin(w.w)*w.halb;return[w.x-c,w.y-w.h-s,w.x+c,w.y-w.h+s]};
+/* Stampfer: wie hoch seine Unterkante gerade über der Fahrbahn hängt. Oben warten, fallen, unten liegen, wieder hoch. */
+const HUB=120,STEIN=190;
+function unten(st,uhr){
+  const u=(uhr/st.periode+st.ph)%1;
+  return HUB*(u<.45?1:u<.53?1-(u-.45)/.08:u<.72?0:(u-.72)/.28);
+}
+/* Figur (oder Rad) stößt an: Stampfer oder das Tor über der Wippe */
+function anstoss(z){
+  const k=kopf(z),punkte=[[k.x,k.y,9],[z.h.x,z.h.y,RAD],[z.v.x,z.v.y,RAD]];
+  const trifft=(x,b,ob,un)=>punkte.some(([px,py,r])=>px+r>x-b/2&&px-r<x+b/2&&py+r>ob&&py-r<un);
+  return z.s.stampfer.some(st=>{const un=st.y-unten(st,z.uhr);return trifft(st.x,st.b,un-STEIN,un)})
+    ||z.s.tore.some(t=>trifft(t.x,t.b,t.y-STEIN,t.y));
+}
 /* Boden-Höhe an einer Stelle (null = Loch) */
 function hoehe(s,x){
   for(const l of s.boden){if(x<l[0][0]||x>l[l.length-1][0])continue;
@@ -61,7 +74,7 @@ const tempo=w=>((w.x-w.ax)*w.tx+(w.y-w.ay)*w.ty)/H;
 function sturz(z){if(z.sturz)return;z.sturz=H;z.stuerze++;z.leben--;z.meld=z.leben?'sturz':'aus';if(!z.leben)z.aus=true}
 function bewegen(z){
   for(const w of z.wippen){
-    if(w.last!=null){w.dreh+=w.last*.09*H;w.last=null}
+    if(w.last!=null){w.dreh+=w.last*(w.tor?.055:.09)*H;w.last=null}
     w.w+=w.dreh*H;w.dreh*=.995;const a=Math.atan(w.h/w.halb);
     if(Math.abs(w.w)>a){w.w=Math.sign(w.w)*a;w.dreh=0}
   }
@@ -99,6 +112,7 @@ function frei(z,e){
   const boden=h.boden||v.boden;
   if(z.s.turbos.some(t=>boden&&m.x>t.x&&m.x<t.x2&&Math.abs(m.y-t.y+RAD)<20))z.turbo=1.1;
   if(z.turbo>0)z.turbo-=H;
+  if(e.bremse)z.turbo=0;   // Bremsen beendet den Turbo, sonst hält man vor dem Stampfer nie an
   if(boden)for(const w of [h,v]){
     if(!w.boden)continue;const t=tempo(w);
     const a=(z.turbo>0&&t<VTURBO?1100:e.gas&&t<VMAX?520:0)+(e.bremse?(t>20?-800:t>-110?-250:0):0)-t*.25;
@@ -127,6 +141,7 @@ function frei(z,e){
 }
 function schritt(z,e){
   z.meld=null;if(z.ziel||z.aus&&z.sturz>1.1)return;
+  z.uhr+=H;
   if(!z.aus)z.t+=H;
   if(z.sturz){z.sturz+=H;if(z.sturz>1.1&&!z.aus)setzen(z,z.s.punkte[z.punkt]);return}
   bewegen(z);if(z.sturz)return;
@@ -138,7 +153,7 @@ function schritt(z,e){
       const t=(z.v.x-z.v.ax)/H;if(t>60)z.schiene={l,i,w:0,v:t};
     });
     const k=kopf(z);let an=false;naechster(z,k.x,k.y,8,()=>an=true);
-    if(an)sturz(z);
+    if(an||anstoss(z))sturz(z);
   }
   const m=mitte(z),l=z.s.boden.find(a=>a[a.length-1][0]>m.x-300),r=[...z.s.boden].reverse().find(a=>a[0][0]<m.x+300);
   const grund=hoehe(z.s,m.x)??Math.max(l?l[l.length-1][1]:0,r?r[0][1]:0);
@@ -146,5 +161,5 @@ function schritt(z,e){
   const n=z.s.punkte[z.punkt+1];if(n&&!z.sturz&&m.x>n.x){z.punkt++;z.meld='punkt'}
   if(!z.sturz&&!z.schiene&&m.x>=z.s.ziel)z.ziel=true;
 }
-G.Physik={H,RAD,ACHSE,LEBEN,neu,schritt,mitte,kopf,hoehe,wippenEnden};
+G.Physik={H,RAD,ACHSE,LEBEN,neu,schritt,mitte,kopf,hoehe,wippenEnden,unten,HUB,STEIN};
 })(typeof window!=='undefined'?window:globalThis);
