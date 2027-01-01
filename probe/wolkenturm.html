@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<script src="testversion.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Wolkenturm</title>
+<meta name="claude:search" content="Wolkenturm: Blöcke im richtigen Moment ablegen und den Turm bis über die Wolken bauen. Bestenliste für die Familie.">
+<meta name="theme-color" content="#3f6ea8">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef3fb,#08101d);--ink:light-dark(#0e1a2e,#e8eef8);--hf:#3f6ea8}
+*{box-sizing:border-box;min-width:0}
+html,body{overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Atkinson Hyperlegible Next,system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+header{background:var(--hf);color:#fff;padding:16px}
+header div{max-width:600px;margin:auto}
+h1{margin:0;font-size:30px;line-height:1.05}
+#feld{display:block;margin:0 auto;touch-action:none;-webkit-tap-highlight-color:transparent;cursor:pointer}
+</style>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Wolkenturm</h1></div></header>
+<canvas id="feld" aria-label="Spielfeld: antippen legt den Block ab"></canvas>
+<script src="themen.js"></script>
+<script src="welten/daten.js"></script>
+<script src="welten/szene.js"></script>
+<script src="info.js"></script>
+<script src="auth.js"></script>
+<script src="figuren.js"></script>
+<script src="stufen.js"></script>
+<script src="solo.js"></script>
+<script type="module" src="tisch.js"></script>
+<script>
+{
+
+/* Wolkenturm: ein Block schwingt hin und her, Antippen lässt ihn fallen. Was übersteht, wird abgeschnitten.
+   Vorbei ist der Lauf erst, wenn ein Block ganz danebenfällt. Ab dem 3. perfekten Treffer in Folge wächst der Block wieder. */
+const WB=360,HB=30,BREIT=150,GENAU=5,cv=document.getElementById('feld'),cx=cv.getContext('2d');
+let WH=480,sk=1,z=null,raf=0,t0=0,acc=0,zeit=0,fall=null,reste=[],kam=0,ansage=['',0],blitz=0;
+const boden=()=>WH-46;                                   // Boden am Anfang
+const oben=()=>boden()-z.turm.length*HB;                 // Oberkante des Turms (ohne Kamera)
+const neu=()=>({turm:[{x:WB/2,w:BREIT}],w:BREIT,ph:-Math.PI/2,serie:0,tot:false});
+const hoch=()=>z.turm.length-1;
+const tempo=()=>Math.min(4.4,1.8+hoch()*.045);
+const haengeY=()=>oben()+kam-132;                        // Bildschirm-Höhe des schwingenden Blocks
+const schwingX=()=>WB/2+(WB/2-z.w/2-6)*Math.sin(z.ph);
+function groesse(){
+  const top=cv.getBoundingClientRect().top+scrollY,frei=Math.max(320,innerHeight-top),breit=Math.min(innerWidth,520);
+  sk=breit/WB;WH=Math.max(420,frei/sk);if(WH*sk>frei)sk=frei/WH;
+  const d=devicePixelRatio||1;cv.width=WB*sk*d;cv.height=WH*sk*d;cv.style.width=WB*sk+'px';cv.style.height=WH*sk+'px';
+  cx.setTransform(d*sk,0,0,d*sk,0,0);if(z)kam=kamZiel();mal()}
+const kamZiel=()=>Math.max(0,WH*.62-oben());
+function start(stand){z=stand||neu();z.tot=false;fall=null;reste=[];kam=kamZiel();ansage=['',0];blitz=0;acc=0;anzeigen();
+  cancelAnimationFrame(raf);t0=performance.now();raf=requestAnimationFrame(tick)}
+function ablegen(){
+  if(!z||z.tot||fall||!Solo.laeuft)return;
+  fall={x:schwingX(),w:z.w,y:haengeY()-kam,v:80};       // y ohne Kamera
+}
+function gelandet(){
+  const b=fall,u=z.turm[z.turm.length-1];fall=null;
+  const l=Math.max(b.x-b.w/2,u.x-u.w/2),r=Math.min(b.x+b.w/2,u.x+u.w/2),y=oben()-HB;
+  if(r-l<=0){   // ganz daneben
+    z.tot=true;reste.push({x:b.x,w:b.w,y,v:0,vx:b.x<u.x?-40:40,d:0,i:z.turm.length});
+    Solo.tot(hoch());Solo.ereignis(`Daneben – ${hoch()} Stockwerke`);setTimeout(()=>Solo.ende(hoch()),Solo.viel?900:200);return}
+  if(Math.abs(b.x-u.x)<=GENAU){
+    z.serie++;let w=b.w;
+    if(z.serie>=3&&w<BREIT){w=Math.min(BREIT,w+12);ansage=['Perfekt – breiter!',zeit+1]}
+    else ansage=[z.serie>1?`Perfekt ×${z.serie}`:'Perfekt!',zeit+1];
+    z.w=w;z.turm.push({x:u.x,w});blitz=zeit+.35;
+  }else{
+    z.serie=0;const w=r-l,mx=(l+r)/2,ab=b.w-w;
+    const links=b.x<u.x;reste.push({x:links?l-ab/2:r+ab/2,w:ab,y,v:0,vx:links?-50:50,d:0,i:z.turm.length});
+    z.w=w;z.turm.push({x:mx,w});
+  }
+  anzeigen();
+}
+function schritt(dt){
+  zeit+=dt;
+  if(!fall&&!z.tot)z.ph+=tempo()*dt;
+  if(fall){fall.v+=2200*dt;fall.y+=fall.v*dt;if(fall.y>=oben()-HB)gelandet()}
+  for(const s of reste){s.v+=900*dt;s.y+=s.v*dt;s.x+=s.vx*dt;s.d+=Math.sign(s.vx)*2.5*dt}
+  reste=reste.filter(s=>s.y+kam<WH+80);
+  kam+=(kamZiel()-kam)*Math.min(1,dt*5);
+}
+function tick(t){
+  if(!z)return;
+  if(Solo.laeuft){acc+=Math.min(.1,(t-t0)/1000);while(acc>=1/120){acc-=1/120;schritt(1/120)}}
+  t0=t;mal();
+  raf=requestAnimationFrame(tick)}
+function anzeigen(){Solo.punkte(hoch())}
+
+/* ---- Zeichnen ---- */
+const bis=(v,a,b)=>Math.max(0,Math.min(1,(v-a)/(b-a)));
+function hinten(){
+  const y=boden()+kam;
+  if(window.Welt&&Welt.szene)Welt.szene.malen(cx,WB,WH,y,0,zeit);
+  else{
+    const g=cx.createLinearGradient(0,0,0,WH);g.addColorStop(0,'#8ec5f0');g.addColorStop(1,'#e8f5e9');cx.fillStyle=g;cx.fillRect(0,0,WB,WH);
+    cx.fillStyle='#8fb28a';cx.beginPath();cx.moveTo(0,y);cx.lineTo(60,y-90);cx.lineTo(130,y-40);cx.lineTo(210,y-130);cx.lineTo(300,y-50);cx.lineTo(WB,y-85);cx.lineTo(WB,y);cx.fill();
+    if(y<WH){cx.fillStyle='#5c8a47';cx.fillRect(0,y,WB,WH-y)}
+  }
+  const h=kam/HB;   // wie hoch die Kamera ist (in Stockwerken)
+  const all=bis(h,28,55);
+  if(all>0){cx.fillStyle=`rgba(8,10,36,${all*.95})`;cx.fillRect(0,0,WB,WH)}
+  if(all>.2){cx.fillStyle=`rgba(255,255,255,${all})`;for(let i=0;i<60;i++){const a=(i*97)%WB,b=(i*53+kam*.04)%WH;cx.fillRect(a,b,1+i%3*.6,1+i%3*.6)}
+    const m=bis(h,60,90);if(m>0){cx.globalAlpha=m;kreis(WB-70,90,30,'#e8e4d0');kreis(WB-80,82,7,'#cfcab4');kreis(WB-60,102,5,'#cfcab4');cx.globalAlpha=1}}
+  for(let i=0;i<14;i++){   // Wolkenschicht zwischen Stockwerk 8 und 35
+    const wh=8+i*2,b=boden()-wh*HB*1.15+kam,a=((i*137+zeit*(6+i%3*3))%(WB+160))-80;
+    if(b<-40||b>WH+40)continue;
+    cx.fillStyle='rgba(255,255,255,.72)';cx.beginPath();for(const [u,v,r] of [[-26,4,17],[0,-6,24],[27,3,18],[8,8,20]]){cx.moveTo(a+u+r,b+v);cx.arc(a+u,b+v,r,0,7)}cx.fill();
+  }
+}
+function kreis(x,y,r,f){cx.fillStyle=f;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill()}
+function block(x,w,y,i){   // x = Mitte, y = Oberkante auf dem Bildschirm
+  const l=x-w/2;cx.fillStyle=`hsl(${(14+i*11)%360} 68% 52%)`;cx.fillRect(l,y,w,HB);   // bunt: hebt sich in jeder Themen-Welt ab
+  cx.fillStyle='#ffe9a8';for(let a=x-BREIT/2+10;a<x+BREIT/2-8;a+=26)if(a>l+4&&a+10<l+w-4)cx.fillRect(a,y+8,10,13);   // Fenster
+  cx.fillStyle='#ffffff80';cx.fillRect(l,y,w,3);cx.fillStyle='#00000066';cx.fillRect(l,y+HB-3,w,3);
+  cx.strokeStyle='#000000aa';cx.lineWidth=1.5;cx.strokeRect(l+.75,y+.75,Math.max(0,w-1.5),HB-1.5);
+}
+function figur(x,y){
+  if(window.Themen&&Themen.an)return Themen.male(cx,'gams',x,y,42,true);
+  if(window.Figuren){const i=Figuren.bild('gams');if(i.complete&&i.naturalWidth)cx.drawImage(i,x-23,y-23,46,46)}
+}
+function schrift(t,x,y,g){cx.font=`700 ${g}px Atkinson Hyperlegible Next,system-ui,sans-serif`;cx.textAlign='center';cx.textBaseline='alphabetic';cx.lineJoin='round';
+  cx.lineWidth=5;cx.strokeStyle='#000000a0';cx.strokeText(t,x,y);cx.fillStyle='#fff';cx.fillText(t,x,y)}
+function mal(){
+  hinten();if(!z)return;
+  z.turm.forEach((b,i)=>{const y=boden()-(i+1)*HB+kam;if(y<WH&&y>-HB)block(b.x,b.w,y,i)});
+  if(boden()+kam<WH+20)figur(34,boden()+kam-22);
+  for(const s of reste){cx.save();cx.translate(s.x,s.y+kam+HB/2);cx.rotate(s.d);block(0,s.w,-HB/2,s.i);cx.restore()}
+  if(fall)block(fall.x,fall.w,fall.y+kam,z.turm.length);
+  else if(!z.tot){
+    const x=schwingX(),y=haengeY();
+    cx.strokeStyle=kam/HB>36?'#ffffffaa':'#222c';cx.lineWidth=2;cx.beginPath();cx.moveTo(x-z.w/3,y);cx.lineTo(x,y-26);cx.lineTo(x+z.w/3,y);cx.moveTo(x,y-26);cx.lineTo(WB/2,-20);cx.stroke();
+    block(x,z.w,y,z.turm.length);
+  }
+  if(zeit<blitz){const b=z.turm[z.turm.length-1];cx.strokeStyle='#ffd54a';cx.lineWidth=4;const a=(blitz-zeit)/.35;cx.globalAlpha=a;
+    cx.strokeRect(b.x-b.w/2-8*(1-a),oben()+kam-8*(1-a),b.w+16*(1-a),HB+16*(1-a));cx.globalAlpha=1}
+  schrift(hoch(),WB/2,58,46);
+  if(zeit<ansage[1])schrift(ansage[0],WB/2,90,20);
+}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();ablegen()});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('keydown',e=>{if(e.key===' '||e.key==='ArrowDown'){if(Solo.laeuft){e.preventDefault();if(!e.repeat)ablegen()}}});
+addEventListener('resize',groesse);
+Solo.spiel({id:'wolkenturm',name:'Wolkenturm',einheit:'Stockwerke',ohneLevel:true,
+  regeln:`<p>Der Block schwingt hin und her. Tippe aufs Bild, dann fällt er. Was übersteht, wird abgeschnitten.</p>
+  <p>Triffst du dreimal hintereinander genau, wird der Block wieder breiter.</p>
+  <p>Erst wenn ein Block ganz danebenfällt, ist Schluss.</p>`,
+  start,stand(){return z&&!z.tot?z:null},pause(){},weiter(){t0=performance.now()}});
+groesse();setTimeout(groesse,300);
+window.Turm={get z(){return z},get fall(){return fall},x:()=>schwingX(),ablegen};   // für die Tests
+
+}
+</script>
+<script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */
+if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let done=false;
+navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!done){done=true;location.reload()}});
+navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{const u=()=>r.update().catch(()=>{});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")u()});setInterval(u,30*60*1000)}).catch(()=>{})}</script>
+</body>
+</html>

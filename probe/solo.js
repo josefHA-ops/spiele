@@ -133,7 +133,7 @@ function listeHtml(){
   if(liste==='fehler')return`<p>${eig?`Dein Rekord: <b>${zeigW(eig)}</b>${ein}`:''}</p><p class="k">Die Bestenliste braucht Internet.</p>`;
   if(!liste.length)return'<p class="k">Noch keine Einträge – sei der Erste!</p>';
   const platz=e=>1+liste.filter(x=>x.punkte>e.punkte).length;   // Josef 20.12.: gleiche Punkte = gleicher Platz
-  return`<ol>${liste.map(e=>`<li class="${e.uid===k.uid?'ich':markVon&&e.uid!==k.uid&&e.punkte<markVon.bis&&e.punkte>=markVon.von?'ueb':''}"><b>${platz(e)}.</b><span>${esc(e.name)}</span>${nachLv()?`<small>${Stufen.punkte(e.punkte)} P.</small><i>Level ${Stufen.lv(e.punkte)}</i>`:`${e.level?`<small>Level ${e.level}</small>`:''}<i>${e.punkte}</i>`}${e.uid===k.uid?`<button class="an-mini" data-x="angeben" data-w="${e.punkte}" data-p="${platz(e)}" aria-label="Mit diesem Rekord angeben">Angeben</button>`:''}</li>`).join('')}</ol>`;
+  return`<ol>${liste.map(e=>`<li class="${e.uid===k.uid?'ich':markVon&&e.uid!==k.uid&&e.punkte<markVon.bis&&e.punkte>=markVon.von?'ueb':''}"><b>${platz(e)}.</b><span>${esc(e.name)}</span>${nachLv()?`<small>${Stufen.punkte(e.punkte)} P.</small><i>Level ${Stufen.lv(e.punkte)}</i>`:`${e.level&&lvZeigen()?`<small>Level ${e.level}</small>`:''}<i>${e.punkte}</i>`}${e.uid===k.uid?`<button class="an-mini" data-x="angeben" data-w="${e.punkte}" data-p="${platz(e)}" aria-label="Mit diesem Rekord angeben">Angeben</button>`:''}</li>`).join('')}</ol>`;
 }
 const listeBox=()=>`<div class="box"><h3>Bestenliste${konto()?'':' '+I.knopf('Mit Account erscheinst du in der Bestenliste.')}</h3><div id="solo-liste">${listeHtml()}</div></div>`;
 function varHtml(){
