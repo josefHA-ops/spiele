@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<script src="testversion.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Himmelshüpfer</title>
+<meta name="claude:search" content="Himmelshüpfer: von Plattform zu Plattform immer höher hüpfen. Bestenliste für die Familie.">
+<meta name="theme-color" content="#2f7f86">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef3fb,#08101d);--ink:light-dark(#0e1a2e,#e8eef8);--hf:#2f7f86}
+*{box-sizing:border-box;min-width:0}
+html,body{overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Atkinson Hyperlegible Next,system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+header{background:var(--hf);color:#fff;padding:16px}
+header div{max-width:600px;margin:auto}
+h1{margin:0;font-size:30px;line-height:1.05}
+#feld{display:block;margin:0 auto;touch-action:none;-webkit-tap-highlight-color:transparent;cursor:ew-resize}
+</style>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<header><div><a href="./" style="color:#fff;opacity:.85;text-decoration:none;font-size:16px;display:inline-block;margin-bottom:4px">‹ Alle Spiele</a><h1>Himmelshüpfer</h1></div></header>
+<canvas id="feld" aria-label="Spielfeld: mit dem Finger nach links und rechts lenken"></canvas>
+<script src="themen.js"></script>
+<script src="welten/daten.js"></script>
+<script src="welten/szene.js"></script>
+<script src="info.js"></script>
+<script src="auth.js"></script>
+<script src="figuren.js"></script>
+<script src="stufen.js"></script>
+<script src="solo.js"></script>
+<script type="module" src="tisch.js"></script>
+<script>
+{
+
+/* Himmelshüpfer: die Figur springt von selbst, man lenkt nur links und rechts (Finger ziehen; wahlweise Neigen).
+   Gegner besiegt man von oben; von unten oder seitlich ist Schluss – außer man hat den Schild. */
+const WB=360,G=1400,SPRUNG=620,FEDER=1050,PB=64,cv=document.getElementById('feld'),cx=cv.getContext('2d');
+let WH=520,sk=1,z=null,raf=0,t0=0,acc=0,zeit=0,ziel=180,finger=null,neigung=0;
+const taste={l:false,r:false};
+const mod=(a,n)=>((a%n)+n)%n;
+const meter=()=>Math.floor(z.hoch/10);
+const schwer=()=>Math.min(1,z.hoch/15000);   // steigt gleichmäßig, ab 1500 Metern volle Schwierigkeit
+/* Höhen zählen nach oben (y größer = weiter oben). Die feste Kette ist immer erreichbar (Abstand < Sprunghöhe), brüchige sind Zugaben. */
+function neu(){const z={x:180,y:0,vy:SPRUNG,kam:0,hoch:0,platten:[{x:180,y:0,art:'fest'}],gegner:[],extras:[],oben:0,flug:0,schild:0,aus:false,tot:false};return z}
+function bauen(){
+  while(z.oben<z.kam+WH+200){
+    const s=Math.min(1,z.oben/15000),abstand=52+s*46+Math.random()*18;   // höchstens 116, Sprung reicht 137
+    z.oben+=abstand;
+    const p={x:PB/2+Math.random()*(WB-PB),y:z.oben,art:'fest'};
+    if(Math.random()<.08+s*.4){p.art='wandert';p.v=(50+s*70)*(Math.random()<.5?-1:1)}
+    z.platten.push(p);
+    if(Math.random()<.1+s*.22&&abstand>60)z.platten.push({x:PB/2+Math.random()*(WB-PB),y:z.oben-abstand/2,art:'bruch'});
+    const r=Math.random();
+    if(p.art==='fest'&&r<.06)p.art='feder';
+    else if(p.art==='fest'&&r<.075)z.extras.push({art:'flug',x:p.x,y:p.y+30});
+    else if(p.art==='fest'&&r<.09)z.extras.push({art:'schild',x:p.x,y:p.y+30});
+    if(z.oben>1500&&Math.random()<.035+s*.09&&!z.gegner.some(g=>z.oben-g.y<420))
+      z.gegner.push({x:40+Math.random()*(WB-80),y:z.oben+abstand*.5+16,v:(25+s*55)*(Math.random()<.5?-1:1)});
+  }
+  const unten=z.kam-60;
+  z.platten=z.platten.filter(p=>p.y>unten&&!p.weg);z.gegner=z.gegner.filter(g=>g.y>unten&&!g.weg);z.extras=z.extras.filter(e=>e.y>unten&&!e.weg);
+}
+function groesse(){
+  const top=cv.getBoundingClientRect().top+scrollY,frei=Math.max(320,innerHeight-top),breit=Math.min(innerWidth,520);
+  sk=breit/WB;WH=Math.max(420,frei/sk);if(WH*sk>frei)sk=frei/WH;
+  const d=devicePixelRatio||1;cv.width=WB*sk*d;cv.height=WH*sk*d;cv.style.width=WB*sk+'px';cv.style.height=WH*sk+'px';
+  cx.setTransform(d*sk,0,0,d*sk,0,0);mal()}
+function start(stand){z=stand||neu();z.tot=false;z.aus=false;ziel=z.x;finger=null;taste.l=taste.r=false;acc=0;anzeigen();groesse();bauen();
+  cancelAnimationFrame(raf);t0=performance.now();raf=requestAnimationFrame(tick)}
+function ende(text){z.tot=true;Solo.tot(meter());Solo.ereignis(`${text} – ${meter()} Meter`);setTimeout(()=>Solo.ende(meter()),Solo.viel?400:100)}
+function treffer(){   // Gegner berührt
+  if(z.schild>0){z.schild=0;z.vy=SPRUNG;Solo.ereignis('Der Schild hat dich gerettet!');return true}
+  z.aus=true;z.vy=Math.min(z.vy,0);Solo.ereignis('Erwischt!');return false;
+}
+function schritt(dt){
+  zeit+=dt;
+  for(const p of z.platten){
+    if(p.art==='wandert'){p.x+=p.v*dt;if(p.x<PB/2&&p.v<0||p.x>WB-PB/2&&p.v>0)p.v*=-1}
+    if(p.bricht){p.bricht+=dt;p.y-=420*p.bricht*dt*3;if(p.bricht>.5)p.weg=true}
+  }
+  for(const g of z.gegner){g.x+=g.v*dt;if(g.x<24&&g.v<0||g.x>WB-24&&g.v>0)g.v*=-1}
+  if(z.tot)return;
+  /* lenken: Finger zieht das Ziel, Neigen und Pfeile schieben es; links raus = rechts wieder rein */
+  ziel+=((taste.r?1:0)-(taste.l?1:0))*420*dt+(neigen()?Math.max(-1,Math.min(1,neigung/25))*460*dt:0);
+  const weg=Math.max(-900*dt,Math.min(900*dt,ziel-z.x));z.x+=weg;
+  if(z.x<0){z.x+=WB;ziel+=WB}else if(z.x>WB){z.x-=WB;ziel-=WB}
+  const vorher=z.y;
+  if(z.flug>0){z.flug-=dt;z.vy=900;if(z.flug<=0)z.vy=SPRUNG}
+  else z.vy-=G*dt;
+  z.y+=z.vy*dt;z.schild=Math.max(0,z.schild-dt);
+  if(!z.aus&&z.vy<=0)for(const p of z.platten){   // Landen nur im Fallen
+    if(p.bricht||vorher<p.y||z.y>p.y||Math.abs(z.x-p.x)>PB/2+12)continue;
+    if(p.art==='bruch'){p.bricht=.001;continue}
+    z.y=p.y;z.vy=p.art==='feder'?FEDER:SPRUNG;break;
+  }
+  if(!z.aus)for(const e of z.extras){
+    if(e.weg||Math.abs(e.x-z.x)>30||Math.abs(e.y-(z.y+20))>34)continue;
+    e.weg=true;
+    if(e.art==='flug'){z.flug=2.2;Solo.ereignis('Abflug!')}else{z.schild=12;Solo.ereignis('Schild!')}
+  }
+  if(!z.aus&&z.flug<=0)for(const g of z.gegner){
+    if(g.weg||Math.abs(g.x-z.x)>34||z.y>g.y+18||z.y+40<g.y-16)continue;
+    if(z.vy<0&&vorher>=g.y){g.weg=true;z.vy=SPRUNG;z.y=g.y+16;Solo.ereignis('Draufgehüpft!')}
+    else if(!treffer())break;else g.weg=true;
+  }
+  z.hoch=Math.max(z.hoch,z.y);
+  z.kam=Math.max(z.kam,z.y-WH*.48);
+  bauen();anzeigen();
+  if(z.y+50<z.kam)ende(z.aus?'Erwischt':'Runtergefallen');
+}
+function tick(t){
+  if(!z)return;
+  if(Solo.laeuft){acc+=Math.min(.1,(t-t0)/1000);while(acc>=1/120){acc-=1/120;schritt(1/120)}}
+  t0=t;mal();
+  raf=requestAnimationFrame(tick)}
+function anzeigen(){Solo.punkte(meter())}
+
+/* ---- Zeichnen ---- */
+const bis=(v,a,b)=>Math.max(0,Math.min(1,(v-a)/(b-a)));
+const Y=y=>WH-70-(y-z.kam);   // Höhe → Bildschirm
+function hinten(){
+  const k=z?z.kam:0,boden=WH-40+k*.35;
+  if(window.Welt&&Welt.szene)Welt.szene.malen(cx,WB,WH,boden,k*.05,zeit);
+  else{
+    const g=cx.createLinearGradient(0,0,0,WH);g.addColorStop(0,'#8ec5f0');g.addColorStop(1,'#e8f5e9');cx.fillStyle=g;cx.fillRect(0,0,WB,WH);
+    cx.fillStyle='#8fb28a';cx.beginPath();cx.moveTo(0,boden);cx.lineTo(60,boden-90);cx.lineTo(130,boden-40);cx.lineTo(210,boden-130);cx.lineTo(300,boden-50);
+      cx.lineTo(WB,boden-85);cx.lineTo(WB,boden);cx.fill();
+    if(boden<WH){cx.fillStyle='#5c8a47';cx.fillRect(0,boden,WB,WH-boden)}
+  }
+  const all=bis(k,5000,11000);
+  if(all>0){cx.fillStyle=`rgba(8,10,36,${all*.93})`;cx.fillRect(0,0,WB,WH)}
+  if(all>.2){cx.fillStyle=`rgba(255,255,255,${all})`;for(let i=0;i<50;i++)cx.fillRect((i*97)%WB,(i*53+k*.04)%WH,1+i%3*.6,1+i%3*.6)}
+}
+function rund(x,y,b,h,f){cx.beginPath();cx.roundRect?cx.roundRect(x,y,b,h,6):cx.rect(x,y,b,h);cx.fillStyle=f;cx.fill();cx.lineWidth=2;cx.strokeStyle='#000000b0';cx.stroke()}
+function platte(p){
+  const y=Y(p.y),l=p.x-PB/2;
+  if(y>WH+20||y<-30)return;
+  rund(l,y,PB,13,p.art==='wandert'?'#3f8ee0':p.art==='bruch'?'#b07a45':'#4fb04a');
+  cx.fillStyle='#ffffff90';cx.fillRect(l+5,y+2,PB-10,3);
+  if(p.art==='bruch'){cx.strokeStyle='#3a2410';cx.lineWidth=2;cx.beginPath();const m=p.x+(p.bricht?6:0);cx.moveTo(m-6,y);cx.lineTo(m+2,y+6);cx.lineTo(m-4,y+13);cx.stroke()}
+  if(p.art==='feder'){cx.strokeStyle='#222';cx.lineWidth=5;cx.beginPath();cx.moveTo(p.x-9,y);cx.lineTo(p.x+9,y-4);cx.lineTo(p.x-9,y-8);cx.lineTo(p.x+9,y-12);cx.stroke();
+    cx.strokeStyle='#ffd54a';cx.lineWidth=2.5;cx.stroke();rund(p.x-13,y-17,26,6,'#e5383b')}
+}
+function zeichen(n,x,y,g){
+  if(window.Themen&&Themen.an)return Themen.male(cx,n,x,y,g,n==='gams');
+  const i=Figuren.bild(n);if(i.complete&&i.naturalWidth)cx.drawImage(i,x-g/2,y-g/2,g,g);
+}
+function emoji(e,x,y,g){cx.font=`${g}px system-ui,sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle='#000';cx.fillText(e,x,y)}
+function schein(x,y,r,f){const g=cx.createRadialGradient(x,y,r*.3,x,y,r);g.addColorStop(0,f+'cc');g.addColorStop(1,f+'00');cx.fillStyle=g;cx.fillRect(x-r,y-r,r*2,r*2)}
+function schrift(t,x,y,g){cx.font=`700 ${g}px Atkinson Hyperlegible Next,system-ui,sans-serif`;cx.textAlign='center';cx.textBaseline='alphabetic';cx.lineJoin='round';
+  cx.lineWidth=5;cx.strokeStyle='#000000a0';cx.strokeText(t,x,y);cx.fillStyle='#fff';cx.fillText(t,x,y)}
+function mal(){
+  hinten();if(!z)return;
+  z.platten.forEach(platte);
+  for(const e of z.extras){const y=Y(e.y);schein(e.x,y,26,'#ffe27a');emoji(e.art==='flug'?'🚀':'🛡️',e.x,y,28)}
+  for(const g of z.gegner){const y=Y(g.y)+Math.sin(zeit*4+g.x/30)*3;schein(g.x,y,34,'#ff4a4a');zeichen('zapfen',g.x,y,38)}
+  const y=Y(z.y)-23;
+  schein(z.x,y,34,'#ffffff');
+  if(z.flug>0){emoji('🔥',z.x,y+32,22)}
+  zeichen('gams',z.x,y,46);
+  if(z.schild>0&&(z.schild>2||zeit*6%2<1)){cx.strokeStyle='#4ae0ff';cx.lineWidth=4;cx.beginPath();cx.arc(z.x,y,30,0,7);cx.stroke()}
+  schrift(meter()+' m',WB/2,44,34);
+}
+/* ---- Lenken ---- */
+const neigen=()=>{try{return localStorage.getItem('huepfer:neigen')==='1'}catch(e){return false}};
+const D=window.DeviceOrientationEvent,erlaubnis=()=>D&&typeof D.requestPermission==='function'?D.requestPermission().then(r=>r==='granted').catch(()=>false):Promise.resolve(true);
+addEventListener('deviceorientation',e=>{neigung=e.gamma||0});
+window.HuepfLenken=async b=>{   // Knopf in den Regeln
+  let an=!neigen();if(an)an=await erlaubnis();
+  try{localStorage.setItem('huepfer:neigen',an?'1':'0')}catch(e){}
+  b.textContent=lenkText();
+};
+const lenkText=()=>neigen()?'📱 Lenken: Neigen + Finger':'👆 Lenken: Finger';
+let gefragt=false;
+cv.addEventListener('pointerdown',e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(x){}finger=e.clientX;
+  if(neigen()&&!gefragt){gefragt=true;erlaubnis()}});   // iPhone fragt nach jedem App-Start neu
+cv.addEventListener('pointermove',e=>{if(finger==null)return;ziel+=(e.clientX-finger)/sk*1.5;finger=e.clientX});
+for(const n of ['pointerup','pointercancel'])cv.addEventListener(n,()=>finger=null);
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+const PFEIL={ArrowLeft:'l',ArrowRight:'r'};
+for(const [ev,v] of [['keydown',true],['keyup',false]])addEventListener(ev,e=>{if(PFEIL[e.key]){e.preventDefault();taste[PFEIL[e.key]]=v}});
+addEventListener('resize',groesse);
+Solo.spiel({id:'himmelshuepfer',name:'Himmelshüpfer',einheit:'Meter',ohneLevel:true,
+  regeln:`<p>Die Figur springt von selbst. Ziehe den Finger nach links und rechts, um zu lenken.</p>
+  <p>Gegner besiegst du von oben. Berührst du sie von unten oder fällst du runter, ist Schluss.</p>
+  <p>Braune Plattformen brechen, Federn werfen dich hoch. Die Rakete fliegt, der Schild rettet einmal.</p>
+  <button onclick="HuepfLenken(this)">${lenkText()}</button>`,
+  start,stand(){return z&&!z.tot&&!z.aus?z:null},pause(){finger=null;taste.l=taste.r=false},weiter(){t0=performance.now();ziel=z.x}});
+groesse();setTimeout(groesse,300);
+window.Huepf={get z(){return z},get ziel(){return ziel},set ziel(v){ziel=v},get WH(){return WH}};   // für die Tests
+
+}
+</script>
+<script>/* Offline-Speicher + automatische Updates: neue Version wird geholt und die Seite einmal neu geladen */
+if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let done=false;
+navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!done){done=true;location.reload()}});
+navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{const u=()=>r.update().catch(()=>{});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")u()});setInterval(u,30*60*1000)}).catch(()=>{})}</script>
+</body>
+</html>
