@@ -1,9 +1,15 @@
 [
  {
-  "id": "kugelknall-2",
-  "titel": "Kugelknall: schneller, Kugeln begrenzt",
-  "text": "Die Kugeln fliegen jetzt fast doppelt so schnell, und jedes Level hat nur eine begrenzte Zahl Kugeln (große Zahl unten). Übrige Kugeln bringen Punkte. Ist es jetzt knapp genug, oder zu schwer?",
+  "id": "kugelknall-3",
+  "titel": "Kugelknall: Figuren befreien",
+  "text": "Neues Ziel: Befreie alle Figuren, die zwischen den Kugeln stecken, dann ist das Level geschafft. Drei Treffer hintereinander geben eine Feuerkugel, viel auf einmal gefallen einen Regenbogen. Blitz- und Bombenkugeln stecken im Feld. Level 5 und 10 sind besondere. Ist es jetzt spannender, und passt die Schwierigkeit?",
   "seite": "kugelknall.html"
+ },
+ {
+  "id": "kugelknall-kette-1",
+  "titel": "Kugelknall: Level 5, Kettenreaktion",
+  "text": "Hier stecken viele Blitze und Bomben im Feld. Auf „Weiterspielen“ tippen.",
+  "seite": "kugelknall.html?lage=kugelknall-5"
  },
  {
   "id": "figuren-lebend-1",
