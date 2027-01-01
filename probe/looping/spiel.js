@@ -76,18 +76,26 @@ addEventListener('deviceorientation',e=>{
   neigung=Math.abs(w)>80?0:neigung*.6+w*.4;   // über 80°: Handy wird hochkant gehalten
 });
 const lehn=()=>(taste.zurueck?1:0)-(taste.vor?1:0)||Math.sign(neigung)*Math.max(0,Math.min(1,(Math.abs(neigung)-3)/42));
-const MELD={sturz:'Autsch! 💥',aus:'Keine Leben mehr 💔',punkt:'Zwischengespeichert 🚩',salto:'Salto! −1,5 s 🤸'};
+const MELD={sturz:'Autsch! 💥',aus:'Keine Leben mehr 💔',punkt:'Zwischengespeichert 🚩'};
+const bonus=n=>(n*1.5).toFixed(1).replace('.',',').replace(',0','')+' s';   // jeder Salto zieht 1,5 s ab
 function bild(t){
   if(!laeuft)return;los=los||taste.gas;rest=los?rest+Math.min(.1,(t-alt)/1000):0;alt=t;
   while(rest>=Physik.H&&!z.ziel){
-    Physik.schritt(z,{gas:taste.gas,bremse:taste.bremse,lehn:lehn()});rest-=Physik.H;
-    if(z.meld)ansage=[MELD[z.meld],schritte+200];
+    const davor=z.saltos;Physik.schritt(z,{gas:taste.gas,bremse:taste.bremse,lehn:lehn()});rest-=Physik.H;
+    if(z.meld){const n=z.saltos-davor;ansage=[n?`${n>1?n+'-fach-':''}Salto! −${bonus(n)} 🤸`:MELD[z.meld],schritte+200]}
     if(++schritte%8===0){const m=Physik.mitte(z);spur.push([m.x,m.y,m.w*100].map(Math.round))}
   }
   male();
   if(z.ziel)return fertig();
   if(z.aus&&z.sturz>1.1)return verloren();
   raf=requestAnimationFrame(bild);
+}
+/* Geist an einer beliebigen Stelle seiner Spur (x, y, Winkel); nach einem Sturz springt er wirklich, dann nicht gleiten */
+function zwischen(spur,stelle){
+  if(!spur.length)return null;
+  const i=Math.max(0,Math.min(spur.length-1,Math.floor(stelle))),a=spur[i],b=spur[i+1]||a;
+  const t=Math.hypot(b[0]-a[0],b[1]-a[1])>250?0:Math.max(0,Math.min(1,stelle-i)),wa=a[2]/100,dw=b[2]/100-wa;
+  return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,wa+Math.atan2(Math.sin(dw),Math.cos(dw))*t];
 }
 function male(){
   const d=devicePixelRatio||1,b=cv.width/d,h=cv.height/d;cx.setTransform(d,0,0,d,0,0);
@@ -96,14 +104,15 @@ function male(){
   LfBild.himmel(cx,b,h,kam.x,z.t);
   cx.save();cx.scale(f,f);cx.translate(-kam.x,-kam.y);
   LfBild.welt(cx,s,z,kam.x-100,kam.x+b/f+100);
+  const stelle=schritte/8-1+(laeuft&&los?rest/Physik.H/8:0);   // zwischen zwei Aufzeichnungen gleiten, sonst ruckt der Geist
   for(const geist of geister){
-    const g=geist.spur[Math.min(geist.spur.length-1,schritte>>3)];if(!g)continue;
-    const w=g[2]/100,dx=Math.cos(w)*22,dy=Math.sin(w)*22;LfBild.rad(cx,{hx:g[0]-dx,hy:g[1]-dy,vx:g[0]+dx,vy:g[1]+dy},.4);
+    const g=zwischen(geist.spur,stelle);if(!g)continue;
+    const w=g[2],dx=Math.cos(w)*22,dy=Math.sin(w)*22;LfBild.rad(cx,{hx:g[0]-dx,hy:g[1]-dy,vx:g[0]+dx,vy:g[1]+dy},.4);
     cx.font='700 15px Atkinson Hyperlegible Next,system-ui,sans-serif';cx.textAlign='center';cx.fillStyle='#fff';cx.fillText(geist.name,g[0],g[1]-52);
   }
   LfBild.rad(cx,{hx:z.h.x,hy:z.h.y,vx:z.v.x,vy:z.v.y},z.sturz?.6:1);
   cx.restore();
-  $('#zeit').textContent=sek(z.t);$('#leben').textContent='♥'.repeat(z.leben)+'♡'.repeat(Physik.LEBEN-z.leben);
+  $('#zeit').textContent=sek(z.t);$('#salti').textContent=`🤸 ${z.saltos}`+(z.saltos?` · −${bonus(z.saltos)}`:'');$('#leben').textContent='♥'.repeat(z.leben)+'♡'.repeat(Physik.LEBEN-z.leben);
   const anteil=Math.max(0,Math.min(1,m.x/s.ziel));cx.fillStyle='#00000055';cx.fillRect(12,10,b-24,8);cx.fillStyle='#ffd54a';cx.fillRect(12,10,(b-24)*anteil,8);
   for(const p of s.punkte.slice(1)){cx.fillStyle='#fff';cx.fillRect(12+(b-24)*p.x/s.ziel-1,8,3,12)}
   if(!los)ansage=['📱 Quer halten – Gas geben zum Start',1];
@@ -123,7 +132,7 @@ function fertig(){
   if(window.LfNetz)LfNetz.melde(kennung(i),z.t,spur).catch(e=>console.warn('Bestzeit melden',e));
   const grenze=welt.strecken[i].zeit,haken=ok=>ok?'✅':'❌',durch=welt.strecken.every((x,n)=>st[n]);
   ende(`<p class="gross">${sterne(zahlSterne({zeit,sauber},i))}</p><p><b>${sek(zeit)}</b>${a&&neuBest?' · neue Bestzeit!':a?` · Bestzeit ${sek(a.zeit)}`:''}</p>
-    <ul><li>✅ Im Ziel</li><li>${haken(zeit<=grenze)} Unter ${grenze} s</li><li>${haken(sauber)} Ohne Sturz</li></ul>${durch&&i===4?'<p>🌴 Dschungel geschafft!</p>':''}`,i+1<welt.strecken.length);
+    <ul><li>✅ Im Ziel</li><li>${haken(zeit<=grenze)} Unter ${grenze} s</li><li>${haken(sauber)} Ohne Sturz</li>${z.saltos?`<li>🤸 ${z.saltos} ${z.saltos>1?'Saltos':'Salto'}: −${bonus(z.saltos)}</li>`:''}</ul>${durch&&i===4?'<p>🌴 Dschungel geschafft!</p>':''}`,i+1<welt.strecken.length);
 }
 
 $('#liste').addEventListener('click',e=>{const b=e.target.closest('button');if(b)vorStart(+b.dataset.n)});
@@ -144,5 +153,5 @@ for(const [ev,v] of [['keydown',true],['keyup',false]])addEventListener(ev,e=>{i
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 addEventListener('resize',()=>{if(!$('#fahrt').hidden)groesse()});
 auswahl();
-window.Looping={starte,vorStart,stand,lehn,get z(){return z},get s(){return s},get geister(){return geister.map(g=>g.name)},taste};
+window.Looping={zwischen,starte,vorStart,stand,lehn,get z(){return z},get s(){return s},get geister(){return geister.map(g=>g.name)},taste};
 })();
