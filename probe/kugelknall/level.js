@@ -19,7 +19,7 @@ const MUSTER=[   // mindestens zwei Figuren ganz oben: die fallen nicht von selb
 const KETTE=['T###TT###T','#########','##########','##T###T##','##########','#########','.########.'];
 const RETTUNG=['T##T##T##T','#########','#T##TT##T#','#########','##T####T##','#########','.###..###.'];
 /* Kugeln je Level: mit einem Computer-Spieler nachgerechnet, am Anfang großzügig, später knapp */
-const KUGELN=[9,10,13,12,17,14,15,18,11,16,18,15,16,15,16,17,19,15,17,18,17,18,18,19,18,19,20,21,18,19,19,21,20,21,14,22,18,18,17,19];
+const KUGELN=[10,14,13,12,17,14,15,18,11,16,18,15,16,15,16,17,19,15,17,18,17,18,18,19,18,19,20,21,18,19,19,21,20,21,14,22,18,18,17,19];
 /* Mischung je Level, so ausgesucht, dass keins nach drei Schüssen vorbei ist */
 const SAAT=[4,8,19,9,8,3,10,5,12,12,13,6,13,1,19,3,21,16,15,4,3,15,18,6,5,0,21,14,6,11,5,14,11,3,15,1,9,7,2,7];
 const HOECHST=40;   // danach kommen 21 bis 40 immer wieder

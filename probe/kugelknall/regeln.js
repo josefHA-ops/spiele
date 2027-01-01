@@ -23,8 +23,9 @@ function feld(n){
     g[r].push(da.length&&z()<.4?farbe(da[z()*da.length|0]):z()*farben|0);if(r>1)frei.push([r,s]);   // ganz oben nicht, sonst fiele mit einem Blitz alles
   })});
   /* Kugeln mit Wirkung: ab und zu (Josef 1.1.2027), nur bei der Kettenreaktion viele */
-  for(let i=L.art(n)==='kette'?9:n<2?1:1+(z()<.5);i>0&&frei.length;i--){
-    const [r,s]=frei.splice(z()*frei.length|0,1)[0];g[r][s]+=z()<.5?10:20}
+  /* erst nach und nach: Bombe ab Level 3, Blitz ab Level 5 */
+  for(let i=L.art(n)==='kette'?9:n<3?0:1+(z()<.5);i>0&&frei.length;i--){
+    const [r,s]=frei.splice(z()*frei.length|0,1)[0];g[r][s]+=z()<.5&&n>=5?10:20}
   return g;
 }
 const figuren=g=>g.flat().filter(f=>f===FIGUR).length;
